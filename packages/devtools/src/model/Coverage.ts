@@ -367,30 +367,28 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
   };
 
   // Computed from the pins' snapshot and kept for as long as that snapshot is the one shown.
-  let pinsFor: PinsSnapshot | undefined;
-  let pinsReading: Coverage = Coverage.NoDecision({ source: "Pins", lost: NOTHING_LOST });
+  let pinsCached: { readonly of: PinsSnapshot; readonly reading: Coverage } | undefined;
   const pinsCoverage = (): Coverage => {
     const now = deps.pins.getSnapshot();
-    if (now === pinsFor) return pinsReading;
+    if (pinsCached?.of === now) return pinsCached.reading;
     const tally = makeTally(deps.declared);
-    let counted = 0;
+    let counted = false;
     for (const { pin, lastPolicy, lastTrace } of now.rows) {
       // An unasserted pin states no expectation, so what it reached is not what a check exercises.
       if (pin.expectation === undefined || lastPolicy === undefined || lastTrace === undefined) continue;
-      if (tally.add(lastPolicy, lastTrace)) counted += 1;
+      if (tally.add(lastPolicy, lastTrace)) counted = true;
     }
-    pinsFor = now;
-    pinsReading =
-      counted === 0
-        ? Coverage.NoDecision({ source: "Pins", lost: NOTHING_LOST })
-        : Coverage.Counted({
-            source: "Pins",
-            windowStart: undefined,
-            revisions: tally.revisions(),
-            omittedRevisions: tally.omittedRevisions(),
-            lost: NOTHING_LOST,
-          });
-    return pinsReading;
+    const reading: Coverage = counted
+      ? Coverage.Counted({
+          source: "Pins",
+          windowStart: undefined,
+          revisions: tally.revisions(),
+          omittedRevisions: tally.omittedRevisions(),
+          lost: NOTHING_LOST,
+        })
+      : Coverage.NoDecision({ source: "Pins", lost: NOTHING_LOST });
+    pinsCached = { of: now, reading };
+    return reading;
   };
 
   const reading = (): Coverage => (source === "Recorded" ? recordedCoverage() : pinsCoverage());
@@ -398,9 +396,8 @@ export const makeCoverageStore = Effect.fn("qadi.devtools.makeCoverageStore")(fu
   const publish = (): void => store.set(reading());
 
   const releases = [
-    deps.pins.subscribe(() => {
-      if (source === "Pins") publish();
-    }),
+    // Under `Recorded` the reading is held, so publishing it again changes nothing.
+    deps.pins.subscribe(publish),
     // The read's own ledger moved: the reading is made again, and it is published only when its `lost` is not the one shown.
     deps.drops.subscribe(() => {
       recordedReading = undefined;

@@ -5,6 +5,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { attributeResolverPort, makeSubject, PortReply, portsLayer, recordingPort, scriptedPort } from "@qadi/core";
@@ -12,15 +13,19 @@ import { NO_FAULTS } from "../../src/model/PortFaults.ts";
 import { CANDIDATE_BOUND, CandidateSubject } from "../../src/model/Candidates.ts";
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
+import { makeDockModel } from "../../src/model/DockModel.ts";
 import { Grant } from "../../src/model/Grants.ts";
+import { catalogueHashOf } from "../../src/model/MeasuredUnder.ts";
+import { MatrixState as MatrixStates } from "../../src/model/MatrixSession.ts";
 import { EMPTY_DRAFT, candidateKeyOf } from "../../src/model/MatrixSession.ts";
 import type { MatrixDraft, MatrixSession, MatrixState } from "../../src/model/MatrixSession.ts";
+import { MATRIX_CELL_BOUND } from "../../src/model/Matrix.ts";
 import { matrixText } from "../../src/model/MatrixText.ts";
 import { OBSERVED_RESOURCE_BOUND } from "../../src/model/ObservedResources.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { dockModelOf } from "../builtFeeds.ts";
 import { decisionRecord, settleTurns } from "../helpers.ts";
-import { askEdit, editCatalogue, needsClearance, untilMatrix } from "../matrixFixtures.ts";
+import { askEdit, editCatalogue, mayEdit, needsClearance, untilMatrix, untilWhoCan } from "../matrixFixtures.ts";
 import { onlyWhoCan } from "../onlyWhoCan.ts";
 import { ran, slow } from "../simulationFixtures.ts";
 
@@ -572,6 +577,391 @@ describe("the typed subject's card and the observed resources", () => {
     Effect.gen(function* () {
       const model = yield* dockModelOf({ catalogue: editCatalogue });
       assert.deepStrictEqual(model.matrix.observed(), { resources: [], omitted: 0 });
+    }),
+  );
+});
+
+/** Frames the test completes one at a time: each `nextFrame` waits on its own deferred, and `fire` completes the oldest. */
+const controlledFrame = () => {
+  const waiting: Array<Deferred.Deferred<void>> = [];
+  const nextFrame = Effect.suspend(() => {
+    const frame = Deferred.makeUnsafe<void>();
+    waiting.push(frame);
+    return Deferred.await(frame);
+  });
+  const fire = Effect.suspend(() => {
+    const frame = waiting.shift();
+    return frame === undefined ? Effect.void : Deferred.succeed(frame, undefined);
+  });
+  return { nextFrame, fire };
+};
+
+const many = (count: number) => Array.from({ length: count }, (_, index) => makeSubject({ id: `u${String(index)}` }));
+const grantedWhoCan = onlyWhoCan(Grant.Granted());
+const snapshotOffered = (model: { readonly matrix: Pick<MatrixSession, "getSnapshot"> }) =>
+  model.matrix.getSnapshot().source.options.find((option) => option.id === "Snapshot")?.enabled;
+
+describe("a run in flight", () => {
+  it.effect("MS24 shows its progress and the cells it has, and a second press changes nothing", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...askEdit, typed: many(120) });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Running" && state.done === 50);
+
+      assert.deepStrictEqual(model.matrix.getSnapshot().state, MatrixStates.Running({ done: 50, total: 123 }));
+      model.matrix.run();
+      assert.deepStrictEqual(model.matrix.getSnapshot().state, MatrixStates.Running({ done: 50, total: 123 }));
+      assert.deepStrictEqual(model.bounds.getSnapshot().matrix, { _tag: "Ring", capacity: MATRIX_CELL_BOUND, occupancy: 50 });
+    }),
+  );
+
+  it.effect("MS25 ends on a defect as RunFailed with the one word Defect, and a stop then does nothing", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel({ nextFrame: Effect.die("the frame died") });
+      model.configure({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...askEdit, typed: many(120) });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "RunFailed");
+
+      assert.deepStrictEqual(model.matrix.getSnapshot().state, MatrixStates.RunFailed({ error: "Defect" }));
+      const snapshot = model.matrix.getSnapshot();
+      model.matrix.stop();
+      assert.strictEqual(model.matrix.getSnapshot(), snapshot);
+    }),
+  );
+
+  it.effect("MS26 a stop keeps the cells it finished, and nothing is stale for the question it was asked", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...askEdit, typed: many(120) });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Running" && state.done === 50);
+      model.matrix.stop();
+
+      const state = held(model);
+      assert.strictEqual(state.result.entries.length, 50);
+      assert.deepStrictEqual(state.partial, { of: 123 });
+      assert.deepStrictEqual(state.stale, []);
+      assert.isFalse(state.result.completed);
+    }),
+  );
+});
+
+describe("what a result says it was measured under", () => {
+  it.effect("MS27 states the question, the grants, the faults, the catalogue, the directory and when it ran", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: clearanceCatalogue });
+      yield* TestClock.adjust("9 seconds");
+      model.matrix.setQuestion(askAlice);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+
+      const { measured } = held(model).result;
+      assert.strictEqual(measured.ranAt, 9_000);
+      assert.strictEqual(measured.catalogueHash, catalogueHashOf(clearanceCatalogue));
+      assert.strictEqual(measured.source._tag, "Fixtures");
+      assert.strictEqual(measured.faults, NO_FAULTS);
+      assert.deepStrictEqual(measured.question.actions, ["read"]);
+      assert.deepStrictEqual(measured.question.candidates.map(candidateKeyOf), ["Typed:alice"]);
+      assert.isFalse(measured.withDirectory);
+      assert.strictEqual(measured.grants.whoCan._tag, "NotGranted");
+    }),
+  );
+
+  it.effect("MS28 a snapshot run is dated by when the capture was made, not by when it ran", () =>
+    Effect.gen(function* () {
+      const host = hostPorts();
+      const model = yield* dockModelOf({ catalogue: clearanceCatalogue, ports: host.ports });
+      yield* TestClock.adjust("5 seconds");
+      model.simulation.choosePolicy(needsClearance);
+      model.simulation.chooseSource("Live");
+      yield* ran(model.simulation);
+      yield* TestClock.adjust("4 seconds");
+      model.matrix.setQuestion(askAlice);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+
+      const { measured } = held(model).result;
+      assert.strictEqual(measured.ranAt, 9_000);
+      assert.deepStrictEqual(measured.source, { _tag: "Snapshot", capturedAt: 5_000 });
+    }),
+  );
+});
+
+describe("when a held result no longer answers the question", () => {
+  const ask = (draft: MatrixDraft) =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: { policies: { docsEdit: mayEdit, clearance: needsClearance } } });
+      model.matrix.setQuestion(draft);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+      return model;
+    });
+  const eve = makeSubject({ id: "eve" });
+
+  it.effect("MS29 is stale for the question when a candidate, an action, a resource or the policy differs, and when there is none", () =>
+    Effect.gen(function* () {
+      const base: MatrixDraft = { ...askEdit, typed: [alice, dora], actions: ["edit", "read"], resources: [{ id: "doc-1" }, { id: "doc-2" }], policy: "docsEdit" };
+      const model = yield* ask(base);
+      assert.deepStrictEqual(held(model).stale, []);
+
+      // A candidate fewer; another candidate in the same place; the same candidates in another order.
+      model.matrix.setQuestion({ ...base, typed: [alice] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion({ ...base, typed: [alice, eve] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion({ ...base, typed: [dora, alice] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion(base);
+      assert.deepStrictEqual(held(model).stale, []);
+
+      model.matrix.setQuestion({ ...base, actions: ["edit"] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion({ ...base, actions: ["edit", "write"] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion({ ...base, resources: [{ id: "doc-1" }] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion({ ...base, resources: [{ id: "doc-1" }, { id: "doc-3" }] });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+
+      // Only the policy differs: the candidates, actions and resources are the same.
+      model.matrix.setQuestion({ ...base, policy: "clearance" });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+
+      // No policy names any: there is no question, and the held result answers none.
+      model.matrix.setQuestion({ ...base, policy: "nothing" });
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion(base);
+      assert.deepStrictEqual(held(model).stale, []);
+    }),
+  );
+
+  it.effect("MS30 a policy the catalogue does not name by default is the Simulator's, and a draft's own policy comes first", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: { policies: { docsEdit: mayEdit } } });
+      model.simulation.choosePolicy(needsClearance);
+      model.matrix.setQuestion(askEdit);
+      assert.strictEqual(model.matrix.getSnapshot().policy, mayEdit);
+      assert.strictEqual(model.matrix.getSnapshot().form.inline, needsClearance);
+
+      model.matrix.setQuestion({ ...askEdit, policy: needsClearance });
+      assert.strictEqual(model.matrix.getSnapshot().policy, needsClearance);
+
+      const bare = yield* dockModelOf({});
+      bare.simulation.choosePolicy(needsClearance);
+      bare.matrix.setQuestion(askEdit);
+      assert.strictEqual(bare.matrix.getSnapshot().policy, needsClearance);
+      assert.strictEqual(bare.matrix.getSnapshot().form.inline, needsClearance);
+      assert.isUndefined(model.matrix.getSnapshot().form.inline === mayEdit ? mayEdit : undefined);
+    }),
+  );
+});
+
+describe("a withdrawn who-can grant", () => {
+  const directoryRows = (model: { readonly matrix: Pick<MatrixSession, "getSnapshot"> }) =>
+    model.matrix.getSnapshot().candidates.candidates.filter((candidate) => candidate._tag === "Directory").length;
+  const withdrawn = { catalogue: editCatalogue, grants: onlyWhoCan(Grant.NotGranted()) };
+
+  it.effect("MS31 takes the loaded directory and a result that holds its rows, and a grant given back finds neither", () =>
+    Effect.gen(function* () {
+      const read = directoryOf([dora]);
+      const model = yield* makeDockModel();
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects: read.directory });
+      model.matrix.loadDirectory();
+      yield* untilMatrix(model, ({ directory }) => directory._tag === "Loaded");
+      model.matrix.setQuestion(askEdit);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+      assert.isTrue(held(model).result.measured.withDirectory);
+
+      model.configure({ ...withdrawn, subjects: read.directory });
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+      assert.strictEqual(model.matrix.getSnapshot().state._tag, "Idle");
+      assert.strictEqual(directoryRows(model), 0);
+
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects: read.directory });
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+      assert.strictEqual(model.matrix.getSnapshot().state._tag, "Idle");
+    }),
+  );
+
+  it.effect("MS32 keeps a result that holds none of its rows", () =>
+    Effect.gen(function* () {
+      const read = directoryOf([dora]);
+      const model = yield* makeDockModel();
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects: read.directory });
+      model.matrix.loadDirectory();
+      yield* untilMatrix(model, ({ directory }) => directory._tag === "Loaded");
+      model.matrix.setQuestion({ ...askEdit, directory: false });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+
+      model.configure({ ...withdrawn, subjects: read.directory });
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+      assert.strictEqual(model.matrix.getSnapshot().state._tag, "Held");
+    }),
+  );
+
+  it.effect("MS33 stops a run in flight that asks for its rows, which then never lands", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects: { list: () => Effect.succeed(many(100)) } });
+      model.matrix.loadDirectory();
+      yield* untilMatrix(model, ({ directory }) => directory._tag === "Loaded");
+      model.matrix.setQuestion(askEdit);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Running" && state.done === 50);
+
+      model.configure({ ...withdrawn, subjects: model.matrix.getSnapshot().directory._tag === "Loaded" ? { list: () => Effect.succeed(many(100)) } : undefined });
+      assert.strictEqual(model.matrix.getSnapshot().state._tag, "Idle");
+      for (let turn = 0; turn < 4; turn += 1) {
+        yield* settleTurns;
+        yield* frame.fire;
+      }
+      yield* settleTurns;
+      assert.strictEqual(model.matrix.getSnapshot().state._tag, "Idle");
+    }),
+  );
+
+  it.effect("MS34 stops a directory read in flight, which never lands after the grant is given back", () =>
+    Effect.gen(function* () {
+      const gate = Deferred.makeUnsafe<void>();
+      const subjects: SubjectDirectory = { list: () => Deferred.await(gate).pipe(Effect.as([dora])) };
+      const model = yield* makeDockModel();
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects });
+      model.matrix.loadDirectory();
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "Loading");
+
+      model.configure({ ...withdrawn, subjects });
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+      model.configure({ catalogue: editCatalogue, grants: grantedWhoCan, subjects });
+      yield* Deferred.succeed(gate, undefined);
+      yield* settleTurns;
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+    }),
+  );
+});
+
+describe("the inputs and the question a session holds", () => {
+  it.effect("MS35 an input set equal to the one held tells no one, a new subjects value forgets the directory and a new ports value the capture", () =>
+    Effect.gen(function* () {
+      const host = hostPorts();
+      const read = directoryOf([dora]);
+      const model = yield* makeDockModel();
+      model.configure({ catalogue: clearanceCatalogue, ports: host.ports, grants: grantedWhoCan, subjects: read.directory });
+      model.matrix.loadDirectory();
+      yield* untilMatrix(model, ({ directory }) => directory._tag === "Loaded");
+      model.matrix.chooseSource("Live");
+      model.matrix.setQuestion({ ...askAlice, directory: false });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+      assert.isTrue(snapshotOffered(model));
+
+      let heard = 0;
+      model.matrix.subscribe(() => {
+        heard += 1;
+      });
+      model.configure({ catalogue: clearanceCatalogue, ports: host.ports, grants: grantedWhoCan, subjects: read.directory });
+      assert.strictEqual(heard, 0);
+
+      // A catalogue alone keeps the capture and the directory.
+      model.configure({ catalogue: { policies: { clearance: needsClearance, other: mayEdit } }, ports: host.ports, grants: grantedWhoCan, subjects: read.directory });
+      assert.isTrue(snapshotOffered(model));
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "Loaded");
+
+      // Another subjects value is another host's directory.
+      const another = directoryOf([alice]);
+      model.configure({ catalogue: { policies: { clearance: needsClearance, other: mayEdit } }, ports: host.ports, grants: grantedWhoCan, subjects: another.directory });
+      assert.strictEqual(model.matrix.getSnapshot().directory._tag, "NotLoaded");
+      assert.isTrue(snapshotOffered(model));
+
+      // Other ports are another environment: what was captured from the first is no longer held.
+      model.configure({ catalogue: { policies: { clearance: needsClearance, other: mayEdit } }, ports: hostPorts().ports, grants: grantedWhoCan, subjects: another.directory });
+      assert.isFalse(snapshotOffered(model));
+    }),
+  );
+
+  it.effect("MS36 a draft or a source choice that is the one held tells no one", () =>
+    Effect.gen(function* () {
+      const host = hostPorts();
+      const model = yield* dockModelOf({ catalogue: clearanceCatalogue, ports: host.ports });
+      model.matrix.setQuestion(askAlice);
+      model.matrix.chooseSource("Live");
+      let heard = 0;
+      model.matrix.subscribe(() => {
+        heard += 1;
+      });
+      model.matrix.setQuestion(model.matrix.getSnapshot().draft);
+      model.matrix.chooseSource("Live");
+      assert.strictEqual(heard, 0);
+      model.matrix.chooseSource("Fixtures");
+      assert.strictEqual(heard, 1);
+    }),
+  );
+
+  it.effect("MS37 a chip changes the subject it is for and no other, and a missing subject is refused with its reason", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({ catalogue: editCatalogue });
+      model.matrix.setQuestion({ ...EMPTY_DRAFT, typed: [alice, dora] });
+      const [first, second] = model.matrix.getSnapshot().draft.typed;
+
+      assert.deepStrictEqual(model.matrix.addSubjectChip(1, "roles", "editor"), { _tag: "Ok" });
+      assert.strictEqual(model.matrix.getSnapshot().draft.typed[0], first);
+      assert.notStrictEqual(model.matrix.getSnapshot().draft.typed[1], second);
+      const nobody = model.matrix.addSubjectChip(2, "roles", "editor");
+      assert.deepStrictEqual(nobody, { _tag: "Refused", reason: "there is no such subject" });
+
+      model.matrix.removeSubjectChip(1, "roles", 0);
+      assert.strictEqual(model.matrix.getSnapshot().draft.typed[0], first);
+      assert.deepStrictEqual([...(model.matrix.getSnapshot().draft.typed[1]?.roles ?? [])], []);
+    }),
+  );
+
+  it.effect("MS38 a stop on a run after a Live one leaves the result current for the source it ran on", () =>
+    Effect.gen(function* () {
+      const frame = controlledFrame();
+      const host = hostPorts();
+      const model = yield* makeDockModel({ nextFrame: frame.nextFrame });
+      model.configure({ catalogue: clearanceCatalogue, ports: host.ports });
+      model.matrix.chooseSource("Live");
+      model.matrix.setQuestion(askAlice);
+      model.matrix.run();
+      for (let turn = 0; turn < 6 && model.matrix.getSnapshot().state._tag !== "Held"; turn += 1) {
+        yield* settleTurns;
+        yield* frame.fire;
+      }
+      assert.strictEqual(held(model).result.measured.source._tag, "Live");
+      assert.deepStrictEqual(held(model).stale, []);
+
+      model.matrix.setQuestion({ ...askAlice, typed: [alice, ...many(120)] });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Running" && state.done === 50);
+      model.matrix.stop();
+      assert.deepStrictEqual(held(model).stale, []);
+      assert.strictEqual(held(model).result.measured.source._tag, "Fixtures");
+    }),
+  );
+
+  it.effect("MS39 a who-can run on Live reaches the host's ports, and what it captured is the matrix's next snapshot", () =>
+    Effect.gen(function* () {
+      const host = hostPorts();
+      const model = yield* dockModelOf({ catalogue: clearanceCatalogue, ports: host.ports, grants: grantedWhoCan });
+      yield* TestClock.adjust("6 seconds");
+      model.matrix.setQuestion(askAlice);
+      model.matrix.chooseSource("Live");
+      model.whoCan.run();
+      yield* untilWhoCan(model, ({ state }) => state._tag === "Held");
+
+      assert.isAbove(host.attributes.calls.length, 0);
+      assert.isTrue(snapshotOffered(model));
+      model.matrix.chooseSource("Snapshot");
+      assert.strictEqual(model.matrix.getSnapshot().source.capturedAt, 6_000);
     }),
   );
 });

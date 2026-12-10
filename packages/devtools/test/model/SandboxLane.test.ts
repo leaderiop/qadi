@@ -15,12 +15,12 @@ import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import { sandboxLayer } from "../../src/model/Sandbox.ts";
 import type { Sandbox } from "../../src/model/Sandbox.ts";
 import { Hold } from "../../src/model/SandboxHolds.ts";
-import { SANDBOX_LANE_BOUND, SandboxOrigin, makeSandboxLane } from "../../src/model/SandboxLane.ts";
+import { SANDBOX_LANE_BOUND, SandboxOrigin, makeSandboxLane, sandboxLaneSink } from "../../src/model/SandboxLane.ts";
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import { fixtures } from "../../src/model/SimulationSource.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { dockModelOf } from "../builtFeeds.ts";
-import { decisionRecord, settleTurns } from "../helpers.ts";
+import { decisionRecord, obligationRecord, settleTurns } from "../helpers.ts";
 import { entriesOf, recorded } from "../replayFixtures.ts";
 
 const origin = new SandboxOrigin({
@@ -85,6 +85,34 @@ describe("the lane", () => {
       assert.strictEqual(second?.origin.activatedAt, 9);
       assert.strictEqual(HashMap.size(second?.origin.faults ?? HashMap.empty()), 1);
       assert.strictEqual(second?.origin.operator, "a test");
+    }),
+  );
+});
+
+describe("the lane's sink", () => {
+  it.effect("is named for the lane and puts a decision record in as a decision and an obligation outcome in as an orphan, each under the origin", () =>
+    Effect.gen(function* () {
+      const lane = makeSandboxLane();
+      const sink = sandboxLaneSink(lane, origin);
+      const decided = decisionRecord({ evaluationId: "d1", at: 11 }).record;
+      const outcome = obligationRecord({ evaluationId: "o1", at: 22 }).record;
+
+      assert.strictEqual(sink.name, "devtools.sandboxLane");
+      yield* sink.record(decided);
+      yield* sink.record(outcome);
+
+      const [first, second] = lane.getSnapshot();
+      assert.strictEqual(first?.entry._tag, "TimelineDecision");
+      assert.strictEqual(first?.entry.evaluationId, "d1");
+      assert.strictEqual(first?.entry.at, 11);
+      assert.strictEqual(first?.entry.environment, "devtools sandbox");
+      assert.strictEqual(second?.entry._tag, "TimelineOrphan");
+      assert.strictEqual(second?.entry.evaluationId, "o1");
+      assert.strictEqual(second?.entry.at, 22);
+      assert.strictEqual(second?.entry.environment, "devtools sandbox");
+      assert.strictEqual(second?.entry._tag === "TimelineOrphan" ? second.entry.obligations : undefined, outcome);
+      assert.strictEqual(first?.origin, origin);
+      assert.strictEqual(second?.origin, origin);
     }),
   );
 });

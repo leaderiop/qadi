@@ -70,9 +70,8 @@ export const makeSandboxLane = (): SandboxLane => {
     subscribe: store.subscribe,
     getSnapshot: store.getSnapshot,
     append: (row) => store.set([...store.getSnapshot(), row].slice(-SANDBOX_LANE_BOUND)),
-    clear: () => {
-      if (store.getSnapshot().length > 0) store.set(NO_ROWS);
-    },
+    // `set` notifies only for a different reference, so clearing the lane it already holds empty changes nothing.
+    clear: () => store.set(NO_ROWS),
   };
 };
 

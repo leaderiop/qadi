@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as HashMap from "effect/HashMap";
 import * as Latch from "effect/Latch";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 import {
@@ -155,6 +156,69 @@ describe("holds are latches in the sandbox's cache", () => {
     assert.deepStrictEqual(listHolds(holds, ["m", "b", "x", "a", "b"]), ["m", "b", "a", "z"]);
     assert.deepStrictEqual(listHolds(HashMap.empty(), ["m"]), []);
   });
+});
+
+describe("what a rebuilt layer keeps", () => {
+  const built = (sandbox: Sandbox, latches: Map<string, Latch.Latch>) =>
+    Effect.scoped(Layer.build(sandboxLayer(sandbox, { lane: makeSandboxLane(), latches })));
+
+  it.effect("keeps the caller's latch for a held key across a rebuild and closes it again, so a release before the rebuild does not outlive it", () =>
+    Effect.gen(function* () {
+      const latches = new Map<string, Latch.Latch>();
+      const sandbox = heldWith(HashMap.make([bodyKey, Hold.Pending()]));
+
+      yield* built(sandbox, latches);
+      const first = latches.get(bodyKey);
+      assert.isDefined(first);
+      assert.isFalse(first !== undefined && Latch.isOpen(first), "a new hold's latch is open");
+
+      first?.openUnsafe();
+      yield* built(sandbox, latches);
+      assert.strictEqual(latches.get(bodyKey), first, "a rebuild replaced the caller's latch");
+      assert.isFalse(first !== undefined && Latch.isOpen(first), "a rebuild left a released hold open");
+      assert.strictEqual(latches.size, 1);
+    }),
+  );
+
+  it.effect("makes no latch for a key that is not held", () =>
+    Effect.gen(function* () {
+      const latches = new Map<string, Latch.Latch>();
+      yield* built(editorSandbox, latches);
+      assert.strictEqual(latches.size, 0);
+    }),
+  );
+});
+
+describe("the ids and the subject of a sandbox's decisions", () => {
+  const decide = (build: number | undefined, sandbox: Sandbox = editorSandbox) =>
+    evaluate(editPolicy, { resource: doc, action: "edit" }).pipe(
+      Effect.provide(sandboxLayer(sandbox, { lane: makeSandboxLane(), latches: new Map(), ...(build === undefined ? {} : { build }) })),
+    );
+
+  it.effect("numbers a layer's own decisions from sandbox-1 when the caller counts no build, and under the build's own number when it does", () =>
+    Effect.gen(function* () {
+      assert.strictEqual((yield* decide(undefined)).evaluationId, "sandbox-1");
+      assert.strictEqual((yield* decide(7)).evaluationId, "sandbox-7-1");
+      assert.strictEqual((yield* decide(8)).evaluationId, "sandbox-8-1");
+    }),
+  );
+
+  it.effect("answers a typed subject's own attributes from the fixtures, so the same question is decided by who the subject is", () =>
+    Effect.gen(function* () {
+      const policy = hasAttribute("clearance", gte(2));
+      const as = (clearance: number): Sandbox => ({
+        ...editorSandbox,
+        subject: CandidateSubject.Typed({ subject: makeSubject({ id: "alice", attributes: { clearance } }) }),
+      });
+      const ask = (sandbox: Sandbox) =>
+        evaluate(policy, { resource: doc, action: "read" }).pipe(
+          Effect.provide(sandboxLayer(sandbox, { lane: makeSandboxLane(), latches: new Map() })),
+        );
+
+      assert.strictEqual((yield* ask(as(3)))._tag, "Allow");
+      assert.strictEqual((yield* ask(as(1)))._tag, "Deny");
+    }),
+  );
 });
 
 describe("faults armed in the sandbox", () => {

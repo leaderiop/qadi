@@ -205,11 +205,8 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
   const remediesGranted = (): boolean => deps.grants.getSnapshot().remedies._tag === "Granted";
 
   const occupied = makeExternalStore<number>(0);
-  /** Moves the occupancy store only when the count moved, so an unchanged state notifies no one. */
-  const publishOccupancy = (): void => {
-    const now = rowsHeld(flow);
-    if (now !== occupied.getSnapshot()) occupied.set(now);
-  };
+  /** Publishes the rows held; `set` notifies only for a different count, so an unchanged state notifies no one. */
+  const publishOccupancy = (): void => occupied.set(rowsHeld(flow));
 
   /** The action and resource in effect for a matrix snapshot: the viewer's, while the question still names it, else the first. */
   const pickedOf = (snapshot: MatrixSnapshot) => {
@@ -320,10 +317,10 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
     },
   });
 
-  function setFlow(next: Stage | undefined): void {
+  function setFlow(next: Stage): void {
     flow = next;
     // A new run or a dropped one leaves no remedy of the rows it replaced.
-    if (next?._tag !== "Done") {
+    if (next._tag !== "Done") {
       remedyRuns.stop();
       remedies = [];
     }
@@ -331,11 +328,15 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
     state.refresh();
   }
 
-  /** The denied row a candidate is, in the held answer. */
-  const deniedRowOf = (candidate: CandidateSubject): Extract<WhoCan, { readonly _tag: "Denied" }> | undefined => {
+  /** The denied row a candidate is, in the held answer, with the answer it is in. */
+  const deniedRowOf = (
+    candidate: CandidateSubject,
+  ): { readonly row: Extract<WhoCan, { readonly _tag: "Denied" }>; readonly answer: WhoCanAnswer } | undefined => {
     if (flow?._tag !== "Done") return undefined;
+    const { answer } = flow;
     const key = candidateKeyOf(candidate);
-    return flow.answer.denied.find((row) => candidateKeyOf(row.candidate) === key);
+    const row = answer.denied.find((held) => candidateKeyOf(held.candidate) === key);
+    return row === undefined ? undefined : { row, answer };
   };
 
   /** A denied row as why-not reads it: the log entry its decision would have been, and the input that replays it. */
@@ -472,18 +473,18 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
     },
     remedyPlan: (candidate) => {
       if (!whoCanGranted() || !remediesGranted()) return undefined;
-      const row = deniedRowOf(candidate);
-      if (row === undefined || flow?._tag !== "Done") return undefined;
-      const context = remedyContextOf(row, flow.answer);
+      const denied = deniedRowOf(candidate);
+      if (denied === undefined) return undefined;
+      const context = remedyContextOf(denied.row, denied.answer);
       if ("refused" in context) return { refused: context.refused };
-      return planRemedies(context.entry, context.denied, context.input, flow.answer.measured.question.source);
+      return planRemedies(context.entry, context.denied, context.input, denied.answer.measured.question.source);
     },
     verifyRemedies: (candidate) => {
       // Both grants are read first: the remedy reader is not reached without them.
       if (!whoCanGranted() || !remediesGranted()) return;
-      const row = deniedRowOf(candidate);
-      if (row === undefined || flow?._tag !== "Done") return;
-      const answer = flow.answer;
+      const denied = deniedRowOf(candidate);
+      if (denied === undefined) return;
+      const { row, answer } = denied;
       const context = remedyContextOf(row, answer);
       if ("refused" in context) return;
       const key = candidateKeyOf(row.candidate);
