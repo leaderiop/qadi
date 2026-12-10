@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 13
+current_plan: 14
 status: executing
-stopped_at: Completed 126-12-PLAN.md
-last_updated: "2026-12-10T00:26:28.077Z"
+stopped_at: Completed 126-13-PLAN.md
+last_updated: "2026-12-10T00:50:08.495Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 8470030557ea6166f32e7d7362729813b9f3dfdd
+state_head: 88a67fca3621f905112e02ccc35855552666d7e6
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 168
+  completed_plans: 169
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 13
+Current Plan: 14
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1227,6 +1227,7 @@ Progress: [███████░░░] 67%
 | Phase QD-126 P10 | 45min | 3 tasks | 29 files |
 | Phase QD-126 P11 | 20min | 3 tasks | 14 files |
 | Phase QD-126 P12 | about 60 min over two sessions | 3 tasks | 28 files |
+| Phase 126 P13 | 25 min | 3 tasks | 40 files |
 
 ## Accumulated Context
 
@@ -2346,6 +2347,8 @@ Progress: [███████░░░] 67%
 - [Phase QD-126]: 126-10: MeasuredSource and MatrixOptions are public, with a surface line and a CCR-QD-568 row each; a grant's withdrawal clears the directory and the held matrix result; ADR-QD-241 carries a dated note for the matrix store
 - [Phase QD-126]: 126-11: whoCan runs decideSubjects once per chunk of 50 in the sealed environment and answers allowed, denied and failed lists; wayIn and whyNotOf are the shared readings; CustomAnsweredByDefault is stated only under fixtures; WhoCanOptions stays unpublished until the publishing plan states it in the expected surface list
 - [Phase QD-126]: Plan 12: who-can borrows the matrix's question through MatrixLoan; a stopped run keeps its finished rows (WhoCanOptions.onRows) and states the planned count as partial; remedies reuse why-not's verified path; WhoCanOptions is public (CCR-QD-568)
+- [Phase 126]: Plan 13 (autonomous): the Access panel's one decision, whether there is a policy to ask about, is state/AccessView.ts's accessLayout over MatrixSnapshot.policy, so the renderer decides nothing
+- [Phase 126]: Plan 13 (autonomous): dock-panel-words also reads a string behind a conditional or logical JSX child, a template with substitutions and an attribute written as an expression; a subjects that is no record with a list function is refused by name
 
 ### Pending Todos
 
@@ -2478,8 +2481,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T00:26:27.297Z
-Stopped at: Completed 126-12-PLAN.md
+Last session: 2026-12-10T00:50:07.085Z
+Stopped at: Completed 126-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
