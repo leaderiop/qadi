@@ -741,6 +741,57 @@ describe("when a held result no longer answers the question", () => {
     }),
   );
 
+  it.effect("MS29b is stale for the question when a typed subject keeps its id and changes its roles, permissions or attributes", () =>
+    Effect.gen(function* () {
+      const typedAlice = (config: Parameters<typeof makeSubject>[0]): MatrixDraft => ({ ...askEdit, typed: [makeSubject(config)], actions: ["edit"] });
+      const base = typedAlice({ id: "alice" });
+      const model = yield* dockModelOf({ catalogue: { policies: { docsEdit: mayEdit } } });
+      model.matrix.setQuestion(base);
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+      assert.deepStrictEqual(held(model).stale, []);
+
+      // The same id, another role, another permission, another attribute: each is another subject.
+      model.matrix.setQuestion(typedAlice({ id: "alice", roles: ["editor"] }));
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion(typedAlice({ id: "alice", permissions: ["docs:edit"] }));
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      model.matrix.setQuestion(typedAlice({ id: "alice", attributes: { clearance: 5 } }));
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+      // An equal subject built again is the same question.
+      model.matrix.setQuestion(typedAlice({ id: "alice" }));
+      assert.deepStrictEqual(held(model).stale, []);
+
+      // The chip edit the card makes rewrites the subject under its id.
+      model.matrix.addSubjectChip(0, "roles", "editor");
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+    }),
+  );
+
+  it.effect("MS29c a directory reloaded with the same ids and other roles marks the held result stale, and the same rows again do not", () =>
+    Effect.gen(function* () {
+      let rows = [makeSubject({ id: "dora" })];
+      const directory: SubjectDirectory = { list: () => Effect.sync(() => rows) };
+      const model = yield* dockModelOf({ catalogue: editCatalogue, subjects: directory, grants: onlyWhoCan(Grant.Granted()) });
+      model.matrix.loadDirectory();
+      yield* settleTurns;
+      model.matrix.setQuestion({ ...askEdit, off: [candidateKeyOf(CandidateSubject.NoRole())] });
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held");
+      assert.deepStrictEqual(held(model).stale, []);
+
+      rows = [makeSubject({ id: "dora", roles: ["editor"] })];
+      model.matrix.loadDirectory();
+      yield* settleTurns;
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+
+      rows = [makeSubject({ id: "dora" })];
+      model.matrix.loadDirectory();
+      yield* settleTurns;
+      assert.deepStrictEqual(held(model).stale, []);
+    }),
+  );
+
   it.effect("MS30 a policy the catalogue does not name by default is the Simulator's, and a draft's own policy comes first", () =>
     Effect.gen(function* () {
       const model = yield* dockModelOf({ catalogue: { policies: { docsEdit: mayEdit } } });

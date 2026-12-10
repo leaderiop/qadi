@@ -351,12 +351,31 @@ export const candidateKeyOf = (candidate: CandidateSubject): string => `${candid
 const sameList = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
   a.length === b.length && a.every((value, index) => Equal.equals(value, b[index]));
 
+/**
+ * Whether two candidates stand for the same subject: the same key and, for a typed or a directory one, the whole subject
+ * (roles, permissions, attributes) compared structurally with `Equal`, so editing a typed subject's chip or reloading a
+ * directory with the same ids and other grants reads as another question (WR-A-02). A role candidate is compared by its
+ * key: its role is the catalogue's, and a role edit is the catalogue's own stale reason. A directory entry's `seenInLog`
+ * marker is a link of identity and no part of what the subject is, so a log that grew does not stale a result.
+ */
+export const sameCandidate = (a: CandidateSubject, b: CandidateSubject): boolean =>
+  candidateKeyOf(a) === candidateKeyOf(b) &&
+  (a._tag === "Typed" || a._tag === "Directory" ? Equal.equals(subjectOf(a), subjectOf(b)) : true);
+
+/** Whether two candidate lists are the same subjects in the same order, see {@link sameCandidate}. */
+export const sameCandidates = (a: ReadonlyArray<CandidateSubject>, b: ReadonlyArray<CandidateSubject>): boolean =>
+  a.length === b.length &&
+  a.every((candidate, index) => {
+    const other = b[index];
+    return other !== undefined && sameCandidate(candidate, other);
+  });
+
 /** Whether two questions ask the same thing: the source is compared on its own, as a stale reason of its own. */
 const sameQuestion = (a: MatrixQuestion | undefined, b: MatrixQuestion | undefined): boolean =>
   a === undefined || b === undefined
     ? a === b
     : Equal.equals(a.policy, b.policy) &&
-      sameList(a.candidates.map(candidateKeyOf), b.candidates.map(candidateKeyOf)) &&
+      sameCandidates(a.candidates, b.candidates) &&
       sameList(a.actions, b.actions) &&
       sameList(a.resources, b.resources);
 

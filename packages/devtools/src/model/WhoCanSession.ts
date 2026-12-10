@@ -33,7 +33,7 @@ import { makeDerivedStore, makeExternalStore } from "./ExternalStore.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
 import type { Grants } from "./Grants.ts";
 import { measuredSourceOf } from "./Matrix.ts";
-import { candidateKeyOf, measuredSourceOfView } from "./MatrixSession.ts";
+import { candidateKeyOf, measuredSourceOfView, sameCandidates } from "./MatrixSession.ts";
 import type { MatrixLoan, MatrixSession, MatrixSnapshot } from "./MatrixSession.ts";
 import { catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
@@ -154,9 +154,6 @@ const ABSENT: WhoCanSnapshot = {
   remedies: undefined,
 };
 
-const sameList = <A>(a: ReadonlyArray<A>, b: ReadonlyArray<A>): boolean =>
-  a.length === b.length && a.every((value, index) => Equal.equals(value, b[index]));
-
 /** Whether two questions ask the same thing: the source is compared on its own, as a stale reason of its own. */
 const sameQuestion = (a: WhoCanQuestion | undefined, b: WhoCanQuestion | undefined): boolean =>
   a === undefined || b === undefined
@@ -164,7 +161,7 @@ const sameQuestion = (a: WhoCanQuestion | undefined, b: WhoCanQuestion | undefin
     : Equal.equals(a.policy, b.policy) &&
       a.action === b.action &&
       Equal.equals(a.resource, b.resource) &&
-      sameList(a.candidates.map(candidateKeyOf), b.candidates.map(candidateKeyOf));
+      sameCandidates(a.candidates, b.candidates);
 
 const holdsDirectory = (candidates: ReadonlyArray<CandidateSubject>): boolean =>
   candidates.some((candidate) => candidate._tag === "Directory");

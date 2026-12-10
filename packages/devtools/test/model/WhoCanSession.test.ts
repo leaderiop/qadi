@@ -614,6 +614,25 @@ describe("what a held answer says besides its rows", () => {
   );
 });
 
+describe("a typed subject edited after a run", () => {
+  it.effect("WCS20b is stale for the question when a typed subject keeps its id and changes its roles", () =>
+    Effect.gen(function* () {
+      const asked: MatrixDraft = { ...askTwo, typed: [makeSubject({ id: "alice" })] };
+      const model = yield* dockModelOf(reading);
+      model.matrix.setQuestion(asked);
+      model.whoCan.run();
+      yield* untilWhoCan(model, ({ state }) => state._tag === "Held");
+      assert.deepStrictEqual(held(model).stale, []);
+
+      model.matrix.addSubjectChip(0, "roles", "editor");
+      assert.deepStrictEqual(held(model).stale, ["question"]);
+
+      model.matrix.setQuestion(asked);
+      assert.deepStrictEqual(held(model).stale, []);
+    }),
+  );
+});
+
 describe("the remedies a denied row holds", () => {
   it.effect("WCS21 hold nothing before a run, and offer a plan, a verification and a reading for no row while no answer is held", () =>
     Effect.gen(function* () {
