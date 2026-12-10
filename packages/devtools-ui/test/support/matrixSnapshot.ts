@@ -54,7 +54,7 @@ export const uncaptured = MatrixCell.NotCaptured({ port: "AttributeResolver" });
 
 export const resultOf = (...cells: ReadonlyArray<MatrixCell>): MatrixResult => ({
   entries: cells.map((cell, at) => entry(cell, at)),
-  measured: { question: { policy: mayRead, candidates: [], actions: ["read"], resources: [], source: { _tag: "Fixtures" }, faults: HashMap.empty() }, source: { _tag: "Fixtures" }, faults: HashMap.empty(), grants: noGrants, catalogueHash: 0, withDirectory: false, ranAt: 0 },
+  measured: { question: { policy: mayRead, candidates: [], actions: ["read"], resources: [], source: { _tag: "Fixtures" }, faults: HashMap.empty() }, source: { _tag: "Fixtures" }, faults: HashMap.empty(), grants: noGrants, catalogue: {}, withDirectory: false, ranAt: 0 },
   completed: cells.every((cell) => cell._tag === "Allow"),
 });
 

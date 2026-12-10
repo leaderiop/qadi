@@ -34,7 +34,7 @@ export const answerOf = (change: Partial<WhoCanAnswer> = {}): WhoCanAnswer => ({
     source: { _tag: "Fixtures" },
     faults: HashMap.empty(),
     grants: noGrants,
-    catalogueHash: 0,
+    catalogue: {},
     withDirectory: false,
     ranAt: 0,
   },

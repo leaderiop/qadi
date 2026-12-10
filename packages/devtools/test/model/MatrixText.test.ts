@@ -60,7 +60,7 @@ describe("the candidate phrase and the measured-under line", () => {
   });
 
   it("MT2 a run reads in the page's zone to the second, a snapshot to the minute, and a directory question says so", () => {
-    const base = { question: undefined, faults: NO_FAULTS, grants, catalogueHash: 0, withDirectory: false, ranAt: 1_700_000_000_000 };
+    const base = { question: undefined, faults: NO_FAULTS, grants, catalogue: {}, withDirectory: false, ranAt: 1_700_000_000_000 };
     const fixturesLine = text.measuredUnder({ ...base, source: MeasuredSource.Fixtures() });
     assert.match(fixturesLine, /^Measured under: fixtures, run at \d\d:\d\d:\d\d, no faults\.$/);
     const liveLine = text.measuredUnder({ ...base, source: MeasuredSource.Live(), withDirectory: true });
@@ -122,7 +122,7 @@ describe("the result head", () => {
       "AttributeResolver",
       PortFault.Fail(),
     );
-    const base = { question: undefined, faults, grants, catalogueHash: 0, withDirectory: false, ranAt: 1_700_000_000_000, source: MeasuredSource.Fixtures() };
+    const base = { question: undefined, faults, grants, catalogue: {}, withDirectory: false, ranAt: 1_700_000_000_000, source: MeasuredSource.Fixtures() };
     assert.match(text.measuredUnder(base), /^Measured under: fixtures, run at \d\d:\d\d:\d\d, faults: AttributeResolver fails, SignatureHistory slow 2 s\.$/);
     const about: PlanAbout = { source: MeasuredSource.Fixtures(), chosen: false, withDirectory: false, faults };
     assert.isTrue(text.plan(ready({ causesIO: false }), about).endsWith(" Under faults: AttributeResolver fails, SignatureHistory slow 2 s."));
@@ -332,7 +332,7 @@ describe("no sentence claims a total", () => {
       text.question({ policy: "docs.edit", resources: [doc] }),
       text.question({ policy: "docs.edit", resources: [] }),
       ...sources.flatMap((source) =>
-        [true, false].map((withDirectory) => text.measuredUnder({ question: undefined, source, faults: NO_FAULTS, grants, catalogueHash: 0, withDirectory, ranAt: 0 })),
+        [true, false].map((withDirectory) => text.measuredUnder({ question: undefined, source, faults: NO_FAULTS, grants, catalogue: {}, withDirectory, ranAt: 0 })),
       ),
       text.summary({ entries: entriesOf(...everyCell) }),
       text.summary({ entries: [] }),
@@ -344,7 +344,7 @@ describe("no sentence claims a total", () => {
       text.stale(["question", "source", "faults", "catalogue"]),
       ...plans,
       ...sources.map((source) => text.plan(ready({ causesIO: source._tag === "Live" }), { source, chosen: false, withDirectory: false, faults: faulted })),
-      text.measuredUnder({ question: undefined, source: MeasuredSource.Fixtures(), faults: faulted, grants, catalogueHash: 0, withDirectory: false, ranAt: 0 }),
+      text.measuredUnder({ question: undefined, source: MeasuredSource.Fixtures(), faults: faulted, grants, catalogue: {}, withDirectory: false, ranAt: 0 }),
       text.notReady(["candidate", "action", "resource"]),
       text.tooLarge({ cells: 2001, bound: 2000 }),
       text.noResult,

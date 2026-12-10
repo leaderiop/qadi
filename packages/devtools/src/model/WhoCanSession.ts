@@ -35,7 +35,7 @@ import type { Grants } from "./Grants.ts";
 import { measuredSourceOf } from "./Matrix.ts";
 import { candidateKeyOf, measuredSourceOfView, sameCandidates } from "./MatrixSession.ts";
 import type { MatrixLoan, MatrixSession, MatrixSnapshot } from "./MatrixSession.ts";
-import { catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
+import { staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { FaultSet } from "./PortFaults.ts";
 import { simulatedOf } from "./SimulationInput.ts";
@@ -298,7 +298,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
                         source: measuredSourceOfView(key.matrix.source, key.afterLive),
                         faults: key.faults,
                         grants: key.grants,
-                        catalogueHash: catalogueHashOf(loan.catalogue ?? {}),
+                        catalogue: loan.catalogue ?? {},
                         withDirectory: holdsDirectory(key.matrix.candidates.candidates),
                         ranAt: key.flow.answer.measured.ranAt,
                       },
@@ -406,7 +406,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
         source: measuredSourceOf(prepared.source, view.capturedAt ?? ranAt),
         faults: question.faults,
         grants,
-        catalogueHash: catalogueHashOf(loan.catalogue ?? {}),
+        catalogue: loan.catalogue ?? {},
         withDirectory: holdsDirectory(question.candidates),
         ranAt,
       };

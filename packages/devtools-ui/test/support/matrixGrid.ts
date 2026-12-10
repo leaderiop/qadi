@@ -65,7 +65,7 @@ export const resultOfGrid = ({ candidates, actions, resources, cell }: GridFixtu
       source: { _tag: "Fixtures" },
       faults: HashMap.empty(),
       grants: grantsOf(() => Grant.NotGranted()),
-      catalogueHash: 0,
+      catalogue: {},
       withDirectory: false,
       ranAt: 0,
     },

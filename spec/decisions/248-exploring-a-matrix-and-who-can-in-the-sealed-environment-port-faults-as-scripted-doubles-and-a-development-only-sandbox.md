@@ -125,7 +125,7 @@ reads).
 **A cell opens its explanation, and every result says what it was measured under (D-07).** Clicking a cell selects it; a detail pane
 in the Access tab shows the explanation of that cell's held outcome with the component the Simulator's result already renders (no new
 explanation component) and "Open in Simulator", which seeds the Simulator with the candidate, action, resource and source. A held
-matrix carries `measuredUnder { question, source, faults, grants, catalogueHash }` (`MeasuredUnder.ts`); any change to one marks it
+matrix carries `measuredUnder { question, source, faults, grants, catalogue }` (`MeasuredUnder.ts`); any change to one marks it
 `Stale`, and a grant withdrawal drops it before the model hears the new input (INV-QD-504). The view reads "measured under: snapshot
 of 10:02, no faults". Rejected: re-evaluating on click (a second run whose answer could differ from the cell's).
 

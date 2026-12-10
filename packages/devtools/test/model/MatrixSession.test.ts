@@ -15,7 +15,6 @@ import type { SubjectDirectory } from "../../src/model/Candidates.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { Grant } from "../../src/model/Grants.ts";
-import { catalogueHashOf } from "../../src/model/MeasuredUnder.ts";
 import { MatrixState as MatrixStates } from "../../src/model/MatrixSession.ts";
 import { EMPTY_DRAFT, candidateKeyOf } from "../../src/model/MatrixSession.ts";
 import type { MatrixDraft, MatrixSession, MatrixState } from "../../src/model/MatrixSession.ts";
@@ -663,7 +662,7 @@ describe("what a result says it was measured under", () => {
 
       const { measured } = held(model).result;
       assert.strictEqual(measured.ranAt, 9_000);
-      assert.strictEqual(measured.catalogueHash, catalogueHashOf(clearanceCatalogue));
+      assert.strictEqual(measured.catalogue, clearanceCatalogue);
       assert.strictEqual(measured.source._tag, "Fixtures");
       assert.strictEqual(measured.faults, NO_FAULTS);
       assert.deepStrictEqual(measured.question.actions, ["read"]);

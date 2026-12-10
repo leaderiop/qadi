@@ -44,7 +44,7 @@ import type { Grants } from "./Grants.ts";
 import { accessMatrix, matrixPlan, measuredSourceOf } from "./Matrix.ts";
 import type { MatrixEntry, MatrixPlan, MatrixQuestion, MatrixResult } from "./Matrix.ts";
 import type { PlanAbout } from "./MatrixText.ts";
-import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
+import { MeasuredSource, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { ObservedResources } from "./ObservedResources.ts";
 import type { FaultSet } from "./PortFaults.ts";
@@ -570,7 +570,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
                         source: measuredSourceNow(view),
                         faults: key.faults,
                         grants: key.grants,
-                        catalogueHash: catalogueHashOf(key.catalogue ?? {}),
+                        catalogue: key.catalogue ?? {},
                         withDirectory: holdsDirectory(candidates.candidates),
                         ranAt: key.flow.result.measured.ranAt,
                       },
@@ -686,7 +686,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
         source: measuredSourceOf(prepared.source, view.capturedAt ?? ranAt),
         faults: question.faults,
         grants,
-        catalogueHash: catalogueHashOf(held.catalogue ?? {}),
+        catalogue: held.catalogue ?? {},
         withDirectory: holdsDirectory(question.candidates),
         ranAt,
       };

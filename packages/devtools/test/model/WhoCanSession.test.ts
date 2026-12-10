@@ -10,7 +10,6 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Latch from "effect/Latch";
 import { afterEach, vi } from "vitest";
 import { makeSubject } from "@qadi/core";
-import { catalogueHashOf } from "../../src/model/MeasuredUnder.ts";
 import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
@@ -548,7 +547,7 @@ describe("what a held answer says besides its rows", () => {
       assert.strictEqual(answer.measured.source._tag, "Fixtures");
       assert.strictEqual(answer.measured.grants.whoCan._tag, "Granted");
       assert.strictEqual(answer.measured.faults, NO_FAULTS);
-      assert.strictEqual(answer.measured.catalogueHash, catalogueHashOf(editCatalogue));
+      assert.strictEqual(answer.measured.catalogue, editCatalogue);
       assert.strictEqual(answer.measured.question.action, "edit");
       assert.isTrue(answer.measured.withDirectory);
 

@@ -10,7 +10,6 @@ import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
-import * as Hash from "effect/Hash";
 import type { Catalogue } from "./Catalogue.ts";
 import type { Grants } from "./Grants.ts";
 import type { FaultSet } from "./PortFaults.ts";
@@ -31,7 +30,8 @@ export interface MeasuredUnder<Q = unknown> {
   /** The port faults the run was under, so a faulted answer is never read as a real one (INV-QD-504). */
   readonly faults: FaultSet;
   readonly grants: Grants;
-  readonly catalogueHash: number;
+  /** The catalogue the run read (`{}` when the host gave none), kept so a later catalogue is compared with `Equal`, not by a hash (IN-A-02). */
+  readonly catalogue: Catalogue;
   /** Whether the directory's subjects were among the candidates. */
   readonly withDirectory: boolean;
   /** The time the run started, read from `Clock`. */
@@ -42,17 +42,28 @@ export interface MeasuredUnder<Q = unknown> {
 export type StaleReason = "question" | "source" | "faults" | "catalogue";
 
 /**
- * A hash of what a catalogue declares, equal for two catalogues built separately with equal policies and roles.
+ * Whether two catalogues declare the same policies and roles: each policy's name and body, in catalogue order, then each
+ * role, compared with `Equal`.
  *
- * Each policy's name and its policy, in catalogue order, then each role by value, so a renamed policy, a changed
- * policy and a role whose permissions changed each move it. Package-private. A hash is not an identity: two catalogues
- * that differ and hash alike would read as unchanged, a 32-bit collision the stale line accepts.
+ * Equal for two catalogues built separately with equal policies and roles, and not for a renamed policy, a changed policy
+ * or a role whose permissions changed. Package-private. It decides on equality and never on a hash, so two catalogues that
+ * differ are never read as unchanged by a collision.
  */
-export const catalogueHashOf = (catalogue: Catalogue): number =>
-  Hash.array([
-    Hash.array(Object.entries(catalogue.policies ?? {}).flatMap(([name, policy]) => [Hash.string(name), Hash.hash(policy)])),
-    Hash.array((catalogue.roles ?? []).map((role) => Hash.hash(role))),
-  ]);
+export const sameCatalogue = (a: Catalogue, b: Catalogue): boolean => {
+  const policiesA = Object.entries(a.policies ?? {});
+  const policiesB = Object.entries(b.policies ?? {});
+  const rolesA = a.roles ?? [];
+  const rolesB = b.roles ?? [];
+  return (
+    policiesA.length === policiesB.length &&
+    policiesA.every(([name, policy], index) => {
+      const other = policiesB[index];
+      return other !== undefined && name === other[0] && Equal.equals(policy, other[1]);
+    }) &&
+    rolesA.length === rolesB.length &&
+    rolesA.every((role, index) => Equal.equals(role, rolesB[index]))
+  );
+};
 
 /**
  * What changed between a held result and the dock now, in the order question, source, faults, catalogue.
@@ -69,7 +80,7 @@ export const staleReasonsOf = <Q>(
   if (!sameQuestion(measured.question, current.question)) reasons.push("question");
   if (!Equal.equals(measured.source, current.source)) reasons.push("source");
   if (!Equal.equals(measured.faults, current.faults)) reasons.push("faults");
-  if (measured.catalogueHash !== current.catalogueHash) reasons.push("catalogue");
+  if (!sameCatalogue(measured.catalogue, current.catalogue)) reasons.push("catalogue");
   return reasons;
 };
 
@@ -93,7 +104,7 @@ export const measuredUnder = Effect.fn("qadi.devtools.measuredUnder")(function* 
     source: parts.source,
     faults: parts.faults,
     grants: parts.grants,
-    catalogueHash: catalogueHashOf(parts.catalogue),
+    catalogue: parts.catalogue,
     withDirectory: parts.withDirectory,
     ranAt,
   };

@@ -6,16 +6,20 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Hash from "effect/Hash";
+import * as Predicate from "effect/Predicate";
 import * as HashMap from "effect/HashMap";
 import * as TestClock from "effect/testing/TestClock";
 import { hasRole, permission, role } from "@qadi/core";
+import type { Role } from "@qadi/core";
 import { NO_FAULTS, PortFault } from "../../src/model/PortFaults.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { Grant, grantsOf } from "../../src/model/Grants.ts";
 import {
-  catalogueHashOf,
   MeasuredSource,
   measuredUnder,
+  sameCatalogue,
   staleReasonsOf,
 } from "../../src/model/MeasuredUnder.ts";
 import type { MeasuredUnder } from "../../src/model/MeasuredUnder.ts";
@@ -35,7 +39,7 @@ const measured = (overrides: Partial<MeasuredUnder<Question>> = {}): MeasuredUnd
   source: MeasuredSource.Fixtures(),
   faults: NO_FAULTS,
   grants: grantsOf(() => Grant.Granted()),
-  catalogueHash: catalogueHashOf(catalogueBuilt()),
+  catalogue: catalogueBuilt(),
   withDirectory: false,
   ranAt: 1_000,
   ...overrides,
@@ -47,8 +51,8 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
     // Separately built, equal catalogues and sources are the same measurement.
     assert.deepStrictEqual(
       staleReasonsOf(
-        measured({ source: MeasuredSource.Snapshot({ capturedAt: 5 }), catalogueHash: catalogueHashOf(catalogueBuilt()) }),
-        measured({ source: MeasuredSource.Snapshot({ capturedAt: 5 }), catalogueHash: catalogueHashOf(catalogueBuilt()) }),
+        measured({ source: MeasuredSource.Snapshot({ capturedAt: 5 }), catalogue: catalogueBuilt() }),
+        measured({ source: MeasuredSource.Snapshot({ capturedAt: 5 }), catalogue: catalogueBuilt() }),
       ),
       [],
     );
@@ -91,7 +95,7 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
 
   it("names the catalogue when a policy changed", () => {
     assert.deepStrictEqual(
-      staleReasonsOf(measured(), measured({ catalogueHash: catalogueHashOf(catalogueBuilt("editor")) })),
+      staleReasonsOf(measured(), measured({ catalogue: catalogueBuilt("editor") })),
       ["catalogue"],
     );
   });
@@ -101,7 +105,7 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
       staleReasonsOf(
         measured(),
         measured({
-          catalogueHash: catalogueHashOf(catalogueBuilt("editor")),
+          catalogue: catalogueBuilt("editor"),
           faults: HashMap.set(NO_FAULTS, "AttributeResolver", PortFault.Fail()),
           source: MeasuredSource.Live(),
           question: { action: "write" },
@@ -117,32 +121,45 @@ describe("staleReasonsOf names what differs, in a fixed order (BEH-QD-1025)", ()
   });
 });
 
-describe("catalogueHashOf is a hash of what the catalogue holds", () => {
-  it("is equal for two catalogues built separately with equal policies and roles", () => {
-    assert.strictEqual(catalogueHashOf(catalogueBuilt()), catalogueHashOf(catalogueBuilt()));
+describe("sameCatalogue decides on equality of what the catalogue holds", () => {
+  it("is true for two catalogues built separately with equal policies and roles", () => {
+    assert.isTrue(sameCatalogue(catalogueBuilt(), catalogueBuilt()));
   });
 
-  it("changes when one policy changes, a role changes, or a policy is renamed", () => {
-    const base = catalogueHashOf(catalogueBuilt());
-    assert.notStrictEqual(catalogueHashOf(catalogueBuilt("editor")), base);
-    assert.notStrictEqual(
-      catalogueHashOf({ ...catalogueBuilt(), roles: [role({ name: "reader" }), role({ name: "editor" })] }),
-      base,
-    );
-    assert.notStrictEqual(
-      catalogueHashOf({ ...catalogueBuilt(), policies: { read: hasRole("reader"), canWrite: hasRole("editor") } }),
-      base,
-    );
+  it("is false when one policy changes, a role changes, or a policy is renamed", () => {
+    assert.isFalse(sameCatalogue(catalogueBuilt(), catalogueBuilt("editor")));
+    assert.isFalse(sameCatalogue(catalogueBuilt(), { ...catalogueBuilt(), roles: [role({ name: "reader" }), role({ name: "editor" })] }));
+    assert.isFalse(sameCatalogue(catalogueBuilt(), { ...catalogueBuilt(), policies: { read: hasRole("reader"), canWrite: hasRole("editor") } }));
   });
 
-  it("hashes a catalogue with nothing declared alike whether the fields are absent or empty, and unlike a declared one", () => {
-    assert.strictEqual(catalogueHashOf({}), catalogueHashOf({ policies: {}, roles: [] }));
-    assert.notStrictEqual(catalogueHashOf({}), catalogueHashOf(catalogueBuilt()));
+  it("holds a catalogue with nothing declared equal whether the fields are absent or empty, and unlike a declared one", () => {
+    assert.isTrue(sameCatalogue({}, { policies: {}, roles: [] }));
+    assert.isFalse(sameCatalogue({}, catalogueBuilt()));
+  });
+
+  it("does not read two roles that hash alike but differ as unchanged (IN-A-02)", () => {
+    // A role whose hash is a constant, so any two of them collide: only the equality can tell them apart.
+    const colliding = (permissions: ReadonlyArray<string>): Role => {
+      const base = role({ name: "r", permissions: permissions.map((key) => permission("doc", key)) });
+      return Object.assign(base, {
+        [Hash.symbol]: () => 7,
+        [Equal.symbol]: (that: unknown) => Predicate.hasProperty(that, "permissions") && Equal.equals(that.permissions, base.permissions),
+      });
+    };
+    const one = colliding(["read"]);
+    const other = colliding(["write"]);
+    assert.strictEqual(Hash.hash(one), Hash.hash(other));
+    assert.isFalse(sameCatalogue({ roles: [one] }, { roles: [other] }));
+    assert.isTrue(sameCatalogue({ roles: [one] }, { roles: [colliding(["read"])] }));
+    assert.deepStrictEqual(
+      staleReasonsOf(measured({ catalogue: { roles: [one] } }), measured({ catalogue: { roles: [other] } })),
+      ["catalogue"],
+    );
   });
 });
 
 describe("measuredUnder reads Clock when the run starts (BEH-QD-1025)", () => {
-  it.effect("pins ranAt to the test clock and records the catalogue's hash", () =>
+  it.effect("pins ranAt to the test clock and records the catalogue it read", () =>
     Effect.gen(function* () {
       yield* TestClock.adjust("5 seconds");
       const one = yield* measuredUnder({
@@ -154,7 +171,7 @@ describe("measuredUnder reads Clock when the run starts (BEH-QD-1025)", () => {
         withDirectory: true,
       });
       assert.strictEqual(one.ranAt, 5_000);
-      assert.strictEqual(one.catalogueHash, catalogueHashOf(catalogueBuilt()));
+      assert.isTrue(sameCatalogue(one.catalogue, catalogueBuilt()));
       assert.isTrue(one.withDirectory);
       assert.deepStrictEqual(one.question, { action: "read" });
 
