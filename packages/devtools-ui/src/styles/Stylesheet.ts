@@ -306,7 +306,9 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-access-question { display: inline-flex; flex: 1 1 0; align-items: center; gap: var(--qd-space-xs); min-width: 8ch; }`,
   `.qd-access-line { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-access-form { margin-bottom: 0; background: var(--qd-raised); }`,
-  `.qd-access-field { display: inline-flex; align-items: center; gap: var(--qd-space-sm); }`,
+  // A select sizes to its longest option, which can be a whole resource id: the field and its select shrink to the row instead.
+  `.qd-access-field { display: inline-flex; align-items: center; gap: var(--qd-space-sm); min-width: 0; max-width: 100%; }`,
+  `.qd-access-field > .qd-input { min-width: 0; text-overflow: ellipsis; }`,
   `.qd-access-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
   `.qd-access-plan { flex: 1 1 32ch; min-width: 0; }`,
   // The port-fault list (ADR-QD-248): one row per port, on one line at a container of 560px or more and, below it, with the port name on a line

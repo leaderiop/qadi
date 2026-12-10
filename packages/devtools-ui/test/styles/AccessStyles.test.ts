@@ -34,6 +34,12 @@ describe("the Access tab's stylesheet rows", () => {
     }
   });
 
+  it("lets a field and its select shrink to the row, so a long option never widens the dock body", () => {
+    const field = rule(".qd-access-field");
+    expect([field.get("min-width"), field.get("max-width")]).toEqual(["0", "100%"]);
+    expect(rule(".qd-access-field > .qd-input").get("min-width")).toBe("0");
+  });
+
   it("aligns the run row's and the head's digits and lets the plan sentence take the row's width", () => {
     expect(rule(".qd-access-run").get("font-variant-numeric")).toBe("tabular-nums");
     expect(rule(".qd-matrix-head").get("font-variant-numeric")).toBe("tabular-nums");
