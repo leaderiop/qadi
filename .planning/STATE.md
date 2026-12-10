@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 24
+current_plan: 25
 status: executing
-stopped_at: Completed 126-23-PLAN.md
-last_updated: "2026-12-10T05:16:02.788Z"
+stopped_at: Completed 126-24-PLAN.md
+last_updated: "2026-12-10T06:06:54.413Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 2cb8520e32c7409c93a638def4da33bc81978cc4
+state_head: 226942305a879ae3b96bc260c4075bf133ae3a24
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 179
+  completed_plans: 180
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 24
+Current Plan: 25
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1238,6 +1238,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P21 | 17 min | 3 tasks | 14 files |
 | Phase 126 P22 | 22min | 3 tasks | 22 files |
 | Phase QD-126 P23 | 95min | 3 tasks | 19 files |
+| Phase 126 P24 | 80min | 3 tasks | 56 files |
 
 ## Accumulated Context
 
@@ -2371,6 +2372,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 22: the React sandbox override's change signal is an external store on the slot (not an atom in the host registry); useDecisionSuspense keeps reading the host while an override is set
 - [Phase 126]: Plan 22: listHolds(holds, registered) is published from @qadi/devtools (decided autonomously) so the Sandbox tab lists holds in registration order without ordering them itself
 - [Phase QD-126]: Plan 23: the Effect UI override is a second atom read before the real subject inside the read-only projection, so no SetSubject and no Gates.ts change; its key is HMAC-minted per activation so no seed covers it
+- [Phase 126]: The sandbox seam is the neutral union (enter, leave, active, yourself, subscribe, reask); controller commands are Effects; a Rechecking hold reads Pending on a gate because a sandbox answer is a seed without a covering key (INV-QD-463); @qadi/effect-ui is an optional peer reached from src/effect-ui and test/effect-ui only, held by gate 14 check 3k
 
 ### Pending Todos
 
@@ -2503,8 +2505,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T05:16:01.186Z
-Stopped at: Completed 126-23-PLAN.md
+Last session: 2026-12-10T06:06:53.119Z
+Stopped at: Completed 126-24-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
