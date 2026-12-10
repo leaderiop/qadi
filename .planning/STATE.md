@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 22
+current_plan: 23
 status: executing
-stopped_at: Completed 126-21-PLAN.md
-last_updated: "2026-12-10T04:29:49.029Z"
+stopped_at: Completed 126-22-PLAN.md
+last_updated: "2026-12-10T04:54:15.879Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: d6f8080afd031ce60894f289739669914e7df99c
+state_head: 66a3336e051cad72f111d8919ba0f969affee757
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 177
+  completed_plans: 178
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 22
+Current Plan: 23
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1236,6 +1236,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P19 | 40min | 3 tasks | 17 files |
 | Phase 126 P20 | 35min | 3 tasks | 31 files |
 | Phase 126 P21 | 17 min | 3 tasks | 14 files |
+| Phase 126 P22 | 22min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2366,6 +2367,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 20: Hold, Holds and SandboxOrigin live in leaf modules, not Sandbox.ts, because madge counts type imports and one module would be a cycle; sandboxLayer takes no catalogue since a Ref key equals its body's key
 - [Phase 126]: Plan 20: holds are latches owned by the caller so a rebuilt sandbox layer keeps an unreleased latch; the sandboxLane store is a ring of 500, so the model holds 25 stores and 32 bounds rows
 - [Phase 126]: Plan 21: the #sandbox sentinel literal lives only in SandboxLive.ts; the development twin builds Sandbox.ts as a library under explicit conditions until plan 24 puts a reach in the mount
+- [Phase 126]: Plan 22: the React sandbox override's change signal is an external store on the slot (not an atom in the host registry); useDecisionSuspense keeps reading the host while an override is set
+- [Phase 126]: Plan 22: listHolds(holds, registered) is published from @qadi/devtools (decided autonomously) so the Sandbox tab lists holds in registration order without ordering them itself
 
 ### Pending Todos
 
@@ -2498,8 +2501,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T04:29:47.391Z
-Stopped at: Completed 126-21-PLAN.md
+Last session: 2026-12-10T04:54:14.375Z
+Stopped at: Completed 126-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
