@@ -30,7 +30,8 @@
  *                 the one dynamic import holds the sentinel once, and each condition resolves its own mount
  *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
  *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one with the controller it wraps,
- *                 and no static closure of the island holds the live controller's sentinel
+ *                 and no static closure of the island holds the live controller's sentinel; the controller's fault arming is `Refused`
+ *                 under the default conditions and `Armable` under `development`
  *   3k. optional peer — `@qadi/effect-ui` is a ranged, optional peer, no static closure of the root or `./react` names it,
  *                 and both import with it refused, under the default conditions and `development`
  *   3i. react sandbox — the same two probes for `@qadi/react`'s provider slot (`SandboxSeamOff.js` and
@@ -1253,7 +1254,8 @@ try {
 // condition in a child process of its own, behind a resolve hook that records which sandbox file was loaded. The
 // default conditions must load `SandboxOff.js` alone and give a controller that is marked off and refuses `start`;
 // `--conditions=development` must load `SandboxLive.js` and the controller it wraps, and never `SandboxOff.js`, and give the one marked with the sentinel. A production
-// bundle that carried the live controller would fail the first.
+// bundle that carried the live controller would fail the first. The probe reads the controller's `faults._tag` too: port
+// faults are armed under `development` only, so the default conditions must answer `Refused` and `development` `Armable`.
 // ---------------------------------------------------------------------------
 
 {
@@ -1281,7 +1283,7 @@ const answer = await Effect.runPromise(
     Effect.gen(function* () {
       const model = yield* makeDockModel();
       const controller = yield* sandboxController({ model, seam: undefined });
-      return { build: controller.build, start: yield* controller.start() };
+      return { build: controller.build, faults: controller.faults._tag, start: yield* controller.start() };
     }),
   ),
 );
@@ -1305,16 +1307,16 @@ process.exit(0);
       const off = sandboxOf([]);
       const live = sandboxOf(["--conditions=development"]);
       const loads = (probe) => (probe.files ?? []).join(", ");
-      if (loads(off) !== "SandboxOff.js" || off.build !== "off" || off.start?.reason !== "NotDevelopment") {
-        fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and start ${JSON.stringify(off.start)}, wanted SandboxOff.js alone, build "off" and a NotDevelopment refusal`);
+      if (loads(off) !== "SandboxOff.js" || off.build !== "off" || off.start?.reason !== "NotDevelopment" || off.faults !== "Refused") {
+        fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)}, faults ${JSON.stringify(off.faults)} and start ${JSON.stringify(off.start)}, wanted SandboxOff.js alone, build "off", faults "Refused" and a NotDevelopment refusal`);
       }
       // The live module is the entry and builds on the controller, so the two load together and the off module never.
       const liveFiles = [...(live.files ?? [])].sort().join(", ");
-      if (liveFiles !== "SandboxController.js, SandboxLive.js" || live.build !== SANDBOX_SENTINEL || live.start?.reason !== "NoBinding") {
-        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)} and start ${JSON.stringify(live.start)}, wanted SandboxLive.js and SandboxController.js, build "${SANDBOX_SENTINEL}" and a NoBinding refusal`);
+      if (liveFiles !== "SandboxController.js, SandboxLive.js" || live.build !== SANDBOX_SENTINEL || live.start?.reason !== "NoBinding" || live.faults !== "Armable") {
+        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)}, faults ${JSON.stringify(live.faults)} and start ${JSON.stringify(live.start)}, wanted SandboxLive.js and SandboxController.js, build "${SANDBOX_SENTINEL}", faults "Armable" and a NoBinding refusal`);
       }
-      if (loads(off) === "SandboxOff.js" && liveFiles === "SandboxController.js, SandboxLive.js" && off.build === "off" && live.build === SANDBOX_SENTINEL) {
-        console.log("sandbox: the default conditions load SandboxOff.js and refuse, --conditions=development loads SandboxLive.js and carries the sentinel");
+      if (loads(off) === "SandboxOff.js" && liveFiles === "SandboxController.js, SandboxLive.js" && off.build === "off" && live.build === SANDBOX_SENTINEL && off.faults === "Refused" && live.faults === "Armable") {
+        console.log("sandbox: the default conditions load SandboxOff.js, refuse and refuse fault arming, --conditions=development loads SandboxLive.js, carries the sentinel and arms faults");
       }
     } catch (error) {
       fail(`resolving the packed sandbox controller under each condition failed:\n${why(error)}`);

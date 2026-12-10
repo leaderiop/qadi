@@ -422,7 +422,7 @@ export const start = (host: Element) =>
 `Kill`, `Timeout` or `Slow`, each injected through a scripted double that says it was injected. The status strip is never healthy while one
 is armed, and a result records the faults it ran under, so a faulted answer is never read as a real one. `Slow` under a `Live` source is
 refused, because it replays an answer the dock holds. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a
-remedy verification take no faults.
+remedy verification take no faults. Port faults are armed under the `development` condition only: a production dock draws no fault control and arms none, while the matrix and who-can run there unfaulted.
 
 **Sandbox.** The Sandbox tab decides the page's own guards in the dock's sealed environment instead of the host's, as yourself or as
 another subject (view-as: a declared role, no role, a typed or pinned subject and, only under the who-can grant, a directory subject loaded
