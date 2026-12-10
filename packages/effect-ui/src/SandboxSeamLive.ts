@@ -40,7 +40,6 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as CryptoError from "effect/crypto/CryptoError";
 import * as Mac from "effect/crypto/Mac";
@@ -223,7 +222,8 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           Array.from(hosted.values()),
           ({ args, context }) =>
             Effect.gen(function* () {
-              if (AsyncResult.isInitial(yield* QadiDecision.peek(args))) return;
+              // An entry the host has not answered yet has nothing to keep.
+              if (outcomeOf(yield* QadiDecision.peek(args))._tag === "Pending") return;
               yield* Effect.forkIn(Stream.runDrain(QadiDecision.changes(args)), scope, { startImmediately: true });
             }).pipe(Effect.provideContext(context)),
           { discard: true },
