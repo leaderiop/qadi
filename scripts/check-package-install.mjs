@@ -26,8 +26,8 @@
  *   3c. escape  — no packed .d.ts names a path outside its package, into src/,
  *                 or to a @qadi subpath no packed manifest declares
  *   3d. island  — the packed island mounts and unmounts under the `development` condition
- *   3e. sentinel — no static closure of the island holds the renderer's sentinel, the one
- *                 dynamic import holds it once, and each condition resolves its own mount
+ *   3e. sentinel — no static closure of the island holds the renderer's sentinel or the sandbox banner's host (`lib/banner/BannerHost.js`),
+ *                 the one dynamic import holds the sentinel once, and each condition resolves its own mount
  *   3f. on demand — the default-condition mount loads the dock after a 200 and after nothing else
  *   3h. sandbox — the default conditions load the off sandbox controller alone, `development` the live one with the controller it wraps,
  *                 and no static closure of the island holds the live controller's sentinel
@@ -1017,6 +1017,8 @@ try {
 const SENTINEL = "qadi-dock-renderer";
 // The one value the live sandbox controller carries; the default conditions' closure must hold none (ADR-QD-248, T-126-14).
 const SANDBOX_SENTINEL = "qadi-sandbox-live";
+// The banner host's file in the packed island: only the live sandbox module imports it, so no default static closure holds it.
+const BANNER_HOST_FILE = "lib/banner/BannerHost.js";
 
 // shortcut: a regex tokenizer, not a parse; it keeps string and template literals whole and drops comments, which
 // holds for tsc's own output, and a regex literal holding a quote would end it early. Upgrade to a real parse then.
@@ -1104,6 +1106,15 @@ await import("./k.js");
         if (withoutComments(readFileSync(join(island.target, file), "utf8")).includes(SANDBOX_SENTINEL)) {
           fail(`@qadi/devtools-ui/${file} holds the sandbox sentinel "${SANDBOX_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live sandbox`);
         }
+      }
+      // The sandbox banner's host is the live controller's alone (ADR-QD-248, BEH-QD-1038): a default static closure that reaches it
+      // carries the banner into a production bundle. The check plants a closure that reaches it, and one that does not, first.
+      const bannerHostIn = (files) => [...files].filter((file) => file === BANNER_HOST_FILE);
+      if (bannerHostIn(new Set(["lib/index.js", BANNER_HOST_FILE])).length !== 1 || bannerHostIn(new Set(["lib/index.js"])).length !== 0) {
+        fail("[banner-host-self-check] the banner host reading did not refuse a planted closure that reaches it, or refused one that does not");
+      }
+      for (const file of bannerHostIn(staticClosure)) {
+        fail(`@qadi/devtools-ui/${file} is the banner host and is in the static closure of an entry point, so a production bundle carries the sandbox banner`);
       }
       for (const file of holders(staticClosure)) {
         fail(`@qadi/devtools-ui/${file} holds the sentinel "${SENTINEL}" and is in the static closure of an entry point, so a bundle that never loads the dock still carries it`);
