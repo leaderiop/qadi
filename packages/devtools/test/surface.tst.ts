@@ -705,7 +705,16 @@ test("the matrix is asked a question, answers a result that says what it was mea
   expect<DockModel["matrix"]>().type.toBe<MatrixSession>();
   expect<DockModelInputs["subjects"]>().type.toBe<SubjectDirectory | undefined>();
   expect<keyof MatrixSession>().type.toBe<
-    "subscribe" | "getSnapshot" | "setQuestion" | "chooseSource" | "loadDirectory" | "run" | "stop"
+    | "subscribe"
+    | "getSnapshot"
+    | "setQuestion"
+    | "chooseSource"
+    | "loadDirectory"
+    | "addSubjectChip"
+    | "removeSubjectChip"
+    | "observed"
+    | "run"
+    | "stop"
   >();
   expect(matrixText.candidate).type.toBe<(candidate: CandidateSubject) => string>();
 });
@@ -729,6 +738,7 @@ test("who can is asked a question, answers three lists with limits it always car
     | "stop"
     | "remedyPlan"
     | "verifyRemedies"
+    | "remediesOf"
   >();
   expect(whoCanText).type.toBe<WhoCanText>();
   expect(wayIn).type.toBe<typeof wayIn>();
