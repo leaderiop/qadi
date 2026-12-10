@@ -818,3 +818,7 @@ entries:
     file: "248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md"
     title: "Exploring: a matrix and who-can in the sealed environment, port faults as scripted doubles, and a development-only sandbox"
     status: "Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241"
+  - id: "ADR-QD-249"
+    file: "249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md"
+    title: "Beyond the browser: a CLI, a loopback proxy and a read-only MCP server over the same models"
+    status: "Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248"
