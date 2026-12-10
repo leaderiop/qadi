@@ -7,8 +7,9 @@
  */
 import * as Effect from "effect/Effect";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dockText } from "@qadi/devtools";
-import { accessDock, askEditOfDoc, askReadOfDoc, gatedCatalogue, gatedPorts, named, one, press, runMatrix } from "../support/accessFixtures.ts";
+import { dockText, whoCanText } from "@qadi/devtools";
+import { accessDock, askEditOfDoc, askReadOfDoc, catalogue, gatedCatalogue, gatedPorts, named, one, press, runMatrix } from "../support/accessFixtures.ts";
+import { grantedDock, stubGrants } from "../support/grants.ts";
 import { goTo, openDock } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
 import { inAct } from "./act.ts";
@@ -124,5 +125,63 @@ describe("what a run's end owes the dock's own focus", () => {
     });
 
     expect(dock.root.activeElement).toBe(live);
+  });
+});
+
+describe("a withdrawn who-can permission while the Who can view is open (BEH-QD-1028, T-126-69)", () => {
+  const options = { url: "/api", diagnostics: { intervalMillis: 20 }, catalogue } as const;
+  const polite = (dock: Awaited<ReturnType<typeof grantedDock>>): string | null =>
+    dock.root.querySelector("[role=status][aria-live=polite]")?.textContent ?? null;
+
+  /** Opens the Who can view with a held result, then moves the mount to a server that refuses who can. */
+  const withdraw = async (): Promise<Awaited<ReturnType<typeof grantedDock>>> => {
+    const dock = await grantedDock({ whoCan: true }, options);
+    await press(named(dock, dockText.access.whoCanView));
+    await inAct(() => {
+      const { draft } = dock.model.matrix.getSnapshot();
+      dock.model.matrix.setQuestion({ ...draft, actions: ["edit"], resources: [{ id: "doc-1" }] });
+    });
+    await press(one(dock, "qadi-whocan-run-button"));
+    await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-whocan-summary")).not.toBeNull()));
+    return dock;
+  };
+
+  const refuse = async (dock: Awaited<ReturnType<typeof grantedDock>>): Promise<void> => {
+    stubGrants({ whoCan: false });
+    // Another server is another grant: the answers of the replaced one are not carried over.
+    await inAct(() => dock.handle.configure({ ...options, url: "/api-other" }));
+    await inAct(() => vi.waitFor(() => expect(dock.model.whoCan.getSnapshot().offered).toBe(false)));
+  };
+
+  it("returns the tab to the matrix view with the result gone, and says once that the results were cleared", async () => {
+    const dock = await withdraw();
+    expect(named(dock, dockText.access.whoCanView).getAttribute("aria-pressed")).toBe("true");
+
+    await refuse(dock);
+
+    expect(one(dock, "qadi-whocan")).toBeNull();
+    expect(one(dock, "qadi-whocan-result")).toBeNull();
+    expect(one(dock, "qadi-access-view-whoCan")).toBeNull();
+    expect(one(dock, "qadi-access-view-matrix")?.getAttribute("aria-pressed")).toBe("true");
+    expect(polite(dock)).toBe(whoCanText.clearedAnnounced);
+  });
+
+  it("leaves the host page's input focused", async () => {
+    const dock = await withdraw();
+    const input = hostInput();
+
+    await refuse(dock);
+
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("hands focus to the Access tabpanel when the removed `Who can` button held it", async () => {
+    const dock = await withdraw();
+    one(dock, "qadi-access-view-whoCan")?.focus();
+    expect(dock.root.activeElement).toBe(one(dock, "qadi-access-view-whoCan"));
+
+    await refuse(dock);
+
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
   });
 });

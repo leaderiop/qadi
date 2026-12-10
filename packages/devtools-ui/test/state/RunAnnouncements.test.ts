@@ -6,10 +6,10 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Scope from "effect/Scope";
 import { describe, expect, it } from "vitest";
-import { DiffBase, ImpactReplayState, MatrixState, PolicyDiffState, makeExternalStore, matrixText, policyDiffPlan, policyDiffText } from "@qadi/devtools";
+import { DiffBase, ImpactReplayState, MatrixState, PolicyDiffState, WhoCanState, makeExternalStore, matrixText, policyDiffPlan, policyDiffText, whoCanText } from "@qadi/devtools";
 import { makeRunAnnouncements } from "../../src/state/RunAnnouncements.ts";
 import { allow, resultOf, snapshotOf } from "../support/matrixSnapshot.ts";
-import { whoCanSnapshot } from "../support/whoCanSnapshot.ts";
+import { heldAnswer, whoCanSnapshot } from "../support/whoCanSnapshot.ts";
 
 const base = DiffBase.Draft({ name: "docs.edit", hash: "abc12345", how: "Pasted" });
 const plan = policyDiffPlan([{ from: "Pin", subjectId: "a", input: { subject: { id: "a", roles: ["editor"] }, action: "read" } }]);
@@ -126,5 +126,52 @@ describe("a matrix run's end is announced once, when a press owes it (DVEXR-01)"
     closed.close();
     closed.matrix.set(snapshotOf({ state: MatrixState.Held({ result, stale: [], partial: undefined }) }));
     expect(closed.said).toEqual([]);
+  });
+});
+
+describe("a who-can run's end and a withdrawn permission's clearing are announced once (DVEXR-02)", () => {
+  it("says a finished run's summary once, from the mount, when a press owed it", () => {
+    const { whoCan, said, runs } = fixture();
+    runs.owe("whoCan");
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.Running({ done: 0, total: 3 }) }));
+    const answer = heldAnswer();
+    whoCan.set(whoCanSnapshot({ state: answer }));
+    whoCan.set(whoCanSnapshot({ state: answer }));
+    expect(said).toEqual([whoCanText.finishedAnnounced(answer.answer)]);
+  });
+
+  it("says the stopped sentence for a stopped run and the failure for one that could not finish", () => {
+    const { whoCan, said, runs } = fixture();
+    runs.owe("whoCan");
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.Running({ done: 1, total: 3 }) }));
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.Held({ answer: heldAnswer().answer, stale: [], partial: { of: 3 } }) }));
+    runs.owe("whoCan");
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.Running({ done: 0, total: 3 }) }));
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.RunFailed({ error: "Defect" }) }));
+    expect(said).toEqual([whoCanText.stoppedAnnounced, whoCanText.runFailed("Defect")]);
+  });
+
+  it("says nothing for a run nobody pressed", () => {
+    const { whoCan, said } = fixture();
+    whoCan.set(whoCanSnapshot({ state: WhoCanState.Running({ done: 0, total: 3 }) }));
+    whoCan.set(whoCanSnapshot({ state: heldAnswer() }));
+    expect(said).toEqual([]);
+  });
+
+  it("says the results were cleared once when the grant is withdrawn while a result is held, and nothing otherwise", () => {
+    const { whoCan, said } = fixture();
+    whoCan.set(whoCanSnapshot({ state: heldAnswer() }));
+    whoCan.set(whoCanSnapshot({ offered: false, state: WhoCanState.Idle(), actions: [], resources: [], action: undefined, resource: undefined }));
+    whoCan.set(whoCanSnapshot({ offered: false, state: WhoCanState.Idle(), actions: [], resources: [], action: undefined, resource: undefined }));
+    expect(said).toEqual([whoCanText.clearedAnnounced]);
+  });
+
+  it("says nothing of a withdrawal when no result was held, or when the scope is closed", () => {
+    const { whoCan, said, close } = fixture();
+    whoCan.set(whoCanSnapshot({ offered: false, state: WhoCanState.Idle() }));
+    whoCan.set(whoCanSnapshot({ state: heldAnswer() }));
+    close();
+    whoCan.set(whoCanSnapshot({ offered: false, state: WhoCanState.Idle() }));
+    expect(said).toEqual([]);
   });
 });
