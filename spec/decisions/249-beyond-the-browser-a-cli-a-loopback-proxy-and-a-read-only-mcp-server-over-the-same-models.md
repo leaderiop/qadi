@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -634,6 +634,14 @@ Stated by plan 02, before any barrel is edited, from the roles listed in section
 - (−) `DevtoolsCapability`, `DevtoolsRoute`, the diagnostics wire and `DockModelInputs` change shape, so a host upgrading regenerates
   its pins (an upgrade note ships with each changeset).
 - (−) The chip copies the trace id and does not drive Effect DevTools' view, because the installed protocol cannot be told to.
+
+**The identity record (the assumption-delta check's `chosen` signal fired on "custom headers").** The identity of a record's source stays
+its own `environment`, which is already on every record and on the diagnostics reading (Phase 123). Several upstreams do not add a
+second identity: two upstreams that report one `environment` are refused at startup (`DuplicateEnvironment`), so one environment still
+names one source, and the proxy stamps nothing on a record. The custom headers (`--header`, `QADI_TOKEN`, `QADI_HEADERS`) are
+configuration of the transport, not an identity, and never reach a record. The decision is no-change; what would force a promotion is
+two servers that must share one environment label, which would need an upstream identity on the record, and rewriting records to stamp
+an upstream was rejected above because it changes evidence.
 
 ## What enforces it
 
