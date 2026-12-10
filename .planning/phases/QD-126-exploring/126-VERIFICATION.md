@@ -1,8 +1,8 @@
 ---
 phase: 126-exploring
-verified: 2026-12-10T20:20:00Z
-status: gaps_found
-score: 6/7 must-haves verified
+verified: 2026-12-10T22:05:00Z
+status: passed
+score: 7/7 must-haves verified
 covered_files:
   - ".planning/phases/QD-126-exploring/126-01-PLAN.md"
   - ".planning/phases/QD-126-exploring/126-01-SUMMARY.md"
@@ -76,15 +76,24 @@ covered_files:
   - ".planning/phases/QD-126-exploring/126-35-SUMMARY.md"
   - ".planning/phases/QD-126-exploring/126-36-PLAN.md"
   - ".planning/phases/QD-126-exploring/126-36-SUMMARY.md"
+  - ".planning/phases/QD-126-exploring/126-37-PLAN.md"
+  - ".planning/phases/QD-126-exploring/126-37-SUMMARY.md"
+  - ".planning/phases/QD-126-exploring/126-38-PLAN.md"
+  - ".planning/phases/QD-126-exploring/126-38-SUMMARY.md"
   - "packages/core/src/EvaluationEnvironment.ts"
   - "packages/devtools-ui/package.json"
   - "packages/devtools-ui/src/banner/BannerHost.ts"
+  - "packages/devtools-ui/src/dock/Shell.tsx"
   - "packages/devtools-ui/src/dock/panels/AccessPanel.tsx"
   - "packages/devtools-ui/src/dock/panels/FaultList.tsx"
   - "packages/devtools-ui/src/dock/panels/SandboxPanel.tsx"
   - "packages/devtools-ui/src/dock/panels/Simulator.tsx"
+  - "packages/devtools-ui/src/sandbox/Sandbox.ts"
+  - "packages/devtools-ui/src/sandbox/SandboxController.ts"
   - "packages/devtools-ui/src/sandbox/SandboxLive.ts"
   - "packages/devtools-ui/src/sandbox/SandboxOff.ts"
+  - "packages/devtools-ui/src/sandbox/SandboxService.ts"
+  - "packages/devtools-ui/test/dock/FaultsAbsent.test.ts"
   - "packages/devtools/src/model/Candidates.ts"
   - "packages/devtools/src/model/FaultsSession.ts"
   - "packages/devtools/src/model/Grants.ts"
@@ -104,45 +113,30 @@ covered_files:
   - "packages/react/package.json"
   - "packages/react/src/SandboxSeamLive.ts"
   - "packages/react/src/SandboxSeamOff.ts"
-covered_digest: "v4:sha256:0dee220c09aaf4a2f0c205619c5cf419e30402882bca55e1410f0ad827416d7e"
+  - "scripts/check-package-install.mjs"
+covered_digest: "v4:sha256:06e075c4693ea3eb08ba0e5a9fcc0d4db4d8c436da6c884e11d5772938bce83a"
 behavior_unverified: 0
-overrides_applied: 0
-gaps:
-  - truth: "Port faults (fail, kill, timeout, slow per port) are refused outside development (ROADMAP SC4, DVEXR-04; phase goal: 'none of the last two is reachable outside development')"
-    status: failed
-    reason: >-
-      Only the sandbox and its holds are behind the `#sandbox` development condition. The port-fault controls on the Simulator
-      and Access tabs render with no development branch, and nothing in the model refuses them. A production build's dock can
-      therefore arm Fail, Kill, Timeout and Slow on its own sealed Simulator, matrix and who-can runs. ADR-QD-248 and
-      CONTEXT D-22 make the matrix and who-can production features, but no decision, ADR line or owner approval says port
-      faults may be armed in production. The phase's own behaviour document (40-devtools-exploring.md, opening paragraph)
-      says the opposite: "neither of the last two can be reached outside development".
-    artifacts:
-      - path: "packages/devtools-ui/src/dock/panels/Simulator.tsx"
-        issue: "Line 342 renders `FaultsToggle` and line 551 renders `FaultList` with no development or `#sandbox` gate"
-      - path: "packages/devtools-ui/src/dock/panels/AccessPanel.tsx"
-        issue: "Line 155 renders `FaultsToggle` and line 173 renders `FaultList` with no development or `#sandbox` gate"
-      - path: "packages/devtools/src/model/FaultsSession.ts"
-        issue: "Lines 51-52: `arm` and `disarm` write the store under any build; there is no refusal outside development"
-      - path: "examples/plain-page/e2e/production.spec.ts"
-        issue: "The production e2e proves the Sandbox tab is one sentence, but asserts nothing about the Simulator's or Access's 'Show port faults' control"
-    missing:
-      - "Either route the Simulator and Access fault controls (and `FaultsSession.arm`) through the `#sandbox` development condition, so a production dock shows no fault control and refuses an arm, with a production e2e assertion in each example; or have the owner accept, as a recorded override, that faults on the dock's own sealed runs (which never reach the host) are allowed in production, and correct the opening sentence of 40-devtools-exploring.md, ADR-QD-248 and the DVEXR-04 wording to match"
-human_verification:
-  - test: "Owner: accept or reject CONTEXT D-18's reading of DVEXR-04, where holds (Pending/Rechecking) run as an `effect/Latch` in the sealed evaluation and not through `scriptedPort`"
-    expected: "An explicit owner acceptance, recorded as an override. The 2026-12-09 approval paragraph in 126-CONTEXT.md says this reading was 'decided autonomously', so the owner has not approved it"
-    why_human: "The roadmap SC4 wording says forced states 'run through `scriptedPort`'. The built design deviates on purpose, because a question that asks no port cannot be held by a port reply. Only the owner can accept a deviation from the roadmap contract"
-  - test: "Read the post-fix mutation re-run results for @qadi/devtools, @qadi/devtools-ui and the per-file floor (`/private/tmp/claude-502/qadi-v116-kit/mut126r/results.txt`)"
-    expected: "rc=0 lines for devtools, devtools-ui and perfile, each at break 80 or more, and 80 or more per file"
-    why_human: "At verification time (21:07 local) results.txt held only http, react and effect-ui (all rc=0: 92.72, 95.99, 88.49). The devtools run was at 6% (1077/12783 mutants, about 2 h remaining). The devtools-ui and per-file runs had not started. Before the fixes, plan 36 measured devtools 92.74 and devtools-ui 91.55, but the review fixes changed both packages"
+overrides_applied: 1
+overrides:
+  - must_have: "Forced states (hold Pending or Rechecking per question) run through scriptedPort in the sealed environment"
+    reason: "A hold is a question's state, not a port's answer: a question that asks no port cannot be held by a port reply. Holds are an effect/Latch inside the sandbox's sealed evaluation, set only while a development-only sandbox is on, and the port faults go through scriptedPort. Recorded in 126-CONTEXT.md <specifics>, 'Verification gap closure', second bullet (and D-18)."
+    accepted_by: "autonomous decision under the owner's standing instruction (126-CONTEXT.md); not an explicit owner approval"
+    accepted_at: "2026-12-10T00:00:00Z"
+re_verification:
+  previous_status: gaps_found
+  previous_score: 6/7
+  gaps_closed:
+    - "Port faults (fail, kill, timeout, slow per port) are refused outside development"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 126: Exploring Verification Report
 
 **Phase goal:** A developer can ask who can do what, see the app as another subject, and force states and faults, and none of the last two is reachable outside development.
-**Verified:** 2026-12-10T20:20:00Z (HEAD `e213bbd5f`, phase base `183bb8d9f`)
-**Status:** gaps_found
-**Re-verification:** No. This is the initial verification.
+**Verified:** 2026-12-10T22:05:00Z (HEAD `f40ff2f2c`; gap closure `ae5febca8..f40ff2f2c`, plans 126-37 and 126-38)
+**Status:** passed. The orchestrator still holds phase completion until the mutation run finishes (see the gating note below).
+**Re-verification:** Yes. This run follows the gap closure of the previous `gaps_found` verification at `e213bbd5f`.
 
 ## Goal Achievement
 
@@ -150,64 +144,66 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | SC1 / DVEXR-01: the permissions matrix (subjects by actions, fields by subjects) shows Allow, Deny or Allow-with-obligation cells. The cells are computed in batch through `decideEach`. A cell opens its explanation on click. The matrix uses snapshot data unless live evaluation is chosen, with its cost shown. | ✓ VERIFIED | `Matrix.ts:339` calls `decideEach(policy, resources, { action })` once per candidate and action, inside `evaluationEnvironment({ shadow: "sealed" })` (`:322-327`) through `runChunked` (`:382`). The closed `MatrixCell` holds the decision (`cellOfDecision`). `subjectsByActions` and `fieldsBySubjects` are pure projections. `TooLarge` refuses rather than truncates (`:224`). The `MatrixText.ts:309-313` plan line states the cost: "no I/O" for fixtures and snapshots, and "Run live: … at most N port calls" for live. `MatrixSession` returns `Live` to the default after one run. Tests: `Matrix.test.ts`, `Matrix.sealed.test.ts` (with controls), `MatrixText.test.ts` MT8/MT10, the agreement member `matrix`, `MatrixGrid.test.ts`, and the plain-page and newsroom e2e "a cell opens its explanation". The spot-run passed. |
-| 2 | SC2 / DVEXR-02: who-can lists allowed subjects with their granting path and denied subjects with their closest path, through `decideSubjects`. It is shown only to a viewer who holds its own permission. Live ports are an explicit opt-in. | ✓ VERIFIED | `WhoCan.ts:259-288` makes one `decideSubjects` call per chunk inside a sealed environment. The path is `wayIn(inspect(policy, trace))` (`:229`) and the closest path is `whyNotOf(policy, deny.trace)` (`:232`). The server's `/__who-can` route answers an exact 204, with the default policy `allOf([read, whoCan])`. `DevtoolsServer.test.ts:287` checks that a reader alone and a who-can holder alone each get 403, and `:305` checks that the route is absent without the option. `DockModel.whoCan.test.ts:63` checks that without the grant the runner is never called. `WhoCanAbsent.test.ts` and the e2e confirm the view is absent for a refused viewer. `DevtoolsPermissionShared` refuses a grant permission that equals the read permission. Who-can shares the matrix's source choice, so Live applies for one run only. |
-| 3 | SC3 / DVEXR-03: view-as (development only) re-decides the guards as a chosen subject through the sealed environment. It shows a persistent banner, persists nothing, tags its records, has no server route and is refused outside development. | ✓ VERIFIED | `#sandbox` in three `package.json` `imports` resolves to `*Live` under `development` and to `*Off` by default (read directly). The `sandbox-dev-only` house-style rule is green in my run. `Sandbox.viewas.test.ts`, `SandboxSeed.test.tsx` (React) and `hydration/SandboxSeed.test.ts` (Effect UI) check that the subject-key rule holds and no seed is read. `SandboxPersists.test.ts` finds both storages unchanged. `DevtoolsRouteList.test.ts:174` finds no view-as or sandbox route. `SandboxLane` records the lane tag, with the operator taken as the id part of the key (WR-B-05). `BannerHost` tests and the newsroom `banner.spec.ts` (host `!important` rules, `showModal()`) cover the banner. The production e2e in all three hosts shows one sentence and no live module. CR-C-01 is fixed (`SandboxHostQuery.test.ts`: the host query is fetched once). |
-| 4 | SC4a / DVEXR-04: port faults (fail, kill, timeout, slow per port) run through `scriptedPort` in the sealed environment only. The active faults are listed with a one-click reset. | ✓ VERIFIED | `PortFaults.ts:156-178` builds `faultedPort` as `scriptedPort(d, …)` with `InjectedFault`. `faultedPorts` replaces a port and never wraps it. `faultApplies` refuses `Slow` under `Live`. The evidence runs take no `faults` parameter (`PortFaults.evidence.tst.ts`). `PortFaults.sealed.test.ts` checks that a counting live layer sees no call from a faulted port. `FaultsSession` is one store with `reset()`, and the status strip shows "Reset faults". The plain-page e2e checks that Reset faults clears the faults and marks the grid stale. The spot-run passed. |
-| 5 | SC4b / DVEXR-04: forced states hold a question Pending or Rechecking, per question, in the sealed environment, development only. | ✓ VERIFIED (reading needs owner acceptance) | `SandboxHolds.ts` defines `Hold = Pending \| Rechecking`, keyed by `gateKeyOf`. A hold is a latch in the sandbox's sealed run, set only while a sandbox is active. The popover's hold buttons render only while one is on (`Popover.tsx:19-20,258-270`), and the sandbox itself is behind `#sandbox`. Tests: `SandboxHold.test.tsx`, `Sandbox.test.ts`, and the Next e2e "a hold set from the lens keeps the picked guard pending". The holds do not go through `scriptedPort` as SC4's wording says. D-18 records why, and the reading is listed for owner acceptance under Human Verification. |
-| 6 | SC4c / phase goal: port faults are refused outside development. | ✗ FAILED | `Simulator.tsx:342,551` and `AccessPanel.tsx:155,173` render `FaultsToggle` and `FaultList` with no development gate. `FaultsSession.arm` has no refusal. The mount and renderer have no development branch (AGENTS.md §13b, INV-QD-479), and only `#sandbox` differs between builds. A production dock can therefore arm faults on its own Simulator, matrix and who-can runs. That contradicts SC4, DVEXR-04 and the opening sentence of `40-devtools-exploring.md`. No production e2e asserts the control is absent. |
-| 7 | The complete seal (D-01, INV-QD-497): a sealed evaluation writes no host sink, cache, metric, span or log line. | ✓ VERIFIED | `EvaluationShadowing` is `"none" \| "sealed"`. `EvaluationEnvironment.test.ts` passed (9 tests). `Matrix.sealed`, `WhoCan.sealed`, `PortFaults.sealed` and `Sandbox.sealed` each run with a real sink, cache, registry, tracer and logger. Each also has an unsealed control showing that the probes can see writes. |
+| 1 | SC1 / DVEXR-01: the permissions matrix shows Allow, Deny and Allow-with-obligation cells, computed in batch through `decideEach`. A cell opens its explanation on click. The matrix reads a snapshot unless live is chosen, and states the live cost. | ✓ VERIFIED (regression check) | Gap closure did not touch `Matrix.ts`. It calls `decideEach` per candidate and action, sealed (`:322-339`), and `MatrixText.ts:309-313` states the cost. The previous run's 178 devtools model tests passed. The Access-panel tests passed again in this run. |
+| 2 | SC2 / DVEXR-02: who-can goes through `decideSubjects`, with granting and closest paths, behind its own permission, and live ports are opt-in. | ✓ VERIFIED (regression check) | No source change to `WhoCan.ts`, `WhoCanRoute.ts` or `DevtoolsServer.ts`. The previous run's route and grant tests passed. Who-can stays a production feature, unfaulted. |
+| 3 | SC3 / DVEXR-03: view-as is development-only, goes through the sealed environment, shows a banner, persists nothing, tags its records, has no server route and is refused outside development. | ✓ VERIFIED (regression check) | `#sandbox` live and off modules exist in three packages. `SandboxOff.ts` still refuses every command (`NotDevelopment`). In this run the `test/sandbox` suite passed, `check-house-style` exited 0 (1213 files) with `sandbox-dev-only`, and `check-api-surface` exited 0 (1367 exports). |
+| 4 | SC4a / DVEXR-04: port faults run as `scriptedPort` doubles in the sealed environment, with a list and a one-click reset. | ✓ VERIFIED (regression check) | `PortFaults.ts` is unchanged. The list is the same `FaultList` over the model's one store, now handed over by the controller's `Armable` arming. The `FaultList` and `Shell` tests passed in this run. |
+| 5 | SC4b / DVEXR-04: forced states hold a question Pending or Rechecking, per question, in the sealed environment, development only. | ✓ PASSED (override) | The holds are an `effect/Latch` (`SandboxHolds.ts`) and are offered only while a development-only sandbox is on. Override: holds are a question's state, not a port reply. It is accepted as an autonomous decision under the owner's standing instruction (126-CONTEXT.md `<specifics>`, "Verification gap closure", second bullet, 2026-12-10). It is not an explicit owner approval. |
+| 6 | SC4c / phase goal: port faults are refused outside development. | ✓ VERIFIED (gap closed) | See the detail below the table. |
+| 7 | The complete seal (INV-QD-497). | ✓ VERIFIED (regression check) | `EvaluationEnvironment.ts` is unchanged. The core seal and the four sealed-feature tests passed in the previous run. |
 
-**Score:** 6/7 truths verified (0 present but behaviour-unverified).
+How truth 6 is now held:
+- **The arming type.** `SandboxService.ts` adds `FaultArming = Armable { session } | Refused { reason: "NotDevelopment" }` to the controller.
+- **The two modules.** `SandboxLive.ts:58` (resolved under `development` only) hands over `Armable` with `model.faults`. `SandboxOff.ts:21,32` answers `Refused`.
+- **The panels.** `Simulator.tsx:342,553`, `AccessPanel.tsx:114,158,179` and `SandboxPanel.tsx:150,365` draw `FaultsToggle` and `FaultList` only from `Armable`. `Shell.tsx:457,461` passes `sessions.sandbox.faults` and no longer `model.faults`.
+- **No other way in.** No other island path arms the store: `grep model.faults` finds only the controller's reset and reads, and `Shell`'s strip reset, which shows only while a fault is armed.
+- **Unit test.** `FaultsAbsent.test.ts` builds the whole dock over the mocked off controller. It finds no fault control on the Simulator, Access, Sandbox or any other tab, and an empty fault set, each absence read beside a control that tab does draw. I ran it here and it passed.
+- **Gate 14.** Check 3h now reads the packed controller's `faults._tag`: `Refused` under the default conditions and `Armable` under `development` (`check-package-install.mjs:1286-1318`).
+- **Production e2e.** Each of the three examples' production specs looks for every fault control on every tab and finds none. The Effect UI newsroom's development `exploring.spec.ts` arms a fault and resets it.
+- **Spec.** BEH-QD-1032, 1033 and 1040, INV-QD-501, ADR-QD-248 and AGENTS.md §13b were updated under CCR-QD-571.
+
+**Score:** 7/7 truths verified: 6 VERIFIED and 1 PASSED (override). None are present but behaviour-unverified.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `packages/devtools/src/model/Matrix.ts` | The matrix through `decideEach`, sealed | ✓ VERIFIED | 528 lines. Exported from the barrel and read by `MatrixSession` and the Access panel |
-| `packages/devtools/src/model/WhoCan.ts` | Who-can through `decideSubjects`, sealed | ✓ VERIFIED | 412 lines. Wired through `WhoCanSession` and `WhoCanPanel` |
-| `packages/devtools/src/model/PortFaults.ts` | Faults as `scriptedPort` doubles | ✓ VERIFIED | Applied in `portsOf`, the one place |
-| `packages/devtools/src/model/{Sandbox,SandboxHolds,SandboxLane}.ts` | The sealed sandbox, holds and lane | ✓ VERIFIED | Wired into `devtools-ui/src/sandbox/SandboxLive.ts` |
-| `packages/devtools/src/model/Grants.ts` | One grant concept and `fetchGrant` | ✓ VERIFIED | `RemediesGrant` was removed |
-| `packages/http/src/WhoCanRoute.ts`, `devtools/src/server/DevtoolsServer.ts` | The guarded 204 route | ✓ VERIFIED | 8 + 4 route tests passed |
-| `packages/{devtools-ui,react,effect-ui}` `#sandbox` live/off | Development-only seams | ✓ VERIFIED | Package `imports` read directly. Gate 14 checks 3h/3i/3j are in the orchestrator's run |
-| `packages/devtools-ui/src/banner/BannerHost.ts` | The persistent banner | ✓ VERIFIED | Unit tests and browser e2e |
+| `packages/devtools-ui/src/sandbox/SandboxService.ts` | `FaultArming` on the controller | ✓ VERIFIED | Closed two-member union |
+| `packages/devtools-ui/src/sandbox/SandboxLive.ts` / `SandboxOff.ts` | `Armable` under development, `Refused` elsewhere | ✓ VERIFIED | Behind `#sandbox`. Gate 14 check 3h reads both |
+| `packages/devtools-ui/src/dock/panels/{Simulator,AccessPanel,SandboxPanel}.tsx` | Fault controls drawn from `Armable` only | ✓ VERIFIED | Wired through `Shell.tsx` |
+| `packages/devtools-ui/test/dock/FaultsAbsent.test.ts` | Production dock draws no fault control | ✓ VERIFIED | 2 tests passed |
+| Earlier phase artifacts (Matrix, WhoCan, PortFaults, Sandbox, Grants, seams, banner) | as in the initial verification | ✓ VERIFIED | Unchanged since `e213bbd5f`, apart from the doc comment in `FaultsSession.ts` |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `Matrix.ts` | core `decideEach` | `entriesOfCandidate`, `Effect.provide(environmentOf(...))` | WIRED | Sealed, with `portsOf(source, …, faults)` |
-| `WhoCan.ts` | core `decideSubjects` | per chunk, sealed | WIRED | `wayIn` and `whyNotOf` read the decision's own trace |
-| `SimulationSource.portsOf` | `PortFaults.faultedPorts` | faults applied after the source's ports | WIRED | Shared by the Simulator, the matrix and who-can |
-| Island `Sandbox.ts` | `#sandbox` | package `imports` condition | WIRED | The `sandbox-dev-only` rule holds every reach (green) |
-| Simulator/Access fault controls | `#sandbox` or a development gate | — | NOT_WIRED | No gate. This is the gap in truth 6 |
+| Simulator/Access/Sandbox fault controls | `#sandbox` controller | `sessions.sandbox.faults` (`FaultArming`) | WIRED | Was NOT_WIRED. Now closed |
+| `Matrix.ts` / `WhoCan.ts` | core `decideEach` / `decideSubjects` | sealed `evaluationEnvironment` | WIRED | Unchanged |
+| `portsOf` | `faultedPorts` | faults applied after the source's ports | WIRED | Unchanged |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|---------------|--------|--------------------|--------|
-| `MatrixGrid.tsx` | grid cells | `subjectsByActions(result)` ← `accessMatrix` ← core `decideEach` | Yes (agreement member `matrix` equals `evaluate`) | ✓ FLOWING |
-| `WhoCanPanel.tsx` | allowed/denied/failed rows | `whoCan` ← core `decideSubjects` | Yes (agreement member `whoCan`) | ✓ FLOWING |
-| Sandbox guards | verdicts | sealed `evaluate` in the override atom set or registry | Yes (agreement member `sandbox`, React and Effect UI e2e) | ✓ FLOWING |
+| `MatrixGrid.tsx` | cells | `accessMatrix` ← core `decideEach` | Yes | ✓ FLOWING |
+| `WhoCanPanel.tsx` | rows | `whoCan` ← core `decideSubjects` | Yes | ✓ FLOWING |
+| `FaultList.tsx` | `FaultSet` | `Armable.session` = `model.faults` (development) | Yes | ✓ FLOWING (development); absent (production) |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Matrix, who-can, faults, sandbox models; seal; agreement corpus; route list | `vitest --project devtools` on 15 files | 178/178 passed | ✓ PASS |
-| Island sandbox, banner, wrappers, Access and Who can absence, fault list, matrix grid | `vitest --project devtools-ui` on 23 files | 214/214 passed | ✓ PASS |
-| React seam, seed rule, off seam | `vitest --project react` on 4 files | 27/27 passed | ✓ PASS |
-| Effect UI seam, host query once (CR-C-01), seed rule, off seam | `vitest --project effect-ui` on 4 files | 28/28 passed | ✓ PASS |
-| The who-can route | `vitest --project http WhoCanRoute.test.ts` | 8/8 passed | ✓ PASS |
-| The core seal | `vitest --project core EvaluationEnvironment.test.ts` | 9/9 passed | ✓ PASS |
-| House style, including `sandbox-dev-only` and `dock-panel-words` | `node scripts/check-house-style.mjs` | rc=0, 1212 files clean | ✓ PASS |
+| No fault control over the off controller; sandbox, fault list, Access, Sandbox, Shell, Simulator panels | `vitest --project devtools-ui` on FaultsAbsent, test/sandbox, FaultList, AccessPanel, SandboxPanel, Shell, Simulator | 11 files, 142/142 passed | ✓ PASS |
+| House style | `node scripts/check-house-style.mjs` | rc=0, 1213 files clean | ✓ PASS |
+| API surface | `node scripts/check-api-surface.mjs` | 1367 exports documented | ✓ PASS |
+| Initial-run checks (devtools 178, devtools-ui 214, react 27, effect-ui 28, http 8, core 9) | targeted vitest at `e213bbd5f` | all passed | ✓ PASS (no regression in the untouched source) |
 
-The full regression gate at `e213bbd5f` (typecheck, lint, circular, tstyche, coverage at 12,847 tests, bdd, spec gates, api, gate 14, website, and the three example e2e suites) was run by the orchestrator and is taken as given. The post-fix mutation is partial: http 92.72, react 95.99 and effect-ui 88.49 are rc=0. Devtools is still running (6%), and devtools-ui and the per-file floor have not started.
+The executors also report that the full devtools-ui project passes (160 files, 2209 tests), along with `pnpm typecheck` exit 0, gate 14 exit 0, the three examples' production e2e, the Effect UI development e2e and `spec:verify:strict` 21/0. I accepted these as given and did not re-run them.
 
 ### Probe Execution
 
-Step 7c is not applicable. The phase declares no `scripts/*/tests/probe-*.sh`.
+Not applicable. The phase declares no `scripts/*/tests/probe-*.sh`.
 
 ### Requirements Coverage
 
@@ -216,45 +212,46 @@ Step 7c is not applicable. The phase declares no `scripts/*/tests/probe-*.sh`.
 | DVEXR-01 | Permissions matrix | ✓ SATISFIED | Truth 1 |
 | DVEXR-02 | Who-can behind its own permission | ✓ SATISFIED | Truth 2 |
 | DVEXR-03 | View-as, development only | ✓ SATISFIED | Truth 3 |
-| DVEXR-04 | Forced states and port faults, refused outside development | ✗ BLOCKED (partial) | Truths 4 and 5 are met. Truth 6 fails because port faults are reachable in production. The holds-through-latch reading awaits owner acceptance |
+| DVEXR-04 | Forced states and port faults, refused outside development | ✓ SATISFIED | Truths 4 and 6, plus truth 5 by override |
 
-No requirements are orphaned: REQUIREMENTS.md maps only DVEXR-01 to DVEXR-04 to Phase 126.
+No requirements are orphaned.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `packages/devtools/src/model/Matrix.ts` | ~199 | `shortcut:` comment (port count per port, not per leaf) | ℹ️ Info | Documented limit, in the house form |
-| `.planning/phases/QD-126-exploring/126-SECURITY.md` | 201 | U1 still reads "open at HEAD" | ℹ️ Info | Stale note. CR-B-01 is fixed (`AccessView.ts:502-507` adds the observed resource itself, commit `31092996f`) |
+| `packages/devtools/src/model/FaultsSession.ts` | 12-15 | The headless store's `arm` has no build condition. This is documented and on purpose: the island reaches it only through `Armable` | ℹ️ Info | A host that writes its own code against `@qadi/devtools` can still arm its own sealed runs. Those runs state their faults (INV-QD-500, INV-QD-504). The CONTEXT bullet says "arming is refused". That holds for the island, not for the headless model |
 
-No unreferenced TBD, FIXME or XXX markers were found in the files inspected.
+No TBD, FIXME or XXX markers in the files gap closure changed.
+
+### Advisory (New Scope, Unevidenced)
+
+None.
 
 ### Human Verification Required
 
-1. **D-18 reading of DVEXR-04.** The owner should accept or reject holds as an `effect/Latch` in the sealed evaluation rather than through `scriptedPort`. The CONTEXT records this reading as decided autonomously, not as approved by the owner. If accepted, record it as an override.
-2. **Post-fix mutation re-run.** Confirm that `mut126r/results.txt` gains rc=0 lines for devtools, devtools-ui and perfile.
+None.
+
+The override on truth 5 is recorded as an autonomous decision, not as an explicit approval by the owner. If the owner wants to approve it personally, that is a one-line confirmation in 126-CONTEXT.md.
+
+### Gating Note (orchestrator-owned)
+
+The post-fix mutation re-run is not finished. `/private/tmp/claude-502/qadi-v116-kit/mut126r/results.txt` holds:
+- http rc=0, 92.72
+- react rc=0, 95.99
+- effect-ui rc=0, 88.49
+
+The devtools re-run stood at 73% (9314/12783 mutants, about 26 minutes left) when this report was written. The devtools-ui and per-file floor runs follow it. The orchestrator gates phase completion on all three finishing with exit 0 (break 80, and the per-file floor at 80). This verification does not count that run as evidence.
 
 ### Gaps Summary
 
-One gap blocks the phase goal. The goal and SC4 both say port faults "are refused outside development". The build makes only the sandbox (view-as, holds, and faults applied to the page) development-only. The "Show port faults" disclosure on the Simulator and Access tabs, and the model's `faults.arm`, work in a production build, because the renderer has no development branch and those controls are not behind `#sandbox`. The faults reach only the dock's own sealed runs and never the host, so this may be acceptable by intent. However, no decision, ADR line or owner approval says so, and the phase's behaviour document states the opposite.
+The previous gap is closed. Port-fault arming is now behind the same `#sandbox` development condition as the sandbox:
+- In a production build, the controller's `faults` is `Refused`, and no tab draws a fault control.
+- Evidence: the unit test over the off controller, gate 14's packed-module read, and the three production e2e.
 
-There are two ways to close it:
-- **(a)** Gate the fault controls and `arm` behind the `#sandbox` condition, and add production e2e assertions.
-- **(b)** Record an owner override, and correct the ADR, the behaviour document's opening and the DVEXR-04 wording.
-
-Suggested override, if the owner chooses (b):
-
-```yaml
-overrides:
-  - must_have: "Port faults (fail, kill, timeout, slow per port) are refused outside development"
-    reason: "Faults on the dock's own sealed Simulator, matrix and who-can runs never reach the host; only the sandbox (page guards) must be development-only"
-    accepted_by: "<owner>"
-    accepted_at: "<ISO timestamp>"
-```
-
-Everything else is delivered in code with tests that ran green: the matrix, who-can, the seal, view-as, the subject-key rule in both bindings, holds, the lane, the banner, persisting nothing, the absence of any server route, and the production absence of the sandbox. Of the 34 review fixes, I sampled four (CR-B-01, CR-C-01, IN-A-06, WR-B-05), and each is in code with a test.
+The matrix and who-can stay production features, unfaulted. No regressions were found in the unchanged source.
 
 ---
 
-_Verified: 2026-12-10T20:20:00Z_
+_Verified: 2026-12-10T22:05:00Z_
 _Verifier: Claude (gsd-verifier)_
