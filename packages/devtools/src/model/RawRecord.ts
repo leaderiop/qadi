@@ -1,20 +1,25 @@
 /**
- * The raw JSON a reviewer copies from a timeline entry, and the sentence that says what was erased.
+ * The raw JSON a reviewer copies from a timeline entry or a sandbox lane entry, and the sentence that says what was erased.
  *
- * `rawRecordJson` takes a `TimelineEntry` and nothing else. A timeline's records reached it through
+ * `rawRecordJson` takes a `TimelineEntry` or a `SandboxLaneEntry` and nothing else. A timeline's records reached it through
  * a sink delivery, which projected each by the sink's own redaction (ADR-QD-235), so what is held is
  * already what that audience may see and this module applies no redaction of its own: a second
  * projection would make the copy differ from what the sink received, and a value that did not pass
- * through the one delivery (a question, a simulation outcome) has no business here (INV-QD-487).
+ * through the one delivery (a question, a simulation outcome) has no business here (INV-QD-487). A lane entry's
+ * record reached the lane through the sandbox's own sink the same way (its redaction is the identity, because its
+ * audience is the viewer who armed the sandbox), and its text names where it came from (ADR-QD-248, BEH-QD-1035).
  *
  * The text is core's `encodeSinkRecordString`, the encoding the sink's own wire uses, and not a
  * rendering of the held object: the held object's key order and class fields are not the wire's.
  * It is computed when asked, so the timeline keeps one copy of a record and not two (ADR-QD-246).
  */
 import * as Data from "effect/Data";
+import * as HashMap from "effect/HashMap";
 import * as Result from "effect/Result";
 import { encodeSinkRecordString } from "@qadi/core";
 import type { DecisionRecord } from "@qadi/core";
+import { faultsText } from "./FaultsText.ts";
+import type { SandboxLaneEntry, SandboxOrigin } from "./SandboxLane.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
 /**
@@ -30,17 +35,40 @@ export type RawRecordJson = Data.TaggedEnum<{
 
 export const RawRecordJson = Data.taggedEnum<RawRecordJson>();
 
+const byName = ([a]: readonly [string, unknown], [b]: readonly [string, unknown]): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * What a lane entry's origin says in the copied text: the subject's phrase, each armed fault and each hold in name order, when the
+ * sandbox was activated and who activated it. The viewer's phrases and the closed tags, never a value of the record.
+ */
+const originText = (origin: SandboxOrigin): string =>
+  JSON.stringify({
+    subject: origin.subjectPhrase,
+    faults: HashMap.toEntries(origin.faults)
+      .sort(byName)
+      .map(([port, fault]) => ({ port, phrase: faultsText.phrase(port, fault) })),
+    holds: HashMap.toEntries(origin.holds)
+      .sort(byName)
+      .map(([question, hold]) => ({ question, hold: hold._tag })),
+    activatedAt: origin.activatedAt,
+    operator: origin.operator,
+  });
+
 /**
  * The entry's record as the sink's canonical JSON text.
  *
  * A decision entry encodes its decision record, and an orphan its obligation record: each entry
- * holds exactly one record, so the text is one line of JSON.
+ * holds exactly one record, so the text is one line of JSON. A lane entry's text is one object of two keys,
+ * `sandbox` (where the record was decided) and `record` (the same canonical text a timeline entry would give,
+ * embedded as it is), so a copied lane record says it came from the sandbox.
  */
-export const rawRecordJson = (entry: TimelineEntry): RawRecordJson => {
-  const encoded = encodeSinkRecordString(entry._tag === "TimelineDecision" ? entry.decision : entry.obligations);
-  return Result.isSuccess(encoded)
-    ? RawRecordJson.Encoded({ text: encoded.success })
-    : RawRecordJson.NotEncodable({ reason: encoded.failure.refusal._tag });
+export const rawRecordJson = (entry: TimelineEntry | SandboxLaneEntry): RawRecordJson => {
+  const held = "origin" in entry ? entry.entry : entry;
+  const encoded = encodeSinkRecordString(held._tag === "TimelineDecision" ? held.decision : held.obligations);
+  if (Result.isFailure(encoded)) return RawRecordJson.NotEncodable({ reason: encoded.failure.refusal._tag });
+  return RawRecordJson.Encoded({
+    text: "origin" in entry ? `{"sandbox":${originText(entry.origin)},"record":${encoded.success}}` : encoded.success,
+  });
 };
 
 /** `n` and its noun, singular at one. */
