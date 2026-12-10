@@ -9,6 +9,7 @@ import { makeSubject, permission, permissionKey } from "@qadi/core";
 import { dockText, matrixText, whoCanText } from "@qadi/devtools";
 import { inAct } from "./act.ts";
 import { accessDock, named, one, press } from "../support/accessFixtures.ts";
+import { BUTTON_LABELS } from "../../src/state/WhyNotView.ts";
 import { grantedDock } from "../support/grants.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 
@@ -165,6 +166,30 @@ describe("remedies in a denied row's disclosure", () => {
     const allowed = rowsOf(dock, "allowed")[0];
     await press(allowed?.querySelector<HTMLElement>("[data-testid=qadi-whocan-disclosure]") ?? null);
     expect(rowsOf(dock, "allowed")[0]?.querySelector("[data-testid=qadi-whocan-remedies]")).toBeNull();
+  });
+
+  it("stops the verification in flight when its Stop button is pressed (WR-B-03)", async () => {
+    const dock = await grantedDock({ whoCan: true, remedies: true });
+    await runWhoCan(dock);
+    const stop = vi.spyOn(dock.model.whoCan, "stop");
+    // A verification in flight: the row reads as running until the session is told to stop.
+    let running = true;
+    const real = dock.model.whoCan.remediesOf;
+    vi.spyOn(dock.model.whoCan, "remediesOf").mockImplementation((candidate) =>
+      running ? { key: "bob", progress: { done: 1, total: 3 }, report: undefined } : real(candidate),
+    );
+    stop.mockImplementation(() => {
+      running = false;
+    });
+    const row = rowsOf(dock, "denied").find((one) => one.textContent?.includes("bob"));
+    await press(row?.querySelector<HTMLElement>("[data-testid=qadi-whocan-disclosure]") ?? null);
+
+    const block = one(dock, "qadi-whocan-remedies-run");
+    const stopButton = Array.from(block?.querySelectorAll("button") ?? []).find((button) => button.textContent === BUTTON_LABELS.stopVerifying);
+    expect(stopButton).toBeDefined();
+    await press(stopButton ?? null);
+
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 
   it("holds no remedy element and no remedy word for a viewer the server refused remedies", async () => {

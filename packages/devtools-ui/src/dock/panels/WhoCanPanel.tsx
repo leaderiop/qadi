@@ -68,8 +68,9 @@ function Row(props: {
   readonly onToggle: () => void;
   readonly onOpenSimulator: () => void;
   readonly onVerify: () => void;
+  readonly onStop: () => void;
 }): ReactElement {
-  const { row, bodyId, onToggle, onOpenSimulator, onVerify } = props;
+  const { row, bodyId, onToggle, onOpenSimulator, onVerify, onStop } = props;
   const targets = useRef(new Map<FocusTarget, HTMLElement>());
   return (
     <li className={row.unanswered ? "qd-insp-panel qd-insp-panel--error qd-whocan-row" : "qd-insp-panel qd-whocan-row"} data-testid="qadi-whocan-row">
@@ -110,7 +111,7 @@ function Row(props: {
                 buttonTarget="remediesButton"
                 targets={targets}
                 onRun={onVerify}
-                onStop={() => undefined}
+                onStop={onStop}
                 onOpenSimulator={onOpenSimulator}
                 testId="qadi-whocan-remedies-run"
               />
@@ -305,6 +306,7 @@ export function WhoCanPanel({ model, idBase, matrix, runs, focusPanel }: WhoCanP
                   onToggle={() => setOpened(toggleRow(opened, row.candidate))}
                   onOpenSimulator={() => openSimulator(row)}
                   onVerify={() => session.verifyRemedies(row.candidate)}
+                  onStop={() => session.stop()}
                 />
               )}
             />
