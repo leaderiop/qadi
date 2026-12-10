@@ -803,11 +803,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     callAll(
       [
         () => timelineFeed.configure(feedInputsOf(held).timeline),
-        // Before the rail moves the Simulator: the matrix names the catalogue's policy first, so it hears one change.
-        () => configureMatrix({ catalogue: held.catalogue, ports: held.ports, subjects: held.subjects }),
-        () => rail.refresh(),
-        () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
-        () => simulation.setPorts(held.ports),
+        // Before the matrix: a withdrawal drops the directory rows and the who-can answer first, so the one snapshot a configure
+        // that also changes the catalogue or the ports publishes never holds a row of a grant the new input has taken away (INV-QD-504).
         // `Equal` keeps each stored grant when its tag is the same, and the whole snapshot when every one is,
         // so an unchanged input notifies nothing and a change to one capability leaves the others' rows as they were.
         () => {
@@ -818,6 +815,11 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           });
           grants.set(DEVTOOLS_CAPABILITIES.every((capability) => next[capability] === current[capability]) ? current : next);
         },
+        // Before the rail moves the Simulator: the matrix names the catalogue's policy first, so it hears one change.
+        () => configureMatrix({ catalogue: held.catalogue, ports: held.ports, subjects: held.subjects }),
+        () => rail.refresh(),
+        () => roles.setList(held.catalogue?.roles ?? NO_ROLES),
+        () => simulation.setPorts(held.ports),
         // The Simulator derives remedies only for a granted viewer, and no remedy is built otherwise (T-124-01).
         () => simulation.setRemedies(Grant.$is("Granted")(grants.getSnapshot().remedies)),
         // The gates apply their inputs before the diagnostics and the shown reading: one

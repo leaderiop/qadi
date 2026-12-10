@@ -341,6 +341,23 @@ describe("a withdrawn grant", () => {
     }),
   );
 
+  it.effect("MS11b a configure that changes the catalogue and withdraws the grant publishes no snapshot that holds directory rows", () =>
+    Effect.gen(function* () {
+      const { model, inputs } = yield* withDirectory({ ...askEdit, off: [candidateKeyOf(CandidateSubject.NoRole())] });
+      assert.isTrue(held(model).result.entries.some((entry) => entry.candidate._tag === "Directory"));
+
+      const heard: Array<[string, string]> = [];
+      model.matrix.subscribe(() => {
+        const { state, directory } = model.matrix.getSnapshot();
+        heard.push([state._tag, directory._tag]);
+      });
+      model.configure({ ...inputs, catalogue: clearanceCatalogue, grants: onlyWhoCan(Grant.NotGranted()) });
+
+      assert.isAbove(heard.length, 0);
+      assert.deepStrictEqual(heard.filter(([state, directory]) => state === "Held" || directory === "Loaded"), []);
+    }),
+  );
+
   it.effect("MS12 keeps a result that holds no directory row and still forgets the directory", () =>
     Effect.gen(function* () {
       const { model, inputs } = yield* withDirectory({ ...askEdit, directory: false });
