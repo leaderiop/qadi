@@ -1,31 +1,42 @@
 /**
- * The sandbox outside development: every command refused and nothing held (ADR-QD-248, BEH-QD-1033, INV-QD-501).
+ * The sandbox outside development: every command refused, no seam touched and nothing held (ADR-QD-248, BEH-QD-1033, INV-QD-501).
  */
-import { CandidateSubject, Hold } from "@qadi/devtools";
+import { assert, describe, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import { CandidateSubject, Hold, makeDockModel } from "@qadi/devtools";
 import type { SandboxSource } from "@qadi/devtools";
-import { describe, expect, it } from "vitest";
+import type { SandboxCommandResult } from "../../src/sandbox/Sandbox.ts";
 import { sandboxController } from "../../src/sandbox/SandboxOff.ts";
+import { stubSeam } from "../support/stubSeam.ts";
 
 /** Typed fixtures, the one source with no payload. */
 const fixtures: SandboxSource = { _tag: "Fixtures" };
+const refused: SandboxCommandResult = { _tag: "Refused", reason: "NotDevelopment" };
 
 describe("the off sandbox controller (INV-QD-501)", () => {
-  it("is marked off and answers every command Refused NotDevelopment", () => {
-    const controller = sandboxController();
-    const refused = { _tag: "Refused", reason: "NotDevelopment" };
-    expect(controller.build).toBe("off");
-    expect(controller.start()).toEqual(refused);
-    expect(controller.reset()).toEqual(refused);
-    expect(controller.setSubject(CandidateSubject.NoRole())).toEqual(refused);
-    expect(controller.setSource(fixtures)).toEqual(refused);
-    expect(controller.hold("question", Hold.Pending())).toEqual(refused);
-    expect(controller.release("question")).toEqual(refused);
-  });
+  it.effect("is marked off and answers every command Refused NotDevelopment, never calling the seam", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const controller = yield* sandboxController({ model: yield* makeDockModel(), seam: stub.seam });
 
-  it("answers the same after a start, because it holds no state", () => {
-    const controller = sandboxController();
-    controller.start();
-    expect(controller.reset()).toEqual({ _tag: "Refused", reason: "NotDevelopment" });
-    expect(Object.keys(controller).sort()).toEqual(["build", "hold", "release", "reset", "setSource", "setSubject", "start"]);
-  });
+      assert.strictEqual(controller.build, "off");
+      assert.deepStrictEqual(yield* controller.start(), refused);
+      assert.deepStrictEqual(yield* controller.reset(), refused);
+      assert.deepStrictEqual(yield* controller.setSubject(CandidateSubject.NoRole()), refused);
+      assert.deepStrictEqual(yield* controller.setSource(fixtures), refused);
+      assert.deepStrictEqual(yield* controller.hold("question", Hold.Pending()), refused);
+      assert.deepStrictEqual(yield* controller.release("question"), refused);
+      assert.deepStrictEqual([stub.entries.length, stub.leaves(), stub.reads(), stub.reasks.length], [0, 0, 0, 0]);
+    }),
+  );
+
+  it.effect("answers the same after a start, because it holds no state, and has exactly the commands", () =>
+    Effect.gen(function* () {
+      const controller = yield* sandboxController({ model: yield* makeDockModel(), seam: undefined });
+      yield* controller.start();
+
+      assert.deepStrictEqual(yield* controller.reset(), refused);
+      assert.deepStrictEqual(Object.keys(controller).sort(), ["build", "hold", "release", "reset", "setSource", "setSubject", "start"]);
+    }),
+  );
 });

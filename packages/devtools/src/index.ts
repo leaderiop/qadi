@@ -27,7 +27,13 @@
  * type is a line here, a row in `spec/overview.md` and a line in
  * `test/surface.tst.ts` (AGENTS.md §9).
  */
-export { CANDIDATE_BOUND, CandidateSubject, DirectoryState, candidatesOf } from "./model/Candidates.ts";
+export {
+  CANDIDATE_BOUND,
+  CandidateSubject,
+  DirectoryState,
+  subjectOf as candidateSubjectOf,
+  candidatesOf,
+} from "./model/Candidates.ts";
 export type { CandidateSet, SubjectDirectory } from "./model/Candidates.ts";
 export type { Answer, CapturedAnswers } from "./model/Capture.ts";
 export { catalogueOf, policyLabel } from "./model/Catalogue.ts";

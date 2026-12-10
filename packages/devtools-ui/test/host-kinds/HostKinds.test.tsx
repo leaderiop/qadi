@@ -136,14 +136,14 @@ describe("each wrapper imports only its framework, the one mount and the option 
     reaches = reachesOfWrappers();
   });
 
-  it("src/react/QadiDevtools.tsx reaches `react`, `@qadi/react`, ../MountDevtools.ts and types of ../Options.ts", () => {
+  it("src/react/QadiDevtools.tsx reaches `react`, `@qadi/react`, ../MountDevtools.ts, ./ReactSandboxSeam.ts and types of ../Options.ts", () => {
     const own = reaches[0] ?? [];
 
-    assert.deepStrictEqual(strays(own, new Set(["react", "@qadi/react"])), []);
+    assert.deepStrictEqual(strays(own, new Set(["react", "@qadi/react", "./ReactSandboxSeam.ts"])), []);
     assert.isTrue(own.some(({ specifier }) => specifier === "../MountDevtools.ts"));
   });
 
-  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, `@qadi/core`, ../MountDevtools.ts, ./TimeTravelService.ts and types of ../Options.ts", () => {
+  it("src/effect-ui/DevtoolsMount.ts reaches `effect/ui`, the effect modules its body is written in, `@qadi/core`, ../MountDevtools.ts, ./TimeTravelService.ts, ./EffectUiSandboxSeam.ts and types of ../Options.ts", () => {
     const own = reaches[1] ?? [];
     const framework = new Set([
       "effect/ui",
@@ -154,6 +154,7 @@ describe("each wrapper imports only its framework, the one mount and the option 
       "effect/Stream",
       "@qadi/core",
       "./TimeTravelService.ts",
+      "./EffectUiSandboxSeam.ts",
     ]);
 
     assert.deepStrictEqual(strays(own, framework), []);

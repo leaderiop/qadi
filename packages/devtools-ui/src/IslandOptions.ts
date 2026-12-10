@@ -6,6 +6,7 @@
  */
 import type { DockModelInputs } from "@qadi/devtools";
 import type { PagePause } from "./PagePause.ts";
+import type { SandboxSeam } from "./sandbox/Sandbox.ts";
 import type { MountDevtoolsOptions } from "./Options.ts";
 
 /**
@@ -26,4 +27,11 @@ export interface IslandOptions extends MountDevtoolsOptions {
    * Only the Effect UI wrapper fills it, through `mountDevtoolsWith`, so it is no host option and no model input.
    */
   readonly page?: PagePause | undefined;
+  /**
+   * The binding's sandbox seam, read once from a mount's first options and never changed by a `configure` (ADR-QD-248).
+   *
+   * Only a binding's wrapper fills it, through `mountDevtoolsWith`, and only under `development` does anything act on it.
+   * It is no host option and no model input, and `MountDevtoolsOptions` has no such member (T-126-95).
+   */
+  readonly sandboxSeam?: SandboxSeam | undefined;
 }

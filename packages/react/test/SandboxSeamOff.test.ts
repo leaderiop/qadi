@@ -16,7 +16,7 @@ vi.mock("#sandbox", async () => await import("../src/SandboxSeamOff.ts"));
 
 describe("the off sandbox slot", () => {
   it("answers no slot, and says it is the off build", () => {
-    expect(sandboxSlot()).toBeUndefined();
+    expect(sandboxSlot(() => undefined)).toBeUndefined();
     expect(offBuild).toBe("off");
   });
 

@@ -8,9 +8,19 @@
  * no emitted declaration does. The shape stays out of the package's barrel.
  */
 import { sandboxController as controller } from "#sandbox";
-import type { SandboxController } from "./SandboxService.ts";
+import type { SandboxControllerOf } from "./SandboxService.ts";
 
-export type { SandboxBuild, SandboxCommandResult, SandboxController, SandboxRefusal } from "./SandboxService.ts";
+export type {
+  SandboxBuild,
+  SandboxCommandResult,
+  SandboxController,
+  SandboxControllerOf,
+  SandboxEnterRefusal,
+  SandboxInputs,
+  SandboxRefusal,
+  SandboxSeam,
+  SandboxYourselfRefusal,
+} from "./SandboxService.ts";
 
-/** A controller that acts under `development` and refuses every command elsewhere. */
-export const sandboxController: () => SandboxController = controller;
+/** A run's controller: one that acts under `development` and refuses every command elsewhere. */
+export const sandboxController: SandboxControllerOf = controller;

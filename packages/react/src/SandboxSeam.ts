@@ -12,6 +12,7 @@
  * island builds the layer.
  */
 import type { AuthSubject } from "@qadi/core";
+import type * as Deferred from "effect/Deferred";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { QadiAtoms, QadiLayer } from "./QadiAtoms.ts";
 
@@ -24,12 +25,21 @@ export interface SandboxEntry {
 /**
  * The provider's override slot as the island reaches it, on the provider's feed.
  *
- * `enter` replaces any override already set; `leave` ends it, and does nothing when none is set.
+ * `enter` replaces any override already set; `leave` ends it, and does nothing when none is set. `yourself` is
+ * the subject the provider was asked for, never the override's, and `undefined` while the provider has none.
+ * `subscribe` tells a listener of every change of the override, an end the page caused (a change of the provider's
+ * subject, the provider's unmount) included, so the island learns of an end it did not make. `reask(key)` waits
+ * for the override's question under a hold's key to hold its first answer and then asks the override's questions
+ * again, so a `Rechecking` hold's second ask is the one that waits (the atoms of one set share one reactivity key, so
+ * the others are asked again with it and answer at once); a key the override has not been asked is left alone.
  */
 export interface SandboxSeam {
   readonly enter: (entry: SandboxEntry) => void;
   readonly leave: () => void;
   readonly active: () => boolean;
+  readonly yourself: () => AuthSubject | undefined;
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly reask: (key: string) => void;
 }
 
 /**
@@ -42,6 +52,8 @@ export interface SandboxOverride {
   readonly atoms: QadiAtoms;
   readonly registry: AtomRegistry.AtomRegistry;
   readonly subject: AuthSubject;
+  /** Completed when this override ends, so a render suspended on it is released rather than left waiting on a disposed registry. */
+  readonly ended: Deferred.Deferred<void>;
 }
 
 /** What a provider keeps from its slot: the seam it puts on its feed, and the override to render, with its subscription. */
@@ -54,5 +66,9 @@ export interface SandboxSlot {
 /** Which module made a slot: `"off"` outside development, the live module's own marker under it. */
 export type SandboxSeamBuild = "off" | "qadi-sandbox-live";
 
-/** The function both modules export: a slot per provider, or `undefined` outside development. */
-export type SandboxSlotOf = () => SandboxSlot | undefined;
+/**
+ * The function both modules export: a slot per provider, or `undefined` outside development.
+ *
+ * `yourself` reads the provider's own subject when the slot's seam is asked for it.
+ */
+export type SandboxSlotOf = (yourself: () => AuthSubject | undefined) => SandboxSlot | undefined;

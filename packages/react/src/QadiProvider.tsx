@@ -360,7 +360,7 @@ export const QadiProvider = ({
   // React discards leaves nothing behind. The override it holds is an atom set and a registry, never a
   // decision (ADR-QD-248).
   const slotRef = useRef<{ readonly slot: ReturnType<SandboxSlotOf> } | undefined>(undefined);
-  const { slot } = (slotRef.current ??= { slot: sandboxSlot() });
+  const { slot } = (slotRef.current ??= { slot: sandboxSlot(() => asked.current) });
   const override = useSyncExternalStore(
     slot?.subscribe ?? noListening,
     slot?.current ?? noOverride,

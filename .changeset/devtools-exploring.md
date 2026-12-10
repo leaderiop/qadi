@@ -25,3 +25,5 @@ Upgrade: a hand-built `DockModel` or a test double of one gains `faults`, a `Mod
 Upgrade: a hand-built `DockModel` or a test double of one gains `sandboxLane`, and a `ModelBounds` you build gains `sandboxLane`; a host that only mounts the dock needs nothing.
 
 `@qadi/devtools` also exports `listHolds(holds, registered)`: the held keys of a sandbox in the order the guards registered, then any held key no guard has registered, by key, so a dock lists holds without ordering them itself. Nothing existing changes.
+
+`@qadi/devtools` also exports `candidateSubjectOf(candidate)`: the one `AuthSubject` a `CandidateSubject` stands for, the mapping the matrix, who-can and the Simulator already decide by, so a dock hands a binding the subject it evaluated. Nothing existing changes.

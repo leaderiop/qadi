@@ -20,10 +20,10 @@ import { within } from "../support/within.ts";
 const configured = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("../../src/MountDevtools.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/MountDevtools.ts")>();
-  return {
-    ...actual,
-    mountDevtools: (...args: Parameters<typeof actual.mountDevtools>) => {
-      const handle = actual.mountDevtools(...args);
+  const counting =
+    <Args extends ReadonlyArray<unknown>>(mount: (...args: Args) => ReturnType<typeof actual.mountDevtools>) =>
+    (...args: Args) => {
+      const handle = mount(...args);
       return {
         ...handle,
         configure: (options: Parameters<typeof handle.configure>[0]) => {
@@ -31,7 +31,12 @@ vi.mock("../../src/MountDevtools.ts", async (importOriginal) => {
           handle.configure(options);
         },
       };
-    },
+    };
+  return {
+    ...actual,
+    mountDevtools: counting(actual.mountDevtools),
+    // The wrapper mounts through the island's own entry so the provider's sandbox seam reaches it.
+    mountDevtoolsWith: counting(actual.mountDevtoolsWith),
   };
 });
 

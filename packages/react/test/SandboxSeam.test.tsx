@@ -7,15 +7,17 @@
  * host evaluation, because the guard kept its host read mounted throughout. Vitest resolves `#sandbox` to
  * the live slot (`vitest.config.ts`); the off module is tested directly (`SandboxSeamOff.test.ts`).
  */
-import { DecisionSink, EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
+import { DecisionCache, DecisionSink, EvaluationServicesNone, GatePolicy, decisionCacheLayer, gateKeyOf, hasRole, makeSubject } from "@qadi/core";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { act, render, screen } from "@testing-library/react";
+import { Suspense } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
-import { Can, QadiProvider, makeQadiAtoms, useProvidedDevtoolsFeed, useQadiContext } from "../src/index.ts";
+import { Can, QadiProvider, makeQadiAtoms, useDecisionSuspense, useProvidedDevtoolsFeed, useQadiContext } from "../src/index.ts";
 import type { ProvidedDevtoolsFeed } from "../src/index.ts";
 import { settle } from "./support/settle.ts";
 
@@ -293,5 +295,139 @@ describe("every way an override ends", () => {
     act(() => first.enter({ layer: EvaluationServicesNone, subject: editor }));
     expect(first.active()).toBe(true);
     expect(second.active()).toBe(false);
+  });
+});
+
+describe("what the island reads and listens to", () => {
+  const tree = (atoms: ReturnType<typeof makeQadiAtoms>, subject: typeof visitor | undefined, probe: ReactElement): ReactElement => (
+    <QadiProvider atoms={atoms} subject={subject}>
+      <Can policy={isEditor} pending="pending" fallback="denied">
+        allowed
+      </Can>
+      {probe}
+    </QadiProvider>
+  );
+
+  it("yourself is the provider's own subject, never the override's, and subscribe hears every change of the override", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    render(tree(atoms, visitor, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    const heard: Array<boolean> = [];
+    const stop = sandbox.subscribe(() => heard.push(sandbox.active()));
+
+    expect(sandbox.yourself()).toBe(visitor);
+    act(() => sandbox.enter({ layer: EvaluationServicesNone, subject: editor }));
+    expect(sandbox.yourself()).toBe(visitor);
+    act(() => sandbox.leave());
+    expect(heard).toEqual([true, false]);
+
+    stop();
+    act(() => sandbox.enter({ layer: EvaluationServicesNone, subject: editor }));
+    expect(heard).toEqual([true, false]);
+  });
+
+  it("an end the page causes, a change of the provider's subject, is heard as the override no longer being active", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    const view = render(tree(atoms, visitor, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    act(() => sandbox.enter({ layer: EvaluationServicesNone, subject: editor }));
+    const heard: Array<boolean> = [];
+    sandbox.subscribe(() => heard.push(sandbox.active()));
+
+    view.rerender(tree(atoms, makeSubject({ id: "u2" }), <Probe />));
+    await settle();
+    expect(heard).toEqual([false]);
+  });
+
+  it("reask asks the override's question again once it has an answer, and asks no other question", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    // The override's cache, counting every ask that reaches it: a re-ask is a second ask of the same question.
+    const asks = { count: 0 };
+    const counting = Layer.effect(
+      DecisionCache,
+      Effect.gen(function* () {
+        const inner = Context.get(yield* Layer.build(decisionCacheLayer()), DecisionCache);
+        return {
+          ...inner,
+          getOrCompute: (...args: Parameters<typeof inner.getOrCompute>) =>
+            Effect.sync(() => {
+              asks.count += 1;
+            }).pipe(Effect.andThen(inner.getOrCompute(...args))),
+        };
+      }),
+    );
+    render(tree(atoms, visitor, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+    act(() => sandbox.enter({ layer: Layer.merge(EvaluationServicesNone, counting), subject: editor }));
+    await settle();
+    const answered = asks.count;
+    expect(answered).toBeGreaterThan(0);
+
+    const key = gateKeyOf(GatePolicy.Body({ policy: isEditor }), undefined);
+    act(() => sandbox.reask(key._tag === "Some" ? key.value : "no key"));
+    await settle();
+    expect(asks.count).toBe(answered + 1);
+
+    act(() => sandbox.reask("a question nobody asked"));
+    await settle();
+    expect(asks.count).toBe(answered + 1);
+  });
+});
+
+describe("a suspending read under an override", () => {
+  const Suspending = () => <span>{useDecisionSuspense(isEditor)._tag}</span>;
+  const suspended = (atoms: ReturnType<typeof makeQadiAtoms>, probe: ReactElement): ReactElement => (
+    <QadiProvider atoms={atoms} subject={visitor}>
+      <Suspense fallback="loading">
+        <Suspending />
+      </Suspense>
+      {probe}
+    </QadiProvider>
+  );
+
+  it("reads the override's answer while one is set and the host's again after leaving, never the host's under the override", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    render(suspended(atoms, <Probe />));
+    await settle();
+    expect(screen.getByText("Deny")).toBeDefined();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: EvaluationServicesNone, subject: editor }));
+    await settle();
+    expect(screen.getByText("Allow")).toBeDefined();
+
+    act(() => sandbox.leave());
+    await settle();
+    expect(screen.getByText("Deny")).toBeDefined();
+  });
+
+  it("suspends while the override is being asked, and is not left waiting when the override ends first", async () => {
+    const { atoms } = countingHost();
+    const seen: Probed = {};
+    const Probe = probeInto(seen);
+    // A layer whose cache never answers, so the override's question stays pending until the override ends.
+    const never = Layer.effectDiscard(Effect.never);
+    render(suspended(atoms, <Probe />));
+    await settle();
+    const sandbox = required(required(seen.feed, "the feed").sandbox, "the seam");
+
+    act(() => sandbox.enter({ layer: Layer.merge(EvaluationServicesNone, never), subject: editor }));
+    await settle();
+    expect(screen.queryByText("loading")).not.toBeNull();
+
+    act(() => sandbox.leave());
+    await settle();
+    expect(screen.getByText("Deny")).toBeDefined();
   });
 });

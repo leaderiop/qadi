@@ -6,17 +6,23 @@
  * nothing. It has the live module's names and types, so a caller is one under either resolution. It reads no
  * environment variable and no host flag: the package's `imports` map is the only thing that chooses it.
  */
-import type { SandboxCommandResult, SandboxController } from "./SandboxService.ts";
+import * as Effect from "effect/Effect";
+import type { SandboxCommandResult, SandboxController, SandboxControllerOf } from "./SandboxService.ts";
 
-const refused: SandboxCommandResult = { _tag: "Refused", reason: "NotDevelopment" };
+const refused: Effect.Effect<SandboxCommandResult> = Effect.succeed({ _tag: "Refused", reason: "NotDevelopment" });
 
-/** A controller whose every command answers `Refused { reason: "NotDevelopment" }`. */
-export const sandboxController = (): SandboxController => ({
-  build: "off",
-  start: () => refused,
-  reset: () => refused,
-  setSubject: () => refused,
-  setSource: () => refused,
-  hold: () => refused,
-  release: () => refused,
-});
+/**
+ * A controller whose every command answers `Refused { reason: "NotDevelopment" }`.
+ *
+ * It is handed the run's seam and never calls it, and it opens nothing in the scope.
+ */
+export const sandboxController: SandboxControllerOf = () =>
+  Effect.succeed<SandboxController>({
+    build: "off",
+    start: () => refused,
+    reset: () => refused,
+    setSubject: () => refused,
+    setSource: () => refused,
+    hold: () => refused,
+    release: () => refused,
+  });

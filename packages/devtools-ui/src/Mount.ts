@@ -47,6 +47,8 @@ import { makePageSession } from "./state/PageSession.ts";
 import type { PageSession } from "./state/PageSession.ts";
 import { ShellState, makeShellSessions } from "./state/Shell.ts";
 import type { ShellSessions } from "./state/Shell.ts";
+import { sandboxController } from "./sandbox/Sandbox.ts";
+import type { SandboxController } from "./sandbox/Sandbox.ts";
 import { adoptIslandStyles } from "./styles/Stylesheet.ts";
 import { bindTheme } from "./styles/Theme.ts";
 import { toggleListener } from "./ToggleKey.ts";
@@ -73,6 +75,8 @@ export interface IslandSessions {
   readonly lens: LensSessions;
   /** The page's pause, a run's: `undefined` for every host that has no time travel (BEH-QD-992). */
   readonly page: PageSession | undefined;
+  /** The sandbox's commands, a run's: one that refuses every command outside development, and ends its sandbox when the run's scope closes (ADR-QD-248). */
+  readonly sandbox: SandboxController;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
@@ -148,6 +152,7 @@ const modelInputsOf = ({
   onLoad: _l,
   testExport: _t,
   page: _pg,
+  sandboxSeam: _ss,
   ...inputs
 }: IslandOptions) => inputs;
 
@@ -193,6 +198,8 @@ interface Run {
   readonly model: DockModel;
   /** The page's pause for this run, which resumes a paused page when the run's scope closes. */
   readonly page: PageSession | undefined;
+  /** The run's sandbox controller, which leaves its sandbox when the run's scope closes. */
+  readonly sandbox: SandboxController;
   readonly source: (options: IslandOptions) => Source | undefined;
   options: IslandOptions;
   poll: Poll | undefined;
@@ -264,6 +271,8 @@ export const mountIsland = (
   const panelFocus = makeExternalStore<number>(0);
   // The first options' pause, kept for every run: a `configure` hands the island no page, and a new subject's dock must still have one.
   const pause = options.page;
+  // Likewise the binding's sandbox seam: a `configure` hands none, and a new subject's run reaches the same one.
+  const sandboxSeam = options.sandboxSeam;
   // Built once, before the first run, and handed to every run's model: the page's value is read at the mount, and a
   // subject rebuild starts from what the mount holds.
   const pinStorage = Effect.runSync(makePinStorage(pins));
@@ -330,8 +339,9 @@ export const mountIsland = (
     Effect.gen(function* () {
       const model = yield* makeDockModel({ nextFrame, pinStorage });
       const page = pause === undefined ? undefined : yield* makePageSession(model.timeline, pause);
+      const sandbox = yield* sandboxController({ model, seam: sandboxSeam });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, page, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, sandbox, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
@@ -404,7 +414,7 @@ export const mountIsland = (
       PubSub.publishUnsafe(toggles, undefined);
       shell.toggle();
     }, toggleKey);
-    const sessions: Omit<IslandSessions, "lens" | "page"> = {
+    const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox"> = {
       ids: (name) => `${name}-${nextId++}`,
       preferences,
       toggles: Stream.fromPubSub(toggles),
@@ -426,7 +436,7 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page } });
+        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox } });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;

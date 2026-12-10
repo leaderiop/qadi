@@ -15,13 +15,16 @@
  * Inside a `QadiProvider` it reads the provider's feed (`useProvidedDevtoolsFeed`): `gates`, `questions`,
  * `onInvalidate`, `diagnostics` and `subjectKey` come from the provider unless a prop that is not `undefined`
  * gives them, so a React host writes `<QadiDevtools url="/api" />` alone and a subject change rebuilds the dock
- * (ADR-QD-245). Outside a provider the props are the options, as before.
+ * (ADR-QD-245). Outside a provider the props are the options, as before. Under `development` it also hands the island the
+ * provider's sandbox seam, a package-private input no prop can name (ADR-QD-248, T-126-95).
  */
 import { useProvidedDevtoolsFeed } from "@qadi/react";
 import type { ProvidedDevtoolsFeed } from "@qadi/react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { mountDevtools } from "../MountDevtools.ts";
+import { mountDevtoolsWith } from "../MountDevtools.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions } from "../Options.ts";
+import { reactSandboxSeam } from "./ReactSandboxSeam.ts";
+import type { ProvidedSandbox } from "./ReactSandboxSeam.ts";
 
 /** What `<QadiDevtools>` takes: the island's own options, as props. */
 export type QadiDevtoolsProps = MountDevtoolsOptions;
@@ -49,17 +52,23 @@ export function QadiDevtools(ownProps: QadiDevtoolsProps) {
   // nothing, and a parent that renders again hands a new object, so `configure` runs and compares per field itself.
   const applied = useRef<QadiDevtoolsProps>(props);
   const latest = useRef<QadiDevtoolsProps>(props);
+  const sandbox = useRef<ProvidedSandbox | undefined>(provided?.sandbox);
 
   // Declared first, so it runs first: a remount (StrictMode, `Activity`) reads the props of now.
   useLayoutEffect(() => {
     latest.current = props;
+    sandbox.current = provided?.sandbox;
   });
 
   useLayoutEffect(() => {
     const node = point.current;
     if (node === null) return undefined;
     node.style.setProperty("display", "contents");
-    const mounted = mountDevtools(node, latest.current);
+    const seam = sandbox.current;
+    const mounted = mountDevtoolsWith(node, {
+      ...latest.current,
+      sandboxSeam: seam === undefined ? undefined : reactSandboxSeam(seam),
+    });
     handle.current = mounted;
     applied.current = latest.current;
     return () => {
