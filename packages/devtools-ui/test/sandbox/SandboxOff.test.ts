@@ -21,6 +21,7 @@ describe("the off sandbox controller (INV-QD-501)", () => {
       const controller = yield* sandboxController({ model: yield* makeDockModel(), seam: stub.seam });
 
       assert.strictEqual(controller.build, "off");
+      assert.deepStrictEqual(controller.faults, { _tag: "Refused", reason: "NotDevelopment" });
       assert.deepStrictEqual(yield* controller.start(), refused);
       assert.deepStrictEqual(yield* controller.reset(), refused);
       assert.deepStrictEqual(yield* controller.setSubject(CandidateSubject.NoRole()), refused);
@@ -42,6 +43,7 @@ describe("the off sandbox controller (INV-QD-501)", () => {
         "build",
         "decideAsYourself",
         "events",
+        "faults",
         "hold",
         "release",
         "reset",

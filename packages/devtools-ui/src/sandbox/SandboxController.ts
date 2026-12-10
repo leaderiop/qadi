@@ -68,10 +68,10 @@ class AnsweredKeys extends Set<string> {
   }
 }
 
-/** A controller without its build marker, which `SandboxLive.ts` adds. */
+/** A controller without its build marker and its fault arming, which `SandboxLive.ts` adds. */
 export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxController")(function* (
   inputs: SandboxInputs,
-): Effect.fn.Return<Omit<SandboxController, "build">, never, Scope.Scope> {
+): Effect.fn.Return<Omit<SandboxController, "build" | "faults">, never, Scope.Scope> {
   const { model, seam, operator } = inputs;
   const lock = Semaphore.makeUnsafe(1);
   const latches = new Map<string, Latch.Latch>();

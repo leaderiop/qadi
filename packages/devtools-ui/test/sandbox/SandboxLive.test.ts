@@ -12,9 +12,12 @@ describe("the live sandbox controller (INV-QD-501)", () => {
   it.effect("carries the build sentinel as a value and acts on the seam it is handed", () =>
     Effect.gen(function* () {
       const stub = stubSeam();
-      const controller = yield* sandboxController({ model: yield* makeDockModel(), seam: stub.seam });
+      const model = yield* makeDockModel();
+      const controller = yield* sandboxController({ model, seam: stub.seam });
 
       assert.strictEqual(controller.build, "qadi-sandbox-live");
+      assert.strictEqual(controller.faults._tag, "Armable");
+      if (controller.faults._tag === "Armable") assert.strictEqual(controller.faults.session, model.faults);
       assert.deepStrictEqual(yield* controller.start(), { _tag: "Done" });
       assert.strictEqual(stub.entries.length, 1);
     }),
@@ -22,8 +25,11 @@ describe("the live sandbox controller (INV-QD-501)", () => {
 
   it.effect("is what the entry builds when the suite resolves the development condition", () =>
     Effect.gen(function* () {
-      const built = yield* entry({ model: yield* makeDockModel(), seam: undefined });
+      const model = yield* makeDockModel();
+      const built = yield* entry({ model, seam: undefined });
       assert.strictEqual(built.build, "qadi-sandbox-live");
+      assert.strictEqual(built.faults._tag, "Armable");
+      if (built.faults._tag === "Armable") assert.strictEqual(built.faults.session, model.faults);
     }),
   );
 });

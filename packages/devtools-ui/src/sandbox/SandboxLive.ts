@@ -4,7 +4,8 @@
  * Resolved by `#sandbox` under `development` only. `build` is the sentinel `qadi-sandbox-live`, a value the
  * Sandbox tab writes into the page, so a minifier keeps it in a development build and the bundle checks can find
  * it; no production build holds this module, and gate 14, the sentinel check and the `sandbox-dev-only` rule
- * each fail if one does. The commands are `SandboxController.ts`'s, which act on the run's binding seam.
+ * each fail if one does. The commands are `SandboxController.ts`'s, which act on the run's binding seam. It is also the
+ * one that hands the renderer the model's faults store (`Armable`), so port faults are armed under `development` only.
  *
  * This module is also the one that shows the banner (BEH-QD-1038): it follows the controller's state, opens the banner when a
  * sandbox is on and the renderer has drawn the dock, updates it as the sandbox changes and takes it down when the sandbox goes,
@@ -54,5 +55,5 @@ export const sandboxController: SandboxControllerOf = (inputs) =>
   Effect.gen(function* () {
     const controller = yield* makeSandboxController(inputs);
     if (inputs.banner !== undefined) yield* followWithBanner(controller, inputs.banner);
-    return { ...controller, build: "qadi-sandbox-live" };
+    return { ...controller, build: "qadi-sandbox-live", faults: { _tag: "Armable", session: inputs.model.faults } };
   });

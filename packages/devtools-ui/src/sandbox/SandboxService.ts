@@ -11,6 +11,7 @@ import type {
   CandidateSubject,
   DockModel,
   ExternalStore,
+  FaultsSession,
   Hold,
   ReadableStore,
   Sandbox,
@@ -146,6 +147,17 @@ export interface SandboxState {
 }
 
 /**
+ * Whether a run may arm port faults, and the store it arms when it may.
+ *
+ * `Armable` carries the model's one faults store and only the development module gives it; `Refused` is the off module's answer,
+ * so a production dock draws no fault control and holds no store to arm. The renderer reaches the store to arm only through
+ * this, which keeps the arming on the same `#sandbox` condition as the sandbox (ADR-QD-248, BEH-QD-1033, INV-QD-501).
+ */
+export type FaultArming =
+  | { readonly _tag: "Armable"; readonly session: FaultsSession }
+  | { readonly _tag: "Refused"; readonly reason: "NotDevelopment" };
+
+/**
  * What the controller tells a listener beside the state: the moments a polite announcement is owed, each said once.
  *
  * `Started`, `Switched` (a new subject or source), `Held` and `Released` follow a command that took; `Reset` follows the
@@ -189,6 +201,8 @@ export interface SandboxStart {
  */
 export interface SandboxController {
   readonly build: SandboxBuild;
+  /** Whether the dock may arm port faults in this run: the model's faults store under development, a refusal elsewhere. */
+  readonly faults: FaultArming;
   readonly state: ReadableStore<SandboxState>;
   /** Hears every {@link SandboxEvent}, and answers the function that stops hearing. */
   readonly events: (listener: (event: SandboxEvent) => void) => () => void;

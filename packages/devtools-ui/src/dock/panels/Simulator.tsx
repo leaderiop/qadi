@@ -22,7 +22,6 @@ import type { EvaluationClock, EvaluationError, EvaluationOutcome } from "@qadi/
 import { FAILURE_IS_NOT_A_DENIAL, faultsText, verdictOfOutcome, withheldSentence } from "@qadi/devtools";
 import type {
   Baseline,
-  FaultsSession,
   FieldView,
   RecordOutcome,
   RunState,
@@ -35,6 +34,7 @@ import type {
   SourceRefusal,
   UnseededField,
 } from "@qadi/devtools";
+import type { FaultArming } from "../../sandbox/Sandbox.ts";
 import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../../state/PinsView.ts";
 import type { SimulatorPinButton } from "../../state/PinsView.ts";
 import { durationText, inOrder } from "../../state/Words.ts";
@@ -53,8 +53,8 @@ export interface SimulatorProps {
   readonly session: SimulationSession;
   /** The dock's pin session: what `Pin question` and `Update pin` write, and the pin the form was opened from. */
   readonly pins: PinSession;
-  /** The dock's one faults store: the list behind `Show port faults` writes it, and a run is asked under it. */
-  readonly faults: FaultsSession;
+  /** Whether this run may arm port faults: the disclosure and its list are drawn from `Armable` only, over the model's one store. */
+  readonly faults: FaultArming;
   /** The dock's minted panel id, which the fault list's id derives from, as the other tabs' ids do (INV-QD-476). */
   readonly idBase: string;
   /** Says a command's result in the dock's polite region. */
@@ -313,7 +313,7 @@ function Controls(props: {
   readonly buttons: ReadonlyArray<SimulatorPinButton>;
   readonly pins: PinSession;
   readonly announce: (text: string) => void;
-  readonly faults: FaultsSession;
+  readonly faults: FaultArming;
   readonly faultsOpen: boolean;
   readonly faultsId: string;
   readonly onFaultsToggle: () => void;
@@ -339,7 +339,9 @@ function Controls(props: {
       </select>
 
       <SourceSelector source={snapshot.sourceChoice} options={snapshot.options} onSource={session.chooseSource} />
-      <FaultsToggle session={faults} open={faultsOpen} controls={faultsId} onToggle={onFaultsToggle} />
+      {faults._tag === "Armable" && (
+        <FaultsToggle session={faults.session} open={faultsOpen} controls={faultsId} onToggle={onFaultsToggle} />
+      )}
 
       {/* The clock is labelled, never inferred from the number. */}
       <span className="qd-sim-group">
@@ -548,7 +550,7 @@ export function Simulator({ session, pins, faults, idBase, announce }: Simulator
         faultsId={faultsId}
         onFaultsToggle={() => setFaultsOpen(!faultsOpen)}
       />
-      {faultsOpen && <FaultList session={faults} live={snapshot.sourceChoice === "Live"} id={faultsId} />}
+      {faultsOpen && faults._tag === "Armable" && <FaultList session={faults.session} live={snapshot.sourceChoice === "Live"} id={faultsId} />}
       <SimulatorSubjectCard snapshot={snapshot} session={session} />
       <CheckCard snapshot={snapshot} session={session} />
       <FixturesCard snapshot={snapshot} session={session} />
