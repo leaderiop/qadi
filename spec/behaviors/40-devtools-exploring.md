@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -363,6 +363,23 @@ REQUIREMENT: Selecting a cell (a click, Enter or Space) MUST select it by candid
              (no new explanation component) and an "Open in Simulator" action that seeds the Simulator with the candidate, action,
              resource and source. Selecting MUST NOT run a second evaluation, and the selection MUST be cleared when the result is dropped.
 
+REQUIREMENT: The grid MUST be one tab stop with a roving cell. ArrowUp, ArrowDown, ArrowLeft and ArrowRight move one cell (the header row and
+             the row headers included, never out of the grid), Home and End the first and last cell of the row, Ctrl+Home the corner and
+             Ctrl+End the last body cell, and Enter and Space select a body cell and do nothing on a header. A chord with Alt or Meta
+             held, and a Ctrl chord other than Home and End, is the browser's. A key that moves the cell MUST move focus with the ring and
+             bring the cell into view with one `scrollIntoView({ block: "nearest", inline: "nearest" })`; a press or a Tab that lands on a
+             cell moves the stop and scrolls nothing. A failed cell and a cell the snapshot did not capture MUST take the warn treatment
+             and never the deny one, and each cell's accessible name MUST be the model's sentence.
+
+REQUIREMENT: `Open in Simulator` MUST call `SimulationSession.seedFrom` with the cell's policy, candidate, action, resource and source, then
+             select the Simulator tab and focus its panel. `seedFrom` writes those four parts and the policy in one update, resolves a
+             role candidate to the subject its role flattens to, and drops any run held or in flight: the Simulator holds no result
+             until its own `Run` is pressed, so a cell opened there is never re-evaluated by the opening.
+
+REQUIREMENT: The Fields axis with no column MUST say why in one sentence of the model's: `noFields` when no candidate is allowed the action
+             on the resource, `allFields` when some candidate is allowed and the policy narrows no field (an allow that names no field
+             shows every field, so no column is not no access).
+
 REQUIREMENT: A held matrix MUST carry `measuredUnder { question, source, faults, grants, catalogueHash, ranAt }` and the view MUST read it
              ("Measured under: the snapshot of 10:02, no faults."). A change to the question, the source, the fault set or the
              catalogue MUST mark the result `Stale` (the stale line names what changed), and a change of grants MUST drop the result
@@ -374,6 +391,11 @@ its sentence; a result that survives a grant change; a result with no `measuredU
 
 **Tests.** `@qadi/devtools` `Matrix` session tests (each reason of staleness, the grant drop in the same model update, `ranAt` under the
 deterministic clock), the `MatrixText` header tests, and `@qadi/devtools-ui` DOM tests for the detail pane and "Open in Simulator".
+The grid is pinned by `packages/devtools-ui/test/state/MatrixGrid.test.ts` (the keys, the selection's key, the pane's reading, the seed),
+`packages/devtools-ui/test/state/MatrixGrid.property.test.ts` (the roving cell never leaves the grid), `packages/devtools-ui/test/dock/MatrixGrid.test.ts`
+(the four cells' names, no evaluation on a select, the warn treatment, the roving tab stop and the one scroll, `Open in Simulator`),
+`packages/devtools-ui/test/styles/AccessStyles.test.ts` (the sticky header, the scroll paddings), `packages/devtools/test/model/SimulationSession.test.ts`
+(`seedFrom` holds no result) and `packages/devtools/test/model/MatrixText.test.ts` (`noFields` and `allFields`).
 Specified in [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
 
 ---
