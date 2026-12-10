@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 26
+current_plan: 27
 status: executing
-stopped_at: Completed 126-25-PLAN.md
-last_updated: "2026-12-10T06:34:13.493Z"
+stopped_at: Completed 126-26-PLAN.md
+last_updated: "2026-12-10T07:01:03.783Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 37c7c2c8db1ad7499b2aa62607742c30a1de8de3
+state_head: cd36ca9b54f8e9ca8e8bb07340d66a840bee9e52
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 181
+  completed_plans: 182
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 26
+Current Plan: 27
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1240,6 +1240,7 @@ Progress: [███████░░░] 67%
 | Phase QD-126 P23 | 95min | 3 tasks | 19 files |
 | Phase 126 P24 | 80min | 3 tasks | 56 files |
 | Phase 126 P25 | n/a | 3 tasks | 41 files |
+| Phase 126 P26 | 4h | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -2376,6 +2377,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: The sandbox seam is the neutral union (enter, leave, active, yourself, subscribe, reask); controller commands are Effects; a Rechecking hold reads Pending on a gate because a sandbox answer is a seed without a covering key (INV-QD-463); @qadi/effect-ui is an optional peer reached from src/effect-ui and test/effect-ui only, held by gate 14 check 3k
 - [Phase 126]: Plan 25: the sandbox controller owns its state and events, so every surface reads one source and each moment is announced once from the mount (decided autonomously)
 - [Phase 126]: Plan 25: a replaced run's active sandbox is announced as ended by the new run after its first frame, via IslandSessions.sandboxEnded (decided autonomously)
+- [Phase 126]: Plan 26: the banner host is opened by SandboxLive alone from a renderer-filled slot; the right dock yields through an additive .qd-dock.qd-dock--right rule because a pre-phase pin states top: 0 (owner to approve folding it in)
 
 ### Pending Todos
 
@@ -2508,8 +2510,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T06:34:12.726Z
-Stopped at: Completed 126-25-PLAN.md
+Last session: 2026-12-10T07:01:02.557Z
+Stopped at: Completed 126-26-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
