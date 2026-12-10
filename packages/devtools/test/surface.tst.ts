@@ -717,7 +717,7 @@ test("FetchDiagnosticsOptions is a url, the host's client and an optional header
 
 test("Grant is exactly granted or not granted, one row per capability, and the probe takes the diagnostics read's options and never fails", () => {
   expect<Grant["_tag"]>().type.toBe<"Granted" | "NotGranted">();
-  expect<DevtoolsCapability>().type.toBe<"remedies" | "whoCan">();
+  expect<DevtoolsCapability>().type.toBe<"remedies" | "whoCan" | "whyNot">();
   expect<keyof Grants>().type.toBe<DevtoolsCapability>();
   expect<Grants[DevtoolsCapability]>().type.toBe<Grant>();
   expect<Parameters<typeof fetchGrant>[0]>().type.toBe<DevtoolsCapability>();
@@ -1077,6 +1077,7 @@ test("DevtoolsServerOptions holds exactly these fields, each of this type (ADR-Q
     | "services"
     | "remedies"
     | "whoCan"
+    | "whyNot"
     | "deployment"
     | "allowInProduction"
   >();
@@ -1093,6 +1094,9 @@ test("DevtoolsServerOptions holds exactly these fields, each of this type (ADR-Q
     { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined
   >();
   expect<DevtoolsServerOptions["whoCan"]>().type.toBe<
+    { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined
+  >();
+  expect<DevtoolsServerOptions["whyNot"]>().type.toBe<
     { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined
   >();
   expect<DevtoolsServerOptions>().type.toBeAssignableTo<DevtoolsDeployment>();

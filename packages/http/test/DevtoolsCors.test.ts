@@ -180,6 +180,30 @@ describe("devtoolsCors", () => {
       assert.strictEqual(extractions.count, 0);
     }));
 
+  it.effect("DVMCP-02: an allowlisted origin preflights the why-not path, and an origin off the list does not", () =>
+    Effect.gen(function* () {
+      const { handler, extractions } = yield* surface({
+        cors: CORS,
+        whyNot: { permission: permission("devtools", "why-not") },
+      });
+      const allowed = yield* send(
+        handler,
+        devtoolsPath("whyNot"),
+        { origin: DOCK, "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.strictEqual(allowed.status, 204);
+      assert.strictEqual(allowed.headers.get("access-control-allow-origin"), DOCK);
+      const refused = yield* send(
+        handler,
+        devtoolsPath("whyNot"),
+        { origin: "https://evil.example", "access-control-request-method": "GET" },
+        "OPTIONS",
+      );
+      assert.deepStrictEqual(corsHeaders(refused), []);
+      assert.strictEqual(extractions.count, 0);
+    }));
+
   const REFUSED: ReadonlyArray<ReadonlyArray<string>> = [
     ["*"],
     ["null"],

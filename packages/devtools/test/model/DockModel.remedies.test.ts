@@ -92,12 +92,12 @@ describe("a capability's row moves alone (ADR-QD-248)", () => {
       model.configure({ grants: onlyRemedies(Grant.Granted()) });
       const before = model.grants.getSnapshot();
 
-      model.configure({ grants: { remedies: Grant.Granted(), whoCan: Grant.Granted() } });
+      model.configure({ grants: { remedies: Grant.Granted(), whoCan: Grant.Granted(), whyNot: Grant.NotGranted() } });
       const afterWhoCan = model.grants.getSnapshot();
       assert.strictEqual(afterWhoCan.remedies, before.remedies);
       assert.deepStrictEqual(afterWhoCan.whoCan, Grant.Granted());
 
-      model.configure({ grants: { remedies: Grant.NotGranted(), whoCan: Grant.Granted() } });
+      model.configure({ grants: { remedies: Grant.NotGranted(), whoCan: Grant.Granted(), whyNot: Grant.NotGranted() } });
       const afterRemedies = model.grants.getSnapshot();
       assert.strictEqual(afterRemedies.whoCan, afterWhoCan.whoCan);
       assert.deepStrictEqual(afterRemedies, grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())));
@@ -112,7 +112,7 @@ describe("a whoCan grant leaves the remedies a sweep holds alone (ADR-QD-248)", 
       const labels = labelsOf(model);
       assert.deepStrictEqual(labels, ["without role auditor", "with role editor"]);
 
-      model.configure({ catalogue: { policies: { editorOnly } }, grants: { remedies: Grant.Granted(), whoCan: Grant.Granted() } });
+      model.configure({ catalogue: { policies: { editorOnly } }, grants: { remedies: Grant.Granted(), whoCan: Grant.Granted(), whyNot: Grant.NotGranted() } });
       assert.deepStrictEqual(labelsOf(model), labels);
     }));
 });

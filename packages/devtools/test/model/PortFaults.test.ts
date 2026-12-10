@@ -359,7 +359,7 @@ describe("a matrix and who-can under faults", () => {
     source,
     faults,
   });
-  const matrixOptions = { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } };
+  const matrixOptions = { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } };
 
   it.effect("a Fail on the attribute port makes a matrix cell Failed with the injected cause, where the unfaulted run denies", () =>
     Effect.gen(function* () {

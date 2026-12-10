@@ -61,7 +61,7 @@ const candidate = CandidateSubject.Typed({ subject: alice });
 const resource = { id: "doc-1" };
 const input = { subject: { id: "alice" }, resource, attributes: { clearance: 3 } };
 
-const options = { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } };
+const options = { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } };
 
 const everyPort = <F extends PortFault>(fault: F): FaultSet<F> =>
   PORT_NAMES.reduce((set, port) => HashMap.set(set, port, fault), HashMap.empty<PortName, F>());

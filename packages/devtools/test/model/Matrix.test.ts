@@ -56,7 +56,7 @@ const mayEdit: Policy = hasPermission(permission("docs", "edit"));
 const needsClearance: Policy = hasAttribute("clearance", gte(1));
 const options: MatrixOptions = {
   catalogue: { roles: [editorRole, readerRole] },
-  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() },
+  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() },
 };
 
 const typed = (id: string) => CandidateSubject.Typed({ subject: makeSubject({ id }) });

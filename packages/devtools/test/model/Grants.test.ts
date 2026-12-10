@@ -111,8 +111,8 @@ describe.each(DEVTOOLS_CAPABILITIES)("fetchGrant(%s) grants nothing but an exact
 });
 
 describe("DEVTOOLS_CAPABILITIES and grantsOf (ADR-QD-248)", () => {
-  it("lists remedies then whoCan, each once", () => {
-    assert.deepStrictEqual([...DEVTOOLS_CAPABILITIES], ["remedies", "whoCan"]);
+  it("lists remedies, whoCan then whyNot, each once", () => {
+    assert.deepStrictEqual([...DEVTOOLS_CAPABILITIES], ["remedies", "whoCan", "whyNot"]);
   });
 
   it("grantsOf asks its function once per capability and files each answer under its own row", () => {
@@ -121,7 +121,7 @@ describe("DEVTOOLS_CAPABILITIES and grantsOf (ADR-QD-248)", () => {
       asked.push(capability);
       return capability === "whoCan" ? Grant.Granted() : Grant.NotGranted();
     });
-    assert.deepStrictEqual(grants, { remedies: Grant.NotGranted(), whoCan: Grant.Granted() });
-    assert.deepStrictEqual(asked, ["remedies", "whoCan"]);
+    assert.deepStrictEqual(grants, { remedies: Grant.NotGranted(), whoCan: Grant.Granted(), whyNot: Grant.NotGranted() });
+    assert.deepStrictEqual(asked, ["remedies", "whoCan", "whyNot"]);
   });
 });

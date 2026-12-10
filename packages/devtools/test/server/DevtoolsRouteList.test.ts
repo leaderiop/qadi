@@ -1,8 +1,9 @@
 /**
  * The routes `devtoolsRoutes` and `devtoolsServer` mount, listed from the permission registry with
- * every option given: each is a `GET` at one of the six `devtoolsPath` values, none takes a path
- * parameter, the who-can grant answers an empty body to any query, and no path names a view-as, an
- * impersonation or a sandbox action, each such path answering 404 to a GET and a POST (ADR-QD-248, BEH-QD-1041,
+ * every option given: each is a `GET` at one of the seven `devtoolsPath` values, none takes a path
+ * parameter, the who-can and why-not grants answer an empty body to any query, each route answers a stream, a
+ * backlog, a diagnostics reading, the registry or an exact 204 and none answers subjects or explanations, and no path names a view-as, an
+ * impersonation or a sandbox action, each such path answering 404 to a GET and a POST (ADR-QD-248, DVMCP-02, BEH-QD-1041,
  * INV-QD-501, T-126-02, T-126-11, T-126-12).
  *
  * Who-can is computed in the dock over candidates the dock holds, so the server must never answer
@@ -32,10 +33,11 @@ import { devtoolsServer } from "../../src/server/index.ts";
 const readPermission = permission("devtools", "read");
 const remediesPermission = permission("devtools", "remedies");
 const whoCanPermission = permission("devtools", "who-can");
+const whyNotPermission = permission("devtools", "why-not");
 /** Holds every permission, so it may read the registry that lists the routes. */
 const root = makeSubject({
   id: "root",
-  permissions: [readPermission, remediesPermission, whoCanPermission].map(permissionKey),
+  permissions: [readPermission, remediesPermission, whoCanPermission, whyNotPermission].map(permissionKey),
 });
 const lookupSubject = (): Effect.Effect<AuthSubject> => Effect.succeed(root);
 
@@ -46,6 +48,7 @@ const ROUTES: ReadonlyArray<DevtoolsRoute> = [
   "diagnostics",
   "remedies",
   "whoCan",
+  "whyNot",
 ];
 const PREFIXES: ReadonlyArray<`/${string}` | undefined> = [undefined, "/api"];
 
@@ -86,6 +89,7 @@ const viaRoutes = (prefix: `/${string}` | undefined) =>
       diagnostics: Effect.succeed({}),
       remedies: { permission: remediesPermission },
       whoCan: { permission: whoCanPermission },
+      whyNot: { permission: whyNotPermission },
       cors: { origins: ["https://dock.example"] },
     });
     return HttpRouter.toWebHandler(
@@ -108,6 +112,7 @@ const viaServer = (prefix: `/${string}` | undefined) =>
       ...(prefix === undefined ? {} : { prefix }),
       remedies: { permission: remediesPermission },
       whoCan: { permission: whoCanPermission },
+      whyNot: { permission: whyNotPermission },
       cors: { origins: ["https://dock.example"] },
     }).routes.pipe(
       Layer.provideMerge(PermissionRegistryLive),
@@ -165,6 +170,49 @@ describe("the routes the devtools builders mount (ADR-QD-248)", () => {
             for (const method of ["GET", "POST"]) {
               assert.strictEqual((yield* get(handler, `${base}/${beside}`, method)).status, 404, `${method} ${beside}`);
             }
+          }
+          yield* Effect.promise(dispose);
+        }));
+
+      it.effect(`${where}: the why-not route answers an empty body to a hostile query`, () =>
+        Effect.gen(function* () {
+          const { handler, dispose } = yield* serve(prefix);
+          const answered = yield* get(handler, `${devtoolsPath("whyNot", prefix)}?subject=alice&policy=x&resource=doc-1`);
+          assert.strictEqual(answered.status, 204);
+          assert.strictEqual(yield* Effect.promise(() => answered.text()), "");
+          yield* Effect.promise(dispose);
+        }));
+
+      it.effect(`${where}: every route answers a stream, a backlog, a diagnostics reading, the registry or an exact 204, and none answers subjects or explanations`, () =>
+        Effect.gen(function* () {
+          const { handler, dispose } = yield* serve(prefix);
+          const kinds: Readonly<Record<DevtoolsRoute, "stream" | "json" | "no-content">> = {
+            decisions: "stream",
+            backlog: "json",
+            permissions: "json",
+            diagnostics: "json",
+            remedies: "no-content",
+            whoCan: "no-content",
+            whyNot: "no-content",
+          };
+          for (const route of ROUTES) {
+            const response = yield* get(handler, devtoolsPath(route, prefix));
+            const kind = kinds[route];
+            assert.strictEqual(response.status, kind === "no-content" ? 204 : 200, route);
+            const type = response.headers.get("content-type") ?? "";
+            if (kind === "stream") {
+              assert.include(type, "text/event-stream", route);
+              yield* Effect.promise(() => response.body?.cancel() ?? Promise.resolve());
+              continue;
+            }
+            const text = yield* Effect.promise(() => response.text());
+            if (kind === "no-content") {
+              assert.strictEqual(text, "", route);
+              continue;
+            }
+            assert.include(type, "application/json", route);
+            // A subjects or explanations answer would carry one of these keys.
+            assert.notMatch(text, /"(subjects|explanation|whyNot|blockers|remedies)"/, route);
           }
           yield* Effect.promise(dispose);
         }));

@@ -63,7 +63,7 @@ const editorRole = role({ name: "editor", permissions: [permission("docs", "edit
 const editsOrAuthors: Policy = anyOf([hasRole("editor"), hasRelationship("author-of")]);
 const options: WhoCanOptions = {
   catalogue: { roles: [editorRole] },
-  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() },
+  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() },
 };
 
 const alice = CandidateSubject.Typed({ subject: fromRoles({ id: "alice", roles: [editorRole] }) });

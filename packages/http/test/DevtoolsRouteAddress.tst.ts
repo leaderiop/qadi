@@ -21,8 +21,8 @@ const policy = hasPermission(read);
 declare const log: DecisionLog;
 declare const reader: DecisionLogReader;
 
-test("the routes are exactly the six devtools routes", () => {
-  expect<DevtoolsRoute>().type.toBe<"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan">();
+test("the routes are exactly the seven devtools routes", () => {
+  expect<DevtoolsRoute>().type.toBe<"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan" | "whyNot">();
   expect(devtoolsPath).type.not.toBeCallableWith("ports");
 });
 

@@ -280,6 +280,10 @@ describe("devtoolsRoutes", () => {
       const remedies = refusal({ remedies: { permission: readPermission } });
       assert.instanceOf(remedies, DevtoolsPermissionShared);
       assert.strictEqual(remedies instanceof DevtoolsPermissionShared ? remedies.grant : undefined, "remedies");
+      const whyNot = refusal({ whyNot: { permission: readPermission } });
+      assert.instanceOf(whyNot, DevtoolsPermissionShared);
+      assert.strictEqual(whyNot instanceof DevtoolsPermissionShared ? whyNot.grant : undefined, "whyNot");
+      assert.match(whyNot instanceof Error ? whyNot.message : "", /whyNot\.permission must differ/);
       // The grants' own permissions are not shared.
       assert.isUndefined(refusal({ whoCan: { permission: whoCanPermission }, remedies: { permission: remediesPermission } }));
     }),

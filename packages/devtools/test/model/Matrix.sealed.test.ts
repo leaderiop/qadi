@@ -73,7 +73,7 @@ const questionOf = (source: SimulationSource): MatrixQuestion => ({
 
 const options = {
   catalogue: { roles: [editorRole] },
-  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() },
+  grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() },
 };
 
 /** Each of the five host ports, failing and counting what it is asked. */

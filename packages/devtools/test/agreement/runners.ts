@@ -608,7 +608,7 @@ const matrixRows: Runner = (question) =>
         source: live(portsOfQuestion(asked)),
         faults: HashMap.empty(),
       },
-      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
+      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } },
     );
     return result.entries.map((entry) => ({ name: "cell", question: asked, verdict: cellVerdict(entry.cell) }));
   });
@@ -654,7 +654,7 @@ const whoCanRows: Runner = (question) =>
         source: live(portsOfQuestion(asked)),
         faults: HashMap.empty(),
       },
-      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
+      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } },
     );
     return [...answer.allowed, ...answer.denied, ...answer.failed].map((row) => ({
       name: row._tag,
