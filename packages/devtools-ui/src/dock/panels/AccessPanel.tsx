@@ -24,6 +24,7 @@ import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { focusNow } from "./AccessFocus.ts";
 import { AccessForm } from "./AccessForm.tsx";
+import { FaultList, FaultsToggle } from "./FaultList.tsx";
 import { MatrixAxesBar, MatrixGrid } from "./MatrixGrid.tsx";
 import { WhoCanPanel } from "./WhoCanPanel.tsx";
 
@@ -46,6 +47,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
   const session = model.matrix;
   const snapshot = useStore(session);
   const [disclosure, setDisclosure] = useState<QuestionDisclosure | undefined>(undefined);
+  const [faultsOpen, setFaultsOpen] = useState(false);
   const who = useStore(model.whoCan);
   const [chosen, setChosen] = useState<AccessViewId>("matrix");
   // A withdrawn grant returns the tab to the matrix and forgets the choice, so a later grant does not reopen a view the viewer left
@@ -105,6 +107,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
   const planId = `${idBase}-access-plan`;
   const progressId = `${idBase}-access-progress`;
   const formId = `${idBase}-access-form`;
+  const faultsId = `${idBase}-access-faults`;
 
   if (layout.empty !== undefined) {
     return (
@@ -148,6 +151,9 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
               </button>
             ))}
           </span>
+          <span className="qd-access-group">
+            <FaultsToggle session={model.faults} open={faultsOpen} controls={faultsId} onToggle={() => setFaultsOpen(!faultsOpen)} />
+          </span>
           <span className="qd-access-question">
             <span className="qd-muted qd-access-line" title={toolbar.question.line} data-testid="qadi-access-question">
               {toolbar.question.line}
@@ -164,6 +170,7 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
           </span>
         </div>
       )}
+      {faultsOpen && <FaultList session={model.faults} live={snapshot.source.chosen === "Live"} id={faultsId} />}
       {form === undefined ? null : (
         <AccessForm
           id={formId}

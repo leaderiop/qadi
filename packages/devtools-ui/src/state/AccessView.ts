@@ -14,7 +14,7 @@
 import * as Match from "effect/Match";
 import { makeSubject } from "@qadi/core";
 import type { AuthSubject, Policy, Resource } from "@qadi/core";
-import { dockText, matrixText, policyLabel, whoCanText } from "@qadi/devtools";
+import { dockText, faultsText, matrixText, policyLabel, whoCanText } from "@qadi/devtools";
 import type { MatrixSession, MatrixText, SimulatedSubject, SourceChoice, WhoCanSession } from "@qadi/devtools";
 import { resourceText } from "./Words.ts";
 
@@ -383,10 +383,13 @@ const headOf = (snapshot: MatrixSnapshot): HeadView | undefined => {
   const { result, stale, partial } = state;
   const incomplete = matrixText.incomplete(result);
   const liveAvailable = snapshot.source.options.some(({ id, enabled }) => id === "Live" && enabled);
+  // The faults the result was measured under, not the ones armed now: a faulted answer is never read as a real one (T-126-10).
+  const underFaults = faultsText.underFaults(result.measured.faults);
   return {
     summary: matrixText.summary(result),
     tags: [...(partial === undefined ? [] : [dockText.matrix.partial]), ...(stale.length === 0 ? [] : [dockText.matrix.stale])],
     lines: [
+      ...(underFaults === undefined ? [] : [{ text: underFaults, warn: true }]),
       ...(incomplete === undefined ? [] : [{ text: incomplete, warn: true }]),
       ...(notCaptured(state) === 0 ? [] : [{ text: matrixText.notCapturedFix(liveAvailable), warn: false }]),
       { text: matrixText.measuredUnder(result.measured), warn: false },

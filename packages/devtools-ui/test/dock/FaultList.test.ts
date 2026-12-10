@@ -6,18 +6,22 @@
  * rendered button, never by a call on the store.
  */
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Stream from "effect/Stream";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NO_DROPS, PORT_NAMES } from "@qadi/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NO_DROPS, PORT_NAMES, makeSubject, permission, permissionKey } from "@qadi/core";
 import type { PortName, StoredRecord } from "@qadi/core";
-import { PortFault, dockText } from "@qadi/devtools";
+import { PortFault, dockText, faultsText } from "@qadi/devtools";
 import type { Source } from "@qadi/devtools";
+import { accessDock, askEditOfDoc, askReadOfDoc, gatedCatalogue, gatedPorts, one as accessOne, press as pressElement, runMatrix } from "../support/accessFixtures.ts";
+import { grantedDock } from "../support/grants.ts";
 import { mountDock } from "../support/mountDock.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 import { stored } from "../support/timelines.ts";
 import { inAct } from "./act.ts";
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.unstubAllGlobals());
 
 const sourceOf = (records: ReadonlyArray<StoredRecord>): Source => ({
   read: Effect.succeed({ backlog: records, live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
@@ -132,5 +136,232 @@ describe("the strip item", () => {
     await inAct(() => dock.model.faults.disarm("RelationshipResolver"));
 
     expect(stripItem(dock)).toBeUndefined();
+  });
+});
+
+/** Opens the Who can view, asks `edit` of `doc-1` for two typed subjects and runs it to a held answer. */
+const runWhoCan = async (dock: MountedDock): Promise<void> => {
+  const view = Array.from(dock.root.querySelectorAll<HTMLElement>("button")).find((button) => button.textContent === dockText.access.whoCanView);
+  await pressElement(view ?? null);
+  await inAct(() => {
+    const { draft } = dock.model.matrix.getSnapshot();
+    dock.model.matrix.setQuestion({
+      ...draft,
+      typed: [makeSubject({ id: "alice", permissions: [permissionKey(permission("docs", "edit"))] }), makeSubject({ id: "bob" })],
+      actions: ["edit"],
+      resources: [{ id: "doc-1" }],
+    });
+  });
+  await pressElement(accessOne(dock, "qadi-whocan-run-button"));
+  await inAct(() => vi.waitFor(() => expect(accessOne(dock, "qadi-whocan-summary")).not.toBeNull()));
+};
+
+/** Chooses `value` in the duration select of a row. */
+const choose = (row: HTMLElement, value: string): Promise<void> =>
+  inAct(() => {
+    const select = row.querySelector("select");
+    if (select === null) throw new Error("no duration select");
+    const index = Array.from(select.options).findIndex((option) => option.textContent === value);
+    select.selectedIndex = index;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+const selected = (row: HTMLElement): string | undefined => {
+  const select = row.querySelector("select");
+  return select?.options[select.selectedIndex]?.textContent ?? undefined;
+};
+
+describe("a row, state by state", () => {
+  it("leaves one armed fault when Fail is followed by Timeout on a port, and shows the after select at 5 s", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const row = rowOf(dock, "AttributeResolver");
+
+    await inAct(() => segment(row, "Fail").click());
+    await inAct(() => segment(row, "Timeout").click());
+
+    expect(HashMap.size(dock.model.faults.getSnapshot())).toBe(1);
+    expect(armedTag(dock, "AttributeResolver")).toBe("Timeout");
+    expect(row.querySelector("label")?.textContent).toContain("after");
+    expect(selected(row)).toBe("5 s");
+    expect(row.querySelector(".qd-fault-description")?.textContent).toBe("times out after 5 s");
+    expect(row.className).toContain("qd-insp-panel--error");
+    expect(rowOf(dock, "RelationshipResolver").className).not.toContain("qd-insp-panel--error");
+  });
+
+  it("shows the by select at 2 s for Slow, and re-arms the same port with the duration chosen", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const row = rowOf(dock, "AttributeResolver");
+
+    await inAct(() => segment(row, "Slow").click());
+    expect(row.querySelector("label")?.textContent).toContain("by");
+    expect(selected(row)).toBe("2 s");
+    expect(row.querySelector(".qd-fault-description")?.textContent).toBe("answers 2 s late");
+
+    await choose(row, "10 s");
+
+    expect(selected(row)).toBe("10 s");
+    expect(row.querySelector(".qd-fault-description")?.textContent).toBe("answers 10 s late");
+    expect(armedTag(dock, "AttributeResolver")).toBe("Slow");
+    expect(HashMap.size(dock.model.faults.getSnapshot())).toBe(1);
+  });
+
+  it("describes a Fail, a Kill and no fault with the model's words, and None disarms the port", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const row = rowOf(dock, "AttributeResolver");
+    const description = () => row.querySelector(".qd-fault-description")?.textContent;
+    expect(description()).toBe("answers normally");
+    expect(row.querySelector(".qd-fault-description")?.className).toContain("qd-muted");
+
+    await inAct(() => segment(row, "Fail").click());
+    expect(description()).toBe("fails at once");
+    expect(row.querySelector(".qd-fault-description")?.className).toContain("qd-ink--error");
+    expect(row.querySelector("select")).toBeNull();
+
+    await inAct(() => segment(row, "Kill").click());
+    expect(description()).toBe("dies with a defect");
+
+    await inAct(() => segment(row, "None").click());
+    expect(description()).toBe("answers normally");
+    expect(armedTag(dock, "AttributeResolver")).toBeUndefined();
+    expect(segment(row, "None").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("names each segment group `Fault for {port}` and each select by its row, and stays on the pressed segment", async () => {
+    const dock = await openOn("simulator");
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const row = rowOf(dock, "CustomPredicate");
+    await inAct(() => segment(row, "Timeout").click());
+
+    expect(row.querySelector("[role=group]")?.getAttribute("aria-label")).toBe("Fault for CustomPredicate");
+    expect(row.querySelector("select")?.getAttribute("aria-label")).toBe("Fault for CustomPredicate: after");
+    expect(row.querySelector("[role=group]")?.querySelectorAll("button")).toHaveLength(5);
+    expect(segment(row, "Timeout").getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("the Access tab's faults group", () => {
+  it("reads no faults, then a warn count after two are armed from the list it opens, and the Simulator's list is the same store", async () => {
+    const dock = await accessDock();
+    const summary = () => accessOne(dock, "qadi-faults-summary");
+    expect(summary()?.textContent).toBe("no faults");
+    expect(summary()?.className).toContain("qd-muted");
+    expect(accessOne(dock, "qadi-faults-toggle")?.textContent).toBe("Show port faults");
+    expect(accessOne(dock, "qadi-faults")).toBeNull();
+
+    await pressElement(accessOne(dock, "qadi-faults-toggle"));
+    expect(accessOne(dock, "qadi-faults-toggle")?.textContent).toBe("Hide port faults");
+    expect(accessOne(dock, "qadi-faults-toggle")?.getAttribute("aria-expanded")).toBe("true");
+    expect(accessOne(dock, "qadi-faults-toggle")?.getAttribute("aria-controls")).toBe(accessOne(dock, "qadi-faults")?.id);
+    expect(dock.root.querySelectorAll("[data-testid=qadi-fault-row]")).toHaveLength(5);
+
+    await inAct(() => segment(rowOf(dock, "AttributeResolver"), "Fail").click());
+    await inAct(() => segment(rowOf(dock, "RelationshipResolver"), "Kill").click());
+
+    expect(summary()?.textContent).toBe("2 port faults");
+    expect(summary()?.className).toContain("qd-ink--error");
+    expect(armedTag(dock, "AttributeResolver")).toBe("Fail");
+    expect(armedTag(dock, "RelationshipResolver")).toBe("Kill");
+
+    await inAct(() => dock.model.dock.setTab("simulator"));
+    await pressElement(accessOne(dock, "qadi-faults-toggle"));
+    expect(segment(rowOf(dock, "AttributeResolver"), "Fail").getAttribute("aria-pressed")).toBe("true");
+    expect(segment(rowOf(dock, "RelationshipResolver"), "Kill").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("keeps the faults group off the empty card, which has no toolbar", async () => {
+    const dock = await inAct(() => mountDock());
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    await inAct(() => dock.model.dock.setTab("access"));
+
+    expect(accessOne(dock, "qadi-faults-toggle")).toBeNull();
+  });
+});
+
+describe("a result produced under faults says so in its header", () => {
+  it("heads a matrix result with the warn line the model words, first among its lines", async () => {
+    const dock = await accessDock();
+    await askEditOfDoc(dock);
+    await inAct(() => dock.model.faults.arm("RelationshipResolver", PortFault.Kill()));
+
+    await runMatrix(dock);
+
+    const lines = Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-line]"));
+    expect(lines[0]?.textContent).toBe("Under faults: RelationshipResolver dies.");
+    expect(lines[0]?.className).toContain("qd-ink--error");
+    expect(lines.some((line) => /^Measured under: .*faults: RelationshipResolver dies\.$/.test(line.textContent ?? ""))).toBe(true);
+  });
+
+  it("heads a matrix result run with no fault without the line", async () => {
+    const dock = await accessDock();
+    await askEditOfDoc(dock);
+
+    await runMatrix(dock);
+
+    const lines = Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-line]")).map((line) => line.textContent ?? "");
+    expect(lines.some((line) => line.startsWith("Under faults"))).toBe(false);
+  });
+
+  it("heads a who-can answer with the same line, first among its lines", async () => {
+    const dock = await grantedDock({ whoCan: true });
+    await inAct(() => dock.model.faults.arm("RelationshipResolver", PortFault.Kill()));
+
+    await runWhoCan(dock);
+
+    const lines = Array.from(dock.root.querySelectorAll("[data-testid=qadi-whocan-line]"));
+    expect(lines[0]?.textContent).toBe("Under faults: RelationshipResolver dies.");
+    expect(lines[0]?.className).toContain("qd-ink--error");
+  });
+});
+
+describe("Slow under a Live source", () => {
+  it("leaves Slow pressable in the Access list, refuses the run with the model's sentence and says why under the row", async () => {
+    const { ports } = gatedPorts();
+    const dock = await accessDock({ catalogue: gatedCatalogue, ports });
+    await askReadOfDoc(dock);
+    await pressElement(accessOne(dock, "qadi-access-source-Live"));
+    await pressElement(accessOne(dock, "qadi-faults-toggle"));
+    const row = rowOf(dock, "AttributeResolver");
+    expect(segment(row, "Slow").getAttribute("aria-disabled")).toBeNull();
+
+    await inAct(() => segment(row, "Slow").click());
+
+    expect(segment(row, "Slow").getAttribute("aria-pressed")).toBe("true");
+    expect(row.querySelector("[data-testid=qadi-fault-slow-live]")?.textContent).toBe(faultsText.slowLive);
+    expect(accessOne(dock, "qadi-access-plan")?.textContent).toBe(
+      "Slow replays an answer the dock holds: take a snapshot first, or disarm Slow on AttributeResolver.",
+    );
+    expect(accessOne(dock, "qadi-access-run-button")?.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("says nothing under a Slow row while the source is Fixtures", async () => {
+    const dock = await accessDock();
+    await pressElement(accessOne(dock, "qadi-faults-toggle"));
+    await inAct(() => segment(rowOf(dock, "AttributeResolver"), "Slow").click());
+
+    expect(maybe(dock, "qadi-fault-slow-live")).toBeNull();
+  });
+
+  it("refuses a Simulator run under Live with the model's sentence, and keeps the fault armed", async () => {
+    const { ports } = gatedPorts();
+    const records = [stored("e1", 1)];
+    const dock = await inAct(() => mountDock({ source: sourceOf(records), ports }));
+    await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(1)));
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    await inAct(() => dock.model.dock.setTab("simulator"));
+    await press(one(dock, "qadi-source-Live"));
+    await inAct(() => one(dock, "qadi-faults-toggle").click());
+    const row = rowOf(dock, "AttributeResolver");
+
+    await inAct(() => segment(row, "Slow").click());
+    await press(one(dock, "qadi-simulator-run"));
+
+    expect(one(dock, "qadi-simulator-refused").textContent).toContain(
+      "Slow replays an answer the dock holds: take a snapshot first, or disarm Slow on AttributeResolver",
+    );
+    expect(row.querySelector("[data-testid=qadi-fault-slow-live]")?.textContent).toBe(faultsText.slowLive);
+    expect(armedTag(dock, "AttributeResolver")).toBe("Slow");
   });
 });

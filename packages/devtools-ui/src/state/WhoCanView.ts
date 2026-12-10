@@ -15,7 +15,7 @@
  */
 import * as Match from "effect/Match";
 import type { Resource } from "@qadi/core";
-import { FAILURE_IS_NOT_A_DENIAL, MatrixCell, dockText, matrixText, whoCanText } from "@qadi/devtools";
+import { FAILURE_IS_NOT_A_DENIAL, MatrixCell, dockText, faultsText, matrixText, whoCanText } from "@qadi/devtools";
 import type { CandidateSubject, WhoCanAnswer, WhoCanSession } from "@qadi/devtools";
 import type { Line, MatrixSnapshot, PolicyOption, RunRowView } from "./AccessView.ts";
 import { DetailBody, explainedBody } from "./MatrixGrid.ts";
@@ -267,10 +267,13 @@ const headOf = (held: Held, opened: OpenRows, readers: RemedyReaders): WhoCanHea
   const { answer, stale, partial } = held;
   const isPartial = partial !== undefined;
   const failure = whoCanText.failureLine(answer);
+  // The faults the answer was measured under, not the ones armed now (T-126-10).
+  const underFaults = faultsText.underFaults(answer.measured.faults);
   return {
     summary: whoCanText.summary(answer),
     tags: stale.length === 0 ? [] : [dockText.matrix.stale],
     lines: [
+      ...(underFaults === undefined ? [] : [{ text: underFaults, warn: true }]),
       ...(failure === undefined ? [] : [{ text: failure, warn: true }]),
       { text: matrixText.measuredUnder(answer.measured), warn: false },
       ...(stale.length === 0 ? [] : [{ text: whoCanText.stale(stale), warn: true }]),
