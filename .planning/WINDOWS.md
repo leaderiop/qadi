@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 1
+open_count: 2
 waived_count: 0
 fixed_count: 4
-total_count: 5
-last_updated: 2026-12-09T02:58:53.085Z
+total_count: 6
+last_updated: 2026-12-10T01:22:52.187Z
 ---
 
 # Broken Windows Ledger
@@ -20,6 +20,7 @@ last_updated: 2026-12-09T02:58:53.085Z
 | 3 | 125 | stub | packages/devtools-ui/src/dock/panels/PinsPanel.tsx |  | Copy as test and Export pins press handlers are no-ops until plan 13 wires the export block | fixed |  | 2026-12-09T01:20:31.903Z | 2026-12-09T02:43:10.075Z |
 | 4 | 125 | stub | packages/devtools/src/model/ExportTest.ts |  | ExportedTest.Exported.placeholders is always empty until plan 125-11 writes the typed stand-ins | fixed |  | 2026-12-09T01:54:23.666Z | 2026-12-09T02:10:51.198Z |
 | 5 | 125 | stub | packages/devtools/src/model/PolicyDiff.ts |  | policyDiff's structural list is always empty until plan 125-15 reads the two explanations aligned by path | fixed |  | 2026-12-09T02:50:42.312Z | 2026-12-09T02:58:53.085Z |
+| 6 | 126 | deviation | packages/devtools-ui/src/dock/panels/AccessForm.tsx |  | Typed-subject card edits the id only: no roles, permissions or attributes chips, and no Observed resources select (no model reading of logged resources exists) | open |  | 2026-12-10T01:22:52.187Z |  |
 
 ````json
 [
@@ -86,6 +87,19 @@ last_updated: 2026-12-09T02:58:53.085Z
     "reason": "",
     "recorded_at": "2026-12-09T02:50:42.312Z",
     "resolved_at": "2026-12-09T02:58:53.085Z",
+    "milestone": "v1.16"
+  },
+  {
+    "id": 6,
+    "kind": "deviation",
+    "phase": "126",
+    "file": "packages/devtools-ui/src/dock/panels/AccessForm.tsx",
+    "line": null,
+    "description": "Typed-subject card edits the id only: no roles, permissions or attributes chips, and no Observed resources select (no model reading of logged resources exists)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-10T01:22:52.187Z",
+    "resolved_at": null,
     "milestone": "v1.16"
   }
 ]
