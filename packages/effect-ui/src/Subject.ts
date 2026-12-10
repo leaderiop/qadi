@@ -51,25 +51,46 @@ const subjectAtom = Atom.make<SubjectState>(undefined).pipe(Atom.keepAlive);
 const sandboxSubjectAtom = Atom.make<NonNullable<SubjectState> | undefined>(undefined).pipe(Atom.keepAlive);
 
 /**
- * The read-only projection every gate and the fetcher read: the sandbox's subject while one is set, else the real one.
- *
- * `UiAtom.share` of it returns a `Shared` with no `set`.
+ * The read-only projection of the real subject alone: what host code reads as {@link QadiSubject}, and what a sandbox's
+ * "as yourself" and its end-by-subject-change read.
  */
-const readOnlySubject = Atom.readable((get) => get(sandboxSubjectAtom) ?? get(subjectAtom));
-
-/** The read-only projection of the real subject alone: what a sandbox's "as yourself" and its end-by-subject-change read. */
 const realSubject = Atom.readable((get) => get(subjectAtom));
+
+/**
+ * The read-only projection the binding's own entries and the fetcher read: the sandbox's subject while one is set,
+ * else the real one.
+ *
+ * Private to the binding: `UiAtom.share` of it is {@link QadiAskingSubject}, which `decision`, `decisions` and the
+ * headless gates read and a component never lists on its own.
+ */
+const askingSubject = Atom.readable((get) => get(sandboxSubjectAtom) ?? get(subjectAtom));
 
 /**
  * The subject as a value shared with every component that lists it in `reads`, read-only.
  *
- * The shared value's key is what a decision's args are built from; a subject switch is one
- * {@link SetSubject}, after which every decision keyed on the old subject is for someone else.
+ * It is the page's real subject for the whole of a development sandbox (CR-C-01, BEH-QD-1034): a host query keyed on it
+ * is not asked again because a sandbox started, switched or ended. The shared value's key is what a host query's args are
+ * built from; a subject switch is one {@link SetSubject}, after which every decision keyed on the old subject is for
+ * someone else.
  */
-export const QadiSubject = UiAtom.share(readOnlySubject, { name: "qadi/Subject", schema: SubjectState });
+export const QadiSubject = UiAtom.share(realSubject, { name: "qadi/Subject", schema: SubjectState });
 
-/** The `reads` a component lists to read the subject: `reads: qadiReads`. */
-export const qadiReads = { qadiSubject: QadiSubject };
+/**
+ * The subject the binding's own entries are asked for, read-only: the sandbox's while one is set, else {@link QadiSubject}.
+ *
+ * Package-private: out of the barrel, reached through {@link qadiReads}. Outside a sandbox it holds what
+ * {@link QadiSubject} holds.
+ */
+export const QadiAskingSubject = UiAtom.share(askingSubject, { name: "qadi/AskingSubject", schema: SubjectState });
+
+/**
+ * The `reads` a component lists to read the subject and to ask decisions: `reads: qadiReads`.
+ *
+ * `qadiSubject` is the page's subject, for host code. `qadiAsking` is what `decision`, `decisions` and the gates build
+ * their args from and what a development sandbox replaces, so a component that asks a decision lists this and a host
+ * query that must not follow a sandbox reads `qadiSubject`.
+ */
+export const qadiReads = { qadiSubject: QadiSubject, qadiAsking: QadiAskingSubject };
 
 /**
  * An `AtomRegistry.layerOptions({ initialValues })` entry that seeds the subject's state.
@@ -116,7 +137,7 @@ export const setSubjectLayer = SetSubject.toLayer(
 export const currentSubjectState: Effect.Effect<SubjectState, never, AtomRegistry.AtomRegistry> = Effect.gen(
   function* () {
     const registry = yield* AtomRegistry.AtomRegistry;
-    return registry.get(readOnlySubject);
+    return registry.get(askingSubject);
   },
 );
 

@@ -72,7 +72,7 @@ export const DeskTable = EffectHtml.Html.component({
     const asked = rows.map((row) => ({
       row,
       outcome: Option.map(projected(row), (resource) =>
-        decisionAt(h.queries.edit, editArticle, resource, h.reads.qadiSubject),
+        decisionAt(h.queries.edit, editArticle, resource, h.reads.qadiAsking),
       ),
     }));
     const waiting = (state: "Pending" | "Rechecking"): View.Input<never> =>

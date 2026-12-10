@@ -8,7 +8,7 @@
  * field, and `DECISION_READ_BUDGET` refuses it by scope.
  *
  * Each takes the subject state as its **last parameter**, the one the component reads from
- * `reads.qadiSubject`. A hydrated seed is `waiting` from adoption until the client's startup
+ * `reads.qadiAsking`. A hydrated seed is `waiting` from adoption until the client's startup
  * re-check commits, and `outcomeOf` reads a waiting seed as its verdict only for the key it was
  * decided for. A reader without the key would read every seed as `Pending` for that stretch, a
  * visible flash, and would leave "no frame shows another subject's allow" to `dropPrevious`
@@ -69,7 +69,7 @@ export const readKeyed = (
   key: SubjectKey | undefined,
 ): DecisionOutcome<DecisionUnavailable> => (key === undefined ? DecisionOutcome.Pending() : outcomeOf(result, key));
 
-/** {@link readKeyed} for the subject state a component reads from `reads.qadiSubject`. */
+/** {@link readKeyed} for the subject state a component reads from `reads.qadiAsking`. */
 const read = (result: DecisionResult<DecisionUnavailable>, subject: SubjectState): DecisionOutcome<DecisionUnavailable> =>
   readKeyed(result, subject?.key);
 
@@ -116,7 +116,7 @@ const select: (outcome: DecisionOutcome<DecisionUnavailable>) => Selected = Matc
  * `obligated`, else `denied`: an obligated allow is never shown as a plain allow, because the view
  * cannot discharge the duty. `Allowed` otherwise is `allowed`.
  *
- * `subject` is the state read from `reads.qadiSubject`; see the module doc for why it is there.
+ * `subject` is the state read from `reads.qadiAsking`; see the module doc for why it is there.
  */
 export const gate = <V>(
   result: DecisionResult<DecisionUnavailable>,

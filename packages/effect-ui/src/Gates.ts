@@ -40,7 +40,7 @@ import type { GateRegistrationEntry } from "./GateRegistration.ts";
 import { gate, readKeyed } from "./Reading.ts";
 import type { DeniedOutcome, GateArms } from "./Reading.ts";
 import { markerEntry, StartupRecheck } from "./Recheck.ts";
-import { QadiSubject } from "./Subject.ts";
+import { QadiAskingSubject } from "./Subject.ts";
 
 /**
  * What a gate is placed with: the policy asked, and the resource's wire form when the policy reads one.
@@ -67,8 +67,8 @@ const GateModel = Schema.Struct({ subject: Schema.NullOr(SubjectKey) });
 /** What a gate is told: the start-up re-check answered, or the shared subject changed. Neither carries a value. */
 const GateMessage = UiSchema.TaggedEnum({ Checked: {}, SubjectChanged: {} });
 
-/** The subject, read by key; a change of it tells the gate, which records the key its registration reads through. */
-const gateReads = { qadiSubject: { owner: QadiSubject, onChange: () => GateMessage.SubjectChanged() } };
+/** The subject the gate asks for, read by key; a change of it tells the gate, which records the key its registration reads through. */
+const gateReads = { qadiAsking: { owner: QadiAskingSubject, onChange: () => GateMessage.SubjectChanged() } };
 
 /**
  * Tells a gate, once it is mounted, to read the subject it renders for.
@@ -144,13 +144,13 @@ export const Can = Component.define({
 }).make({
   init: ($) => $.set({ subject: null }).run(StartupRecheck.make({}), SeeSubject.make({})),
   update: {
-    Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
-    SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
+    Checked: ($) => $.set(modelFor($.reads.qadiAsking)),
+    SubjectChanged: ($) => $.set(modelFor($.reads.qadiAsking)),
   },
   parts: (p) => ({
     result: p.queries.decision,
-    subject: p.reads.qadiSubject,
-    render: <V>(arms: GateArms<V>): V | undefined => gate(p.queries.decision, arms, p.reads.qadiSubject),
+    subject: p.reads.qadiAsking,
+    render: <V>(arms: GateArms<V>): V | undefined => gate(p.queries.decision, arms, p.reads.qadiAsking),
   }),
   subscriptions: ($) => [registrationOf("Can", $)],
 });
@@ -179,17 +179,17 @@ export const Cannot = Component.define({
 }).make({
   init: ($) => $.set({ subject: null }).run(StartupRecheck.make({}), SeeSubject.make({})),
   update: {
-    Checked: ($) => $.set(modelFor($.reads.qadiSubject)),
-    SubjectChanged: ($) => $.set(modelFor($.reads.qadiSubject)),
+    Checked: ($) => $.set(modelFor($.reads.qadiAsking)),
+    SubjectChanged: ($) => $.set(modelFor($.reads.qadiAsking)),
   },
   parts: (p) => ({
     result: p.queries.decision,
-    subject: p.reads.qadiSubject,
+    subject: p.reads.qadiAsking,
     render: <V>(arms: CannotArms<V>): V | undefined =>
       gate<V | undefined>(
         p.queries.decision,
         { ...arms, allowed: nothing, obligated: nothing },
-        p.reads.qadiSubject,
+        p.reads.qadiAsking,
       ),
   }),
   subscriptions: ($) => [registrationOf("Cannot", $)],
