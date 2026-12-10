@@ -45,4 +45,46 @@ describe("the Access tab's stylesheet rows", () => {
       expect(rule(selector).get("gap")).toMatch(/^var\(--qd-space-(xs|sm|md|lg)\)$/);
     }
   });
+
+  it("makes the grid box the one scroller, with the header row and the row-header column sticky and the scroll paddings that keep a focused cell clear of both", () => {
+    expect(rule(".qd-matrix-scroll").get("overflow")).toBe("auto");
+    expect(rule(".qd-matrix-grid thead th").get("position")).toBe("sticky");
+    expect(rule(".qd-matrix-grid thead th").get("top")).toBe("0");
+    expect(rule(".qd-matrix-rowhead").get("position")).toBe("sticky");
+    expect(rule(".qd-matrix-rowhead").get("left")).toBe("0");
+    expect(rule(".qd-matrix-corner").get("left")).toBe("0");
+    // The corner sits above the header row and the row headers, which sit above the cells.
+    expect(Number(rule(".qd-matrix-corner").get("z-index"))).toBeGreaterThan(Number(rule(".qd-matrix-rowhead").get("z-index")));
+    expect(rule(".qd-matrix-scroll").get("scroll-padding-top")).toBe("28px");
+    expect(rule(".qd-matrix-grid thead th").get("height")).toBe("28px");
+    expect(rule(".qd-matrix-scroll").get("scroll-padding-left")).toBe("calc(var(--qd-space-3xl) * 5)");
+    expect(rule(".qd-matrix-rowhead").get("max-width")).toBe("calc(var(--qd-space-3xl) * 5)");
+  });
+
+  it("narrows the row-header column and its scroll padding together below a 400px container", () => {
+    expect(rule(".qd-matrix-scroll", "(width < 400px)").get("scroll-padding-left")).toBe("calc(var(--qd-space-3xl) * 3)");
+    expect(rule(".qd-matrix-rowhead", "(width < 400px)").get("max-width")).toBe("calc(var(--qd-space-3xl) * 3)");
+  });
+
+  it("puts the detail pane beside the grid at 720px and wider and under it below, and lets the pane scroll alone", () => {
+    expect(rule(".qd-matrix-body").get("display")).toBe("flex");
+    expect(rule(".qd-matrix-body").get("flex-direction")).toBe("column");
+    expect(rule(".qd-matrix-body", "(width >= 720px)").get("display")).toBe("grid");
+    expect(rule(".qd-matrix-body", "(width >= 720px)").get("grid-template-columns")).toBe("minmax(0, 1fr) calc(var(--qd-space-3xl) * 8)");
+    expect(rule(".qd-matrix-pane").get("overflow")).toBe("auto");
+  });
+
+  it("keeps a cell's verdict out of its fill: the selected cell is the only one filled, with the select colour and the accent bar", () => {
+    expect(rule(".qd-matrix-cell").get("background")).toBeUndefined();
+    expect(rule(".qd-matrix-cell--selected").get("background")).toBe("var(--qd-select)");
+    expect(rule(".qd-matrix-cell--selected").get("box-shadow")).toBe("inset 3px 0 0 var(--qd-accent)");
+    expect(rule(".qd-matrix-mark").get("white-space")).toBe("nowrap");
+  });
+
+  it("spaces the grid and its pane by spacing tokens", () => {
+    for (const selector of [".qd-matrix-axes", ".qd-matrix-body", ".qd-matrix-pane"]) {
+      expect(rule(selector).get("gap")).toMatch(/^var\(--qd-space-(xs|sm|md|lg)\)$/);
+    }
+    expect(rule(".qd-matrix-cell").get("padding")).toBe("var(--qd-space-xs) var(--qd-space-sm)");
+  });
 });

@@ -6,7 +6,7 @@
  * outcome it holds and evaluates nothing.
  */
 import { createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dockText, matrixText } from "@qadi/devtools";
 import type { MatrixResult } from "@qadi/devtools";
 import { MatrixGrid } from "../../src/dock/panels/MatrixGrid.tsx";
@@ -27,6 +27,7 @@ import {
   twoByTwo,
   uncapturedCell,
 } from "../support/matrixGrid.ts";
+import { inAct } from "./act.ts";
 import { drawAlone } from "./draw.ts";
 
 const calls = vi.hoisted(() => ({ evaluations: 0 }));
@@ -51,14 +52,14 @@ const cellsOf = (host: ParentNode): ReadonlyArray<HTMLElement> => Array.from(hos
 const labels = (host: ParentNode): ReadonlyArray<string | null> => cellsOf(host).map((cell) => cell.getAttribute("aria-label"));
 
 /** The grid and its pane for `result`, drawn alone with `selection` selected. */
-const drawGrid = (result: MatrixResult, selection?: CellKey, axes: MatrixAxes = INITIAL_AXES) =>
+const drawGrid = (result: MatrixResult, selection?: CellKey, axes: MatrixAxes = INITIAL_AXES, onSelect: (key: CellKey) => void = () => undefined) =>
   drawAlone(
     createElement(MatrixGrid, {
       view: matrixGridView(result, axes),
       detail: detailOf(result, selection),
       selection,
       idBase: "t",
-      onSelect: () => undefined,
+      onSelect,
       onOpen: () => undefined,
     }),
   );
@@ -233,8 +234,131 @@ describe("the axes through the mounted dock", () => {
   });
 });
 
+describe("the selection follows its cell through a re-run (BEH-QD-1025)", () => {
+  it("keeps the selected cell and its pane when the held matrix is run again, and says so in the model's words", async () => {
+    const dock = await accessDock();
+    await askEditOfDoc(dock);
+    await runMatrix(dock);
+    const [first] = cellsOf(dock.root);
+    await press(first ?? null);
+    const title = one(dock, "qadi-matrix-pane-title")?.textContent;
+    expect(title).toContain("edit");
+
+    await press(one(dock, "qadi-access-run-button"));
+    await inAct(() => vi.waitFor(() => expect(dock.model.matrix.getSnapshot().state._tag).toBe("Held")));
+
+    expect(one(dock, "qadi-matrix-pane-title")?.textContent).toBe(title);
+    expect(cellsOf(dock.root).filter((cell) => cell.getAttribute("aria-selected") === "true")).toHaveLength(1);
+  });
+});
+
 describe("the two-by-two fixture", () => {
   it("holds the cells the tests above read", () => {
     expect(twoByTwo().entries.map(({ cell }) => cell._tag)).toEqual(["Allow", "Allow", "Deny", "Allow"]);
+  });
+});
+
+describe("the grid is one tab stop, and its keys move the roving cell (BEH-QD-1025)", () => {
+  const original = Element.prototype.scrollIntoView;
+  const scrolled: Array<{ readonly node: Element; readonly options: unknown }> = [];
+
+  beforeEach(() => {
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
+      scrolled.push({ node: this, options });
+    };
+  });
+
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original;
+  });
+
+  const stopsOf = (host: ParentNode): ReadonlyArray<string> =>
+    Array.from(host.querySelectorAll<HTMLElement>("[tabindex='0']")).map((node) => node.getAttribute("aria-label") ?? node.textContent ?? "");
+
+  const pressKey = (node: Element | null, key: string, init: KeyboardEventInit = {}) =>
+    inAct(() => {
+      if (node === null) throw new Error("there is no cell to press a key in");
+      node.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init }));
+    });
+
+  const at = (host: ParentNode, row: number, column: number): HTMLElement | null =>
+    host.querySelectorAll("tr")[row]?.querySelectorAll<HTMLElement>("th, td")[column] ?? null;
+
+  it("has exactly one tab stop, the first body cell, before any key", async () => {
+    const host = await drawGrid(twoByTwo());
+    expect(stopsOf(host)).toEqual(["any subject holding role editor, edit: allowed."]);
+    expect(Array.from(host.querySelectorAll("[tabindex='-1']"))).toHaveLength(8);
+  });
+
+  it("moves the stop and the focus with an arrow and scrolls the new cell into view once, nearest on both axes", async () => {
+    const host = await drawGrid(twoByTwo());
+    await pressKey(at(host, 1, 1), "ArrowRight");
+
+    expect(stopsOf(host)).toEqual(["any subject holding role editor, read: allowed."]);
+    expect(document.activeElement).toBe(at(host, 1, 2));
+    expect(scrolled).toHaveLength(1);
+    expect(scrolled[0]?.node).toBe(at(host, 1, 2));
+    expect(scrolled[0]?.options).toEqual({ block: "nearest", inline: "nearest" });
+
+    await pressKey(at(host, 1, 2), "ArrowUp");
+    expect(document.activeElement).toBe(at(host, 0, 2));
+    expect(stopsOf(host)).toEqual(["read"]);
+    expect(scrolled).toHaveLength(2);
+  });
+
+  it("reaches the header row, the row headers and the corner by keys, and Ctrl+End the last cell", async () => {
+    const host = await drawGrid(twoByTwo());
+    await pressKey(at(host, 1, 1), "Home");
+    expect(document.activeElement).toBe(at(host, 1, 0));
+    await pressKey(at(host, 1, 0), "Home", { ctrlKey: true });
+    expect(document.activeElement).toBe(at(host, 0, 0));
+    await pressKey(at(host, 0, 0), "End", { ctrlKey: true });
+    expect(document.activeElement).toBe(at(host, 2, 2));
+    await pressKey(at(host, 2, 2), "End");
+    expect(document.activeElement).toBe(at(host, 2, 2));
+  });
+
+  it("does not scroll, and keeps the stop, where a key moves nowhere", async () => {
+    const host = await drawGrid(twoByTwo());
+    await pressKey(at(host, 1, 1), "ArrowLeft");
+    await pressKey(at(host, 1, 1), "ArrowLeft");
+    expect(document.activeElement).toBe(at(host, 1, 0));
+    const before = scrolled.length;
+    await pressKey(at(host, 1, 0), "ArrowLeft");
+    expect(scrolled).toHaveLength(before);
+    expect(stopsOf(host)).toHaveLength(1);
+  });
+
+  it("only moves the stop, and never scrolls, when a press or a Tab lands focus on a cell", async () => {
+    const host = await drawGrid(twoByTwo());
+    await inAct(() => at(host, 2, 1)?.focus());
+    expect(stopsOf(host)).toEqual(["any subject holding role reader, edit: denied."]);
+    expect(scrolled).toHaveLength(0);
+  });
+
+  it("selects the cell on Enter and on Space, and a header does nothing on either", async () => {
+    const selected: Array<CellKey> = [];
+    const host = await drawGrid(twoByTwo(), undefined, INITIAL_AXES, (key) => selected.push(key));
+    // A key acts where focus is, so each press follows a focus on its cell.
+    for (const [row, column, key] of [[1, 2, "Enter"], [2, 1, " "], [0, 1, "Enter"], [1, 0, " "]] as const) {
+      await inAct(() => at(host, row, column)?.focus());
+      await pressKey(document.activeElement, key);
+    }
+
+    expect(selected.map(({ candidate, column }) => [candidate, column])).toEqual([
+      ["any subject holding role editor", "read"],
+      ["any subject holding role reader", "edit"],
+    ]);
+  });
+
+  it("leaves a key the grid does not handle to the browser", async () => {
+    const host = await drawGrid(twoByTwo());
+    const event = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+    await inAct(() => at(host, 1, 1)?.dispatchEvent(event));
+    expect(event.defaultPrevented).toBe(false);
+    const arrow = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    await inAct(() => at(host, 1, 1)?.dispatchEvent(arrow));
+    expect(arrow.defaultPrevented).toBe(true);
   });
 });

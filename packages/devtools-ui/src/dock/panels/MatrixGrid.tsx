@@ -10,12 +10,27 @@
  * the `dock-panel-words` house rule holds, and every string reaches the DOM as a text node. **Nothing here evaluates.** A
  * selection reads the outcome the cell already holds, through the Simulator's own `resultBody` and `resultGrant`, so there is
  * one explanation component and no second answer that could differ from the cell's (INV-QD-504).
+ *
+ * The grid is one tab stop with a roving cell (`matrixGridKey` says where a key goes). A key that moves the stop moves focus
+ * with the ring and brings the cell into the scroll box's view once, with `block` and `inline` both `nearest`, so a cell
+ * already in view does not scroll the page; a press or Tab that lands focus on a cell only moves the stop.
  */
-import type { ReactElement } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { KeyboardEvent, ReactElement } from "react";
 import type { MatrixEntry } from "@qadi/devtools";
-import { DetailBody, isDetail } from "../../state/MatrixGrid.ts";
-import type { AxesView, AxisSelect, CellKey, DetailNone, DetailView, GridCellView, MatrixAxis, MatrixGridView } from "../../state/MatrixGrid.ts";
-import { sameCell } from "../../state/MatrixGrid.ts";
+import { DetailBody, MatrixGridCommand, cellAt, clampPosition, firstStop, isDetail, matrixGridKey, sameCell, shapeOf } from "../../state/MatrixGrid.ts";
+import type {
+  AxesView,
+  AxisSelect,
+  CellKey,
+  DetailNone,
+  DetailView,
+  GridCellView,
+  GridPosition,
+  MatrixAxis,
+  MatrixGridView,
+} from "../../state/MatrixGrid.ts";
+import { focusWithRing } from "../Focus.ts";
 import { resultBody, resultGrant } from "./Simulator.tsx";
 import { VerdictTag } from "./VerdictTag.tsx";
 
@@ -146,9 +161,55 @@ export interface MatrixGridProps {
   readonly onOpen: (entry: MatrixEntry) => void;
 }
 
+const placeKey = (position: GridPosition): string => `${String(position.row)}:${String(position.column)}`;
+
+const samePlace = (a: GridPosition, b: GridPosition): boolean => a.row === b.row && a.column === b.column;
+
 /** The grid box and the detail pane, for a held result. */
 export function MatrixGrid({ view, detail, selection, idBase, onSelect, onOpen }: MatrixGridProps): ReactElement {
   const { grid } = view;
+  const shape = shapeOf(grid);
+  const [roving, setRoving] = useState<GridPosition | undefined>(undefined);
+  const stop = clampPosition(shape, roving ?? firstStop(shape));
+  const nodes = useRef(new Map<string, HTMLElement>());
+  // Set only by a key that moved the stop, so a press or a Tab that focuses a cell never scrolls.
+  const moved = useRef<GridPosition | undefined>(undefined);
+
+  useLayoutEffect(() => {
+    const target = moved.current;
+    moved.current = undefined;
+    const node = target === undefined ? undefined : nodes.current.get(placeKey(target));
+    if (node === undefined) return;
+    focusWithRing(node);
+    node.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [stop.row, stop.column]);
+
+  const remember = (position: GridPosition) => (node: HTMLElement | null) => {
+    if (node === null) nodes.current.delete(placeKey(position));
+    else nodes.current.set(placeKey(position), node);
+  };
+  const tabIndexAt = (position: GridPosition): number => (samePlace(position, stop) ? 0 : -1);
+  const landOn = (position: GridPosition) => () => {
+    if (!samePlace(position, stop)) setRoving(position);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
+    const command = matrixGridKey(shape, stop, event);
+    if (command === undefined) return;
+    event.preventDefault();
+    MatrixGridCommand.$match(command, {
+      Move: ({ position }) => {
+        if (samePlace(position, stop)) return;
+        moved.current = position;
+        setRoving(position);
+      },
+      Select: ({ position }) => {
+        const cell = cellAt(grid, position);
+        if (cell !== undefined) onSelect(cell.key);
+      },
+    });
+  };
+
   return (
     <div className="qd-matrix-body" data-testid="qadi-matrix-body">
       {grid === undefined ? (
@@ -159,36 +220,61 @@ export function MatrixGrid({ view, detail, selection, idBase, onSelect, onOpen }
         )
       ) : (
         <div className="qd-matrix-scroll" data-testid="qadi-matrix-scroll">
-          <table className="qd-matrix-grid" role="grid" aria-label={grid.name} data-testid="qadi-matrix-grid">
+          <table className="qd-matrix-grid" role="grid" aria-label={grid.name} data-testid="qadi-matrix-grid" onKeyDown={onKeyDown}>
             <thead>
               <tr>
-                <th className="qd-matrix-corner" role="columnheader" scope="col">
+                <th
+                  className="qd-matrix-corner"
+                  role="columnheader"
+                  scope="col"
+                  tabIndex={tabIndexAt({ row: 0, column: 0 })}
+                  ref={remember({ row: 0, column: 0 })}
+                  onFocus={landOn({ row: 0, column: 0 })}
+                >
                   {grid.corner}
                 </th>
-                {grid.columns.map((column) => (
-                  <th key={column} className="qd-matrix-column" role="columnheader" scope="col">
+                {grid.columns.map((column, at) => (
+                  <th
+                    key={column}
+                    className="qd-matrix-column"
+                    role="columnheader"
+                    scope="col"
+                    tabIndex={tabIndexAt({ row: 0, column: at + 1 })}
+                    ref={remember({ row: 0, column: at + 1 })}
+                    onFocus={landOn({ row: 0, column: at + 1 })}
+                  >
                     <code>{column}</code>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {grid.rows.map((row) => (
+              {grid.rows.map((row, rowAt) => (
                 <tr key={row.key}>
-                  <th className="qd-matrix-rowhead" role="rowheader" scope="row">
+                  <th
+                    className="qd-matrix-rowhead"
+                    role="rowheader"
+                    scope="row"
+                    tabIndex={tabIndexAt({ row: rowAt + 1, column: 0 })}
+                    ref={remember({ row: rowAt + 1, column: 0 })}
+                    onFocus={landOn({ row: rowAt + 1, column: 0 })}
+                  >
                     {row.header}
                     {row.seenInLog === undefined ? null : <span className="qd-tag qd-tag--muted">{row.seenInLog}</span>}
                   </th>
-                  {row.cells.map((cell) => {
+                  {row.cells.map((cell, columnAt) => {
                     const selected = sameCell(selection, cell.key);
+                    const place = { row: rowAt + 1, column: columnAt + 1 };
                     return (
                       <td
                         key={cell.key.column}
                         className={selected ? "qd-matrix-cell qd-matrix-cell--selected" : "qd-matrix-cell"}
                         role="gridcell"
-                        tabIndex={-1}
+                        tabIndex={tabIndexAt(place)}
+                        ref={remember(place)}
                         aria-label={cell.name}
                         aria-selected={selected}
+                        onFocus={landOn(place)}
                         onClick={() => onSelect(cell.key)}
                       >
                         <CellMark cell={cell} />
