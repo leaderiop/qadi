@@ -63,6 +63,7 @@ export const resultOfGrid = ({ candidates, actions, resources, cell }: GridFixtu
     measured: {
       question: { policy: mayEdit, candidates, actions, resources, source: { _tag: "Fixtures" }, faults: HashMap.empty() },
       source: { _tag: "Fixtures" },
+      faults: HashMap.empty(),
       grants: grantsOf(() => Grant.NotGranted()),
       catalogueHash: 0,
       withDirectory: false,

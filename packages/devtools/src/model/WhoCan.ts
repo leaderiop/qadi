@@ -14,6 +14,7 @@ import * as Arr from "effect/Array";
 import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
 import { decideSubjects, evaluationEnvironment } from "@qadi/core";
 import type {
@@ -97,7 +98,7 @@ export const WhoCan = Data.taggedEnum<WhoCan>();
 /**
  * What an answer is not about, a closed list that is always carried.
  *
- * In this order: `CandidatesOnly`, the directory's, `CustomAnsweredByDefault`, `ClockFixed`, `NotCaptured`. A limit that does
+ * In this order: `CandidatesOnly`, the directory's, `CustomAnsweredByDefault`, `ClockFixed`, `FaultsActive`, `NotCaptured`. A limit that does
  * not hold is absent, and `CandidatesOnly` always holds.
  *
  * - `CandidatesOnly`: the dock evaluated `evaluated` candidates and left `omitted` subjects out.
@@ -105,6 +106,7 @@ export const WhoCan = Data.taggedEnum<WhoCan>();
  * - `DirectoryFailed`: the directory read failed with `cause`.
  * - `CustomAnsweredByDefault`: a custom predicate was answered its fail-closed default, so access only it grants is not seen.
  * - `ClockFixed`: the run's clock was the deterministic one.
+ * - `FaultsActive`: the run was under these port faults, so its answers are not what the live page would give.
  * - `NotCaptured`: `count` candidates were not answered because the snapshot held no answer.
  */
 export type WhoCanLimit = Data.TaggedEnum<{
@@ -113,6 +115,7 @@ export type WhoCanLimit = Data.TaggedEnum<{
   DirectoryFailed: { readonly cause: unknown };
   CustomAnsweredByDefault: {};
   ClockFixed: {};
+  FaultsActive: { readonly faults: FaultSet };
   NotCaptured: { readonly count: number };
 }>;
 
@@ -319,6 +322,7 @@ const limitsOf = (
     ? [WhoCanLimit.CustomAnsweredByDefault()]
     : []),
   ...(options.clock === "deterministic" ? [WhoCanLimit.ClockFixed()] : []),
+  ...(HashMap.isEmpty(question.faults) ? [] : [WhoCanLimit.FaultsActive({ faults: question.faults })]),
   ...(notCaptured > 0 ? [WhoCanLimit.NotCaptured({ count: notCaptured })] : []),
 ];
 
@@ -351,6 +355,7 @@ export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
   const measured = yield* measuredUnder({
     question,
     source: measuredSourceOf(question.source, options.capturedAt ?? startedAt),
+    faults: question.faults,
     grants: options.grants,
     catalogue: options.catalogue,
     withDirectory: question.candidates.some((candidate) => candidate._tag === "Directory"),

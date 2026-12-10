@@ -47,7 +47,7 @@ import type { PlanAbout } from "./MatrixText.ts";
 import { MeasuredSource, catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import type { ObservedResources } from "./ObservedResources.ts";
-import { NO_FAULTS } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import type { PolicyChoice } from "./SeededChoice.ts";
 import { fieldOps, formOf as fieldsOf } from "./SimulationFields.ts";
 import type { ChipAdded, FieldView } from "./SimulationFields.ts";
@@ -237,6 +237,8 @@ export interface MatrixOccupancy {
 export interface MatrixDeps {
   readonly simulation: Pick<SimulationSession, "subscribe" | "getSnapshot">;
   readonly grants: ReadableStore<Grants>;
+  /** The faults the dock has armed: asked under, recorded in the result, and a change marks a held result stale. */
+  readonly faults: ReadableStore<FaultSet>;
   /** What to yield between chunks: the model's injected frame, else the runner's own. */
   readonly frame?: Effect.Effect<void> | undefined;
   /** The subject ids the log holds, read when the candidates are built: it marks a directory subject and makes no candidate. */
@@ -271,6 +273,7 @@ interface Key {
   /** The Simulator's policy, which the form offers as its inline option: a Simulator edit that moves it recomputes the form. */
   readonly simulatorPolicy: Policy | undefined;
   readonly grants: Grants;
+  readonly faults: FaultSet;
   readonly ports: EvaluationPortsLayer | undefined;
   /** Whether the host gave a subject directory: what separates "not loaded" from "there is none". */
   readonly subjectsGiven: boolean;
@@ -313,13 +316,14 @@ const questionOf = (
   draft: MatrixDraft,
   candidates: ReadonlyArray<CandidateSubject>,
   source: MatrixQuestion["source"],
+  faults: FaultSet,
 ): MatrixQuestion => ({
   policy,
   candidates,
   actions: draft.actions,
   resources: draft.resources,
   source,
-  faults: NO_FAULTS,
+  faults,
 });
 
 /** What the form lists for a draft: see {@link MatrixForm}. */
@@ -439,7 +443,13 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
     const policy = policyOfDraft(draft, held.catalogue, simulatorPolicy());
     if (policy === undefined) return undefined;
     const described = describeSource(view.chosen, { ports: held.ports, capture: captureNow()?.answers }).source ?? fixtures;
-    const question = questionOf(policy, draft, candidatesOfDraft(draft, held.catalogue, directoryNow(), seenOf()).candidates, described);
+    const question = questionOf(
+      policy,
+      draft,
+      candidatesOfDraft(draft, held.catalogue, directoryNow(), seenOf()).candidates,
+      described,
+      deps.faults.getSnapshot(),
+    );
     return { question, plan: matrixPlan(question) };
   };
 
@@ -485,7 +495,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
   yield* Effect.addFinalizer(() => Effect.sync(releaseSync));
 
   const state = yield* makeDerivedStore({
-    parents: [deps.simulation, deps.grants],
+    parents: [deps.simulation, deps.grants, deps.faults],
     key: (): Key => ({
       draft,
       flow,
@@ -493,6 +503,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       policy: policyOfDraft(draft, held.catalogue, simulatorPolicy()),
       simulatorPolicy: simulatorPolicy(),
       grants: deps.grants.getSnapshot(),
+      faults: deps.faults.getSnapshot(),
       ports: held.ports,
       subjectsGiven: held.subjects !== undefined,
       directory: directoryNow(),
@@ -506,14 +517,19 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       const view = sourceViewNow();
       const candidates = candidatesOfDraft(key.draft, key.catalogue, key.directory, seenOf());
       const described = describeSource(view.chosen, { ports: key.ports, capture: key.capture?.answers }).source ?? fixtures;
-      const question = key.policy === undefined ? undefined : questionOf(key.policy, key.draft, candidates.candidates, described);
+      const question = key.policy === undefined ? undefined : questionOf(key.policy, key.draft, candidates.candidates, described, key.faults);
       return {
         draft: key.draft,
         policy: key.policy,
         candidates,
         form: matrixFormOf(key.draft, key.catalogue, key.simulatorPolicy),
         plan: question === undefined ? undefined : matrixPlan(question),
-        about: { source: measuredSourceOfView(view, false), chosen: view.choice !== undefined, withDirectory: holdsDirectory(candidates.candidates) },
+        about: {
+          source: measuredSourceOfView(view, false),
+          chosen: view.choice !== undefined,
+          withDirectory: holdsDirectory(candidates.candidates),
+          faults: key.faults,
+        },
         source: view,
         // Under the grant, a host that gave no directory has none to load, and the sentence says so before any press.
         directory:
@@ -533,6 +549,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
                       {
                         question,
                         source: measuredSourceNow(view),
+                        faults: key.faults,
                         grants: key.grants,
                         catalogueHash: catalogueHashOf(key.catalogue ?? {}),
                         withDirectory: holdsDirectory(candidates.candidates),
@@ -648,6 +665,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
       const measured: MeasuredUnder<MatrixQuestion> = {
         question,
         source: measuredSourceOf(prepared.source, view.capturedAt ?? ranAt),
+        faults: question.faults,
         grants,
         catalogueHash: catalogueHashOf(held.catalogue ?? {}),
         withDirectory: holdsDirectory(question.candidates),

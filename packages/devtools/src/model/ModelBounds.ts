@@ -92,6 +92,7 @@ export type ModelStoreName =
   | "impactReplay"
   | "matrix"
   | "whoCan"
+  | "faults"
   | "coverage"
   | "bounds"
   | ModelAccumulatorName;
@@ -169,6 +170,8 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   impactReplay: StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: key.replayFlips }),
   matrix: StoreBound.Ring({ capacity: MATRIX_CELL_BOUND, occupancy: key.matrixCells }),
   whoCan: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: key.whoCanRows }),
+  // At most one fault per port, a closed set of five.
+  faults: FIXED,
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:

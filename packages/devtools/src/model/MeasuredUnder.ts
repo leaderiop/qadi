@@ -13,6 +13,7 @@ import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import type { Catalogue } from "./Catalogue.ts";
 import type { Grants } from "./Grants.ts";
+import type { FaultSet } from "./PortFaults.ts";
 
 /** The answer source a result was measured on: the choice, and for a snapshot the time it was captured. */
 export type MeasuredSource = Data.TaggedEnum<{
@@ -27,6 +28,8 @@ export const MeasuredSource = Data.taggedEnum<MeasuredSource>();
 export interface MeasuredUnder<Q = unknown> {
   readonly question: Q;
   readonly source: MeasuredSource;
+  /** The port faults the run was under, so a faulted answer is never read as a real one (INV-QD-504). */
+  readonly faults: FaultSet;
   readonly grants: Grants;
   readonly catalogueHash: number;
   /** Whether the directory's subjects were among the candidates. */
@@ -36,7 +39,7 @@ export interface MeasuredUnder<Q = unknown> {
 }
 
 /** What changed since a result was measured, and the closed list a stale line names. */
-export type StaleReason = "question" | "source" | "catalogue";
+export type StaleReason = "question" | "source" | "faults" | "catalogue";
 
 /**
  * A hash of what a catalogue declares, equal for two catalogues built separately with equal policies and roles.
@@ -52,7 +55,7 @@ export const catalogueHashOf = (catalogue: Catalogue): number =>
   ]);
 
 /**
- * What changed between a held result and the dock now, in the order question, source, catalogue.
+ * What changed between a held result and the dock now, in the order question, source, faults, catalogue.
  *
  * Questions are compared with `sameQuestion`, which a caller whose question holds a value `Equal.equals` cannot compare
  * (a set, a function) states for itself. Grants are not compared: a change of grants drops the result instead (INV-QD-504).
@@ -65,6 +68,7 @@ export const staleReasonsOf = <Q>(
   const reasons: Array<StaleReason> = [];
   if (!sameQuestion(measured.question, current.question)) reasons.push("question");
   if (!Equal.equals(measured.source, current.source)) reasons.push("source");
+  if (!Equal.equals(measured.faults, current.faults)) reasons.push("faults");
   if (measured.catalogueHash !== current.catalogueHash) reasons.push("catalogue");
   return reasons;
 };
@@ -73,6 +77,7 @@ export const staleReasonsOf = <Q>(
 export interface MeasuredParts<Q> {
   readonly question: Q;
   readonly source: MeasuredSource;
+  readonly faults: FaultSet;
   readonly grants: Grants;
   readonly catalogue: Catalogue;
   readonly withDirectory: boolean;
@@ -86,6 +91,7 @@ export const measuredUnder = Effect.fn("qadi.devtools.measuredUnder")(function* 
   return {
     question: parts.question,
     source: parts.source,
+    faults: parts.faults,
     grants: parts.grants,
     catalogueHash: catalogueHashOf(parts.catalogue),
     withDirectory: parts.withDirectory,

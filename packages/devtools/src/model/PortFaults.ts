@@ -52,13 +52,13 @@ export const PortFault = Data.taggedEnum<PortFault>();
 export type FaultSet<F extends PortFault = PortFault> = HashMap.HashMap<PortName, F>;
 
 /**
- * No fault armed. The sessions ask with it until the dock's `faults` store joins the question, and an empty set leaves every
- * answer equal to the unfaulted answer.
+ * No fault armed: the store's starting value and a question built outside the model. An empty set leaves every answer equal
+ * to the unfaulted answer.
  */
 export const NO_FAULTS: FaultSet = HashMap.empty();
 
-/** The seconds or milliseconds a duration reads as: `5 s`, `500 ms`. */
-const durationText = (duration: Duration.Duration): string => {
+/** The seconds or milliseconds a duration reads as: `5 s`, `500 ms`. Package-private: `FaultsText.ts` words faults with it. */
+export const durationText = (duration: Duration.Duration): string => {
   const millis = Duration.toMillis(duration);
   return millis % 1000 === 0 ? `${String(millis / 1000)} s` : `${String(millis)} ms`;
 };

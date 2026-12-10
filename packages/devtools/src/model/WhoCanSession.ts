@@ -37,7 +37,7 @@ import { candidateKeyOf, measuredSourceOfView } from "./MatrixSession.ts";
 import type { MatrixLoan, MatrixSession, MatrixSnapshot } from "./MatrixSession.ts";
 import { catalogueHashOf, staleReasonsOf } from "./MeasuredUnder.ts";
 import type { MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
-import { NO_FAULTS } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import { simulatedOf } from "./SimulationInput.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import { makeStatedRun } from "./StatedRun.ts";
@@ -119,6 +119,8 @@ export interface WhoCanDeps {
   /** The matrix session: its snapshot is the shared question, and its loan the shared source line. */
   readonly matrix: Pick<MatrixSession, "subscribe" | "getSnapshot"> & { readonly lend: () => MatrixLoan };
   readonly grants: ReadableStore<Grants>;
+  /** The faults the dock has armed: asked under, recorded in the answer, and a change marks a held answer stale. */
+  readonly faults: ReadableStore<FaultSet>;
   /** What to yield between chunks: the model's injected frame, else the runner's own. */
   readonly frame?: Effect.Effect<void> | undefined;
 }
@@ -178,6 +180,7 @@ const rowsHeld = (flow: Stage | undefined): number =>
 interface Key {
   readonly matrix: MatrixSnapshot;
   readonly grants: Grants;
+  readonly faults: FaultSet;
   readonly action: string | undefined;
   readonly resource: Resource | undefined;
   readonly flow: Stage | undefined;
@@ -217,11 +220,11 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
     };
   };
 
-  const questionOf = (snapshot: MatrixSnapshot, source: WhoCanQuestion["source"]): WhoCanQuestion | undefined => {
+  const questionOf = (snapshot: MatrixSnapshot, source: WhoCanQuestion["source"], faults: FaultSet): WhoCanQuestion | undefined => {
     const { action, resource } = pickedOf(snapshot);
     return snapshot.policy === undefined || action === undefined || resource === undefined
       ? undefined
-      : { policy: snapshot.policy, action, resource, candidates: snapshot.candidates.candidates, source, faults: NO_FAULTS };
+      : { policy: snapshot.policy, action, resource, candidates: snapshot.candidates.candidates, source, faults };
   };
 
   /** What the matrix says of the directory, as the run states it: not asked when the draft leaves it out. */
@@ -256,10 +259,11 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
   yield* Effect.addFinalizer(() => Effect.sync(releaseSync));
 
   const state = yield* makeDerivedStore({
-    parents: [deps.matrix, deps.grants],
+    parents: [deps.matrix, deps.grants, deps.faults],
     key: (): Key => ({
       matrix: deps.matrix.getSnapshot(),
       grants: deps.grants.getSnapshot(),
+      faults: deps.faults.getSnapshot(),
       action: chosenAction,
       resource: chosenResource,
       flow,
@@ -270,7 +274,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
       if (key.grants.whoCan._tag !== "Granted") return ABSENT;
       const loan = deps.matrix.lend();
       const { action, resource } = pickedOf(key.matrix);
-      const question = questionOf(key.matrix, loan.source());
+      const question = questionOf(key.matrix, loan.source(), key.faults);
       const missing: ReadonlyArray<WhoCanMissing> = [
         ...(key.matrix.candidates.candidates.length === 0 ? (["candidate"] as const) : []),
         ...(action === undefined ? (["action"] as const) : []),
@@ -298,6 +302,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
                       {
                         question,
                         source: measuredSourceOfView(key.matrix.source, key.afterLive),
+                        faults: key.faults,
                         grants: key.grants,
                         catalogueHash: catalogueHashOf(loan.catalogue ?? {}),
                         withDirectory: holdsDirectory(key.matrix.candidates.candidates),
@@ -388,7 +393,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
       if (flow?._tag === "Running") return;
       const snapshot = deps.matrix.getSnapshot();
       const loan = deps.matrix.lend();
-      const asked = questionOf(snapshot, loan.source());
+      const asked = questionOf(snapshot, loan.source(), deps.faults.getSnapshot());
       const plan = asked === undefined ? undefined : whoCanPlan(asked);
       if (asked === undefined || plan?._tag !== "Ready") return;
       const prepared = loan.prepare();
@@ -401,6 +406,7 @@ export const makeWhoCanSession = Effect.fn("qadi.devtools.makeWhoCanSession")(fu
       const measured: MeasuredUnder<WhoCanQuestion> = {
         question,
         source: measuredSourceOf(prepared.source, view.capturedAt ?? ranAt),
+        faults: question.faults,
         grants,
         catalogueHash: catalogueHashOf(loan.catalogue ?? {}),
         withDirectory: holdsDirectory(question.candidates),

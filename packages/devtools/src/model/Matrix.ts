@@ -357,6 +357,7 @@ export const accessMatrix = Effect.fn("qadi.devtools.accessMatrix")(function* (
   const measured = yield* measuredUnder({
     question,
     source: measuredSourceOf(question.source, options.capturedAt ?? startedAt),
+    faults: question.faults,
     grants: options.grants,
     catalogue: options.catalogue,
     withDirectory: question.candidates.some((candidate) => candidate._tag === "Directory"),

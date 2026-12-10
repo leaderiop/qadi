@@ -77,6 +77,7 @@ import {
   type SilenceState,
 } from "./Explanation.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
+import { makeFaultsSession, type FaultsSession } from "./FaultsSession.ts";
 import { callAll, makeDerivedStore, makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
@@ -402,6 +403,12 @@ export interface DockModel {
    */
   readonly whoCan: WhoCanSession;
   /**
+   * The port faults the dock is pretending (ADR-QD-248, BEH-QD-1032): one store, one fault per port, that the Simulator, the matrix
+   * and who-can read and record in what they were measured under, and no evidence run reads. Changing it marks held results stale;
+   * it persists nothing, and a new model, a closed scope and a reload each start with none.
+   */
+  readonly faults: FaultsSession;
+  /**
    * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
    * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
    * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
@@ -533,7 +540,10 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   });
 
   const grants = makeExternalStore<Grants>(grantsOf(() => Grant.NotGranted()));
+  // Before the Simulator, the matrix and who-can that read it; closed with the model's scope, which empties it.
+  const faults = yield* makeFaultsSession();
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot(), remedies: false });
+  faults.subscribe(() => simulation.setFaults(faults.getSnapshot()));
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot(), declared: () => held.catalogue?.policies });
   const roles = makeHeldChoiceStore(NO_ROLES, sameRole);
   const dock = makeDockSession({
@@ -600,6 +610,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const { occupancy: matrixOccupancy, configure: configureMatrix, lend: lendMatrix, ...matrix } = yield* makeMatrixSession({
     simulation,
     grants,
+    faults,
     frame: options?.nextFrame,
     seen: () => loggedSubjectIds(timeline.getSnapshot().entries),
     observed: () => observedResourcesOf(timeline.getSnapshot().entries),
@@ -609,6 +620,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const { occupancy: whoCanOccupancy, ...whoCan } = yield* makeWhoCanSession({
     matrix: { ...matrix, lend: lendMatrix },
     grants,
+    faults,
     frame: options?.nextFrame,
   });
 
@@ -847,6 +859,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     impactReplay,
     matrix,
     whoCan,
+    faults,
     coverage: {
       subscribe: coverage.subscribe,
       getSnapshot: coverage.getSnapshot,

@@ -14,7 +14,8 @@
 import * as Match from "effect/Match";
 import type { Resource } from "@qadi/core";
 import { CANDIDATE_BOUND } from "./Candidates.ts";
-import { causeText, clockOf, counted, errorTagOf, joined, matrixText, resourceLabel } from "./MatrixText.ts";
+import { STALE_WORDS, causeText, clockOf, counted, errorTagOf, joined, matrixText, resourceLabel, underFaultsOf } from "./MatrixText.ts";
+import { faultsText } from "./FaultsText.ts";
 import type { PlanAbout } from "./MatrixText.ts";
 import type { StaleReason } from "./MeasuredUnder.ts";
 import type { WhoCan, WhoCanAnswer, WhoCanLimit, WhoCanPlan } from "./WhoCan.ts";
@@ -128,7 +129,9 @@ const candidatesOf = (lists: WhoCanLists): number => lists.allowed.length + list
 const costOf = (plan: WhoCanReadyPlan): string =>
   `${counted(plan.candidates, "candidate", "candidates")} = ${counted(plan.evaluations, "evaluation", "evaluations")}`;
 
-const planOf = (plan: WhoCanReadyPlan, { source, chosen, withDirectory }: PlanAbout): string =>
+const planOf = (plan: WhoCanReadyPlan, about: PlanAbout): string => `${sourcePlanOf(plan, about)}${underFaultsOf(about.faults)}`;
+
+const sourcePlanOf = (plan: WhoCanReadyPlan, { source, chosen, withDirectory }: PlanAbout): string =>
   Match.value(source).pipe(
     Match.tagsExhaustive({
       Fixtures: () => `Run: ${costOf(plan)}, no I/O.${chosen ? "" : " Source: fixtures, because no snapshot is held."}`,
@@ -190,6 +193,12 @@ const limitLines: (limit: WhoCanLimit) => ReadonlyArray<LimitLine> = Match.type<
       },
     ],
     ClockFixed: (): ReadonlyArray<LimitLine> => [{ text: "Time and history checks were answered at a fixed clock.", warn: false }],
+    FaultsActive: ({ faults }): ReadonlyArray<LimitLine> => [
+      {
+        text: `Measured under port faults: ${faultsText.phrases(faults)}. These answers are not what the live page would give.`,
+        warn: true,
+      },
+    ],
     NotCaptured: ({ count }): ReadonlyArray<LimitLine> => [
       {
         text:
@@ -221,7 +230,7 @@ export const whoCanText: WhoCanText = {
     failed.length === 0
       ? undefined
       : `${counted(failed.length, "candidate", "candidates")} could not be answered. A failure is not a denial.`,
-  stale: (reasons) => `The ${joined(reasons)} changed since this ran. Run who can again to read the current answer.`,
+  stale: (reasons) => `The ${joined(reasons.map((reason) => STALE_WORDS[reason]))} changed since this ran. Run who can again to read the current answer.`,
   limitsHeading: "limits of this answer",
   limitLines,
   allowedHeading: (lists, partial) =>

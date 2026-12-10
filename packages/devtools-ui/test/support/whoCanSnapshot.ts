@@ -32,6 +32,7 @@ export const answerOf = (change: Partial<WhoCanAnswer> = {}): WhoCanAnswer => ({
   measured: {
     question: { policy: mayEdit, action: "edit", resource: doc1, candidates: [editorCandidate, aliceCandidate, noRoleCandidate], source: { _tag: "Fixtures" }, faults: HashMap.empty() },
     source: { _tag: "Fixtures" },
+    faults: HashMap.empty(),
     grants: noGrants,
     catalogueHash: 0,
     withDirectory: false,

@@ -8,6 +8,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { hasRole, permission, role } from "@qadi/core";
+import { NO_FAULTS } from "../../src/model/PortFaults.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
 import { Grant, grantsOf } from "../../src/model/Grants.ts";
 import {
@@ -31,6 +32,7 @@ interface Question {
 const measured = (overrides: Partial<MeasuredUnder<Question>> = {}): MeasuredUnder<Question> => ({
   question: { action: "read" },
   source: MeasuredSource.Fixtures(),
+  faults: NO_FAULTS,
   grants: grantsOf(() => Grant.Granted()),
   catalogueHash: catalogueHashOf(catalogueBuilt()),
   withDirectory: false,
@@ -130,6 +132,7 @@ describe("measuredUnder reads Clock when the run starts (BEH-QD-1025)", () => {
       const one = yield* measuredUnder({
         question: { action: "read" },
         source: MeasuredSource.Live(),
+        faults: NO_FAULTS,
         grants: grantsOf(() => Grant.NotGranted()),
         catalogue: catalogueBuilt(),
         withDirectory: true,
@@ -143,6 +146,7 @@ describe("measuredUnder reads Clock when the run starts (BEH-QD-1025)", () => {
       const later = yield* measuredUnder({
         question: { action: "read" },
         source: MeasuredSource.Live(),
+        faults: NO_FAULTS,
         grants: grantsOf(() => Grant.NotGranted()),
         catalogue: catalogueBuilt(),
         withDirectory: false,

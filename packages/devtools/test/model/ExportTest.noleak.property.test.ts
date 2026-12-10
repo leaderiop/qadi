@@ -31,6 +31,7 @@ import type { ExportedTest } from "../../src/model/ExportTest.ts";
 import { PinOrigin, makePin } from "../../src/model/Pins.ts";
 import type { Pin } from "../../src/model/Pins.ts";
 import { replayInput } from "../../src/model/Replay.ts";
+import { NO_FAULTS } from "../../src/model/PortFaults.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationQuestion } from "../../src/model/SimulationSession.ts";
 import type { TimelineEntry } from "../../src/model/Timeline.ts";
@@ -144,7 +145,7 @@ const sourcesOf = (scenario: Scenario) =>
     const pins = entries.flatMap((entry): ReadonlyArray<Pin> => {
       const replay = replayInput(entry);
       if (replay._tag !== "Replayable") return [];
-      const question: SimulationQuestion = { policy: replay.policy, input: replay.input, seed: entry, source: "Snapshot" };
+      const question: SimulationQuestion = { policy: replay.policy, input: replay.input, seed: entry, source: "Snapshot", faults: NO_FAULTS };
       const made = makePin(
         1,
         {

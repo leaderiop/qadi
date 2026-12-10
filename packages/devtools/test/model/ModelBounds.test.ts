@@ -67,6 +67,7 @@ const fixedRows = {
   services: Fixed,
   hydration: Fixed,
   grants: Fixed,
+  faults: Fixed,
   bounds: Fixed,
 };
 
@@ -124,6 +125,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "impactReplay",
   "matrix",
   "whoCan",
+  "faults",
   "coverage",
   "bounds",
   "pendingBatch",

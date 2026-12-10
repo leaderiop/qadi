@@ -19,6 +19,8 @@ import type { CandidateSubject, DirectoryState } from "./Candidates.ts";
 import { OBSERVED_RESOURCE_BOUND } from "./ObservedResources.ts";
 import type { FieldCell, MatrixCell, MatrixEntry, MatrixPlan, MatrixResult } from "./Matrix.ts";
 import type { MeasuredSource, MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
+import { faultsText } from "./FaultsText.ts";
+import type { FaultSet } from "./PortFaults.ts";
 
 export interface MatrixText {
   /**
@@ -121,6 +123,8 @@ export interface PlanAbout {
   /** True once the viewer picked the source: the sentence then gives no reason for it. */
   readonly chosen: boolean;
   readonly withDirectory: boolean;
+  /** The faults the run is under; absent or empty adds nothing to the sentence. */
+  readonly faults?: FaultSet | undefined;
 }
 
 /** `1 cell`, `2 cells`: the count first, through the en-US formatter, and the noun by the count. */
@@ -252,6 +256,17 @@ const fieldCellName = ({ candidate: who, field, cell }: { readonly candidate: Ca
   );
 };
 
+/**
+ * The word a stale line uses for each reason, closed over `StaleReason`: a fault set reads `port faults`, as the dock's own
+ * heading does. Who-can reuses it.
+ */
+export const STALE_WORDS: { readonly [R in StaleReason]: string } = {
+  question: "question",
+  source: "source",
+  faults: "port faults",
+  catalogue: "catalogue",
+};
+
 /** A directory failure's cause as a sentence part: the error's tag or message, else its text. */
 export const causeText = (cause: unknown): string =>
   Predicate.hasProperty(cause, "_tag") && typeof cause._tag === "string"
@@ -274,7 +289,15 @@ const directory: (state: DirectoryState) => string = Match.type<DirectoryState>(
 );
 
 /** The source part of a plan sentence: where the answers come from, and for a default source why. */
-const planOf = (plan: ReadyPlan, { source, chosen, withDirectory }: PlanAbout): string =>
+const planOf = (plan: ReadyPlan, about: PlanAbout): string => `${sourcePlanOf(plan, about)}${underFaultsOf(about.faults)}`;
+
+/** ` Under faults: {fault phrases}.` appended to a plan sentence, or nothing while no fault is armed. */
+export const underFaultsOf = (faults: FaultSet | undefined): string => {
+  const line = faults === undefined ? undefined : faultsText.underFaults(faults);
+  return line === undefined ? "" : ` ${line}`;
+};
+
+const sourcePlanOf = (plan: ReadyPlan, { source, chosen, withDirectory }: PlanAbout): string =>
   Match.value(source).pipe(
     Match.tagsExhaustive({
       Fixtures: () => `Run: ${costOf(plan)}, no I/O.${chosen ? "" : " Source: fixtures, because no snapshot is held."}`,
@@ -302,8 +325,8 @@ export const matrixText: MatrixText = {
     omitted: (omitted) =>
       `${counted(omitted, "more resource", "more resources")} ${omitted === 1 ? "is" : "are"} in the log: the dock lists at most ${OBSERVED_RESOURCE_BOUND.toLocaleString("en-US")}.`,
   },
-  measuredUnder: ({ source, ranAt, withDirectory }) =>
-    `Measured under: ${sourceClause(source, ranAt)}, no faults${withDirectory ? ", with directory subjects" : ""}.`,
+  measuredUnder: ({ source, faults, ranAt, withDirectory }) =>
+    `Measured under: ${sourceClause(source, ranAt)}, ${faultsText.clause(faults)}${withDirectory ? ", with directory subjects" : ""}.`,
   summary: ({ entries }) => {
     const { allowed, denied } = tallyOf(entries);
     return `${counted(entries.length, "cell", "cells")}: ${allowed.toLocaleString("en-US")} allowed, ${denied.toLocaleString("en-US")} denied.`;
@@ -321,7 +344,7 @@ export const matrixText: MatrixText = {
   incomplete,
   notCapturedFix: (liveAvailable) =>
     liveAvailable ? "Run the matrix live once to capture them." : "Take a new snapshot with a live run in the Simulator.",
-  stale: (reasons) => `The ${joined(reasons)} changed since this ran. Run the matrix again to read the current answer.`,
+  stale: (reasons) => `The ${joined(reasons.map((reason) => STALE_WORDS[reason]))} changed since this ran. Run the matrix again to read the current answer.`,
   cell: (cell) => ({
     tag: Match.value(cell).pipe(
       Match.tagsExhaustive({

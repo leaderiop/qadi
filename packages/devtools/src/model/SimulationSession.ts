@@ -42,6 +42,8 @@
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
+import * as HashMap from "effect/HashMap";
+import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
 import type { EvaluationOutcome, EvaluationClock, Policy, Resource } from "@qadi/core";
@@ -65,7 +67,10 @@ import {
   withSightings,
 } from "./SeededChoice.ts";
 import type { PolicyChoice, PolicyMenu, SeededChoice } from "./SeededChoice.ts";
+import { NO_FAULTS } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import { simulate } from "./Simulation.ts";
+import type { SimulationOptions } from "./Simulation.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import type { RunLive } from "./StatedRun.ts";
 import type { ChipAdded, FieldView, SimulationField } from "./SimulationFields.ts";
@@ -74,11 +79,13 @@ import { actionOf, decodeResource, encodeResource, withAction, withResource } fr
 import type { EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts";
 import {
   describeSource,
+  faultRefusalOf,
   prepareSource,
   type PreparedSource,
   type ReadySource,
   type SourceChoice,
   type SourceDescription,
+  type SimulationSource,
   type SourceOption,
   type SourceRefusal,
 } from "./SimulationSource.ts";
@@ -93,6 +100,8 @@ export interface SimulationQuestion {
   /** The replayed row the policy came from, when it came from one. */
   readonly seed: TimelineEntry | undefined;
   readonly source: SourceChoice;
+  /** The port faults the run was asked under, so a faulted answer is never read as a real one (BEH-QD-1032). */
+  readonly faults: FaultSet;
 }
 
 export type RunState =
@@ -152,6 +161,8 @@ export interface SimulationSnapshot {
   readonly resourceText: ResourceText;
   readonly policyMenu: PolicyMenu;
   readonly sourceChoice: SourceChoice;
+  /** The port faults armed now, which the next run is asked under. */
+  readonly faults: FaultSet;
   readonly options: ReadonlyArray<SourceOption>;
   /** Why the chosen source cannot be honoured, when it cannot. */
   readonly refusal: SourceRefusal | undefined;
@@ -163,7 +174,7 @@ export interface SimulationSnapshot {
   readonly cost: SweepCost;
   readonly run: RunState;
   /**
-   * True when the form, the policy or the seed moved since the shown result ran.
+   * True when the form, the policy, the seed or the armed faults moved since the shown result ran.
    *
    * The policy and seed checks (no policy, another policy, another seed) state
    * BEH-QD-322's rule where it is read, not because one can hold while a run is
@@ -237,6 +248,11 @@ export interface SimulationSession {
    * see (INV-QD-485); a single run has none and stays, like the choice of a source.
    */
   readonly setRemedies: (granted: boolean) => void;
+  /**
+   * The port faults the model holds, which every later run is asked under and records. A change marks a shown result stale
+   * (`stale`) and drops nothing; the same fault set changes nothing.
+   */
+  readonly setFaults: (faults: FaultSet) => void;
   readonly chooseSource: (choice: SourceChoice) => void;
   readonly setClock: (clock: EvaluationClock) => void;
   readonly setPairs: (pairs: boolean) => void;
@@ -311,6 +327,27 @@ const resourceTextOf = (input: SimulationInput): ResourceText => {
 };
 
 /**
+ * What `simulate` is told for a prepared source and the armed faults, or why the source cannot take them.
+ *
+ * `faultRefusalOf` words the refusal, so a fault is never dropped to make a run go through. `simulate`'s options refuse `Slow`
+ * under `Live` by type, and what remains of a set that has passed the refusal is read through `filterMap`, which holds the
+ * set unchanged and is what gives it that narrower type.
+ */
+const optionsUnder = (
+  source: SimulationSource,
+  clock: EvaluationClock,
+  armed: FaultSet,
+): Result.Result<SimulationOptions, SourceRefusal> => {
+  const refusal = faultRefusalOf(source, armed);
+  if (refusal !== undefined) return Result.fail(refusal);
+  return Result.succeed(
+    source._tag === "Live"
+      ? { clock, source, faults: HashMap.filterMap(armed, (fault) => (fault._tag === "Slow" ? Result.failVoid : Result.succeed(fault))) }
+      : { clock, source, faults: armed },
+  );
+};
+
+/**
  * The sentence above the run buttons: said before the sweep, never after it, and
  * with the count the sweep runs.
  */
@@ -352,6 +389,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
   let pairs = false;
   let remedies = init?.remedies ?? true;
   let ports: EvaluationPortsLayer | undefined = init?.ports;
+  let faults: FaultSet = NO_FAULTS;
   let capture: CapturedAnswers | undefined;
   let run: RunState = { _tag: "Idle" };
   /** Whether the latest run started was a sweep, which `RunState.Running` does not say. */
@@ -377,6 +415,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       (question.input !== draft ||
         policyNow === undefined ||
         !Equal.equals(question.policy, policyNow) ||
+        !Equal.equals(question.faults, faults) ||
         question.seed !== seed);
 
     const baseline =
@@ -392,6 +431,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       resourceText,
       policyMenu: menuOf(choice),
       sourceChoice,
+      faults,
       options,
       refusal,
       clock,
@@ -444,12 +484,11 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     question: SimulationQuestion,
     kind: RunKind,
     ready: ReadySource,
-    runClock: EvaluationClock,
     runPairs: boolean,
     runRemedies: boolean,
+    options: SimulationOptions,
   ) =>
     Effect.gen(function* () {
-      const options = { clock: runClock, source: ready.source };
       const report =
         kind === "Sweep"
           ? yield* whatIf(question.policy, question.input, {
@@ -473,8 +512,9 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     runClock: EvaluationClock,
     runPairs: boolean,
     runRemedies: boolean,
+    options: SimulationOptions,
   ) {
-    const exit = yield* Effect.exit(program(question, kind, ready, runClock, runPairs, runRemedies));
+    const exit = yield* Effect.exit(program(question, kind, ready, runPairs, runRemedies, options));
     // Superseded, or its scope closed: there is nothing to report to.
     if (!live.current()) return;
 
@@ -507,6 +547,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       input: draft,
       seed: seedOf(choice),
       source: sourceChoice,
+      faults,
     };
 
     const prepared = prepareSource(sourceChoice, { ports, capture });
@@ -518,6 +559,15 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       return;
     }
 
+    // A source that cannot take an armed fault is declined, as a source that cannot be had is: nothing is evaluated.
+    const optioned = optionsUnder(prepared.source, clock, faults);
+    if (Result.isFailure(optioned)) {
+      supersede();
+      run = { _tag: "Refused", question, refusal: optioned.failure };
+      commit();
+      return;
+    }
+
     const runClock = clock;
     sweeping = kind === "Sweep";
     runs.start({
@@ -525,7 +575,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
         run = { _tag: "Running", question };
         commit();
       },
-      engine: (live) => land(live, question, kind, prepared, runClock, pairs, remedies),
+      engine: (live) => land(live, question, kind, prepared, runClock, pairs, remedies, optioned.success),
     });
   };
 
@@ -621,6 +671,12 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       if (granted === remedies) return;
       remedies = granted;
       if (!granted && (run._tag === "Ran" ? run.report !== undefined : run._tag === "Running" && sweeping)) clearRun();
+      commit();
+    },
+
+    setFaults: (next) => {
+      if (Equal.equals(next, faults)) return;
+      faults = next;
       commit();
     },
 

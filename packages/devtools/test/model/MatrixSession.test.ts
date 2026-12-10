@@ -8,6 +8,7 @@ import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
 import { attributeResolverPort, makeSubject, PortReply, portsLayer, recordingPort, scriptedPort } from "@qadi/core";
+import { NO_FAULTS } from "../../src/model/PortFaults.ts";
 import { CANDIDATE_BOUND, CandidateSubject } from "../../src/model/Candidates.ts";
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
 import type { Catalogue } from "../../src/model/Catalogue.ts";
@@ -466,7 +467,7 @@ describe("what the question form offers", () => {
   it.effect("MS18 states what the plan says besides the counts: the source the next run uses, whether the viewer chose it, and the directory", () =>
     Effect.gen(function* () {
       const model = yield* dockModelOf({ catalogue: editCatalogue });
-      assert.deepStrictEqual(model.matrix.getSnapshot().about, { source: { _tag: "Fixtures" }, chosen: false, withDirectory: false });
+      assert.deepStrictEqual(model.matrix.getSnapshot().about, { source: { _tag: "Fixtures" }, chosen: false, withDirectory: false, faults: NO_FAULTS });
 
       model.matrix.chooseSource("Fixtures");
       assert.isTrue(model.matrix.getSnapshot().about.chosen);

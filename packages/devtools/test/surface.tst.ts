@@ -697,7 +697,7 @@ test("the matrix is asked a question, answers a result that says what it was mea
   expect<MatrixResult["measured"]>().type.toBe<MeasuredUnder<MatrixQuestion>>();
   expect<MeasuredUnder["source"]>().type.toBe<MeasuredSource>();
   expect<MeasuredSource["_tag"]>().type.toBe<"Fixtures" | "Snapshot" | "Live">();
-  expect<StaleReason>().type.toBe<"question" | "source" | "catalogue">();
+  expect<StaleReason>().type.toBe<"question" | "source" | "faults" | "catalogue">();
   expect<ReturnType<typeof staleReasonsOf>>().type.toBe<ReadonlyArray<StaleReason>>();
   expect<MatrixState["_tag"]>().type.toBe<"Idle" | "Running" | "Held" | "RunFailed">();
   expect<CandidateSubject["_tag"]>().type.toBe<"Role" | "NoRole" | "Typed" | "Directory">();
@@ -844,6 +844,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "impactReplay"
     | "matrix"
     | "whoCan"
+    | "faults"
     | "coverage"
     | "bounds"
     | "pendingBatch"

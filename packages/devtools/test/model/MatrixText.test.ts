@@ -4,6 +4,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import { makeSubject, obligation, role } from "@qadi/core";
+import { NO_FAULTS } from "../../src/model/PortFaults.ts";
 import { CANDIDATE_BOUND, CandidateSubject, DirectoryState } from "../../src/model/Candidates.ts";
 import { FieldCell, MatrixCell, MatrixPlan } from "../../src/model/Matrix.ts";
 import type { MatrixEntry } from "../../src/model/Matrix.ts";
@@ -57,7 +58,7 @@ describe("the candidate phrase and the measured-under line", () => {
   });
 
   it("MT2 a run reads in the page's zone to the second, a snapshot to the minute, and a directory question says so", () => {
-    const base = { question: undefined, grants, catalogueHash: 0, withDirectory: false, ranAt: 1_700_000_000_000 };
+    const base = { question: undefined, faults: NO_FAULTS, grants, catalogueHash: 0, withDirectory: false, ranAt: 1_700_000_000_000 };
     const fixturesLine = text.measuredUnder({ ...base, source: MeasuredSource.Fixtures() });
     assert.match(fixturesLine, /^Measured under: fixtures, run at \d\d:\d\d:\d\d, no faults\.$/);
     const liveLine = text.measuredUnder({ ...base, source: MeasuredSource.Live(), withDirectory: true });
@@ -310,7 +311,7 @@ describe("no sentence claims a total", () => {
       text.question({ policy: "docs.edit", resources: [doc] }),
       text.question({ policy: "docs.edit", resources: [] }),
       ...sources.flatMap((source) =>
-        [true, false].map((withDirectory) => text.measuredUnder({ question: undefined, source, grants, catalogueHash: 0, withDirectory, ranAt: 0 })),
+        [true, false].map((withDirectory) => text.measuredUnder({ question: undefined, source, faults: NO_FAULTS, grants, catalogueHash: 0, withDirectory, ranAt: 0 })),
       ),
       text.summary({ entries: entriesOf(...everyCell) }),
       text.summary({ entries: [] }),
