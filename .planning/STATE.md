@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 17
+current_plan: 18
 status: executing
-stopped_at: Completed 126-16-PLAN.md
-last_updated: "2026-12-10T02:27:24.162Z"
+stopped_at: Completed 126-17-PLAN.md
+last_updated: "2026-12-10T02:55:15.839Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: edf8b52b1889430c5cf6ee6498d9b25d82a81d3d
+state_head: b88d951c832572f9115e7c02541840e7710d230e
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 172
+  completed_plans: 173
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 17
+Current Plan: 18
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1231,6 +1231,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P14 | 75 min | 3 tasks | 20 files |
 | Phase 126 P15 | about 1h30m | 3 tasks | 17 files |
 | Phase QD-126 P16 | 35min | 3 tasks | 40 files |
+| Phase 126 P17 | 27min | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -2355,6 +2356,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 14: the Matrix view's form lists and plan context live in the matrix snapshot (form, about) so the island adds no public name; Who can, directory and faults are left to plans 16 and 19; decided autonomously
 - [Phase 126]: Plan 15: seedFrom takes the cell's policy and candidate (resolved by the model's subjectOf) and drops any run, so Open in Simulator holds no result; the pane reuses the Simulator's resultBody and resultGrant; a Fields grid with no column says noFields or allFields (autonomous)
 - [Phase QD-126]: 126-16 (autonomous): the typed-subject card reuses the Simulator's SubjectCard and FieldEditor through add/remove callbacks, edits go through MatrixSession.addSubjectChip and removeSubjectChip; observed resources are a call-time MatrixSession.observed() reading (bound 50), not a store; a who-can row's disclosure reuses the matrix detail pane and the Why not remedy controls
+- [Phase 126]: Plan 17: a fault is a scriptedPort double applied in portsOf inside the sealed run; Slow settles the sealed base and delays it; a source that cannot take the armed faults is a Refused plan, never a dropped fault
 
 ### Pending Todos
 
@@ -2487,8 +2489,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T02:27:23.161Z
-Stopped at: Completed 126-16-PLAN.md
+Last session: 2026-12-10T02:55:14.391Z
+Stopped at: Completed 126-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
