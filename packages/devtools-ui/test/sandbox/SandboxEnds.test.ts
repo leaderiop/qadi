@@ -27,7 +27,7 @@ const editorRole = role({ name: "editor", permissions: [permission("docs", "edit
 const editPolicy = hasRole("editor");
 const editKey = Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy: editPolicy }), doc));
 /** What the controller is, apart from the build marker the live module adds. */
-type Built = Omit<SandboxController, "build">;
+type Built = Omit<SandboxController, "build" | "faults">;
 const notStarted: SandboxCommandResult = { _tag: "Refused", reason: "NotStarted" };
 
 /** A started sandbox with a fault armed and a guard held, so an end has something to undo. */
