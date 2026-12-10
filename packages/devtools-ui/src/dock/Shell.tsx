@@ -18,17 +18,17 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactElement } from "react";
-import { dropTotal, isPicking } from "@qadi/devtools";
+import { dockText, dropTotal, isPicking } from "@qadi/devtools";
 import type { DockModel, TabId } from "@qadi/devtools";
 import type { IslandSessions } from "../Mount.ts";
 import type { DockPlacement } from "../Options.ts";
 import type { Announcer } from "../state/Announcer.ts";
 import type { ChangesSession } from "../state/ChangesSession.ts";
 import { changedCount } from "../state/ChangesSession.ts";
+import { resetFaults } from "../state/FaultsView.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import type { PointsSession } from "../state/PointsSession.ts";
 import { NO_PAGE, PauseState, RESUME_LABEL } from "../state/PageSession.ts";
-import type { PageSession } from "../state/PageSession.ts";
 import { pillView } from "../state/Pill.ts";
 import { ShellState, dragSize, lensControl, lensLeaves, placementControl, separatorStep, sizeBounds, toggleHint } from "../state/Shell.ts";
 import type { LensAction } from "../state/Shell.ts";
@@ -309,14 +309,20 @@ function Toolbar(props: {
   );
 }
 
-/** The strip's Resume button: when the page resumes from elsewhere while it holds focus, focus moves to the tabpanel. */
-function ResumeButton(props: {
+/**
+ * A button inside the strip, whose press takes it out of the strip: when it goes while it holds the dock's focus, focus moves to
+ * the tabpanel, because the pressed control left. A removal that happens while focus is elsewhere (the page resumed, or the
+ * faults were reset from somewhere else, with focus on a host `<input>`) moves nothing: rule F1, the host page keeps its focus.
+ */
+function StripAction(props: {
   readonly root: ShadowRoot;
-  readonly page: PageSession;
-  readonly announce: (text: string) => void;
+  readonly className: string;
+  readonly testId: string;
+  readonly label: string;
+  readonly onPress: () => void;
   readonly focusPanel: () => void;
 }): ReactElement {
-  const { root, page, announce, focusPanel } = props;
+  const { root, className, testId, label, onPress, focusPanel } = props;
   const node = useRef<HTMLButtonElement>(null);
   // Runs on unmount only, while the button is still attached: a focused control that goes leaves focus on nothing.
   useLayoutEffect(
@@ -326,8 +332,8 @@ function ResumeButton(props: {
     [root, focusPanel],
   );
   return (
-    <button ref={node} className="qd-button qd-strip-resume" type="button" data-testid="qadi-strip-resume" onClick={() => page.resume(announce)}>
-      {RESUME_LABEL}
+    <button ref={node} className={className} type="button" data-testid={testId} onClick={onPress}>
+      {label}
     </button>
   );
 }
@@ -348,15 +354,33 @@ function Strip(props: {
   const { entries } = useStore(model.timeline);
   const page = useStore(sessions.page?.state ?? NO_PAGE.state);
   const pins = useStore(model.pins);
-  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins }));
+  const faults = useStore(model.faults);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins, faults }));
   return (
     <div className="qd-strip">
       {items.map((item) => (
-        <span key={item.id} className="qd-strip-item" id={item.id === "guards" ? guardsId : undefined}>
+        <span key={item.id} className={`qd-strip-item qd-strip-item--${item.id}`} id={item.id === "guards" ? guardsId : undefined}>
           <span className={`qd-strip-dot ${DOT_CLASS[item.tone]}`} aria-hidden="true" />
           {item.text}
           {item.id === "pause" && sessions.page !== undefined && (
-            <ResumeButton root={root} page={sessions.page} announce={announce} focusPanel={sessions.panelFocus.request} />
+            <StripAction
+              root={root}
+              className="qd-button qd-strip-resume"
+              testId="qadi-strip-resume"
+              label={RESUME_LABEL}
+              onPress={() => sessions.page?.resume(announce)}
+              focusPanel={sessions.panelFocus.request}
+            />
+          )}
+          {item.id === "faults" && (
+            <StripAction
+              root={root}
+              className="qd-button qd-strip-action"
+              testId="qadi-strip-reset-faults"
+              label={dockText.faults.reset}
+              onPress={() => resetFaults(model.faults, announce)}
+              focusPanel={sessions.panelFocus.request}
+            />
           )}
         </span>
       ))}
@@ -422,7 +446,7 @@ function OpenDock(props: {
           {tab === "roles" && <RoleViewer choice={model.roles} unknownParents={sessions.unknownParents} coverage={model.coverage} />}
           {tab === "services" && <ServicesPanel model={model} />}
           {tab === "questions" && <QuestionsPanel model={model} sessions={sessions} />}
-          {tab === "simulator" && <Simulator session={model.simulation} pins={model.pins} announce={announce} />}
+          {tab === "simulator" && <Simulator session={model.simulation} pins={model.pins} faults={model.faults} announce={announce} />}
           {tab === "pins" && (
             <PinsPanel model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} exporter={exporter} />
           )}

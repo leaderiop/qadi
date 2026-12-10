@@ -253,4 +253,11 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "Resource",
     ]);
   });
+
+  it("the fault list's labels and the strip's button are the UI-SPEC's", () => {
+    const { faults } = dockText;
+    expect([faults.reset, faults.group("AttributeResolver")]).toEqual(["Reset faults", "Fault for AttributeResolver"]);
+    expect([faults.none, faults.fail, faults.kill, faults.timeout, faults.slow]).toEqual(["None", "Fail", "Kill", "Timeout", "Slow"]);
+    expect([faults.after, faults.by]).toEqual(["after", "by"]);
+  });
 });

@@ -1,5 +1,5 @@
 import { GapCount } from "@qadi/core";
-import type { DecisionRecord } from "@qadi/core";
+import type { DecisionRecord, PortName } from "@qadi/core";
 import {
   ConnectionView,
   DiagnosticsStatus,
@@ -12,11 +12,13 @@ import {
   emptyTimeline,
   ingestAll,
 } from "@qadi/devtools";
-import { PinBadge, PinUnresolvedReason, pinsText } from "@qadi/devtools";
-import type { Diagnostics, DropLedger, PinRow, PinTally, PinsSnapshot, PortReport, WiringReport } from "@qadi/devtools";
+import { PinBadge, PinUnresolvedReason, PortFault, faultsText, pinsText } from "@qadi/devtools";
+import type { Diagnostics, DropLedger, FaultSet, PinRow, PinTally, PinsSnapshot, PortReport, WiringReport } from "@qadi/devtools";
 import { aPin } from "../support/pinFixtures.ts";
 import { decisionRecord } from "../support/records.ts";
 import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
+import * as HashMap from "effect/HashMap";
 import { describe, expect, it } from "vitest";
 import { LIVE, PauseState } from "../../src/state/PageSession.ts";
 import { stripInputOf, stripItems } from "../../src/state/StatusStrip.ts";
@@ -389,5 +391,59 @@ describe("the pins item (DVPOL-01, ADR-QD-247)", () => {
       expect(read(asserted("Allow", unresolved))).toBe(true);
       expect(read(asserted("Allow", PinBadge.Allowed({ fields: undefined, obligations: [] }), unresolved))).toBe(true);
     });
+  });
+});
+
+describe("the faults item (DVEXR-04, ADR-QD-248, T-126-10)", () => {
+  const armed = (...entries: ReadonlyArray<readonly [PortName, PortFault]>): FaultSet =>
+    HashMap.fromIterable(entries);
+  const one = armed(["AttributeResolver", PortFault.Fail()]);
+  const live = stripItems(base).map(({ id }) => id);
+
+  it("is absent while no fault is armed, and absent when the dock hands none", () => {
+    expect(stripItems({ ...base, faults: HashMap.empty() }).map(({ id }) => id)).toEqual(live);
+    expect(stripItems(base).map(({ id }) => id)).toEqual(live);
+  });
+
+  it("is the model's sentence in the warn tone, and never the healthy one", () => {
+    expect(item({ ...base, faults: one }, "faults")).toEqual({ id: "faults", text: "1 port fault: AttributeResolver fails", tone: "Warn" });
+    const two = armed(["RelationshipResolver", PortFault.Kill()], ["AttributeResolver", PortFault.Timeout({ after: Duration.seconds(5) })]);
+    expect(item({ ...base, faults: two }, "faults")).toEqual({
+      id: "faults",
+      text: faultsText.strip(two),
+      tone: "Warn",
+    });
+  });
+
+  it("leads the whole strip, a paused page's items included, and moves no other item", () => {
+    const at = 1_000;
+    const paused = PauseState.Paused({ entryKey: "k", at, unshown: 1 });
+
+    expect(stripItems({ ...base, faults: one }).map(({ id }) => id)).toEqual(["faults", ...live]);
+    expect(stripItems({ ...base, faults: one, page: paused }).map(({ id }) => id)).toEqual(["faults", "pause", "pauseFallbacks", ...live]);
+  });
+
+  it("leaves every other item its own tone, because they state the host's wiring", () => {
+    const withFault = stripItems({ ...base, faults: one }).filter(({ id }) => id !== "faults");
+
+    expect(withFault).toEqual(stripItems(base));
+  });
+
+  it("reads the armed faults from the model's sources", () => {
+    const sources = {
+      connection: base.connection,
+      timeline: base.timeline,
+      drops: base.drops,
+      gates: GatesView.Listed(),
+      guardCount: 0,
+      diagnostics: {
+        status: DiagnosticsStatus.Off(),
+        reading: { wiring: WiringRead.NotHanded(), activity: [], hydration: undefined, portCalls: undefined },
+      },
+      entries: [],
+    };
+
+    expect(stripInputOf({ ...sources, faults: one }).faults).toBe(one);
+    expect(stripInputOf(sources).faults).toBeUndefined();
   });
 });

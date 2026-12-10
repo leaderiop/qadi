@@ -109,7 +109,7 @@
  * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
- * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel, its form, the matrix grid and the Who can panel
+ * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel, its form, the matrix grid, the Who can panel and the fault list
  * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
  * (directly or as a branch of a conditional or logical expression), and in the string value of `aria-label`,
  * `aria-description`, `title`, `placeholder`, `alt` or `label`, so a panel's English words live in `@qadi/devtools`' text modules
@@ -5256,6 +5256,7 @@ const PANEL_WORDS_FILES = [
   `${DEVTOOLS_UI_SRC}dock/panels/AccessForm.tsx`,
   `${DEVTOOLS_UI_SRC}dock/panels/MatrixGrid.tsx`,
   `${DEVTOOLS_UI_SRC}dock/panels/WhoCanPanel.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/panels/FaultList.tsx`,
 ];
 const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/panels/P.tsx`;
 const panelWordsPlants = [

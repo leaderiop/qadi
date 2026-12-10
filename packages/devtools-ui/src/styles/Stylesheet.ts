@@ -309,6 +309,19 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-access-field { display: inline-flex; align-items: center; gap: var(--qd-space-sm); }`,
   `.qd-access-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
   `.qd-access-plan { flex: 1 1 32ch; min-width: 0; }`,
+  // The port-fault list (ADR-QD-248): one row per port, on one line at a container of 560px or more and, below it, with the port name on a line
+  // of its own and the segment wrapping between buttons, never inside one. The strip's faults item keeps its digits aligned and its button at 24px.
+  `.qd-faults p { margin: 0 0 var(--qd-space-sm); overflow-wrap: anywhere; }`,
+  `.qd-fault-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); font-variant-numeric: tabular-nums; }`,
+  `.qd-fault-port { flex: 0 0 calc(var(--qd-space-3xl) * 4); min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-fault-segment { display: inline-flex; flex-wrap: wrap; gap: var(--qd-space-xs); }`,
+  `.qd-fault-segment .qd-button { white-space: nowrap; }`,
+  `.qd-fault-duration { display: inline-flex; align-items: center; gap: var(--qd-space-xs); }`,
+  `.qd-fault-description { flex: 1 1 16ch; min-width: 0; overflow-wrap: anywhere; }`,
+  `.qd-fault-live { flex: 1 1 100%; min-width: 0; }`,
+  `@container (width < 560px) { .qd-fault-port { flex-basis: 100%; } }`,
+  `.qd-strip-item--faults { font-variant-numeric: tabular-nums; }`,
+  `.qd-strip-action { min-height: var(--qd-space-xl); padding: 0 var(--qd-space-sm); }`,
   // The Who can view (ADR-QD-248): its regions a column `--qd-space-lg` apart, the limits panel a raised card before the lists, and
   // each row a card whose sentence wraps by word and never widens the panel.
   `.qd-whocan { display: flex; flex-direction: column; gap: var(--qd-space-lg); }`,

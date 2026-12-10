@@ -274,6 +274,25 @@ export interface DockText {
     readonly action: string;
     readonly resource: string;
   };
+  /**
+   * The fault list's labels, and the status strip's button; the sentences are `faultsText`'s (ADR-QD-248, BEH-QD-1032).
+   * The toolbar's summary and disclosure are `access.faults`'.
+   */
+  readonly faults: {
+    /** The strip's button, `Reset faults`. */
+    readonly reset: string;
+    /** A row's segment group label, `Fault for {port}`. */
+    readonly group: (port: string) => string;
+    /** The segment's five buttons: no fault, then one per fault kind. */
+    readonly none: string;
+    readonly fail: string;
+    readonly kill: string;
+    readonly timeout: string;
+    readonly slow: string;
+    /** The duration select's label: where a `Timeout` waits (`after`) and how late a `Slow` answers (`by`). */
+    readonly after: string;
+    readonly by: string;
+  };
 }
 
 /** `one` for exactly one, else `many`. */
@@ -469,5 +488,16 @@ export const dockText: DockText = {
     stop: "Stop who can",
     action: "Action",
     resource: "Resource",
+  },
+  faults: {
+    reset: "Reset faults",
+    group: (port) => `Fault for ${port}`,
+    none: "None",
+    fail: "Fail",
+    kill: "Kill",
+    timeout: "Timeout",
+    slow: "Slow",
+    after: "after",
+    by: "by",
   },
 };

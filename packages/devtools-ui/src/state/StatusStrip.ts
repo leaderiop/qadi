@@ -9,11 +9,12 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, pinsText } from "@qadi/devtools";
+import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, faultsText, pinsText } from "@qadi/devtools";
 import type {
   ConnectionView,
   DiagnosticsSnapshot,
   DropLedger,
+  FaultSet,
   PinTally,
   PinsSnapshot,
   SourceState,
@@ -26,7 +27,7 @@ import { PauseState, fallbackSentence, pageTime } from "./PageSession.ts";
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
 
 /** Which fact an item states. */
-export type StripItemId = "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
+export type StripItemId = "faults" | "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
 
 export interface StripItem {
   readonly id: StripItemId;
@@ -53,6 +54,8 @@ export interface StripInput {
   readonly page?: PauseState | undefined;
   /** The pins' tallies, present only while a pin has an expectation; absent leaves the item out. */
   readonly pins?: PinsStripInput | undefined;
+  /** The port faults armed; absent or empty leaves the item out. */
+  readonly faults?: FaultSet | undefined;
 }
 
 /** What the pins item is made from: the model's tally, and the tally of the draft badges while one exists. */
@@ -123,6 +126,16 @@ const erasesItem = (erased: DecisionRecord["erased"]): StripItem => {
     : item("erases", `erases: ${classes.join(", ")}`, "Warn");
 };
 
+/**
+ * The faults item: the model's sentence, always `Warn`. It leads the strip, because it says the dock's answers are not what the
+ * page would give, and the strip is never all green while a fault is armed (T-126-10, DVEXR-04). The other items keep their own
+ * tones: they state the host's wiring, which a fault never touches.
+ */
+const faultsItem = (faults: FaultSet | undefined): ReadonlyArray<StripItem> => {
+  const sentence = faults === undefined ? undefined : faultsText.strip(faults);
+  return sentence === undefined ? [] : [item("faults", sentence, "Warn")];
+};
+
 /** The two items of a paused page, first in the strip: when it was paused, and what could not be shown as it was. */
 const pausedItems = (page: PauseState | undefined): ReadonlyArray<StripItem> =>
   page === undefined || !PauseState.$is("Paused")(page)
@@ -164,6 +177,8 @@ export interface StripSources {
   readonly page?: PauseState | undefined;
   /** The pin list; absent for a model that holds none. */
   readonly pins?: PinsSnapshot | undefined;
+  /** The armed port faults; absent for a model that holds none. */
+  readonly faults?: FaultSet | undefined;
 }
 
 /** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
@@ -201,6 +216,7 @@ export const stripInputOf = (sources: StripSources): StripInput => {
     drops: sources.drops,
     page: sources.page,
     pins: pinsInputOf(sources.pins),
+    faults: sources.faults,
   };
 };
 
@@ -210,9 +226,11 @@ export const stripInputOf = (sources: StripSources): StripInput => {
  * pins item, the author's own, only while a pin is asserted and always last.
  *
  * A paused page leads with `page paused at {time}` and, when components fell back, the fallback item, ahead of the
- * rest: the most consequential state comes first. A live page has neither, so the order above is the whole strip.
+ * rest: the most consequential state comes first. While any port fault is armed the `faults` item leads even that, because it
+ * says the dock's answers are not real. A live page with no fault has neither, so the order above is the whole strip.
  */
 export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
+  ...faultsItem(input.faults),
   ...pausedItems(input.page),
   sourceItem(input.connection, input.timeline),
   ...sinkItem(input.wiring),
