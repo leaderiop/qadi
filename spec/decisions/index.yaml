@@ -822,3 +822,7 @@ entries:
     file: "249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md"
     title: "Beyond the browser: a CLI, a loopback proxy and a read-only MCP server over the same models"
     status: "Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248"
+  - id: "ADR-QD-250"
+    file: "250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md"
+    title: "The CLI is an application: effect as a dependency, the runtime in one bin, and a bundled island"
+    status: "Accepted — amends ADR-QD-049"
