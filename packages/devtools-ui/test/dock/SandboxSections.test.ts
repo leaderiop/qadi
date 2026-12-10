@@ -12,6 +12,7 @@ import { DecisionRecord, hasRole, makeSubject } from "@qadi/core";
 import { SandboxOrigin, TimelineDecision, dockText, sandboxText } from "@qadi/devtools";
 import { SandboxPanel } from "../../src/dock/panels/SandboxPanel.tsx";
 import { sandboxController } from "../../src/sandbox/SandboxOff.ts";
+import { makeLaneSession } from "../../src/state/LaneView.ts";
 import { gate, gatesProp } from "../support/gatesInput.ts";
 import { goTo, openDock } from "../support/fixtures.ts";
 import { mountDock } from "../support/mountDock.ts";
@@ -134,7 +135,7 @@ describe("held questions", () => {
 });
 
 describe("the lane line", () => {
-  it("is absent while the lane is empty, counts the decisions after, and `Show sandbox lane` opens the Log", async () => {
+  it("is absent while the lane is empty, counts the decisions after, and `Show sandbox lane` opens the Log on the lane's source", async () => {
     const { dock } = await open();
     expect(dock.root.querySelector("[data-testid=qadi-sandbox-lane]")).toBeNull();
 
@@ -146,6 +147,9 @@ describe("the lane line", () => {
     await inAct(() => one(dock, "qadi-sandbox-show-lane").click());
 
     expect(dock.model.dock.getSnapshot().tab).toBe("log");
+    // The press also chooses the Log's source, so the viewer lands on the lane and not on the page's rows.
+    expect(dock.within.getByRole("button", /^Sandbox lane/).getAttribute("aria-pressed")).toBe("true");
+    expect(dock.within.getByRole("button", "Page").getAttribute("aria-pressed")).toBe("false");
   });
 });
 
@@ -156,7 +160,8 @@ describe("a production build", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const react = createRoot(host);
-    await inAct(() => react.render(createElement(SandboxPanel, { model: dock.model, sessions: { ...dock.sessions, sandbox: off }, idBase: "x" })));
+    const lane = Effect.runSync(Scope.provide(makeLaneSession(dock.model.sandboxLane), Scope.makeUnsafe()));
+    await inAct(() => react.render(createElement(SandboxPanel, { model: dock.model, sessions: { ...dock.sessions, sandbox: off }, lane, idBase: "x" })));
 
     expect(host.children.length).toBe(1);
     expect(host.querySelectorAll("p").length).toBe(1);

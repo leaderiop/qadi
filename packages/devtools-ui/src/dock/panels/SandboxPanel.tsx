@@ -24,6 +24,7 @@ import { sandboxText } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import type { IslandSessions } from "../../Mount.ts";
 import type { SandboxCommandResult, SandboxController, SandboxRefusal } from "../../sandbox/Sandbox.ts";
+import type { LaneSession } from "../../state/LaneView.ts";
 import { NO_PAGE, PauseState } from "../../state/PageSession.ts";
 import { holdOf, refusalLine, sandboxTabView, sourceChosen } from "../../state/SandboxView.ts";
 import type { HoldChoice, HoldRow, SandboxButton, SandboxSourceId } from "../../state/SandboxView.ts";
@@ -35,6 +36,8 @@ import { FaultList } from "./FaultList.tsx";
 export interface SandboxPanelProps {
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  /** The Log's source choice, which `Show sandbox lane` sets to the lane before it opens the Log. */
+  readonly lane: LaneSession;
   /** The dock's minted panel id, which the ids of this tab's elements derive from. */
   readonly idBase: string;
 }
@@ -44,7 +47,7 @@ const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "q
 /** Whether a press on `button` does anything: a pressed or refused button is the pressed state, and acts on nothing. */
 const acts = (button: SandboxButton<string>): boolean => button.enabled && !button.pressed;
 
-export function SandboxPanel({ model, sessions, idBase }: SandboxPanelProps): ReactElement {
+export function SandboxPanel({ model, sessions, lane, idBase }: SandboxPanelProps): ReactElement {
   const controller = sessions.sandbox;
   // The module is chosen by the package's `imports` map, so a run never switches between the two: the branch is a component split.
   return controller.build === "off" ? (
@@ -52,7 +55,7 @@ export function SandboxPanel({ model, sessions, idBase }: SandboxPanelProps): Re
       {sandboxText.tab.production}
     </p>
   ) : (
-    <SandboxTab model={model} sessions={sessions} controller={controller} idBase={idBase} />
+    <SandboxTab model={model} sessions={sessions} lane={lane} controller={controller} idBase={idBase} />
   );
 }
 
@@ -68,7 +71,7 @@ const focusLeaving =
   };
 
 function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxController }): ReactElement {
-  const { model, sessions, controller, idBase } = props;
+  const { model, sessions, lane, controller, idBase } = props;
   const state = useStore(controller.state);
   const paused = PauseState.$is("Paused")(useStore(sessions.page?.state ?? NO_PAGE.state));
   const capture = useStore(model.simulation).capture;
@@ -280,6 +283,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
             type="button"
             data-testid="qadi-sandbox-show-lane"
             onClick={() => {
+              lane.show("lane");
               model.dock.setTab("log");
               sessions.panelFocus.request();
             }}
