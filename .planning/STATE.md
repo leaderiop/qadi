@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 28
+current_plan: 29
 status: executing
-stopped_at: Completed 126-27-PLAN.md
-last_updated: "2026-12-10T08:30:05.309Z"
+stopped_at: Completed 126-28-PLAN.md
+last_updated: "2026-12-10T08:56:08.086Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: d6be0fac9ba56526519460ce440696e8e4f653a9
+state_head: 81000cfc6901258cc8cea08014b99b2d6b996272
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 183
+  completed_plans: 184
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 28
+Current Plan: 29
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1242,6 +1242,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P25 | n/a | 3 tasks | 41 files |
 | Phase 126 P26 | 4h | 3 tasks | 28 files |
 | Phase 126 P27 | 90min | 4 tasks | 25 files |
+| Phase 126 P28 | 25min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -2381,6 +2382,9 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 26: the banner host is opened by SandboxLive alone from a renderer-filled slot; the right dock yields through an additive .qd-dock.qd-dock--right rule because a pre-phase pin states top: 0 (owner to approve folding it in)
 - [Phase 126]: Plan 27: a sandbox lane entry is selected through the dock's one selection (Evicted resolves through model.sandboxLane); the lane keeps the page grid's order (oldest first) rather than newest first, decided autonomously
 - [Phase 126]: Plan 27: a guard linked into the lane has no Pin question and a lane entry has no replay, pin, pause, Why not or Test (lane stays out of evidence consumers)
+- [Phase 126]: Plan 28: a directory subject is refused with DirectoryNotGranted without the who-can grant and its withdrawal ends the sandbox through the one end as the Withdrawn event, said once (decided autonomously)
+- [Phase 126]: Plan 28: a pin's label rides on Sandbox.pin (a Typed candidate), not a new CandidateSubject member; every evaluation id carries its layer's build number so no two lane entries share an id across a switch (decided autonomously)
+- [Phase 126]: Plan 28: the route-list case extends packages/devtools/test/server/DevtoolsRouteList.test.ts because @qadi/http cannot import devtoolsServer; Show sandbox lane now sets the Log's lane source
 
 ### Pending Todos
 
@@ -2513,8 +2517,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T08:30:04.535Z
-Stopped at: Completed 126-27-PLAN.md
+Last session: 2026-12-10T08:56:05.859Z
+Stopped at: Completed 126-28-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

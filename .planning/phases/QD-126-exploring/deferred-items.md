@@ -32,3 +32,10 @@
   node's box straddles the client-box edge of a scrolling ancestor (or the viewport) and every sampled point of its part inside that box hits the node, a
   descendant or one of its own ancestors (a scroll clip, not another element). A node inside every scroll box, or covered by another element, still fails;
   proven with a throwaway overlay test (deleted).
+
+### Found by plan 28
+
+- `pnpm exec tsc -p tsconfig.test.json` (the second half of `pnpm typecheck`) is red on four test files of earlier plans of this phase, none touched by plan 28:
+  `packages/devtools-ui/test/dock/LaneLog.test.ts:159`, `packages/devtools-ui/test/state/InspectorView.test.ts:136` and `packages/devtools/test/model/RawRecord.test.ts:48`
+  build a `FaultSet` from a `HashMap<string, ...>` (the key type is the closed port-name union), and `packages/devtools-ui/test/dock/Shell.test.ts:583` renders
+  `Dock` without the `lane` prop plan 27 made required. A later plan (or plan 36's gate run) must fix them; they are type errors only, the suites pass.
