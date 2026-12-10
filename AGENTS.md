@@ -1157,7 +1157,9 @@ like §13a, so no later section renumbers.
   (`node scripts/check-package-install.mjs`, checks 3e, 3h, 3i and 3j) under both conditions, the build-output sentinel
   (`scripts/check-bundle-sentinel.mjs` and the Next build's `SandboxBundle.test.ts`), and the production browser specs. A sandbox is
   development-only and is not enforcement: it decides nothing for the page's server, writes neither storage nor the host's subject
-  state, and a lane entry is never a page record (INV-QD-502).
+  state, and a lane entry is never a page record (INV-QD-502). The run controller's `faults` is a closed `FaultArming`, `Armable` only
+  from `SandboxLive.ts` and `Refused` from `SandboxOff.ts`, so a production dock draws no fault control and arms nothing (INV-QD-501); the
+  headless `@qadi/devtools` `FaultsSession` has no build condition, as the sandbox model has none.
 - **The sandbox banner is one host on `body`, outside the dock's root, and the dock yields to it.** `banner/BannerHost.ts` draws the
   region `Devtools sandbox` (`popover="manual"`, `showPopover`) and writes its height as the custom property `--qd-banner-block`
   through the CSSOM; the dock's and the overlay's hosts read it, so the dock never sits under the banner in any placement, and its
