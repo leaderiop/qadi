@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-07                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route); amended 2026-12-10 (ADR-QD-248: the `subjects` option, the seventeenth) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.5 (2026-12-10): Note: amended by ADR-QD-248, the subjects option, the seventeenth (CCR-QD-568)<br>1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -379,3 +379,12 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 > the call. No route computes who-can or takes a subject, a policy or a resource; the answer is the dock's, over candidates the dock
 > holds. This is the "one permission per capability" rule applied to its second later capability. **Breaking** for an exhaustive
 > match over `DevtoolsRoute` and for the exact-shape pins of `DevtoolsServerOptions`.
+
+> **Amended 2026-12-10 by ADR-QD-248 (CCR-QD-568): the `subjects` option, the seventeenth.** `MountDevtoolsOptions`, and
+> `devtoolsMount`'s args, gain `subjects?: SubjectDirectory`, the host's list of subjects, typed from `DockModelInputs["subjects"]`.
+> The mount passes it to the model's inputs untouched (`modelInputsOf` strips only what is not the model's) and never calls it:
+> not at mount, not on a `configure`, not by the page. The dock reads it only when the viewer presses `Load directory subjects`,
+> only under the who-can grant and bounded, so a viewer the who-can route refuses never causes a read of real subjects. A
+> `subjects` that is not a record with a `list` function is refused by name, as `testExport` is. The options are seventeen, and
+> the pins that said sixteen move with them. **Breaking** for a structural copy of the options type. See
+> [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).

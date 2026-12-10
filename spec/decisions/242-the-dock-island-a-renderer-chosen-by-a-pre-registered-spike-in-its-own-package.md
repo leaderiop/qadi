@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.8                                                                |
+> | Revision       | 1.9                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-08 (ADR-QD-247: a second page-storage key) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-08 (ADR-QD-247: a second page-storage key); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.9 (2026-12-10): Note: amended by ADR-QD-248, the Access tab and the dock-panel-words rule (CCR-QD-568)<br>1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -479,3 +479,13 @@ decision supersedes it. Phase 128's hostile-host journey re-checks the behaviour
 > (pins survive a restart) and `sessionStorage` under every other condition (pins end with the tab). A value that fails to decode
 > is never overwritten until the viewer clears it. Owner-approved 2026-12-08; the "one key the island owns" wording above and the
 > tests that state it are superseded. See [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+> **Amended 2026-12-10 by ADR-QD-248 (CCR-QD-568): the Access tab, and a rule for a panel's words.** `TabId` gains `"access"` after
+> `"pins"`, so the tablist holds ten tabs ending `Pins`, `Access`, `Guards`, and Home and End stay `Log` and `Guards`; `TAB_ORDER`,
+> `TAB_LABELS`, `TAB_COUNTS` and the stop card's table each gain their row, a compile error until they do. The tab's panel paints
+> the model's words (`dockText.access`, `dockText.matrix`, `dockText.whoCan` and the `matrixText` and `whoCanText` sentences) as
+> text nodes and decides nothing, and the house rule `dock-panel-words` holds that for each panel on its closed list: no ASCII
+> letter in JSX text, in a string child or in the string value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt`
+> or `label`, read from the syntax tree with a planted violation per form on every run (INV-QD-478). The text above is history
+> and stays as written. See
+> [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).

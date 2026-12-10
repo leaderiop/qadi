@@ -35,7 +35,7 @@ The dock starts as a collapsed pill and opens at the bottom by default, or at th
 the mount the package resolves is the on-demand one, which holds only the toggle chord until a viewer presses it, asks the guarded
 diagnostics route, and loads the dock's code only on an exact 200, so a viewer the server refuses never receives it. The eager mount,
 with its pill at once, is the `development` condition's. The host hands the mount one `url` and the preset reads the stream and the
-diagnostics from it ([BEH-QD-963](../behaviors/37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-sixteen)).
+diagnostics from it ([BEH-QD-963](../behaviors/37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-seventeen)).
 
 > Superseded 2026-12-06 (CCR-QD-546): "**Built**, the lens included (CCR-QD-073): `DevtoolsDock` in
 > `@qadi/devtools/react` is the dock … its styling is **inline objects**, because this repository has no CSS pipeline

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -101,8 +101,8 @@ The record of mounts is a module-scope `const` `WeakMap` keyed by the element, w
 `IslandRenderer`); the eager `mountDevtools` is `mountIsland` bound to the React renderer and has no branch of its own, and
 `MountDevtools.ts` re-exports whichever mount the `#mount` condition resolves, the eager one under `development` and the on-demand
 one under every other ([BEH-QD-968](./37-devtools-presets.md#beh-qd-968-the-mount-import-condition-resolves-the-eager-mount-under-development-and-the-on-demand-mount-under-every-other)).
-The options are the sixteen of the client preset, which owns the stream, the diagnostics reading and the role graph from one
-`url` ([BEH-QD-963](./37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-sixteen)),
+The options are the seventeen of the client preset, which owns the stream, the diagnostics reading and the role graph from one
+`url` ([BEH-QD-963](./37-devtools-presets.md#beh-qd-963-the-client-preset-gives-one-url-the-stream-the-merge-the-diagnostics-reading-and-the-role-graph-and-the-options-are-seventeen)),
 and a changed `subjectKey` rebuilds the dock ([BEH-QD-964](./37-devtools-presets.md#beh-qd-964-a-new-subjectkey-closes-the-docks-run-and-draws-the-next-subjects-and-no-record-of-one-subject-shows-under-the-next));
 the two inputs the island fills itself, the role graph's dropped parents and the remote diagnostics reading, are no longer options of the public type. A host
 that renders React or Effect UI reaches it through the two wrappers
@@ -361,7 +361,7 @@ minimum, both themes), `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("l
 in both directions", "applies the light set under prefers-color-scheme"), `packages/devtools-ui/test/Mount.test.ts`
 ("sets data-theme on the host for light and dark and removes it for system") and `examples/plain-page/e2e/a11y.spec.ts`
 (axe, scoped into the dock's roots at four WCAG tags, passes in the light and the dark scheme with the dock collapsed or
-open on each of its nine tabs and with the pick's popover open; the scan covers the nine section tabs and not the Inspector's five sub-views, which phase 128 scans). Specified in ADR-QD-242.
+open on each of its ten tabs and with the pick's popover open; the scan covers the ten section tabs and not the Inspector's five sub-views, which phase 128 scans). Specified in ADR-QD-242.
 
 ## BEH-QD-941: The tabs are a `tablist` with roving focus and arrow keys
 
@@ -369,9 +369,9 @@ open on each of its nine tabs and with the pick's popover open; the scan covers 
 > **Requirement:** DVISL-04
 
 ```
-REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding eight
+REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding ten
              `role="tab"` controls in the model's closed `TabId` order: `Log`, `Inspector`, `Changes`, `Policies`,
-             `Roles`, `Services`, `Simulator`, `Guards` (BEH-QD-988 added `Changes`, third). Each tab MUST carry an `id`, `aria-selected` and
+             `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Guards` (BEH-QD-988 added `Changes`, third; ADR-QD-248 added `Access`, after `Pins`). Each tab MUST carry an `id`, `aria-selected` and
              `aria-controls` to its panel, with a roving `tabindex` (the selected tab `0`, the others `-1`).
              The panel MUST be `role="tabpanel"`, `tabindex="0"` and `aria-labelledby` the selected tab, in
              the same root, and ids MUST be minted per mount.
@@ -388,7 +388,7 @@ REQUIREMENT: The `Guards` tab is the tab that was named `React`. Where the tabli
 Pinned by `packages/devtools-ui/test/state/Tabs.test.ts` (the order, the labels, the wrap and the end keys over the closed
 `TabId`), `packages/devtools-ui/test/dock/Shell.test.ts` ("the tablist": roles, names, roving `tabindex`, selection
 following focus, the panel's labelling) and `examples/plain-page/e2e/keyboard.spec.ts` ("the tablist and the grid answer
-their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the nine tabs").
+their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the ten tabs").
 Specified in ADR-QD-242.
 
 ## BEH-QD-942: The log is a virtualized `grid` with one tab stop, keyed by entry
