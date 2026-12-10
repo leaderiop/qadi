@@ -1992,6 +1992,7 @@ describe("the stores of the model", () => {
           "matrix",
           "whoCan",
           "faults",
+          "sandboxLane",
           "coverage",
           "lens",
           "bounds",

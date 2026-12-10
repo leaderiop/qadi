@@ -37,6 +37,7 @@ import type {
 import { sourceFromRecords } from "../../src/model/Source.ts";
 import type { Source } from "../../src/model/Source.ts";
 import { DEFAULT_TIMELINE_CAPACITY } from "../../src/model/Timeline.ts";
+import { SANDBOX_LANE_BOUND } from "../../src/model/SandboxLane.ts";
 import { WHY_NOT_BRANCH_BOUND } from "../../src/model/WhyNot.ts";
 
 const write = permission("doc", "write");
@@ -68,6 +69,8 @@ const fixedRows = {
   hydration: Fixed,
   grants: Fixed,
   faults: Fixed,
+  // Nothing decided in a sandbox: the lane's ring of its bound with no entry.
+  sandboxLane: StoreBound.Ring({ capacity: SANDBOX_LANE_BOUND, occupancy: 0 }),
   bounds: Fixed,
 };
 
@@ -126,6 +129,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "matrix",
   "whoCan",
   "faults",
+  "sandboxLane",
   "coverage",
   "bounds",
   "pendingBatch",

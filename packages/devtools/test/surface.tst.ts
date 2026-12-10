@@ -876,6 +876,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "matrix"
     | "whoCan"
     | "faults"
+    | "sandboxLane"
     | "coverage"
     | "bounds"
     | "pendingBatch"

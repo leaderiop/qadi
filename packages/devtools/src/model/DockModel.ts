@@ -78,6 +78,7 @@ import {
 } from "./Explanation.ts";
 import { makeExplorerSession, type ExplorerSession } from "./ExplorerSession.ts";
 import { makeFaultsSession, type FaultsSession } from "./FaultsSession.ts";
+import { makeSandboxLane, type SandboxLane } from "./SandboxLane.ts";
 import { callAll, makeDerivedStore, makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
 import {
   joinQuestions,
@@ -409,6 +410,12 @@ export interface DockModel {
    */
   readonly faults: FaultsSession;
   /**
+   * The decisions the sandbox made, each with the origin it was decided under (ADR-QD-248, BEH-QD-1035): the only store a sandbox
+   * record reaches, so the timeline, coverage, replay, diff and the drop ledger never hold one. Bounded by `SANDBOX_LANE_BOUND`,
+   * oldest first, and empty in a new model.
+   */
+  readonly sandboxLane: SandboxLane;
+  /**
    * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
    * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
    * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
@@ -542,6 +549,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   const grants = makeExternalStore<Grants>(grantsOf(() => Grant.NotGranted()));
   // Before the Simulator, the matrix and who-can that read it; closed with the model's scope, which empties it.
   const faults = yield* makeFaultsSession();
+  const sandboxLane = makeSandboxLane();
   const simulation = yield* makeSimulationSession({ sightings: rail.getSnapshot(), remedies: false });
   faults.subscribe(() => simulation.setFaults(faults.getSnapshot()));
   const explorer = makeExplorerSession({ sightings: rail.getSnapshot(), declared: () => held.catalogue?.policies });
@@ -749,6 +757,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       replayOccupancy,
       matrixOccupancy,
       whoCanOccupancy,
+      sandboxLane,
     ],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
@@ -777,6 +786,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         matrixCells: matrixOccupancy.getSnapshot().cells,
         matrixCandidates: matrixOccupancy.getSnapshot().candidates,
         whoCanRows: whoCanOccupancy.getSnapshot(),
+        sandboxLaneEntries: sandboxLane.getSnapshot().length,
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
       };
@@ -860,6 +870,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     matrix,
     whoCan,
     faults,
+    sandboxLane,
     coverage: {
       subscribe: coverage.subscribe,
       getSnapshot: coverage.getSnapshot,

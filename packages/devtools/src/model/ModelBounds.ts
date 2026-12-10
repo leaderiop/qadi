@@ -30,6 +30,7 @@ import { REPLAY_FLIP_BOUND } from "./ImpactReplay.ts";
 import { CANDIDATE_BOUND } from "./Candidates.ts";
 import { MATRIX_CELL_BOUND } from "./Matrix.ts";
 import { DIFF_QUESTION_BOUND } from "./PolicyDiff.ts";
+import { SANDBOX_LANE_BOUND } from "./SandboxLane.ts";
 import { WHY_NOT_BRANCH_BOUND } from "./WhyNot.ts";
 
 /**
@@ -93,6 +94,7 @@ export type ModelStoreName =
   | "matrix"
   | "whoCan"
   | "faults"
+  | "sandboxLane"
   | "coverage"
   | "bounds"
   | ModelAccumulatorName;
@@ -140,6 +142,8 @@ export interface BoundsKey {
   readonly matrixCandidates: number;
   /** The rows the who-can answer holds, or the run in flight has finished, which `CANDIDATE_BOUND` bounds: one row per candidate. */
   readonly whoCanRows: number;
+  /** The entries the sandbox lane holds, which `SANDBOX_LANE_BOUND` bounds. */
+  readonly sandboxLaneEntries: number;
   /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
   readonly coverageRevisions: number;
   readonly coverageNodes: number;
@@ -172,6 +176,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   whoCan: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: key.whoCanRows }),
   // At most one fault per port, a closed set of five.
   faults: FIXED,
+  sandboxLane: StoreBound.Ring({ capacity: SANDBOX_LANE_BOUND, occupancy: key.sandboxLaneEntries }),
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:
