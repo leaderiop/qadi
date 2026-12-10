@@ -9,8 +9,11 @@
  *
  * The args are held here by the browser entry (`holdDevtoolsArgs`) before the app starts. A server
  * render and the in-process tests never hold any, so their element carries no mount and no dock starts.
- * A view reads no service, which is why the args are not asked of the client's layer. The subject's key is
- * read from the shared subject state, so a subject switch changes an arg and the dock is reconfigured.
+ * A view reads no service, which is why the args are not asked of the client's layer. The subject's key is the
+ * page's real one, read from the cookie each render, so a subject switch changes an arg and the dock is
+ * reconfigured. It is never read from the shared subject value: while a devtools sandbox is on, that value is the
+ * sandbox's own key, and handing it to the dock would read as a change of subject and end the sandbox that
+ * produced it.
  *
  * shortcut: one module-level slot, set once per page load; a host that mounts several apps in one
  * document would pass the options as a prop instead.
@@ -23,17 +26,24 @@ import type { DevtoolsArgs } from "../client/devtools.ts";
 
 let held: DevtoolsArgs | undefined;
 let apart = false;
+let realKey: (() => string | undefined) | undefined;
 
 /**
  * Hands the dock its args; called by the browser entry before the app mounts.
+ *
+ * `key` answers the page's real subject key (the cookie's), which is what the dock is keyed on; absent, the shared value's.
  *
  * `apart` says the dock is mounted in a root of its own (`DevtoolsApart`), so this in-app host stays bare. A development
  * build that pauses its page needs that: pausing hides the paused root's container, and a dock inside it would vanish
  * with it.
  */
-export const holdDevtoolsArgs = (args: DevtoolsArgs, options?: { readonly apart?: boolean }): void => {
+export const holdDevtoolsArgs = (
+  args: DevtoolsArgs,
+  options?: { readonly apart?: boolean; readonly key?: () => string | undefined },
+): void => {
   held = args;
   apart = options?.apart === true;
+  realKey = options?.key;
 };
 
 /** A component that is one empty `div` and, when `argsOf` answers args, carries the dock's mount on it. */
@@ -50,7 +60,9 @@ const hostComponent = (name: string, testId: string, argsOf: () => DevtoolsArgs 
     view: (h) => {
       const host = h.div.attr("data-testid", testId);
       const args = argsOf();
-      const subjectKey = h.reads.qadiSubject?.key;
+      // The shared value is read so a change of subject re-renders this view; the key itself is the real one.
+      const shared = h.reads.qadiSubject?.key;
+      const subjectKey = realKey === undefined ? shared : realKey();
       return args === undefined
         ? host
         : host.onMount(devtoolsMount({ ...args, ...(subjectKey === undefined ? {} : { subjectKey }) }));

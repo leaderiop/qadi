@@ -5,6 +5,7 @@
  * The dock draws in an open shadow root, which Playwright's role and CSS engines pierce. Not a spec file: `testMatch` takes
  * only `*.spec.ts`.
  */
+import { DECISIONS_ROUTE_PATH } from "@qadi/core";
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { karimPoliticsDraft } from "../../src/domain/articles.ts";
@@ -60,3 +61,43 @@ export const addChip = async (page: Page, label: "Add action" | "Add resource", 
   await input.fill(text);
   await input.press("Enter");
 };
+
+/** The cookie-less read of both Web Storage areas of the page, as text: what a run is compared with before and after. */
+export const storagesOf = (page: Page): Promise<{ readonly local: ReadonlyArray<readonly [string, string | null]>; readonly session: ReadonlyArray<readonly [string, string | null]> }> =>
+  page.evaluate(() => {
+    const entries = (area: Storage): ReadonlyArray<readonly [string, string | null]> =>
+      Array.from({ length: area.length }, (_, index) => area.key(index) ?? "")
+        .sort()
+        .map((key) => [key, area.getItem(key)] as const);
+    return { local: entries(localStorage), session: entries(sessionStorage) };
+  });
+
+/** The banner's region, drawn on the page's `body` outside the dock. */
+export const banner = (page: Page): Locator => page.getByRole("region", { name: "Devtools sandbox" });
+
+/** The banner's host element, whose box is what covers the page's top edge. */
+export const bannerHost = (page: Page): Locator => page.locator(".qd-banner-host");
+
+/**
+ * Starts the sandbox as `subject` (the label of a candidate in the Sandbox tab's `Subject` select) on fixtures, from the
+ * Sandbox tab. The newsroom's page knows its subject by key only, so `Yourself` is unavailable and a subject is always chosen.
+ */
+export const startAs = async (page: Page, subject: string): Promise<void> => {
+  await openSandbox(page);
+  await dock(page).getByTestId("qadi-sandbox-another").click();
+  await dock(page).getByTestId("qadi-sandbox-subject").selectOption({ label: subject });
+  await dock(page).getByTestId("qadi-sandbox-start").click();
+  await expect(banner(page)).toBeVisible();
+};
+
+/** Counts the requests the page makes to the decisions route, from before the page's scripts run. */
+export const watchDecisions = (page: Page): (() => number) => {
+  let seen = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === DECISIONS_ROUTE_PATH) seen += 1;
+  });
+  return () => seen;
+};
+
+/** The `Your access` row of the article page: what the `edit` gate renders now. */
+export const editAnswer = (page: Page): Locator => page.locator("dl dd");
