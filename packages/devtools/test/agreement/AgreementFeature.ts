@@ -23,6 +23,8 @@
  *   whose one cell is re-asked of `evaluate` for that candidate, action and resource under the same sealed environment.
  * - `whoCan`: each corpus question asked of one `Typed` candidate, whose one row, an allow, a denial or a failure, is
  *   re-asked of `evaluate` for the question's own subject, action and resource.
+ * - `faults`: each corpus question asked of `simulate` with every port armed with one fault, whose verdict is re-asked of
+ *   `evaluate` over a double written beside the runner; `Slow` is asked only where the question is answered from fixtures.
  */
 export type AgreementFeature =
   | "simulation"
@@ -35,4 +37,5 @@ export type AgreementFeature =
   | "policyDiff"
   | "impactReplay"
   | "matrix"
-  | "whoCan";
+  | "whoCan"
+  | "faults";

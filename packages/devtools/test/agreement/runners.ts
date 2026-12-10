@@ -9,6 +9,7 @@
  * in the order `evaluate` produces them.
  */
 import * as Arr from "effect/Array";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as HashMap from "effect/HashMap";
@@ -27,6 +28,11 @@ import {
   hasRole,
   isAllowed,
   makeSubject,
+  mergePorts,
+  PORT_NAMES,
+  PortReply,
+  scriptedPort,
+  tabulatePorts,
 } from "@qadi/core";
 import type { Decision, EvaluationOutcome, Obligation } from "@qadi/core";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
@@ -40,6 +46,8 @@ import { inspectEntry } from "../../src/model/Inspect.ts";
 import { accessMatrix } from "../../src/model/Matrix.ts";
 import type { MatrixCell } from "../../src/model/Matrix.ts";
 import { changesOf } from "../../src/model/OutcomeChange.ts";
+import { PortFault } from "../../src/model/PortFaults.ts";
+import type { FaultSet } from "../../src/model/PortFaults.ts";
 import type { InspectNode } from "../../src/model/Inspect.ts";
 import { makePinSession, memoryPinStorage } from "../../src/model/PinSession.ts";
 import type { PinBadge } from "../../src/model/Pins.ts";
@@ -651,6 +659,60 @@ const whoCanRows: Runner = (question) =>
     }));
   });
 
+/** Every port armed with the same fault: the strongest set, so a policy that reads any port meets it. */
+const everyPort = <F extends PortFault>(fault: F): FaultSet<F> =>
+  PORT_NAMES.reduce((set, port) => HashMap.set(set, port, fault), HashMap.empty<(typeof PORT_NAMES)[number], F>());
+
+/**
+ * What a fault does to a port, written here as a double of its own and sharing nothing with `PortFaults.ts`: the reference
+ * side of the faults member evaluates over these, so a fault devtools applied wrongly disagrees with core's `evaluate`.
+ * The timeout is zero, which a test clock settles at once, and its verdict is the same `Failed` a longer one gives.
+ */
+const doubledBy = (kind: "Fail" | "Kill" | "Timeout") =>
+  mergePorts(
+    tabulatePorts(
+      (d) =>
+        scriptedPort(
+          d,
+          () =>
+            kind === "Fail"
+              ? PortReply.fail("down")
+              : kind === "Kill"
+                ? PortReply.die("down")
+                : PortReply.after(Duration.zero, PortReply.fail("down")),
+          "reference fault",
+        ).layer,
+    ),
+  );
+
+/**
+ * Each question asked of `simulate` under a fault armed on every port, and of `evaluate` over a double written here.
+ *
+ * `Fail`, `Kill` and `Timeout` run over the question's own ports as a `Live` source, the only form every question has, and
+ * the reference sees the doubles instead of them. `Slow` replays an answer the dock holds, so it runs only for a question
+ * answered from fixtures, and the reference is the unfaulted question: a delay is not an answer.
+ */
+const faultRows: Runner = (question) =>
+  Effect.gen(function* () {
+    const live3 = yield* Effect.forEach(["Fail", "Kill", "Timeout"] as const, (kind) =>
+      simulate(question.policy, question.input, {
+        source: live(portsOfQuestion(question)),
+        faults: everyPort(
+          kind === "Fail" ? PortFault.Fail() : kind === "Kill" ? PortFault.Kill() : PortFault.Timeout({ after: Duration.zero }),
+        ),
+      }).pipe(
+        Effect.map((outcome) => ({
+          name: kind,
+          question: { ...question, ports: doubledBy(kind) },
+          verdict: verdictOf(outcome),
+        })),
+      ),
+    );
+    if (question.ports !== undefined) return live3;
+    const slow = yield* simulate(question.policy, question.input, { faults: everyPort(PortFault.Slow({ by: Duration.zero })) });
+    return [...live3, { name: "Slow", question, verdict: verdictOf(slow) }];
+  });
+
 export const runners: Record<AgreementFeature, Runner> = {
   simulation,
   whatIf: whatIfRows,
@@ -663,4 +725,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   impactReplay: impactReplayRows,
   matrix: matrixRows,
   whoCan: whoCanRows,
+  faults: faultRows,
 };

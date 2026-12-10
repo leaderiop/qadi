@@ -31,6 +31,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   impactReplay: { runner: runners.impactReplay, comparisons: 22 },
   matrix: { runner: runners.matrix, comparisons: 20 },
   whoCan: { runner: runners.whoCan, comparisons: 20 },
+  faults: { runner: runners.faults, comparisons: 79 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */
@@ -209,6 +210,18 @@ describe("DVMOD-08 a runner that is wrong or silent fails", () => {
         declared.filter((line) => first.includes(line)),
         first,
       );
+    }),
+  );
+});
+
+describe("DVEXR-04 the faults member compares a fault that bites and a policy that never meets one", () => {
+  it.effect("some rows fail on the faulted port, others still decide, and the slow rows are asked of fixtures only", () =>
+    Effect.gen(function* () {
+      const rows = (yield* Effect.forEach(CORPUS, runners.faults)).flat();
+      assert.isTrue(rows.some((row) => row.verdict.failure !== undefined), "no fault failed a run");
+      assert.isTrue(rows.some((row) => row.name !== "Slow" && row.verdict.decision !== undefined), "no run decided under a fault");
+      assert.isTrue(rows.every((row) => row.name !== "Slow" || row.question.ports === undefined));
+      assert.deepStrictEqual([...new Set(rows.map((row) => row.name))].sort(), ["Fail", "Kill", "Slow", "Timeout"]);
     }),
   );
 });
