@@ -9,3 +9,6 @@
 Breaking: `DevtoolsRoute` gains `"whoCan"` (`devtoolsPath("whoCan")` is `/__who-can`), so an exhaustive match over it, or a `Record<DevtoolsRoute, …>`, gains a case, and `devtoolsCors` with no `routes` option now answers the who-can path too.
 
 Upgrade: add the `whoCan` case wherever a `DevtoolsRoute` is matched or a table is keyed by it. A host that never matched the union and does not mount the route needs nothing.
+
+Breaking: `@qadi/http` gains `DevtoolsPermissionShared`, a tagged error (`grant: "remedies" | "whoCan"`), and `devtoolsRoutes` throws it at the call when a `whoCan` or `remedies` permission equals the read permission, because the grant's default policy is the read policy and `hasPermission(permission)` together and one permission for both would give every reader the grant. `@qadi/devtools/server`'s `devtoolsServer` throws the same class and `@qadi/devtools/server` exports no copy of its own. Upgrade: give each grant a permission of its own; a host that wants the read permission to carry a grant omits the option.
+
