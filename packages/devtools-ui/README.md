@@ -307,7 +307,7 @@ granted, as its read side does.
 Five more readings of `@qadi/devtools`' policy-work models are drawn here, and none of them decides anything: every verdict and every re-run is
 `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches your ports, sinks or caches.
 
-**The `Pins` tab** (the eighth, between `Simulator` and `Guards`; its label carries the count, "Pins 3") lists the questions you kept.
+**The `Pins` tab** (the eighth, between `Simulator` and `Access`; its label carries the count, "Pins 3") lists the questions you kept.
 Three buttons make one: **Pin question** in the Simulator (the form's current question; while a pin is open from the tab for editing, the button reads
 **Update pin** and changes that pin instead), **Pin question** in the Inspector for a Log row, and the same in a gate's popover for the decision it links. A pin holds
 the question as data and the policy as a name and its hash when your `catalogue` declares the policy, so it runs against the current revision
