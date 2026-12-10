@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 12
+current_plan: 13
 status: executing
-stopped_at: Completed 126-11-PLAN.md
-last_updated: "2026-12-09T23:55:56.626Z"
+stopped_at: Completed 126-12-PLAN.md
+last_updated: "2026-12-10T00:26:28.077Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: ab0baac769eaa1b783a9339cc87b211ea60dc0e2
+state_head: 8470030557ea6166f32e7d7362729813b9f3dfdd
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 167
+  completed_plans: 168
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 12
+Current Plan: 13
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1226,6 +1226,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P09 | 14min | 3 tasks | 10 files |
 | Phase QD-126 P10 | 45min | 3 tasks | 29 files |
 | Phase QD-126 P11 | 20min | 3 tasks | 14 files |
+| Phase QD-126 P12 | about 60 min over two sessions | 3 tasks | 28 files |
 
 ## Accumulated Context
 
@@ -2344,6 +2345,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: subjectsByActions and fieldsBySubjects take the question's own Resource by identity so no ResourceKey joins the surface
 - [Phase QD-126]: 126-10: MeasuredSource and MatrixOptions are public, with a surface line and a CCR-QD-568 row each; a grant's withdrawal clears the directory and the held matrix result; ADR-QD-241 carries a dated note for the matrix store
 - [Phase QD-126]: 126-11: whoCan runs decideSubjects once per chunk of 50 in the sealed environment and answers allowed, denied and failed lists; wayIn and whyNotOf are the shared readings; CustomAnsweredByDefault is stated only under fixtures; WhoCanOptions stays unpublished until the publishing plan states it in the expected surface list
+- [Phase QD-126]: Plan 12: who-can borrows the matrix's question through MatrixLoan; a stopped run keeps its finished rows (WhoCanOptions.onRows) and states the planned count as partial; remedies reuse why-not's verified path; WhoCanOptions is public (CCR-QD-568)
 
 ### Pending Todos
 
@@ -2476,8 +2478,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-09T23:55:55.219Z
-Stopped at: Completed 126-11-PLAN.md
+Last session: 2026-12-10T00:26:27.297Z
+Stopped at: Completed 126-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
