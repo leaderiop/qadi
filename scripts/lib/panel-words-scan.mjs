@@ -47,7 +47,12 @@ try {
           return hasLetter(node.text) ? [node] : [];
         case SyntaxKind.TemplateExpression:
           return [node.head, ...node.templateSpans.map((span) => span.literal)].some((part) => hasLetter(part.text)) ? [node] : [];
+        // A type-level wrapper changes no text, so a word behind `as`, `satisfies`, `!` or an angle-bracket assertion is read as itself.
         case SyntaxKind.ParenthesizedExpression:
+        case SyntaxKind.AsExpression:
+        case SyntaxKind.SatisfiesExpression:
+        case SyntaxKind.NonNullExpression:
+        case SyntaxKind.TypeAssertionExpression:
           return literalsOf(node.expression);
         case SyntaxKind.ConditionalExpression:
           return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
