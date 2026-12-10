@@ -6,4 +6,4 @@ The decision layer has a development-only override seam (ADR-QD-248). `@qadi/eff
 
 `sandboxSeamOf(gates)` is the one new export: the seam of the decision layer built over a gate registry, `undefined` outside development, for a layer built without `gates` and when none is built over the registry. The seam's type is package-private.
 
-The seam also tells the island who the page is (`yourself()`), announces an end the page makes (`subscribe(listener)`) and asks a held `Rechecking` question again once it has an answer (`reask(key)`); none of them is exported.
+The seam also tells the island who the page is (`yourself()`), announces an end the page makes (`subscribe(listener)`), asks a held `Rechecking` question again once it has an answer (`reask(key)`) and answers the key its active override's state holds, minted for the activation (`ownKey()`), which the island reads so it does not take its own sandbox's key for a change of subject; none of them is exported. `@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`; nothing here needs an upgrade.

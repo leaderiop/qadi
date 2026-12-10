@@ -2459,6 +2459,7 @@ export const tabLabel: Record<TabId, string> = {
   simulator: "Simulator",
   pins: "Pins",
   access: "Access",
+  sandbox: "Sandbox",
   questions: "Guards",
 };
 ```
@@ -2611,13 +2612,7 @@ A hand-built `DockModel` or a test double reads `grants.remedies` where it read 
 
 `DockModel` gains `matrix`, a `MatrixSession`, and `DockModelInputs` gains an optional `subjects`, the host's `SubjectDirectory`. The matrix asks core's decisions of every candidate subject (the declared roles, no role, a subject the viewer wrote and, from the directory, a subject you supply) for each action on a resource, in the sealed environment, and it reads the directory only once the who-can grant is held. `ModelBounds` gains a `matrix` row and a `candidates` row, so a bounds value you build by hand gains both.
 
-`DockModel` also gains `whoCan`, a `WhoCanSession` that asks the same question of the same candidates under the who-can grant: it lists who is allowed, who is denied and who could not be answered among the candidates asked, never a total, and with the remedies grant as well it reads a denied row's remedies through why-not's verified path. Without the who-can grant it runs nothing and holds nothing, and a withdrawn grant drops its answer. `ModelBounds` gains a `whoCan` row too, and `@qadi/devtools` exports `whoCan`, `whoCanPlan`, `whoCanText`, `wayIn` and `whyNotOf` with their types.
-
-`DockModel` also gains `faults`, a `FaultsSession` that holds the port faults armed in the dock, at most one per port (`Fail`, `Kill`, `Timeout` or `Slow`). The matrix, who-can and the Simulator run under them and say so: a result records the faults in `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`, so a faulted answer is never read as a real one, and a reset marks what was measured under them stale. A `Slow` fault under a `Live` source is refused with the model's own sentence, because it replays an answer the dock holds. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a remedy verification take no faults, and the page's own ports are never touched. `ModelBounds` gains a `faults` row, and `@qadi/devtools` exports `PortFault`, `FaultSet`, `InjectedFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies` and `faultsText` with their types.
-
-`DockModel` also gains `sandboxLane`, a `SandboxLane` that holds the decisions the sandbox made, each with the origin it was decided under (the subject's phrase, the faults and holds, when the sandbox started and who started it), at most 500, oldest evicted first. It is the one store a sandbox decision reaches: the timeline, coverage, replay, the diff and the drop ledger never read it. `sandboxLayer(sandbox, { lane, latches })` is the sealed environment a guard is decided in while the sandbox is on, over fixtures or a snapshot and never the page's real stores.
-
-What breaks is a hand-built `DockModel`, a test double of one and a `ModelBounds` literal: each gains the members above (`sandboxLane` too), and a `MeasuredUnder` you build gains `faults`. A host that only mounts the dock needs nothing, and a host that passes no `subjects` offers the matrix the roles it declares, no role and the subjects typed in the dock.
+What breaks is a hand-built `DockModel`, a test double of one and a `ModelBounds` literal: each gains `matrix`, and a `ModelBounds` you build gains `matrix` and `candidates`. A host that only mounts the dock needs nothing, and a host that passes no `subjects` offers the matrix the roles it declares, no role and the subjects typed in the dock. The sections after this one add the other members the dock model gained alongside it, one each.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -2627,6 +2622,70 @@ import type { DockModelInputs, SubjectDirectory } from "@qadi/devtools";
 export const directory: SubjectDirectory = { list: () => Effect.succeed([]) };
 
 export const inputs: DockModelInputs = { subjects: directory };
+```
+
+## 0.13: the dock model gains who-can
+
+`DockModel` gains `whoCan`, a `WhoCanSession` that asks the same question of the same candidates under the who-can grant: it lists who is allowed, who is denied and who could not be answered among the candidates asked, never a total, and with the remedies grant as well it reads a denied row's remedies through why-not's verified path. Without the who-can grant it runs nothing and holds nothing, and a withdrawn grant drops its answer. `ModelBounds` gains a `whoCan` row, and `@qadi/devtools` exports `whoCan`, `whoCanPlan`, `whoCanText`, `wayIn` and `whyNotOf` with their types. The [who-can route](#013-who-can-has-its-own-grant-route) is the grant it reads.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `whoCan`, and a `ModelBounds` you build, which gains `whoCan`. A host that only mounts the dock needs nothing: the grant is probed by the island, and without it the view is absent.
+
+```typescript
+import { Grant, grantsOf } from "@qadi/devtools";
+import type { DockModelInputs } from "@qadi/devtools";
+
+// Only the who-can grant is held: the dock offers the Who can view and still hides remedies.
+export const inputs: DockModelInputs = {
+  grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())),
+};
+```
+
+## 0.13: the dock model gains port faults
+
+`DockModel` gains `faults`, a `FaultsSession` that holds the port faults armed in the dock, at most one per port (`Fail`, `Kill`, `Timeout` or `Slow`). The matrix, who-can and the Simulator run under them and say so: a result records the faults in `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`, so a faulted answer is never read as a real one, and a reset marks what was measured under them stale. A `Slow` fault under a `Live` source is refused with the model's own sentence, because it replays an answer the dock holds. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a remedy verification take no faults, and the page's own ports are never touched. `ModelBounds` gains a `faults` row, and `@qadi/devtools` exports `PortFault`, `FaultSet`, `InjectedFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies` and `faultsText` with their types.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `faults`, a `ModelBounds` you build, which gains `faults`, a `MeasuredUnder` you build, which gains `faults` (`NO_FAULTS` is not exported: build an empty `HashMap`), and a switch over `StaleReason` or `WhoCanLimit`, which gains its new member. A host that only mounts the dock needs nothing.
+
+```typescript
+import { WhoCanLimit } from "@qadi/devtools";
+import type { StaleReason } from "@qadi/devtools";
+
+// A table keyed by `StaleReason` gains `faults`.
+export const staleWords: Record<StaleReason, string> = {
+  question: "the question changed",
+  source: "the source changed",
+  faults: "the armed faults changed",
+  catalogue: "the catalogue changed",
+};
+
+// A match over `WhoCanLimit` gains `FaultsActive`.
+export const limitWords = (limit: WhoCanLimit): string =>
+  WhoCanLimit.$match(limit, {
+    CandidatesOnly: ({ evaluated }) => `${evaluated} candidates asked`,
+    DirectoryNotRead: () => "the directory was not read",
+    DirectoryFailed: () => "the directory failed",
+    CustomAnsweredByDefault: () => "a custom predicate answered its default",
+    ClockFixed: () => "the clock was fixed",
+    FaultsActive: () => "port faults were armed",
+    NotCaptured: ({ count }) => `${count} candidates had no captured answer`,
+  });
+```
+
+## 0.13: the dock model gains the sandbox's lane
+
+`DockModel` gains `sandboxLane`, a `SandboxLane` that holds the decisions the sandbox made, each with the origin it was decided under (the subject's phrase, the faults and holds, when the sandbox started and who started it), at most 500, oldest evicted first. It is the one store a sandbox decision reaches: the timeline, coverage, replay, the diff and the drop ledger never read it. `ModelBounds` gains a `sandboxLane` row. `sandboxLayer(sandbox, { lane, latches })` is the sealed environment a guard is decided in while the sandbox is on, over fixtures or a snapshot and never the page's real stores, and `Sandbox`, `SandboxSource` (no `Live` member), `Hold`, `Holds`, `SandboxOrigin`, `SandboxLane`, `SandboxLaneEntry`, `sandboxText` and `SandboxText` are exported with it. `listHolds(holds, registered)` lists a sandbox's held keys in the order the guards registered, and `candidateSubjectOf(candidate)` is the one `AuthSubject` a `CandidateSubject` stands for; `rawRecordJson` now also takes a `SandboxLaneEntry`. Nothing existing changes in those three.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `sandboxLane`, and a `ModelBounds` you build, which gains `sandboxLane`. A host that only mounts the dock needs nothing.
+
+```typescript
+import * as HashMap from "effect/HashMap";
+import { Hold, listHolds } from "@qadi/devtools";
+import type { Holds } from "@qadi/devtools";
+
+const holds: Holds = HashMap.make(["doc:edit", Hold.Pending()], ["zzz", Hold.Rechecking()]);
+
+// The registered keys that hold one, in registration order, then any held key no guard has registered.
+export const held = listHolds(holds, ["other", "doc:edit"]);
 ```
 
 ## 0.13: the dock's Access tab and the subjects option
@@ -2646,4 +2705,23 @@ export const options: MountDevtoolsOptions = {
   url: "/api",
   subjects: { list: () => Effect.succeed([]) },
 };
+```
+
+## 0.13: the Sandbox tab, the banner and the `#sandbox` condition
+
+`TabId` in `@qadi/devtools` gains `"sandbox"` between `"access"` and `"questions"`, and the dock has eleven tabs. `dockText` gains a `sandbox` block (the tab, `Start sandbox`, `Reset sandbox`, the segment labels and `bannerRegion`) and `sandboxText.tab` gains `startRefusedNoBinding`, `subjectRefused` and `keyNotMinted`. The tab starts a development-only sandbox that decides the page's own guards as yourself or as another subject, in the dock's sealed environment and never through the host's layer, subject or decisions route, and while it is on the page carries a banner, a region labelled `Devtools sandbox` in a shadow root of its own, with a `Reset sandbox` control. The sandbox persists nothing, and outside development the tab is one sentence and no control.
+
+What breaks is a test or an end-to-end spec that counts the dock's tabs (it expects eleven), a table you key by `TabId`, which gains its `sandbox` row, an exhaustive match over `TabId`, which gains an arm, and a hand-built `DockText` or `SandboxText`, which gains the members above. A host that only mounts the dock needs nothing, and `Yourself` is refused in a host whose browser holds its subject as a key only (an Effect UI page): start as a declared role there.
+
+The sandbox reaches a page through an internal `#sandbox` import condition in `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui`: the real module under `development` and an off module under every other condition, so a production bundle holds none of it. It adds no export except `sandboxSeamOf(gates)` in `@qadi/effect-ui`, the seam of the decision layer built over a gate registry (`undefined` outside development), and the seam of `@qadi/react` is the new `sandbox` member of `ProvidedDevtoolsFeed`, `undefined` outside development; a host that reads that feed structurally (`useProvidedDevtoolsFeed()`, spread into a copy of the island's options) now finds one member more. `@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`, read only by its Effect UI wrapper: an Effect UI host already has it, and a host that renders with React or a plain page installs the island without it.
+
+```typescript
+import * as Match from "effect/Match";
+import type { TabId } from "@qadi/devtools";
+
+// An exhaustive match over `TabId` gains an arm; this one only names the tab that is development-only.
+export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe(
+  Match.when("sandbox", () => true),
+  Match.orElse(() => false),
+);
 ```
