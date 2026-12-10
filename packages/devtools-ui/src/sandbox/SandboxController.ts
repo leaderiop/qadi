@@ -139,13 +139,15 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     const was = state;
     state = undefined;
     for (const stop of stops.splice(0)) stop();
+    // Every latch opens before the seam is left: the binding closes the override's evaluator when it is left, and a held ask
+    // released after that would resume against a scope that is closing (IN-B-01).
+    for (const latch of latches.values()) latch.openUnsafe();
+    latches.clear();
+    answered.clear();
     if (was !== undefined) {
       seam?.leave();
       model.faults.reset();
     }
-    for (const latch of latches.values()) latch.openUnsafe();
-    latches.clear();
-    answered.clear();
     publish();
     return was !== undefined;
   };

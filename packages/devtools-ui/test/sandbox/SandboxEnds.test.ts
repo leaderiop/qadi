@@ -9,7 +9,9 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as HashMap from "effect/HashMap";
+import * as Latch from "effect/Latch";
 import * as Option from "effect/Option";
+import { vi } from "vitest";
 import { GatePolicy, gateKeyOf, hasRole, permission, role } from "@qadi/core";
 import { CandidateSubject, Hold, PortFault, makeDockModel } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
@@ -53,6 +55,26 @@ const assertEnded = (model: DockModel, controller: Built, stub: StubSeam, guard:
   });
 
 describe("every end of a sandbox", () => {
+  it.effect("opens every latch before it leaves the binding, so a held ask is released while the override's scope still stands (IN-B-01)", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam();
+      const model = yield* makeDockModel();
+      const controller = yield* makeSandboxController({ model, seam: stub.seam });
+      const guard = yield* underWay(model, controller, stub);
+      const opened = vi.spyOn(Object.getPrototypeOf(Latch.makeUnsafe(false)), "openUnsafe");
+      const left = vi.spyOn(stub.seam, "leave");
+
+      yield* controller.reset();
+      yield* Fiber.join(guard);
+
+      assert.strictEqual(opened.mock.calls.length, 1);
+      assert.strictEqual(left.mock.calls.length, 1);
+      assert.isBelow(opened.mock.invocationCallOrder[0] ?? Infinity, left.mock.invocationCallOrder[0] ?? 0);
+      opened.mockRestore();
+      left.mockRestore();
+    }),
+  );
+
   it.effect("the Reset command ends it", () =>
     Effect.gen(function* () {
       const stub = stubSeam();
