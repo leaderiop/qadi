@@ -49,6 +49,11 @@ import {
   rawRecordJson,
   redecidedGates,
   staleReasonsOf,
+  wayIn,
+  whoCan,
+  whoCanPlan,
+  whoCanText,
+  whyNotOf,
   type AskedQuestionLike,
   type AffectedSubject,
   type CallRow,
@@ -135,6 +140,15 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
   type TraceView,
+  type WhoCanAnswer,
+  type WhoCanOptions,
+  type WhoCanPlan,
+  type WhoCanQuestion,
+  type WhoCanSession,
+  type WhoCanState,
+  type WhoCanText,
+  type WhoCan,
+  type WhoCanLimit,
   type MatrixPlan,
   type MatrixQuestion,
   type MatrixResult,
@@ -424,6 +438,15 @@ export type {
   StaleReason,
   SubjectDirectory,
   SubjectsByActions,
+  WhoCan,
+  WhoCanAnswer,
+  WhoCanLimit,
+  WhoCanOptions,
+  WhoCanPlan,
+  WhoCanQuestion,
+  WhoCanSession,
+  WhoCanState,
+  WhoCanText,
 } from "../src/index.ts";
 
 // The root now exports four of these names too; aliasing keeps both lists in one module.
@@ -685,6 +708,31 @@ test("the matrix is asked a question, answers a result that says what it was mea
     "subscribe" | "getSnapshot" | "setQuestion" | "chooseSource" | "loadDirectory" | "run" | "stop"
   >();
   expect(matrixText.candidate).type.toBe<(candidate: CandidateSubject) => string>();
+});
+
+test("who can is asked a question, answers three lists with limits it always carries, and is held by the model as a session (ADR-QD-248)", () => {
+  expect<Parameters<typeof whoCan>[0]>().type.toBe<WhoCanQuestion>();
+  expect<Parameters<typeof whoCan>[1]>().type.toBe<WhoCanOptions>();
+  expect<Parameters<typeof whoCanPlan>[0]>().type.toBe<WhoCanQuestion>();
+  expect<ReturnType<typeof whoCanPlan>>().type.toBe<WhoCanPlan>();
+  expect<WhoCanAnswer["measured"]>().type.toBe<MeasuredUnder<WhoCanQuestion>>();
+  expect<WhoCanAnswer["limits"]>().type.toBe<ReadonlyArray<WhoCanLimit>>();
+  expect<WhoCan["_tag"]>().type.toBe<"Allowed" | "Denied" | "Failed" | "NotCaptured">();
+  expect<WhoCanState["_tag"]>().type.toBe<"Idle" | "Running" | "Held" | "RunFailed">();
+  expect<DockModel["whoCan"]>().type.toBe<WhoCanSession>();
+  expect<keyof WhoCanSession>().type.toBe<
+    | "subscribe"
+    | "getSnapshot"
+    | "chooseAction"
+    | "chooseResource"
+    | "run"
+    | "stop"
+    | "remedyPlan"
+    | "verifyRemedies"
+  >();
+  expect(whoCanText).type.toBe<WhoCanText>();
+  expect(wayIn).type.toBe<typeof wayIn>();
+  expect(whyNotOf).type.toBe<typeof whyNotOf>();
 });
 
 test("StreamSourceOptions takes the same optional credentials as the diagnostics read", () => {

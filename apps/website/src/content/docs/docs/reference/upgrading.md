@@ -2610,6 +2610,8 @@ A hand-built `DockModel` or a test double reads `grants.remedies` where it read 
 
 `DockModel` gains `matrix`, a `MatrixSession`, and `DockModelInputs` gains an optional `subjects`, the host's `SubjectDirectory`. The matrix asks core's decisions of every candidate subject (the declared roles, no role, a subject the viewer wrote and, from the directory, a subject you supply) for each action on a resource, in the sealed environment, and it reads the directory only once the who-can grant is held. `ModelBounds` gains a `matrix` row and a `candidates` row, so a bounds value you build by hand gains both.
 
+`DockModel` also gains `whoCan`, a `WhoCanSession` that asks the same question of the same candidates under the who-can grant: it lists who is allowed, who is denied and who could not be answered among the candidates asked, never a total, and with the remedies grant as well it reads a denied row's remedies through why-not's verified path. Without the who-can grant it runs nothing and holds nothing, and a withdrawn grant drops its answer. `ModelBounds` gains a `whoCan` row too, and `@qadi/devtools` exports `whoCan`, `whoCanPlan`, `whoCanText`, `wayIn` and `whyNotOf` with their types.
+
 What breaks is a hand-built `DockModel`, a test double of one and a `ModelBounds` literal: each gains the members above. A host that only mounts the dock needs nothing, and a host that passes no `subjects` offers the matrix the roles it declares, no role and the subjects typed in the dock.
 
 ```typescript

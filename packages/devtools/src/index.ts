@@ -166,6 +166,7 @@ export {
   isNeverResolved,
   isTruncated,
   readOutcome,
+  wayIn,
 } from "./model/Inspect.ts";
 export type {
   InspectKind,
@@ -365,7 +366,13 @@ export type {
   WhatIfReport,
   WhatIfRow,
 } from "./model/WhatIf.ts";
-export { WhyNot, WhyNotBlocker, whyNot } from "./model/WhyNot.ts";
+export { WhoCan, WhoCanLimit, whoCan, whoCanPlan } from "./model/WhoCan.ts";
+export type { WhoCanAnswer, WhoCanOptions, WhoCanPlan, WhoCanQuestion } from "./model/WhoCan.ts";
+export { WhoCanState } from "./model/WhoCanSession.ts";
+export type { WhoCanSession } from "./model/WhoCanSession.ts";
+export { whoCanText } from "./model/WhoCanText.ts";
+export type { WhoCanText } from "./model/WhoCanText.ts";
+export { WhyNot, WhyNotBlocker, whyNot, whyNotOf } from "./model/WhyNot.ts";
 export type { WhyNotBranch } from "./model/WhyNot.ts";
 export { EvaluateAllOutcome, RemedyReport, RemedyResult } from "./model/WhyNotRun.ts";
 export type { CalibrationRefusal, VerifiedRemedy } from "./model/WhyNotRun.ts";

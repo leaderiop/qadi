@@ -306,6 +306,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "TimelineDiff",
   "TraceView",
   "UnreplayableReason",
+  "WhoCan",
+  "WhoCanLimit",
+  "WhoCanState",
   "WhyNot",
   "WhyNotBlocker",
   "WhyNotState",
@@ -377,7 +380,12 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "traceText",
   "traceView",
   "unwiredHydration",
+  "wayIn",
+  "whoCan",
+  "whoCanPlan",
+  "whoCanText",
   "whyNot",
+  "whyNotOf",
   "whyNotText",
   "withheldSentence",
 ];
@@ -1627,6 +1635,20 @@ import {
   type SubjectDirectory,
   subjectsByActions,
   type SubjectsByActions,
+  wayIn,
+  whoCan,
+  WhoCan,
+  type WhoCanAnswer,
+  WhoCanLimit,
+  type WhoCanOptions,
+  type WhoCanPlan,
+  whoCanPlan,
+  type WhoCanQuestion,
+  type WhoCanSession,
+  WhoCanState,
+  whoCanText,
+  type WhoCanText,
+  whyNotOf,
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
@@ -2110,6 +2132,47 @@ expect("a packed field cell is its own tag", FieldCell.$is("Visible")(FieldCell.
 expect("a packed candidate is its own tag", CandidateSubject.$is("NoRole")(CandidateSubject.NoRole()), true);
 expect("a packed model's matrix starts idle", matrixRead.idle, true);
 expect("a packed model's matrix asks nothing until an action and a resource are written", matrixRead.planned, "NotReady");
+
+// Who can is public (ADR-QD-248): a consumer asks core's decisions of the same candidates under the who-can grant through the
+// packed \`whoCan\`, reads the plan before it runs, the three lists it holds, the limits it always carries and the way in and
+// the closest branch it read, says the sentences in whoCanText's words, and holds the model's \`whoCan\` member by its type.
+const whoCanGrants: Grants = grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted()));
+const whoCanQuestion: WhoCanQuestion = {
+  policy: hasPermission(read),
+  action: "read",
+  resource: matrixResource,
+  candidates: matrixCandidates.candidates,
+  source: { _tag: "Fixtures" },
+};
+const whoCanRunOptions: WhoCanOptions = { catalogue: { roles: [editor] }, grants: whoCanGrants, omitted: 0 };
+const whoCanPlanned: WhoCanPlan = whoCanPlan(whoCanQuestion);
+const whoCanAnswer: WhoCanAnswer = await Effect.runPromise(whoCan(whoCanQuestion, whoCanRunOptions));
+const whoCanWords: WhoCanText = whoCanText;
+const whoCanAllowed = whoCanAnswer.allowed[0];
+const whoCanDenied = whoCanAnswer.denied[0];
+const whoCanWayIn = whoCanAllowed === undefined ? [] : wayIn(inspect(hasPermission(read), whoCanAllowed.decision.trace));
+const whoCanWhyNot = whoCanDenied === undefined ? undefined : whyNotOf(hasPermission(read), whoCanDenied.decision.trace);
+const whoCanRead = await Effect.runPromise(
+  Effect.scoped(
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      const session: WhoCanSession = model.whoCan;
+      model.configure({ catalogue: { policies: { canRead: hasPermission(read) }, roles: [editor] }, grants: whoCanGrants });
+      return { idle: WhoCanState.$is("Idle")(session.getSnapshot().state), offered: session.getSnapshot().offered };
+    }),
+  ),
+);
+expect("a packed who-can plan is ready for the candidates it names", whoCanPlanned._tag, "Ready");
+expect("a packed who-can answer holds core's three decisions as two lists", whoCanAnswer.allowed.length + "," + whoCanAnswer.denied.length, "2,1");
+expect("a packed who-can answer is completed when no row failed", whoCanAnswer.completed, true);
+expect("a packed who-can answer always carries the candidates-only limit", WhoCanLimit.$is("CandidatesOnly")(whoCanAnswer.limits[0]), true);
+expect("a packed who-can row is an allow by its own guard", WhoCan.$is("Allowed")(whoCanAllowed), true);
+expect("a packed who-can way in reaches the deciding node", whoCanWayIn.length > 0, true);
+expect("a packed who-can denial reads as a denial in why-not's words", whoCanWhyNot?._tag, "Denied");
+expect("a packed who-can says its heading in whoCanText's words", whoCanWords.allowedHeading(whoCanAnswer, false), "Allowed among 3 candidates (2)");
+expect("a packed who-can says its sentence in whoCanText's words", whoCanWords.summary(whoCanAnswer), "2 of 3 candidates allowed, 1 denied.");
+expect("a packed model's who-can asks nothing until it is run", whoCanRead.idle, true);
+expect("a packed model's who-can is offered under the who-can grant", whoCanRead.offered, true);
 
 // Both readers of a decision stream bound their live half by \`capacity\` and never the prelude, and refuse a
 // capacity that is not a positive integer at the call. Five live frames follow a \`synced\`; a capacity of two

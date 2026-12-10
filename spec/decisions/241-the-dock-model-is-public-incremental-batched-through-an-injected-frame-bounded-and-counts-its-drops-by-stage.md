@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.6                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores); amended 2026-12-08 (ADR-QD-247: the pin, diff, replay and coverage stores); amended 2026-12-10 (ADR-QD-248: the matrix store, the candidates accumulator and the subjects input) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores); amended 2026-12-08 (ADR-QD-247: the pin, diff, replay and coverage stores); amended 2026-12-10 (ADR-QD-248: the matrix store, the who-can store, the candidates accumulator and the subjects input) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.7 (2026-12-10): Note: amended by ADR-QD-248, the who-can store and its bounds row (CCR-QD-568)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -378,4 +378,10 @@ BEH-QD-932 and INV-QD-475 state what it decides.
 > `CANDIDATE_BOUND` (200 subjects). `DockModelInputs` gains `subjects`, the host's `SubjectDirectory`, read only under the who-can grant, and
 > `configure` re-reads it with the catalogue and the ports. `ModelStoreName` and `ModelAccumulatorName` grow with them, so a store without a
 > row is still a compile error, and BEH-QD-700's list is restated. The text above is history and stays as written. See
+> [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+> **Note (2026-12-10, ADR-QD-248, CCR-QD-568).** The model gains a second store, `whoCan` (a `WhoCanSession`), a `Ring` row of
+> `ModelBounds` of `CANDIDATE_BOUND` (200 rows) over the rows its held answer holds, so the model holds twenty-three stores and
+> `ModelBounds` thirty rows, `whoCan` after `matrix`. `ModelStoreName` grows with it, so a store without a row is still a compile error,
+> and BEH-QD-700's list is restated. The text above is history and stays as written. See
 > [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
