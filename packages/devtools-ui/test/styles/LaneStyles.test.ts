@@ -1,5 +1,5 @@
 /**
- * The sandbox lane's rules as `ISLAND_CSS` ships them (ADR-QD-248, BEH-QD-1035, INV-QD-477): the `SANDBOX` tag in the warn ink, and the
+ * The sandbox lane's rules as `ISLAND_CSS` ships them (ADR-QD-248, BEH-QD-1035, INV-QD-477): the `SANDBOX` tag in the muted treatment, and the
  * popover note, the lane caption and the inspector's origin line spaced from the island's existing scale.
  */
 import { assert, describe, it } from "@effect/vitest";
@@ -9,10 +9,9 @@ import { declarationsOf } from "./cssRule.ts";
 const rule = (selector: string) => declarationsOf(ISLAND_CSS, selector);
 
 describe("the lane's rules", () => {
-  it("draws the SANDBOX tag in the warn ink and border, like the error verdict's tag", () => {
-    const tag = rule(".qd-tag--sandbox");
-    assert.strictEqual(tag.get("color"), "var(--qd-warn)");
-    assert.strictEqual(tag.get("border-color"), "var(--qd-warn)");
+  it("draws the SANDBOX tag with the muted treatment the other state tags take, and keeps no ink of its own for it", () => {
+    assert.strictEqual(rule(".qd-tag--muted").get("color"), "var(--qd-muted)");
+    assert.strictEqual(declarationsOf(ISLAND_CSS, ".qd-tag--sandbox").size, 0);
   });
 
   it("spaces the popover note, the lane caption and the origin line from the island's own space scale, with no colour or size of their own", () => {

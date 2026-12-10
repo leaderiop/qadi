@@ -524,6 +524,8 @@ describe("the popover while the sandbox is on and off (ADR-QD-248, BEH-QD-1038, 
 
     const note = overlayRoot().querySelector("[data-testid=qadi-popover-sandbox]");
     expect(note?.querySelector(".qd-tag")?.textContent).toBe("SANDBOX");
+    // The tag is the muted state tag, as the UI contract's colour table says (UI review item 7).
+    expect(note?.querySelector(".qd-tag")?.classList.contains("qd-tag--muted")).toBe(true);
     expect(note?.textContent).toBe("SANDBOX Decided by the devtools sandbox.");
     expect(hold(popover, "Hold Pending")).not.toBeNull();
     expect(hold(popover, "Hold Rechecking")).not.toBeNull();

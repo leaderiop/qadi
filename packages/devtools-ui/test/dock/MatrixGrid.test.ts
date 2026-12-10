@@ -107,6 +107,9 @@ describe("a held matrix is a grid read in words (BEH-QD-1025)", () => {
 
     expect(denied?.getAttribute("aria-selected")).toBe("true");
     expect(one(dock, "qadi-matrix-pane-title")?.textContent).toBe("any subject holding role reader · edit · doc-1");
+    // The pane's title is a card title, not the upper-case section label (UI review item 3).
+    expect(one(dock, "qadi-matrix-pane-title")?.className).toContain("qd-card-title");
+    expect(one(dock, "qadi-matrix-pane-title")?.className).not.toContain("qd-insp-heading");
     expect(dock.root.querySelector("[data-testid=qadi-matrix-explanation] [data-verdict]")?.getAttribute("data-verdict")).toBe("Deny");
     expect(one(dock, "qadi-matrix-measured")?.textContent).toMatch(/^Measured under: fixtures, run at \d\d:\d\d:\d\d, no faults\.$/);
     expect(one(dock, "qadi-matrix-open")?.textContent).toBe(matrixText.detail.open);

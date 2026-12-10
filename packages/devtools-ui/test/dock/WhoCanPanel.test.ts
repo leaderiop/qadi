@@ -87,6 +87,20 @@ describe("a row's disclosure", () => {
     expect(open?.querySelector("[data-testid=qadi-whocan-disclosure]")?.textContent).toBe(whoCanText.disclosure.hide);
     expect(open?.querySelector("[data-testid=qadi-whocan-disclosure]")?.getAttribute("aria-expanded")).toBe("true");
   });
+
+  it("marks the open row selected with the matrix cell's bar, and sets the candidate in the strong weight (UI review items 5 and 6)", async () => {
+    const dock = await accessDock();
+    await runWhoCan(dock);
+    const bobRow = () => rowsOf(dock, "denied").filter((row) => row.textContent?.includes("bob"))[0];
+    expect(bobRow()?.className).not.toContain("qd-whocan-row--selected");
+
+    await press(bobRow()?.querySelector<HTMLElement>("[data-testid=qadi-whocan-disclosure]") ?? null);
+
+    expect(bobRow()?.className).toContain("qd-whocan-row--selected");
+    const strong = bobRow()?.querySelector("[data-testid=qadi-whocan-sentence] > .qd-strong");
+    expect(strong?.textContent).toContain("bob");
+    expect(bobRow()?.querySelector("[data-testid=qadi-whocan-sentence]")?.textContent?.startsWith(strong?.textContent ?? "?")).toBe(true);
+  });
 });
 
 describe("Open in Simulator on a row seeds the question and evaluates nothing (BEH-QD-1027)", () => {

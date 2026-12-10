@@ -62,6 +62,10 @@ function Pick({ view, testId, onPick }: { readonly view: SelectView; readonly te
   );
 }
 
+/** A row's classes: the error card for an unanswered one, and the selected bar while its disclosure is open (the matrix cell's). */
+const rowClass = (row: RowView): string =>
+  ["qd-insp-panel", row.unanswered ? "qd-insp-panel--error" : "", "qd-whocan-row", row.open ? "qd-whocan-row--selected" : ""].filter((name) => name !== "").join(" ");
+
 function Row(props: {
   readonly row: RowView;
   readonly bodyId: string;
@@ -73,13 +77,13 @@ function Row(props: {
   const { row, bodyId, onToggle, onOpenSimulator, onVerify, onStop } = props;
   const targets = useRef(new Map<FocusTarget, HTMLElement>());
   return (
-    <li className={row.unanswered ? "qd-insp-panel qd-insp-panel--error qd-whocan-row" : "qd-insp-panel qd-whocan-row"} data-testid="qadi-whocan-row">
+    <li className={rowClass(row)} data-testid="qadi-whocan-row">
       <div className="qd-whocan-line">
         <span className={`qd-tag qd-verdict qd-verdict--${row.tone}`} data-testid="qadi-whocan-tag">
           {row.tag}
         </span>
         <span className="qd-whocan-sentence" data-testid="qadi-whocan-sentence">
-          {row.who}
+          <span className="qd-strong">{row.who}</span>
           {row.rest}
         </span>
       </div>

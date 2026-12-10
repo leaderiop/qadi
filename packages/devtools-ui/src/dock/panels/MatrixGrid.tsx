@@ -137,7 +137,7 @@ function DetailPane(props: { readonly detail: DetailView | DetailNone; readonly 
   return (
     <section className="qd-matrix-pane" aria-labelledby={titleId} data-testid="qadi-matrix-pane">
       <div className="qd-label">{detail.heading}</div>
-      <div className="qd-insp-heading qd-matrix-pane-title" id={titleId} data-testid="qadi-matrix-pane-title">
+      <div className="qd-card-title qd-matrix-pane-title" id={titleId} data-testid="qadi-matrix-pane-title">
         {detail.title}
       </div>
       {bodyOf(detail.body)}

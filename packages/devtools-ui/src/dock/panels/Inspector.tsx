@@ -214,7 +214,7 @@ function Detail(props: {
       </p>
       {originLine !== undefined && (
         <p className="qd-muted qd-insp-origin" data-testid="qadi-inspector-origin">
-          <span className="qd-tag qd-tag--sandbox">{originLine.tag}</span> {originLine.text}
+          <span className="qd-tag qd-tag--muted">{originLine.tag}</span> {originLine.text}
         </p>
       )}
       {lines.erased !== undefined && (

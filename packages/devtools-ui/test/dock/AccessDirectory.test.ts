@@ -72,6 +72,8 @@ describe("the directory control", () => {
 
     expect(one(dock, "qadi-access-directory-sentence")?.textContent).toBe(matrixText.directory({ _tag: "NoDirectory" }));
     expect(one(dock, "qadi-access-directory-sentence")?.className).not.toContain("qd-ink--error");
+    // The sentence is body text, not the 11px label size (UI review item 9).
+    expect(one(dock, "qadi-access-directory-sentence")?.className).not.toContain("qd-small");
     expect([one(dock, "qadi-access-directory-load"), one(dock, "qadi-access-directory-toggle")]).toEqual([null, null]);
   });
 });

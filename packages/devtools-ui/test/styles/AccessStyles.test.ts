@@ -58,18 +58,38 @@ describe("the Access tab's stylesheet rows", () => {
     expect(rule(".qd-matrix-grid thead th").get("top")).toBe("0");
     expect(rule(".qd-matrix-rowhead").get("position")).toBe("sticky");
     expect(rule(".qd-matrix-rowhead").get("left")).toBe("0");
-    expect(rule(".qd-matrix-corner").get("left")).toBe("0");
+    // The corner's selector is as specific as the header row's, so its `left` and `z-index` win the cascade (UI review item 2).
+    const corner = ".qd-matrix-grid thead th.qd-matrix-corner";
+    expect(rule(corner).get("left")).toBe("0");
     // The corner sits above the header row and the row headers, which sit above the cells.
-    expect(Number(rule(".qd-matrix-corner").get("z-index"))).toBeGreaterThan(Number(rule(".qd-matrix-rowhead").get("z-index")));
+    expect(Number(rule(corner).get("z-index"))).toBeGreaterThan(Number(rule(".qd-matrix-rowhead").get("z-index")));
     expect(rule(".qd-matrix-scroll").get("scroll-padding-top")).toBe("28px");
     expect(rule(".qd-matrix-grid thead th").get("height")).toBe("28px");
     expect(rule(".qd-matrix-scroll").get("scroll-padding-left")).toBe("calc(var(--qd-space-3xl) * 5)");
     expect(rule(".qd-matrix-rowhead").get("max-width")).toBe("calc(var(--qd-space-3xl) * 5)");
   });
 
+  it("keeps the row header at least 144px wide and breaks only at a word's end before it breaks inside one (UI review item 1)", () => {
+    expect(rule(".qd-matrix-rowhead").get("min-width")).toBe("calc(var(--qd-space-3xl) * 3)");
+    expect(rule(".qd-matrix-rowhead").get("overflow-wrap")).toBe("break-word");
+  });
+
+  it("selects an open who-can row with the matrix cell's bar, and a selected matrix cell with a system-colour bar in forced colours (UI review items 5 and 8)", () => {
+    expect(rule(".qd-whocan-row--selected").get("background")).toBe("var(--qd-select)");
+    expect(rule(".qd-whocan-row--selected").get("box-shadow")).toBe("inset 3px 0 0 var(--qd-accent)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-matrix-cell--selected", { media: "(forced-colors: active)" }).get("border-left")).toBe("3px solid Highlight");
+  });
+
+  it("sets the counts the banner, the sandbox detail, the directory sentence and the lane count carry in tabular figures (UI review item 4)", () => {
+    for (const selector of [".qd-banner", ".qd-sandbox-detail", ".qd-access-directory-sentence", ".qd-lane-count"]) {
+      expect(rule(selector).get("font-variant-numeric")).toBe("tabular-nums");
+    }
+  });
+
   it("narrows the row-header column and its scroll padding together below a 400px container", () => {
     expect(rule(".qd-matrix-scroll", "(width < 400px)").get("scroll-padding-left")).toBe("calc(var(--qd-space-3xl) * 3)");
     expect(rule(".qd-matrix-rowhead", "(width < 400px)").get("max-width")).toBe("calc(var(--qd-space-3xl) * 3)");
+    expect(rule(".qd-matrix-rowhead", "(width < 400px)").get("min-width")).toBe("calc(var(--qd-space-3xl) * 3)");
   });
 
   it("puts the detail pane beside the grid at 720px and wider and under it below, and lets the pane scroll alone", () => {

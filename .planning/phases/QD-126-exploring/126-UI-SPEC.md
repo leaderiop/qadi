@@ -124,7 +124,8 @@ a raw px literal for spacing (122-UI-REVIEW pillar 5, 124-UI-REVIEW fixes 2 and 
 |-----------|-------|-------|
 | Grid box minimum height | `calc(var(--qd-space-3xl) * 3)` = 144px | `.qd-matrix-scroll`: about four body rows under the sticky header, at any dock height |
 | Matrix cell minimum width | `calc(var(--qd-space-3xl) * 2 + var(--qd-space-lg))` = 112px | `NOT CAPTURED` (11px, 12 characters) plus the cell's `--qd-space-sm` padding fits on one line |
-| Row header maximum width | `calc(var(--qd-space-3xl) * 5)` = 240px; below a 400px container `calc(var(--qd-space-3xl) * 3)` = 144px | The candidate phrase column; it wraps inside this width |
+| Row header width | minimum `calc(var(--qd-space-3xl) * 3)` = 144px; maximum `calc(var(--qd-space-3xl) * 5)` = 240px; below a 400px container both are 144px | The candidate phrase column; it wraps at a word's end inside this width and breaks inside a word only when one is longer than the column |
+| Grid box and detail pane maximum height | `calc(var(--qd-space-3xl) * 10)` = 480px | `.qd-matrix-scroll` and `.qd-matrix-pane`: each scrolls alone past 480px, so a tall result never pushes the run row out of a resized dock |
 | Detail pane width | `calc(var(--qd-space-3xl) * 8)` = 384px | The matrix cell's explanation, beside the grid at a container of 720px or more |
 | Fault row port column | `calc(var(--qd-space-3xl) * 4)` = 192px | Fits `RelationshipResolver`, the longest port name, at 12px |
 

@@ -143,7 +143,7 @@ function SourceControl(props: { readonly segment: SourceSegment; readonly onChan
         {segment.page.text}
       </button>
       <button className="qd-button" type="button" aria-pressed={segment.lane.pressed} onClick={() => onChange("lane")}>
-        {segment.lane.text} <span className="qd-label">{segment.lane.count}</span>
+        {segment.lane.text} <span className="qd-label qd-lane-count">{segment.lane.count}</span>
       </button>
     </div>
   );

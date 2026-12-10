@@ -109,7 +109,7 @@ function Directory(props: {
           {view.load.text}
         </button>
       )}
-      <span className={view.sentence.warn ? "qd-ink--error qd-small" : "qd-muted qd-small"} data-testid="qadi-access-directory-sentence">
+      <span className={view.sentence.warn ? "qd-ink--error qd-access-directory-sentence" : "qd-muted qd-access-directory-sentence"} data-testid="qadi-access-directory-sentence">
         {view.sentence.text}
       </span>
     </section>

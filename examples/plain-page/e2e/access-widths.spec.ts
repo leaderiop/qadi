@@ -115,6 +115,10 @@ test.describe("the Access tab's widths (UI-SPEC, widths stated)", () => {
       clientWidth: node.clientWidth,
     }));
     expect(geometry.height, "the box keeps its own minimum height").toBeGreaterThanOrEqual(BOX_MIN);
+    // The row-header column is never narrower than 144 px, so a candidate phrase wraps at a word's end (UI review item 1).
+    const headWidths = await box(page).locator("th.qd-matrix-rowhead").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+    expect(headWidths.length, "the matrix has row headers").toBeGreaterThan(0);
+    for (const width of headWidths) expect(width, "a row header is at least 144 px wide").toBeGreaterThanOrEqual(BOX_MIN);
     expect(geometry.scrollWidth, "twelve columns do not fit the box, so the box scrolls sideways").toBeGreaterThan(geometry.clientWidth);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), "the page never widens").toBe(1280);
     expect(await panelScrollsSideways(page), "nor does the panel").toBe(false);
@@ -158,6 +162,16 @@ test.describe("the Access tab's widths (UI-SPEC, widths stated)", () => {
     expect(cornerBox.x + cornerBox.width, "the corner's right is within the box").toBeLessThanOrEqual(scrollBox.x + scrollBox.width + 0.5);
     expect(cornerBox.y + cornerBox.height, "the corner's foot is within the box").toBeLessThanOrEqual(scrollBox.y + scrollBox.height + 0.5);
     await expect(corner).toBeInViewport();
+
+    // The corner is what a pointer reaches at its centre, above the headers and cells that scrolled behind it (UI review item 2).
+    const topmostIsCorner = await corner.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      const root = node.getRootNode();
+      if (!(root instanceof ShadowRoot)) throw new Error("the corner is not in the dock's shadow root");
+      const hit = root.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return hit !== null && node.contains(hit);
+    });
+    expect(topmostIsCorner, "the corner is the element at its own centre").toBe(true);
 
     // The controls: the first action's header and the first candidate's row header scrolled away behind the corner, so it is
     // the stickiness that keeps the corner, not a box that never moved.

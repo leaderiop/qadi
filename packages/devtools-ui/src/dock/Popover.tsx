@@ -181,7 +181,7 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
       </div>
       {sandboxView === undefined ? null : (
         <div className="qd-muted qd-popover-note qd-wrap" data-testid="qadi-popover-sandbox">
-          <span className="qd-tag qd-tag--sandbox">{sandboxView.tag}</span> {sandboxView.note}
+          <span className="qd-tag qd-tag--muted">{sandboxView.tag}</span> {sandboxView.note}
         </div>
       )}
       {sandboxView?.control?._tag === "Held" && (
