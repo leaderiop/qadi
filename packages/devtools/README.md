@@ -122,7 +122,7 @@ Who-can lists the subjects a policy admits, which is an enumeration oracle, so i
 permission. `devtoolsServer` takes `whoCan?: { permission, policy? }` and mounts `GET /__who-can`, an exact empty `204` to a viewer holding
 both the read permission and the who-can permission (the policy you give replaces that default) and the guard's `403` to everyone else. The
 route answers no subjects and computes nothing: who-can is the dock's, over candidates the dock holds. In production it is mounted only when
-`allowInProduction` names `"whoCan"` as well, and naming it without the option throws when the preset is built. The who-can permission (and the remedies one) must differ from the read permission: equal permissions throw a `DevtoolsPermissionShared` when the preset is built, because every viewer who may read would otherwise hold the grant. The client side is the same
+`allowInProduction` names `"whoCan"` as well, and naming it without the option throws when the preset is built. The who-can permission (and the remedies one) must differ from the read permission: equal permissions throw `@qadi/http`'s `DevtoolsPermissionShared` when the preset is built, because every viewer who may read would otherwise hold the grant. The client side is the same
 `fetchGrant`, with `"whoCan"`.
 
 ```typescript

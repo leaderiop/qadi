@@ -229,7 +229,7 @@ const REACT_VALUES: ReadonlyArray<string> = [
   "useTimelineStore",
 ];
 
-const SERVER_VALUES: ReadonlyArray<string> = ["DevtoolsPermissionShared", "devtoolsServer"];
+const SERVER_VALUES: ReadonlyArray<string> = ["devtoolsServer"];
 
 describe("@qadi/devtools' interface (ADR-QD-047, ADR-QD-099)", () => {
   it("the root exports exactly the feeds, the session, the host wiring and the timeline readings", () => {

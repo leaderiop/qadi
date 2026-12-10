@@ -18,13 +18,13 @@ import {
   permissionKey,
 } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
-import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
+import { DevtoolsPermissionShared, PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ManagedRuntime from "effect/ManagedRuntime";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
-import { DevtoolsPermissionShared, devtoolsServer } from "../../src/server/index.ts";
+import { devtoolsServer } from "../../src/server/index.ts";
 import type { DevtoolsServer, DevtoolsServerOptions } from "../../src/server/index.ts";
 import type { DevtoolsRoute } from "@qadi/http";
 

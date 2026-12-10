@@ -19,7 +19,6 @@
  * and so must never ride on the read permission.
  */
 import type * as Arr from "effect/Array";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
@@ -27,6 +26,7 @@ import * as Predicate from "effect/Predicate";
 import { allOf, hasPermission, makeDecisionLog } from "@qadi/core";
 import type { DecisionSink, Permission, Policy, Redaction, SinkRecord } from "@qadi/core";
 import {
+  DevtoolsPermissionShared,
   decisionBacklogRoute,
   decisionStreamRoute,
   devtoolsCors,
@@ -131,22 +131,6 @@ const DEPLOYMENTS: { readonly [D in DevtoolsDeployment["deployment"]]: true } = 
 
 /** Twice the 5,000-record backlog Phase 128's journeys load, so one backlog answer and one ring stay bounded (ADR-QD-245). */
 const MAX_CAPACITY = 10_000;
-
-/**
- * A grant (`whoCan` or `remedies`) is given the same permission as the read permission.
- *
- * Raised by `devtoolsServer` at the call, before any layer exists (IN-A-06). A grant's policy defaults to the read policy
- * and `hasPermission(permission)` together, so with one permission for both every viewer who may read would hold the
- * grant: who-can lists the subjects a policy admits, and remedies show how to widen access, so neither may ride on the
- * read permission. A host that wants the read permission to carry the grant omits the option and states that elsewhere.
- */
-export class DevtoolsPermissionShared extends Data.TaggedError("DevtoolsPermissionShared")<{
-  readonly grant: "remedies" | "whoCan";
-}> {
-  override get message(): string {
-    return `devtoolsServer: ${this.grant}.permission must differ from the read permission, or every viewer who may read would hold the ${this.grant} grant`;
-  }
-}
 
 /** A value as a message names it: never an object's content, which may be a redaction or a token. */
 const named = (value: unknown): string =>

@@ -8,5 +8,5 @@
  * `spec/overview.md` and a line in `test/surface.test.ts`'s value list; adding a type is a line here
  * and a row in `spec/overview.md`.
  */
-export { DevtoolsPermissionShared, devtoolsServer } from "./DevtoolsServer.ts";
+export { devtoolsServer } from "./DevtoolsServer.ts";
 export type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "./DevtoolsServer.ts";

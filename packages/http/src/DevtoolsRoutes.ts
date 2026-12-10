@@ -30,9 +30,8 @@ import { whoCanRoute } from "./WhoCanRoute.ts";
 /**
  * A grant (`whoCan` or `remedies`) is given the same permission as the read permission.
  *
- * Raised by `devtoolsRoutes` at the call, before any layer exists (the same refusal `devtoolsServer` makes, with the same
- * tag and `grant` field; `@qadi/http` cannot import it from `@qadi/devtools`, which depends on this package only as an
- * optional peer). A grant's policy defaults to the read policy and `hasPermission(permission)` together, so with one
+ * Raised by `devtoolsRoutes` and by `@qadi/devtools/server`'s `devtoolsServer` at the call, before any layer exists: the one
+ * class, here, because `@qadi/devtools/server` already imports `@qadi/http` and `@qadi/http` cannot import `@qadi/devtools`. A grant's policy defaults to the read policy and `hasPermission(permission)` together, so with one
  * permission for both every viewer who may read would hold the grant: who-can lists the subjects a policy admits, and
  * remedies show how to widen access, so neither may ride on the read permission. A host that wants the read permission to
  * carry the grant omits the option and states that elsewhere (IN-A-06).
@@ -41,7 +40,7 @@ export class DevtoolsPermissionShared extends Data.TaggedError("DevtoolsPermissi
   readonly grant: "remedies" | "whoCan";
 }> {
   override get message(): string {
-    return `devtoolsRoutes: ${this.grant}.permission must differ from the read permission, or every viewer who may read would hold the ${this.grant} grant`;
+    return `${this.grant}.permission must differ from the read permission, or every viewer who may read would hold the ${this.grant} grant`;
   }
 }
 

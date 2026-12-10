@@ -2068,7 +2068,7 @@ import {
   WiringRead,
   withheldSentence,
 } from "@qadi/devtools";
-import { DevtoolsPermissionShared, devtoolsServer } from "@qadi/devtools/server";
+import { devtoolsServer } from "@qadi/devtools/server";
 import type { DevtoolsDeployment, DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import type {
   DevtoolsHandle,
@@ -2093,7 +2093,7 @@ import {
 import {
   DEFAULT_REAUTH_INTERVAL,
   type DevtoolsCorsOptions,
-  DevtoolsPermissionShared as RoutesPermissionShared,
+  DevtoolsPermissionShared,
   devtoolsCors,
   devtoolsRoutes,
   type DiagnosticsRouteOptions,
@@ -3652,7 +3652,7 @@ try {
 }
 expect(
   "devtoolsRoutes refuses a who-can permission equal to the read permission with a DevtoolsPermissionShared",
-  sharedRefusal instanceof RoutesPermissionShared && sharedRefusal.grant === "whoCan",
+  sharedRefusal instanceof DevtoolsPermissionShared && sharedRefusal.grant === "whoCan",
   true,
 );
 const { handler: routesHandler } = HttpRouter.toWebHandler(
