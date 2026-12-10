@@ -91,6 +91,7 @@ export type ModelStoreName =
   | "policyDiff"
   | "impactReplay"
   | "matrix"
+  | "whoCan"
   | "coverage"
   | "bounds"
   | ModelAccumulatorName;
@@ -136,6 +137,8 @@ export interface BoundsKey {
   /** The cells the matrix holds, which `MATRIX_CELL_BOUND` bounds, and the candidates its question names, which `CANDIDATE_BOUND` bounds. */
   readonly matrixCells: number;
   readonly matrixCandidates: number;
+  /** The rows the who-can answer holds, or the run in flight has finished, which `CANDIDATE_BOUND` bounds: one row per candidate. */
+  readonly whoCanRows: number;
   /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
   readonly coverageRevisions: number;
   readonly coverageNodes: number;
@@ -165,6 +168,7 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   policyDiff: StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: key.diffCandidates }),
   impactReplay: StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: key.replayFlips }),
   matrix: StoreBound.Ring({ capacity: MATRIX_CELL_BOUND, occupancy: key.matrixCells }),
+  whoCan: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: key.whoCanRows }),
   coverage: StoreBound.Ring({ capacity: COVERAGE_REVISION_BOUND, occupancy: key.coverageRevisions }),
   bounds: FIXED,
   pendingBatch:

@@ -109,6 +109,7 @@ import { sameRole } from "./RoleTree.ts";
 import { makePinSession, memoryPinStorage, storedLength, type PinSession } from "./PinSession.ts";
 import type { Pin, PinStorage } from "./Pins.ts";
 import { makeMatrixSession, type MatrixSession } from "./MatrixSession.ts";
+import { makeWhoCanSession, type WhoCanSession } from "./WhoCanSession.ts";
 import { makePolicyDiffSession, type PolicyDiffSession } from "./PolicyDiffSession.ts";
 import { makeSimulationSession, type SimulationSession } from "./SimulationSession.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
@@ -394,6 +395,12 @@ export interface DockModel {
    */
   readonly matrix: MatrixSession;
   /**
+   * Who can (ADR-QD-248): one action on one resource asked of the matrix's candidates, in the sealed environment, only under
+   * the who-can grant. Without it nothing runs and the store holds nothing; a withdrawal drops a held result, a run and a
+   * verified remedy before anything else hears the new input. A denied row offers remedies only under the remedies grant as well.
+   */
+  readonly whoCan: WhoCanSession;
+  /**
    * Session coverage (ADR-QD-247): which nodes of each policy revision the recorded decisions reached, counted when a
    * record arrives so an evicted one stays counted, or what the asserted pins' last runs reach under `setSource("Pins")`.
    * `reset` starts a new window. A simulation never counts, and a model that has seen no decision reads `NoDecision`.
@@ -589,11 +596,18 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   });
 
   // After the Simulator and the model's grant store it reads: a withdrawn grant reaches the matrix before the new input.
-  const { occupancy: matrixOccupancy, configure: configureMatrix, ...matrix } = yield* makeMatrixSession({
+  const { occupancy: matrixOccupancy, configure: configureMatrix, lend: lendMatrix, ...matrix } = yield* makeMatrixSession({
     simulation,
     grants,
     frame: options?.nextFrame,
     seen: () => loggedSubjectIds(timeline.getSnapshot().entries),
+  });
+
+  // After the matrix whose question it asks and the model's grant store it reads: a withdrawn grant reaches it before the new input.
+  const { occupancy: whoCanOccupancy, ...whoCan } = yield* makeWhoCanSession({
+    matrix: { ...matrix, lend: lendMatrix },
+    grants,
+    frame: options?.nextFrame,
   });
 
   // Forks the poll and never waits on it, so an asynchronous layer leaves it `Starting` after the build.
@@ -720,6 +734,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       diffOccupancy,
       replayOccupancy,
       matrixOccupancy,
+      whoCanOccupancy,
     ],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
@@ -747,6 +762,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         replayFlips: replayOccupancy.getSnapshot(),
         matrixCells: matrixOccupancy.getSnapshot().cells,
         matrixCandidates: matrixOccupancy.getSnapshot().candidates,
+        whoCanRows: whoCanOccupancy.getSnapshot(),
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
       };
@@ -828,6 +844,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     policyDiff,
     impactReplay,
     matrix,
+    whoCan,
     coverage: {
       subscribe: coverage.subscribe,
       getSnapshot: coverage.getSnapshot,

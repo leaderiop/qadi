@@ -100,7 +100,7 @@ export interface PlanAbout {
 }
 
 /** `1 cell`, `2 cells`: the count first, through the en-US formatter, and the noun by the count. */
-const counted = (value: number, one: string, many: string): string =>
+export const counted = (value: number, one: string, many: string): string =>
   `${value.toLocaleString("en-US")} ${value === 1 ? one : many}`;
 
 /** How many cells each kind of answer holds: the one reading `summary` and the incomplete line share. */
@@ -130,7 +130,7 @@ const tallyOf = (entries: ReadonlyArray<MatrixEntry>): Tally => {
 const two = (value: number): string => String(value).padStart(2, "0");
 
 /** `HH:MM`, or `HH:MM:SS` with `seconds`, in the page's zone, as a record's own clock reads. */
-const clockOf = (millis: number, seconds: boolean): string => {
+export const clockOf = (millis: number, seconds: boolean): string => {
   const parts = DateTime.toParts(DateTime.setZone(DateTime.makeUnsafe(millis), DateTime.zoneMakeLocal()));
   return `${two(parts.hour)}:${two(parts.minute)}${seconds ? `:${two(parts.second)}` : ""}`;
 };
@@ -155,7 +155,7 @@ const candidate: (candidate: CandidateSubject) => string = Match.type<CandidateS
 );
 
 /** `a`, `a and b`, `a, b and c`. */
-const joined = (items: ReadonlyArray<string>): string =>
+export const joined = (items: ReadonlyArray<string>): string =>
   items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
 const MISSING_PART: { readonly [K in NotReadyPlan["missing"][number]]: string } = {
@@ -165,7 +165,7 @@ const MISSING_PART: { readonly [K in NotReadyPlan["missing"][number]]: string } 
 };
 
 /** The error's own tag, or `Defect` for a failure that carries none. */
-const errorTagOf = (error: unknown): string =>
+export const errorTagOf = (error: unknown): string =>
   Predicate.hasProperty(error, "_tag") && typeof error._tag === "string" ? error._tag : "Defect";
 
 /** A resource as the dock names it: its id when it has one, else its JSON. */
@@ -229,7 +229,7 @@ const fieldCellName = ({ candidate: who, field, cell }: { readonly candidate: Ca
 };
 
 /** A directory failure's cause as a sentence part: the error's tag or message, else its text. */
-const causeText = (cause: unknown): string =>
+export const causeText = (cause: unknown): string =>
   Predicate.hasProperty(cause, "_tag") && typeof cause._tag === "string"
     ? cause._tag
     : cause instanceof Error

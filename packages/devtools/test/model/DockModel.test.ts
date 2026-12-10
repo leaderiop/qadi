@@ -1990,6 +1990,7 @@ describe("the stores of the model", () => {
           "policyDiff",
           "impactReplay",
           "matrix",
+          "whoCan",
           "coverage",
           "lens",
           "bounds",

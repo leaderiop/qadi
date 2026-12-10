@@ -190,6 +190,11 @@ export interface WhoCanOptions {
   readonly progress?: ChunkProgress | undefined;
   /** `deterministic` gives each chunk's environment its own test clock; the default is the runtime's. */
   readonly clock?: EvaluationClock | undefined;
+  /**
+   * Called after each chunk with the rows it answered, in the question's order, so a session that stops the run can hold the
+   * rows it finished (`answerOfRows`). The rows of a run that is interrupted are never in a returned answer.
+   */
+  readonly onRows?: ((rows: ReadonlyArray<WhoCan>) => void) | undefined;
   /** When the held snapshot was captured. A snapshot that cannot say is dated by the run that used it. */
   readonly capturedAt?: number | undefined;
 }
@@ -356,10 +361,29 @@ export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
       frame: options.frame,
       progress: progress === undefined ? undefined : (done) => progress(Math.min(done * WHO_CAN_CHUNK, total), total),
     },
-    ({ chunk, index }) => rowsOfChunk(question, chunk, index, options.clock ?? "live"),
+    ({ chunk, index }) =>
+      rowsOfChunk(question, chunk, index, options.clock ?? "live").pipe(
+        Effect.tap((rows) => Effect.sync(() => options.onRows?.(rows))),
+      ),
   );
 
-  const rows = perChunk.flat();
+  return answerOfRows(question, options, measured, perChunk.flat(), true);
+});
+
+/**
+ * The three lists of `rows`, each in the order the rows came, as an answer.
+ *
+ * The one partition: a finished run and a session's stopped one read their lists through it, so a count is always the
+ * length of the list it counts. `finished` is false for a stopped run, whose answer is never `completed`; `evaluated` in
+ * its `CandidatesOnly` limit is the rows it has. Package-private.
+ */
+export const answerOfRows = (
+  question: WhoCanQuestion,
+  options: WhoCanOptions,
+  measured: MeasuredUnder<WhoCanQuestion>,
+  rows: ReadonlyArray<WhoCan>,
+  finished: boolean,
+): WhoCanAnswer => {
   const allowed = rows.filter(WhoCan.$is("Allowed"));
   const denied = rows.filter(WhoCan.$is("Denied"));
   const failed = rows.filter((row) => row._tag === "Failed" || row._tag === "NotCaptured");
@@ -368,8 +392,8 @@ export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
     allowed,
     denied,
     failed,
-    limits: limitsOf(question, options, total, notCaptured),
+    limits: limitsOf(question, options, rows.length, notCaptured),
     measured,
-    completed: failed.length === 0,
+    completed: finished && failed.length === 0,
   };
-});
+};

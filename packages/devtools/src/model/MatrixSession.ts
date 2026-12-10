@@ -49,7 +49,7 @@ import type { PolicyChoice } from "./SeededChoice.ts";
 import type { EvaluationPortsLayer } from "./SimulationInput.ts";
 import type { SimulationSession } from "./SimulationSession.ts";
 import { describeSource, fixtures, prepareSource } from "./SimulationSource.ts";
-import type { SourceChoice, SourceOption } from "./SimulationSource.ts";
+import type { PreparedSource, SimulationSource, SourceChoice, SourceOption } from "./SimulationSource.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 
 /**
@@ -145,6 +145,24 @@ export interface MatrixInputs {
   readonly ports: EvaluationPortsLayer | undefined;
   /** The host's subject directory, read only under the who-can grant. */
   readonly subjects: SubjectDirectory | undefined;
+}
+
+/**
+ * What a session that asks over the matrix's question needs besides its snapshot: the one source line is shared, so the
+ * source it prepares and the capture it leaves are the matrix's own (`WhoCanSession`, BEH-QD-1030).
+ */
+export interface MatrixLoan {
+  /** The catalogue the session holds, which a result's hash is read from. */
+  readonly catalogue: Catalogue | undefined;
+  /** The source the next run would use, as a plain description: what a plan reads, building no recorder. */
+  readonly source: () => SimulationSource;
+  /** The source the next run would use, built fresh: a `Live` source is a new recorder, never a reused one. */
+  readonly prepare: () => PreparedSource;
+  /**
+   * Ends a borrowed run: what a `Live` run captured becomes the next snapshot, and the source returns to its default,
+   * because `Live` is for one run whichever view made it.
+   */
+  readonly settle: (answers: CapturedAnswers | undefined, at: number) => void;
 }
 
 /** How many cells the session holds and how many candidates its question names: what the bounds rows report. */
@@ -253,11 +271,28 @@ const sameQuestion = (a: MatrixQuestion | undefined, b: MatrixQuestion | undefin
 const holdsDirectory = (candidates: ReadonlyArray<CandidateSubject>): boolean =>
   candidates.some((candidate) => candidate._tag === "Directory");
 
+/**
+ * The source as a result states it: a result of a `Live` run (`afterLive`) still answers for it until the viewer picks
+ * another. The matrix and who-can read it alike, each with its own `afterLive`.
+ */
+export const measuredSourceOfView = (view: MatrixSourceView, afterLive: boolean): MeasuredSource =>
+  afterLive && view.choice === undefined
+    ? MeasuredSource.Live()
+    : view.chosen === "Snapshot"
+      ? MeasuredSource.Snapshot({ capturedAt: view.capturedAt ?? 0 })
+      : view.chosen === "Live"
+        ? MeasuredSource.Live()
+        : MeasuredSource.Fixtures();
+
 /** Builds the session in the caller's scope; closing the scope interrupts the run in flight. */
 export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(function* (
   deps: MatrixDeps,
 ): Effect.fn.Return<
-  MatrixSession & { readonly occupancy: ReadableStore<MatrixOccupancy>; readonly configure: (inputs: MatrixInputs) => void },
+  MatrixSession & {
+    readonly occupancy: ReadableStore<MatrixOccupancy>;
+    readonly configure: (inputs: MatrixInputs) => void;
+    readonly lend: () => MatrixLoan;
+  },
   never,
   Scope.Scope
 > {
@@ -308,15 +343,7 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
     };
   };
 
-  /** The source as a result states it: a result of a `Live` run still answers for it until the viewer picks another. */
-  const measuredSourceNow = (view: MatrixSourceView): MeasuredSource =>
-    afterLive && view.choice === undefined
-      ? MeasuredSource.Live()
-      : view.chosen === "Snapshot"
-        ? MeasuredSource.Snapshot({ capturedAt: view.capturedAt ?? 0 })
-        : view.chosen === "Live"
-          ? MeasuredSource.Live()
-          : MeasuredSource.Fixtures();
+  const measuredSourceNow = (view: MatrixSourceView): MeasuredSource => measuredSourceOfView(view, afterLive);
 
   /** The question the draft asks now, with its plan, or nothing while no policy is named. */
   const askNow = (view: MatrixSourceView): { readonly question: MatrixQuestion; readonly plan: MatrixPlan } | undefined => {
@@ -443,6 +470,16 @@ export const makeMatrixSession = Effect.fn("qadi.devtools.makeMatrixSession")(fu
     subscribe: state.subscribe,
     getSnapshot: state.getSnapshot,
     occupancy: occupied,
+    lend: () => ({
+      catalogue: held.catalogue,
+      source: () => describeSource(sourceViewNow().chosen, { ports: held.ports, capture: captureNow()?.answers }).source ?? fixtures,
+      prepare: () => prepareSource(sourceViewNow().chosen, { ports: held.ports, capture: captureNow()?.answers }),
+      settle: (answers, at) => {
+        if (answers !== undefined) ownCapture = { answers, at };
+        choice = undefined;
+        state.refresh();
+      },
+    }),
     configure: (inputs) => {
       if (inputs.catalogue === held.catalogue && inputs.ports === held.ports && inputs.subjects === held.subjects) return;
       // A capture is the answers of the environment it came from, and a directory is one host's.

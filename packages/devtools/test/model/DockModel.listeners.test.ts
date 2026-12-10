@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The twenty-two stores of a dock, by the names the model gives them. */
+/** The twenty-three stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -82,6 +82,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   policyDiff: model.policyDiff,
   impactReplay: model.impactReplay,
   matrix: model.matrix,
+  whoCan: model.whoCan,
   coverage: model.coverage,
   lens: model.lens,
   bounds: model.bounds,
@@ -107,6 +108,7 @@ const storeNames = [
   "policyDiff",
   "impactReplay",
   "matrix",
+  "whoCan",
   "coverage",
   "lens",
   "bounds",
@@ -122,7 +124,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the twenty-two stores, counting what each hears. */
+/** One listener on each of the twenty-three stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -492,6 +494,7 @@ describe("a dock whose host listener throws", () => {
         impactReplay: 0,
         // The catalogue's roles are the matrix's candidates, so the one catalogue change is one change of its snapshot.
         matrix: 1,
+        whoCan: 0,
         coverage: 0,
         lens: 0,
         bounds: 1,

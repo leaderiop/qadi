@@ -79,9 +79,13 @@ const noDiffRow = StoreBound.Ring({ capacity: DIFF_QUESTION_BOUND, occupancy: 0 
 /** The replay row of a model with no result: the listed-flip bound with nothing listed. */
 const noReplayRow = StoreBound.Ring({ capacity: REPLAY_FLIP_BOUND, occupancy: 0 });
 
-/** The matrix rows of a model that has asked nothing: the cell bound with no cell held, and the candidate bound with none named. */
+/**
+ * The matrix rows of a model that has asked nothing: the cell bound with no cell held, who-can's candidate bound with no row held,
+ * and the candidate bound with none named.
+ */
 const noMatrixRows = {
   matrix: StoreBound.Ring({ capacity: MATRIX_CELL_BOUND, occupancy: 0 }),
+  whoCan: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: 0 }),
   candidates: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: 0 }),
 };
 
@@ -119,6 +123,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "policyDiff",
   "impactReplay",
   "matrix",
+  "whoCan",
   "coverage",
   "bounds",
   "pendingBatch",
