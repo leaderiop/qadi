@@ -2093,6 +2093,7 @@ import {
 import {
   DEFAULT_REAUTH_INTERVAL,
   type DevtoolsCorsOptions,
+  DevtoolsPermissionShared as RoutesPermissionShared,
   devtoolsCors,
   devtoolsRoutes,
   type DiagnosticsRouteOptions,
@@ -3640,10 +3641,24 @@ expect(
 );
 expect("the who-can route refuses an anonymous request", (await whoCanHandler(new Request("http://localhost/__who-can"))).status, 403);
 const routesLog = await Effect.runPromise(makeDecisionLog({ environment: "Consumer" }));
+// The who-can grant is behind a permission of its own, never the read permission (IN-A-06): the viewer here holds both, and
+// \`devtoolsRoutes\` refuses a grant given the read permission at the call.
+const routesViewer = fromRoles({ id: "alice", roles: [role({ name: "routes-viewer", permissions: [read, write] })] });
+let sharedRefusal;
+try {
+  devtoolsRoutes(read, hasPermission(read), routesLog, { whoCan: { permission: read } });
+} catch (error) {
+  sharedRefusal = error;
+}
+expect(
+  "devtoolsRoutes refuses a who-can permission equal to the read permission with a DevtoolsPermissionShared",
+  sharedRefusal instanceof RoutesPermissionShared && sharedRefusal.grant === "whoCan",
+  true,
+);
 const { handler: routesHandler } = HttpRouter.toWebHandler(
-  devtoolsRoutes(read, hasPermission(read), routesLog, { whoCan: { permission: read } }).pipe(
+  devtoolsRoutes(read, hasPermission(read), routesLog, { whoCan: { permission: write } }).pipe(
     Layer.provideMerge(PermissionRegistryLive),
-    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+    Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(routesViewer))),
     Layer.provideMerge(services),
     Layer.provideMerge(HttpServer.layerServices),
   ),

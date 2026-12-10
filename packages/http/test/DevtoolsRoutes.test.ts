@@ -24,7 +24,7 @@ import { collectingLogger } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
-import { SubjectExtractionFailed, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
+import { DevtoolsPermissionShared, SubjectExtractionFailed, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
 import type { DevtoolsRoute, DevtoolsRoutesOptions } from "../src/index.ts";
 import { stack } from "./fixtures/stack.ts";
 
@@ -258,6 +258,32 @@ describe("devtoolsRoutes", () => {
       const { handler } = yield* surface({ prefix: PREFIX });
       assert.strictEqual((yield* get(handler, devtoolsPath("remedies", PREFIX), "carol-token")).status, 404);
     }));
+
+  it.effect("a grant given the read permission is refused at the call with a typed error naming it", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const refusal = (options: DevtoolsRoutesOptions) => {
+        try {
+          devtoolsRoutes(readPermission, readPolicy, log, options);
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      const whoCan = refusal({ whoCan: { permission: readPermission } });
+      assert.instanceOf(whoCan, DevtoolsPermissionShared);
+      assert.deepStrictEqual(
+        whoCan instanceof DevtoolsPermissionShared ? [whoCan._tag, whoCan.grant] : [],
+        ["DevtoolsPermissionShared", "whoCan"],
+      );
+      assert.match(whoCan instanceof Error ? whoCan.message : "", /whoCan\.permission must differ/);
+      const remedies = refusal({ remedies: { permission: readPermission } });
+      assert.instanceOf(remedies, DevtoolsPermissionShared);
+      assert.strictEqual(remedies instanceof DevtoolsPermissionShared ? remedies.grant : undefined, "remedies");
+      // The grants' own permissions are not shared.
+      assert.isUndefined(refusal({ whoCan: { permission: whoCanPermission }, remedies: { permission: remediesPermission } }));
+    }),
+  );
 
   it.effect("whoCan given: /__who-can is served behind the read and who-can permissions together, 204 to a holder of both only", () =>
     Effect.gen(function* () {

@@ -191,7 +191,8 @@ Who-can lists the subjects a policy admits, an enumeration oracle, so the dock c
 and the server never answers subjects: no route takes a subject, a policy or a resource.
 
 `devtoolsRoutes` mounts it only when given the `whoCan` option, `{ permission, policy? }`, and the policy defaults to
-the read policy and `hasPermission(permission)` together, so neither permission alone grants it.
+the read policy and `hasPermission(permission)` together, so neither permission alone grants it. A `whoCan` or `remedies` permission equal to the read `permission` would give every
+reader the grant, so `devtoolsRoutes` throws a `DevtoolsPermissionShared` (its `grant` names which) at the call.
 `devtoolsServer` takes the same `whoCan` option, and in production mounts the route only when `allowInProduction`
 names `"whoCan"` as well; naming it without the option throws when the preset is built.
 
