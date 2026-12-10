@@ -58,6 +58,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "MatrixState",
   "NeverAsked",
   "NoSelection",
+  "NotRunCell",
   "PinBadge",
   "PinOrigin",
   "PinPolicy",

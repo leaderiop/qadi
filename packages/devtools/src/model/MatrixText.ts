@@ -17,7 +17,7 @@ import type { Resource } from "@qadi/core";
 import { CANDIDATE_BOUND } from "./Candidates.ts";
 import type { CandidateSubject, DirectoryState } from "./Candidates.ts";
 import { OBSERVED_RESOURCE_BOUND } from "./ObservedResources.ts";
-import type { FieldCell, MatrixCell, MatrixEntry, MatrixPlan, MatrixResult } from "./Matrix.ts";
+import type { FieldCell, GridCell, MatrixCell, MatrixEntry, MatrixPlan, MatrixResult } from "./Matrix.ts";
 import type { MeasuredSource, MeasuredUnder, StaleReason } from "./MeasuredUnder.ts";
 import { faultsText } from "./FaultsText.ts";
 import type { FaultSet } from "./PortFaults.ts";
@@ -79,15 +79,17 @@ export interface MatrixText {
   /** The warn line of a result whose measurement no longer matches the dock: what changed, and the one fix. */
   readonly stale: (reasons: ReadonlyArray<StaleReason>) => string;
   /** The visible words of a cell: its verdict tag, and what an allow owes when it owes something. */
-  readonly cell: (cell: MatrixCell) => { readonly tag: string; readonly owes: string | undefined };
+  readonly cell: (cell: GridCell) => { readonly tag: string; readonly owes: string | undefined };
   /** The accessible name of a cell of the actions axis. */
-  readonly cellName: (entry: Pick<MatrixEntry, "candidate" | "action" | "cell">) => string;
+  readonly cellName: (entry: Pick<MatrixEntry, "candidate" | "action"> & { readonly cell: GridCell }) => string;
   /** The visible words of a cell of the fields axis. */
   readonly fieldCell: (cell: FieldCell) => string;
   /** The accessible name of a cell of the fields axis. */
   readonly fieldCellName: (entry: { readonly candidate: CandidateSubject; readonly field: string; readonly cell: FieldCell }) => string;
   /** `No candidate is allowed {action} on {resource}, so there are no fields to show.`, muted, in place of an empty Fields grid. */
   readonly noFields: (action: string, resource: Resource) => string;
+  /** Muted, in place of an empty Fields grid of a stopped run that found no allow among the candidates it finished. */
+  readonly partialFields: (action: string, resource: Resource) => string;
   /**
    * Muted, in place of an empty Fields grid in which some candidate is allowed: an allow that narrows no field shows every
    * field (INV-QD-004), and a policy that declares none gives the grid no column to draw, which `noFields` would misread as no allow.
@@ -218,12 +220,12 @@ const incomplete = ({ entries }: Pick<MatrixResult, "entries">): string | undefi
   return `${unansweredClause(failed + notCaptured)}: ${parts.join(", ")}. This matrix is incomplete.`;
 };
 
-const owesOf = (cell: MatrixCell): string | undefined =>
+const owesOf = (cell: GridCell): string | undefined =>
   cell._tag === "AllowWithObligation"
     ? `owes ${[...new Set(cell.obligations.map((obligation) => obligation.id))].join(", ")}`
     : undefined;
 
-const cellName = ({ candidate: who, action, cell }: Pick<MatrixEntry, "candidate" | "action" | "cell">): string => {
+const cellName = ({ candidate: who, action, cell }: Pick<MatrixEntry, "candidate" | "action"> & { readonly cell: GridCell }): string => {
   const lead = `${candidate(who)}, ${action}:`;
   return Match.value(cell).pipe(
     Match.tagsExhaustive({
@@ -232,6 +234,7 @@ const cellName = ({ candidate: who, action, cell }: Pick<MatrixEntry, "candidate
       Deny: () => `${lead} denied.`,
       Failed: ({ error }) => `${lead} could not be answered, ${errorTagOf(error)} failed.`,
       NotCaptured: ({ port }) => `${lead} not captured, the snapshot holds no answer from ${port}.`,
+      NotRun: () => `${lead} not run, the run stopped before this cell.`,
     }),
   );
 };
@@ -242,6 +245,7 @@ const fieldCell: (cell: FieldCell) => string = Match.type<FieldCell>().pipe(
     Hidden: () => "○ hidden",
     NotAllowed: () => "✕ not allowed",
     Unanswered: () => "! unanswered",
+    NotRun: () => "· not run",
   }),
 );
 
@@ -253,6 +257,7 @@ const fieldCellName = ({ candidate: who, field, cell }: { readonly candidate: Ca
       Hidden: () => `${lead} hidden.`,
       NotAllowed: () => `${lead} not allowed, the action is denied.`,
       Unanswered: () => `${lead} unanswered, the decision failed or was not captured.`,
+      NotRun: () => `${lead} not run, the run stopped before this candidate.`,
     }),
   );
 };
@@ -354,6 +359,7 @@ export const matrixText: MatrixText = {
         Deny: () => "DENY",
         Failed: () => "ERROR",
         NotCaptured: () => "NOT CAPTURED",
+        NotRun: () => "NOT RUN",
       }),
     ),
     owes: owesOf(cell),
@@ -362,6 +368,8 @@ export const matrixText: MatrixText = {
   fieldCell,
   fieldCellName,
   noFields: (action, resource) => `No candidate is allowed ${action} on ${resourceLabel(resource)}, so there are no fields to show.`,
+  partialFields: (action, resource) =>
+    `The run stopped before any candidate it finished was allowed ${action} on ${resourceLabel(resource)}, so there are no fields to show yet.`,
   allFields: (action, resource) =>
     `The policy narrows no field of ${resourceLabel(resource)} for ${action}: a candidate that is allowed sees every field.`,
   detail: {

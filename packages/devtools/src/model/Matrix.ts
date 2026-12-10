@@ -107,6 +107,19 @@ export type MatrixCell = Data.TaggedEnum<{
 
 export const MatrixCell = Data.taggedEnum<MatrixCell>();
 
+/**
+ * A cell a stopped run never reached: it holds no outcome and no verdict, so there is nothing to open or explain.
+ *
+ * Only the grid's projections produce it, filling the rest of a stopped result's grid (WR-A-01). It is not a `MatrixCell`,
+ * so a result's `entries` hold none and every reading of an entry stays over the five states that carry an answer.
+ */
+export type NotRunCell = Data.TaggedEnum<{ NotRun: {} }>;
+
+export const NotRunCell = Data.taggedEnum<NotRunCell>();
+
+/** One cell of a projected grid: an answered one, or one a stopped run never reached. */
+export type GridCell = MatrixCell | NotRunCell;
+
 /** One answered cell, with the question it answers. */
 export interface MatrixEntry {
   readonly candidate: CandidateSubject;
@@ -385,7 +398,7 @@ export const accessMatrix = Effect.fn("qadi.devtools.accessMatrix")(function* (
 /** The matrix for one resource: a row for each candidate and a column for each action, in the question's order. */
 export interface SubjectsByActions {
   readonly actions: ReadonlyArray<string>;
-  readonly rows: ReadonlyArray<{ readonly candidate: CandidateSubject; readonly cells: ReadonlyArray<MatrixCell> }>;
+  readonly rows: ReadonlyArray<{ readonly candidate: CandidateSubject; readonly cells: ReadonlyArray<GridCell> }>;
 }
 
 /** What one field is to one candidate: shown, withheld, or not asked because the action is not allowed or not answered. */
@@ -396,6 +409,8 @@ export type FieldCell = Data.TaggedEnum<{
   NotAllowed: {};
   /** The decision failed or was not captured, so nothing is known about the field. */
   Unanswered: {};
+  /** A stopped run never reached this candidate, so nothing is known about the field. */
+  NotRun: {};
 }>;
 
 export const FieldCell = Data.taggedEnum<FieldCell>();
@@ -406,17 +421,22 @@ export interface FieldsBySubjects {
   readonly rows: ReadonlyArray<{ readonly candidate: CandidateSubject; readonly cells: ReadonlyArray<FieldCell> }>;
 }
 
-/** The cells of the result for one resource, as a row of cells for each candidate in each action, or none for a resource it does not hold. */
-const gridOf = (result: MatrixResult, resource: Resource): ReadonlyArray<ReadonlyArray<MatrixCell>> => {
+/**
+ * The cells of the result for one resource, as a row of cells for each candidate in each action, or none for a resource it does
+ * not hold.
+ *
+ * A stopped run holds the whole candidates it finished (`onEntries` is per candidate), so the grid is built from the question:
+ * a finished cell is read as measured and every cell after the last finished candidate is {@link NotRunCell}. An entry count
+ * that is not a whole number of candidates, or past the question's, is a hand-built result of another size and reads as empty,
+ * never misaligned.
+ */
+const gridOf = (result: MatrixResult, resource: Resource): ReadonlyArray<ReadonlyArray<GridCell>> => {
   const { candidates, actions, resources } = result.measured.question;
   const at = resources.indexOf(resource);
-  // A result is the whole grid or no entry at all; a hand-built one of another size is read as empty and never misaligned.
-  if (at < 0 || result.entries.length !== candidates.length * actions.length * resources.length) return [];
+  const per = actions.length * resources.length;
+  if (at < 0 || per === 0 || result.entries.length % per !== 0 || result.entries.length > candidates.length * per) return [];
   return candidates.map((_, c) =>
-    actions.flatMap((__, a) => {
-      const entry = result.entries[(c * actions.length + a) * resources.length + at];
-      return entry === undefined ? [] : [entry.cell];
-    }),
+    actions.map((__, a) => result.entries[(c * actions.length + a) * resources.length + at]?.cell ?? NotRunCell.NotRun()),
   );
 };
 
@@ -443,13 +463,14 @@ const declaredFieldsOf = (policy: Policy): ReadonlyArray<string> => [
 ];
 
 /** The fields an allowing cell shows, or nothing for a cell that is not an allow. `undefined` fields are every field. */
-const grantedOf: (cell: MatrixCell) => { readonly fields: VisibleFields } | undefined = Match.type<MatrixCell>().pipe(
+const grantedOf: (cell: GridCell) => { readonly fields: VisibleFields } | undefined = Match.type<GridCell>().pipe(
   Match.tagsExhaustive({
     Allow: ({ fields }) => ({ fields }),
     AllowWithObligation: ({ fields }) => ({ fields }),
     Deny: () => undefined,
     Failed: () => undefined,
     NotCaptured: () => undefined,
+    NotRun: () => undefined,
   }),
 );
 
@@ -458,13 +479,14 @@ const shows = (fields: VisibleFields, name: string): boolean =>
   sameVisibleFields(intersectFields(fields, [name]), [name]);
 
 /** What one cell says of one field. */
-const fieldReading: (cell: MatrixCell) => (name: string) => FieldCell = Match.type<MatrixCell>().pipe(
+const fieldReading: (cell: GridCell) => (name: string) => FieldCell = Match.type<GridCell>().pipe(
   Match.tagsExhaustive({
     Allow: ({ fields }) => (name: string) => (shows(fields, name) ? FieldCell.Visible() : FieldCell.Hidden()),
     AllowWithObligation: ({ fields }) => (name: string) => (shows(fields, name) ? FieldCell.Visible() : FieldCell.Hidden()),
     Deny: () => () => FieldCell.NotAllowed(),
     Failed: () => () => FieldCell.Unanswered(),
     NotCaptured: () => () => FieldCell.Unanswered(),
+    NotRun: () => () => FieldCell.NotRun(),
   }),
 );
 
@@ -475,7 +497,8 @@ const fieldReading: (cell: MatrixCell) => (name: string) => FieldCell = Match.ty
  * the policy declares its fields where it declares them, and by name after those. An allow that shows every field names none,
  * so when one allows, the policy's own declared fields are columns too, and an unrestricted allow never reads as an empty
  * grid (INV-QD-004). No allow gives no columns, and the dock says there are no fields to show. Each cell is read with
- * `FieldLattice`'s own operations: `Visible`, `Hidden`, `NotAllowed` for a denial, `Unanswered` for a failed or uncaptured cell.
+ * `FieldLattice`'s own operations: `Visible`, `Hidden`, `NotAllowed` for a denial, `Unanswered` for a failed or uncaptured cell,
+ * `NotRun` for a candidate a stopped run never reached.
  */
 export const fieldsBySubjects = (result: MatrixResult, action: string, resource: Resource): FieldsBySubjects => {
   const { candidates, actions, policy } = result.measured.question;

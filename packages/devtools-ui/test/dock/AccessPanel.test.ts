@@ -146,10 +146,17 @@ describe("the run row and the result head in each state (ADR-QD-248, BEH-QD-1030
 
     expect(one(dock, "qadi-access-stop")).toBeNull();
     expect(sentence(dock, "qadi-access-outcome")).toBe(matrixText.stopped({ done: 0, total: 1 }));
-    expect(Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-tag]")).map((tag) => tag.textContent)).toEqual([dockText.matrix.partial, dockText.matrix.stale]);
-    // The choice of Live was for that run, so the result was measured under a source the question no longer names.
-    expect(dock.root.querySelectorAll("[data-testid=qadi-matrix-line]")[1]?.textContent).toBe(matrixText.stale(["source"]));
+    expect(Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-tag]")).map((tag) => tag.textContent)).toEqual([dockText.matrix.partial]);
+    // The choice of Live was for that run, and a stopped Live run answers for its source as a finished one does, so it is not stale.
+    expect(Array.from(dock.root.querySelectorAll("[data-testid=qadi-matrix-line]")).map((line) => line.textContent)).not.toContain(matrixText.stale(["source"]));
     expect(one(dock, "qadi-access-form")).toBeNull();
+    // The stopped result draws its grid: the one cell the run never reached reads not run, and a press selects nothing.
+    const cells = Array.from(dock.root.querySelectorAll("[role=gridcell]"));
+    expect(cells.map((cell) => cell.querySelector(".qd-matrix-mark")?.textContent)).toEqual([matrixText.cell({ _tag: "NotRun" }).tag]);
+    expect(cells[0]?.getAttribute("aria-disabled")).toBe("true");
+    await press(dock.root.querySelector<HTMLElement>("[role=gridcell]"));
+    expect(cells[0]?.getAttribute("aria-selected")).toBe("false");
+    expect(one(dock, "qadi-matrix-pane-none")).not.toBeNull();
 
     await press(named(dock, dockText.access.editQuestion(false)));
     expect(one(dock, "qadi-access-form")).not.toBeNull();

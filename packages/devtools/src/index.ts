@@ -191,6 +191,7 @@ export {
   FieldCell,
   MATRIX_CELL_BOUND,
   MatrixCell,
+  NotRunCell,
   accessMatrix,
   fieldsBySubjects,
   matrixPlan,
@@ -198,6 +199,7 @@ export {
 } from "./model/Matrix.ts";
 export type {
   FieldsBySubjects,
+  GridCell,
   MatrixEntry,
   MatrixOptions,
   MatrixPlan,

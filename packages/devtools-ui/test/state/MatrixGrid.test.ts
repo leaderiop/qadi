@@ -171,6 +171,41 @@ describe("the grid's view (BEH-QD-1022, BEH-QD-1023)", () => {
     expect(tones).toEqual(["deny", "error", "error"]);
   });
 
+  it("draws a stopped result's whole grid: the finished cells as measured, the rest not run, muted and not selectable (WR-A-01)", () => {
+    const full = resultOfGrid({
+      candidates: [editorCandidate, readerCandidate, aliceCandidate],
+      actions: ["edit", "read"],
+      resources: [doc1],
+      cell: (candidate) => (candidate === editorCandidate ? allowCell() : denyCell()),
+    });
+    const stopped = { ...full, entries: full.entries.slice(0, 2), completed: false };
+    const { grid } = matrixGridView(stopped, INITIAL_AXES);
+
+    expect(grid?.rows.map((row) => row.cells.map((cell) => [cell.tone, cell.selectable]))).toEqual([
+      [["allow", true], ["allow", true]],
+      [["none", false], ["none", false]],
+      [["none", false], ["none", false]],
+    ]);
+    const notRun = grid?.rows[1]?.cells[0];
+    expect(notRun?.text).toBe(matrixText.cell({ _tag: "NotRun" }).tag);
+    expect(notRun?.name).toBe(matrixText.cellName({ candidate: readerCandidate, action: "edit", cell: { _tag: "NotRun" } }));
+    // A not-run cell names no entry, so no explanation can open from it.
+    expect(notRun === undefined ? undefined : entryAt(stopped, notRun.key)).toBeUndefined();
+    expect(entryAt(stopped, grid?.rows[0]?.cells[0]?.key ?? { axis: "actions", candidate: "", column: "", action: "", resource: "" })?.candidate).toBe(editorCandidate);
+  });
+
+  it("says a stopped run's empty Fields grid names no allow among the finished candidates, and not that no candidate is allowed", () => {
+    const full = resultOfGrid({
+      candidates: [editorCandidate, readerCandidate],
+      actions: ["edit"],
+      resources: [doc1],
+      cell: () => denyCell(),
+    });
+    const axes = chooseAxis(INITIAL_AXES, "fields");
+    expect(matrixGridView(full, axes).empty).toBe(matrixText.noFields("edit", doc1));
+    expect(matrixGridView({ ...full, entries: full.entries.slice(0, 1), completed: false }, axes).empty).toBe(matrixText.partialFields("edit", doc1));
+  });
+
   it("reads the fields axis under the chosen action and resource, and keeps a choice that names nothing at the first", () => {
     const result = resultOfGrid({
       candidates: [editorCandidate],

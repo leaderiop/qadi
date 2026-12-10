@@ -205,7 +205,7 @@ export function MatrixGrid({ view, detail, selection, idBase, onSelect, onOpen }
       },
       Select: ({ position }) => {
         const cell = cellAt(grid, position);
-        if (cell !== undefined) onSelect(cell.key);
+        if (cell?.selectable === true) onSelect(cell.key);
       },
     });
   };
@@ -274,8 +274,11 @@ export function MatrixGrid({ view, detail, selection, idBase, onSelect, onOpen }
                         ref={remember(place)}
                         aria-label={cell.name}
                         aria-selected={selected}
+                        aria-disabled={cell.selectable ? undefined : true}
                         onFocus={landOn(place)}
-                        onClick={() => onSelect(cell.key)}
+                        onClick={() => {
+                          if (cell.selectable) onSelect(cell.key);
+                        }}
                       >
                         <CellMark cell={cell} />
                       </td>

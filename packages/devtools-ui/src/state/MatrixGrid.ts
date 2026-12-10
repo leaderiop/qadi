@@ -15,7 +15,7 @@ import * as Match from "effect/Match";
 import { Decided } from "@qadi/core";
 import type { Decision, Policy, Resource } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, dockText, fieldsBySubjects, matrixText, policyLabel, readOutcome, subjectsByActions, verdictOfOutcome } from "@qadi/devtools";
-import type { CandidateSubject, FieldCell, MatrixCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
+import type { CandidateSubject, FieldCell, GridCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
 import type { Tone } from "./VerdictTreatment.ts";
 import { resourceText } from "./Words.ts";
 
@@ -189,13 +189,19 @@ export const chooseAction = (axes: MatrixAxes, action: string): MatrixAxes => (a
 // The grid's view
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** One body cell: what it says, in what tone, what a reader that reaches it hears, and what it is selected by. */
+/**
+ * One body cell: what it says, in what tone, what a reader that reaches it hears, and what it is selected by.
+ *
+ * `selectable` is false for a cell a stopped run never reached: it holds no outcome, so a press, Enter or Space on it
+ * selects nothing and no explanation opens.
+ */
 export interface GridCellView {
   readonly key: CellKey;
   readonly text: string;
   readonly owes: string | undefined;
   readonly name: string;
   readonly tone: Tone;
+  readonly selectable: boolean;
 }
 
 /** One candidate's row. */
@@ -242,13 +248,14 @@ export interface MatrixGridView {
 }
 
 /** The tone of a cell of the actions axis: a closed row per state, with a failure and a miss in warn and never deny. */
-const cellTone: (cell: MatrixCell) => Tone = Match.type<MatrixCell>().pipe(
+const cellTone: (cell: GridCell) => Tone = Match.type<GridCell>().pipe(
   Match.tagsExhaustive({
     Allow: (): Tone => "allow",
     AllowWithObligation: (): Tone => "allow",
     Deny: (): Tone => "deny",
     Failed: (): Tone => "error",
     NotCaptured: (): Tone => "error",
+    NotRun: (): Tone => "none",
   }),
 );
 
@@ -259,6 +266,7 @@ const fieldTone: (cell: FieldCell) => Tone = Match.type<FieldCell>().pipe(
     Hidden: (): Tone => "none",
     NotAllowed: (): Tone => "deny",
     Unanswered: (): Tone => "error",
+    NotRun: (): Tone => "none",
   }),
 );
 
@@ -328,6 +336,7 @@ export const matrixGridView = (result: MatrixResult, axes: MatrixAxes): MatrixGr
                 owes,
                 name: matrixText.cellName({ candidate, action: column, cell }),
                 tone: cellTone(cell),
+                selectable: cell._tag !== "NotRun",
               };
             }),
           ),
@@ -342,7 +351,14 @@ export const matrixGridView = (result: MatrixResult, axes: MatrixAxes): MatrixGr
     const allowed = result.entries.some(
       (entry) => entry.action === action && entry.resource === resource && (entry.cell._tag === "Allow" || entry.cell._tag === "AllowWithObligation"),
     );
-    return { axes: view, grid: undefined, empty: allowed ? matrixText.allFields(action, resource) : matrixText.noFields(action, resource) };
+    // A stopped run's unfinished cells are not "no allow": it says only that none it finished was allowed.
+    const { candidates, actions, resources } = result.measured.question;
+    const stopped = result.entries.length < candidates.length * actions.length * resources.length;
+    return {
+      axes: view,
+      grid: undefined,
+      empty: allowed ? matrixText.allFields(action, resource) : stopped ? matrixText.partialFields(action, resource) : matrixText.noFields(action, resource),
+    };
   }
   return {
     axes: view,
@@ -362,6 +378,7 @@ export const matrixGridView = (result: MatrixResult, axes: MatrixAxes): MatrixGr
               owes: undefined,
               name: matrixText.fieldCellName({ candidate, field, cell }),
               tone: fieldTone(cell),
+              selectable: cell._tag !== "NotRun",
             };
           }),
         ),

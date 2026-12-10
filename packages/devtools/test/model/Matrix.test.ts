@@ -402,6 +402,49 @@ describe("the projections", () => {
     }),
   );
 
+  it.effect("a stopped result draws its whole grid: the finished candidates as measured and every other cell as not run (WR-A-01)", () =>
+    Effect.gen(function* () {
+      const full = yield* askedOf(hasFields("title", "id"));
+      const [first, second] = full.measured.question.resources;
+      if (first === undefined || second === undefined) return assert.fail("the question lost its resources");
+      // One candidate of three finished: four entries (two actions by two resources), as `onEntries` delivers them.
+      const stopped: MatrixResult = { ...full, entries: full.entries.slice(0, 4), completed: false };
+
+      const view = subjectsByActions(stopped, second);
+      assert.strictEqual(view.rows.length, 3);
+      assert.deepStrictEqual(
+        view.rows.map((row) => row.cells.map((cell) => cell._tag)),
+        [
+          ["Allow", "Allow"],
+          ["NotRun", "NotRun"],
+          ["NotRun", "NotRun"],
+        ],
+      );
+      // The finished cell is the entry the run measured, never a copy.
+      assert.strictEqual(view.rows[0]?.cells[0], full.entries.find((e) => e.action === "read" && e.resource === second && e.candidate === view.rows[0]?.candidate)?.cell);
+
+      const fields = fieldsBySubjects(stopped, "read", second);
+      assert.deepStrictEqual(fields.fields, ["title", "id"]);
+      assert.deepStrictEqual(
+        fields.rows.map((row) => row.cells.map((cell) => cell._tag)),
+        [
+          ["Visible", "Visible"],
+          ["NotRun", "NotRun"],
+          ["NotRun", "NotRun"],
+        ],
+      );
+
+      // Nothing finished: the grid is all not run. An entry count that is not whole candidates is a hand-built result and reads as empty.
+      assert.deepStrictEqual(subjectsByActions({ ...full, entries: [], completed: false }, second).rows.map((row) => row.cells.map((cell) => cell._tag)), [
+        ["NotRun", "NotRun"],
+        ["NotRun", "NotRun"],
+        ["NotRun", "NotRun"],
+      ]);
+      assert.deepStrictEqual(subjectsByActions({ ...full, entries: full.entries.slice(0, 3) }, second).rows, []);
+      assert.deepStrictEqual(subjectsByActions({ ...full, entries: [...full.entries, ...full.entries.slice(0, 4)] }, second).rows, []);
+    }),
+  );
+
   it.effect("fieldsBySubjects orders columns by the policy's field order, then by name, and reads each cell", () =>
     Effect.gen(function* () {
       const result = yield* askedOf(hasFields("title", "id"));
