@@ -14,7 +14,7 @@ import type { DiagnosticsWire } from "@qadi/devtools";
  * dynamic geometry goes through the CSSOM, which this policy does not govern; the e2e shows both. The
  * header is never relaxed to make the page render: a page that needs it relaxed is the finding.
  *
- * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__decisions`), so the
+ * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__decisions`), so the
  * production build can load the dock on demand. This is example server code under Node, not library source.
  */
 const PORT = 3231;
@@ -29,6 +29,16 @@ const READING: DiagnosticsWire = { wiring: { _tag: "NotHanded" }, activity: [] }
 /** The spec's switch: this cookie is the permission. */
 const ALLOWED = /(?:^|;\s*)qadi-probe=allow(?:;|$)/;
 
+/**
+ * The who-can grant's own switch, a second cookie: the dock grants the Who can view on an exact 204 from `allow` and from nothing else.
+ *
+ * `deny` is a mounted route refusing, a 403. No cookie is the route not being answered at all, as it was before this switch
+ * existed (the preview's own fallback page, a 200 that is no grant): a 403 on every load would put a network error in the console
+ * of every spec that pins a quiet console, and a refusal is one the specs ask for.
+ */
+const WHO_CAN_ALLOW = /(?:^|;\s*)qadi-who-can=allow(?:;|$)/;
+const WHO_CAN_DENY = /(?:^|;\s*)qadi-who-can=deny(?:;|$)/;
+
 const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
   const path = new URL(req.url ?? "/", "http://host").pathname;
   if (path === "/api/__diagnostics") {
@@ -40,6 +50,15 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
       res.statusCode = 403;
       res.end();
     }
+  } else if (path === "/api/__who-can" && WHO_CAN_ALLOW.test(req.headers.cookie ?? "")) {
+    // The grant probe `whoCanRoute` answers a holder of the permission: an exact 204, no body.
+    res.setHeader("Cache-Control", "private, no-store");
+    res.statusCode = 204;
+    res.end();
+  } else if (path === "/api/__who-can" && WHO_CAN_DENY.test(req.headers.cookie ?? "")) {
+    res.setHeader("Cache-Control", "private, no-store");
+    res.statusCode = 403;
+    res.end();
   } else if (path === "/api/__decisions") {
     // An empty log as the real route serves one: no record, the one `synced` frame, then held open until the page
     // goes. Without `synced` the client waits out its sync timeout before it shows any record of its own.

@@ -1,11 +1,11 @@
 /**
  * The plain host: no framework, a hostile stylesheet, one dock.
  *
- * The page mounts the island with `mountDevtools` over a fixed set of records and one gate registry
- * holding a guard that stands for the marker inside the host widget's own shadow root. It exposes nothing
- * global. Two query parameters let a spec read the page two ways: `hostile=off` drops the hostile
- * stylesheet (the reference the dock's computed styles are compared with), and `mount=button` leaves the
- * mounting to a host button (so a host element's styles are read before and after).
+ * The page mounts the island with `mountDevtools` over a fixed set of records, a catalogue of two roles and two policies
+ * (what the Access tab asks about) and one gate registry holding a guard that stands for the marker inside the host
+ * widget's own shadow root. It exposes nothing global. Two query parameters let a spec read the page two ways:
+ * `hostile=off` drops the hostile stylesheet (the reference the dock's computed styles are compared with), and
+ * `mount=button` leaves the mounting to a host button (so a host element's styles are read before and after).
  *
  * The mount is the one call a host writes. In a production build it is Dormant until the toggle chord's probe of
  * `/api/__diagnostics` answers 200, which the preview server decides (`vite.config.ts`).
@@ -17,11 +17,16 @@ import {
   Deny,
   GatePolicy,
   StoredRecord,
+  anyOf,
   gateWriterFor,
+  gte,
+  hasAttribute,
   hasPermission,
+  hasRole,
   makeGateRegistry,
   makeSubjectId,
   permission,
+  role,
 } from "@qadi/core";
 import type { AllowingTrace, DenyingTrace } from "@qadi/core";
 import { sourceFromRecords } from "@qadi/devtools";
@@ -30,6 +35,19 @@ import { HostWidget, defineHostWidget } from "./HostWidget.ts";
 
 const read = permission("doc", "read");
 const policy = hasPermission(read);
+
+/**
+ * What the Access tab asks about: two declared roles and one policy that lets an editor in by role and anyone else in by an
+ * attribute, so a matrix over the roles has a cell that reads the attribute port and one that does not, and a fault armed
+ * on that port turns only the cells that read it. The catalogue declares no actions: the viewer types them in the form.
+ */
+const editor = role({ name: "editor", permissions: [permission("doc", "edit"), read] });
+const reader = role({ name: "reader", permissions: [read] });
+const catalogue = {
+  // The page's own policy first, under a name: it is the one every record carries, so the Policies tab keeps opening on it.
+  policies: { docRead: policy, docEdit: anyOf([hasRole("editor"), hasAttribute("clearance", gte(1))]) },
+  roles: [editor, reader],
+} as const;
 
 const allowTrace: AllowingTrace = { policyTag: "HasPermission", allowed: true, children: [], obligations: [] };
 const denyTrace: DenyingTrace = {
@@ -120,6 +138,7 @@ const mount = (): void => {
     url: "/api",
     source: sourceFromRecords(records),
     gates,
+    catalogue,
     ...(nonce === undefined || nonce === "" ? {} : { shell: { styleNonce: nonce } }),
   });
 };

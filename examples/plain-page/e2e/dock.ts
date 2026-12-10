@@ -30,6 +30,10 @@ export const grid = (page: Page): Locator => dock(page).getByRole("grid", { name
 export const allowProbe = (page: Page): Promise<void> =>
   page.context().addCookies([{ name: "qadi-probe", value: "allow", domain: "127.0.0.1", path: "/" }]);
 
+/** The cookie the preview's who-can route reads as the permission to ask who can: an exact 204 with it, a 403 without. */
+export const allowWhoCan = (page: Page): Promise<void> =>
+  page.context().addCookies([{ name: "qadi-who-can", value: "allow", domain: "127.0.0.1", path: "/" }]);
+
 /**
  * Opens the dock through the probe: allows it, presses the toggle chord and waits for the dock.
  *
@@ -153,4 +157,24 @@ export const watchPolicy = async (page: Page): Promise<PolicyWatch> => {
       }),
     errors,
   };
+};
+
+/** The open dock's tab, found by its name's start (a tab may carry a count). */
+export const tab = (page: Page, name: RegExp): Locator => dock(page).getByRole("tab", { name });
+
+/** The Access tab's panel. */
+export const accessPanel = (page: Page): Locator => dock(page).getByTestId("qadi-access");
+
+/** Opens the dock on the Access tab; the cookies a spec needs are set by the spec before this. */
+export const openAccess = async (page: Page): Promise<void> => {
+  await openDock(page);
+  await tab(page, /^Access/).click();
+  await expect(accessPanel(page)).toBeVisible();
+};
+
+/** Types `text` into the Access form's chip input labelled `label` and presses Enter in it. */
+export const addChip = async (page: Page, label: "Add action" | "Add resource", text: string): Promise<void> => {
+  const input = dock(page).getByRole("textbox", { name: label, exact: true });
+  await input.fill(text);
+  await input.press("Enter");
 };
