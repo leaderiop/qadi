@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -618,6 +618,19 @@ REQUIREMENT: Every word on the tab MUST be a function or constant of `MatrixText
 
 REQUIREMENT: The dock MUST NOT take focus from the host page: a focus move the model, and not a press in the dock, causes (a run
              ending, a grant withdrawn, a directory answering) happens only when the dock's own focused element was removed.
+
+REQUIREMENT: The Matrix view MUST state the plan sentence before the `Run matrix` control in reading order, and a disabled control
+             (the question not ready, too large, or a run in flight) MUST be `aria-disabled` and described by the sentence that says
+             why, an id in the dock's own root. The matrix session's snapshot MUST hold what the form lists (`form`: the catalogue's
+             policy names, the Simulator's inline policy when no name stands for it, and each declared-role candidate with its
+             switch) and what the plan sentence says besides the counts (`about`), and `MatrixText.question` MUST word the
+             toolbar's question line, so the island lists, words and derives nothing. The question form MUST be open while no result
+             is held, close when a run starts and open again by `Edit question`.
+
+REQUIREMENT: A matrix run's end MUST be announced from the mount (the polite region), once, owed by a press on `Run matrix` or
+             `Stop matrix` and paid by the run's finishing, stopping or failing, whichever tab is open. When the run ends with focus
+             on `Run matrix`, or on the `Stop matrix` that the end removed, focus MUST move to the summary heading; after `Stop
+             matrix` it MUST return to `Run matrix`; anywhere else, host page included, it MUST NOT move.
 ```
 
 **Must not.** Two tabs (the candidate form and the source are shared, and who-can is a projection of the same question over one action);
