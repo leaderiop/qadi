@@ -16,7 +16,7 @@ import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import type * as Result from "effect/Result";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import type { AuthSubject, GateRegistry, StandingEvaluationServices } from "@qadi/core";
+import type { AuthSubject, GateRegistry, SeededDecision, StandingEvaluationServices } from "@qadi/core";
 import type { Query } from "effect/ui";
 import type { DecisionArgs, QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionEvaluator } from "./Evaluation.ts";
@@ -93,6 +93,16 @@ export interface SandboxOverridesShape {
    * and its fetcher), so `reask` can watch and invalidate the entry.
    */
   readonly track: (args: DecisionArgs, context: Context.Context<Query.Cache | QadiDecision>) => void;
+  /**
+   * Tells the seam the host's own evaluation answered `args` for the real subject with `answer`, and the context it was asked
+   * through, so a sandbox entered later can keep the entry watched for as long as it lasts (WR-C-03).
+   */
+  readonly remember: (args: DecisionArgs, context: Context.Context<Query.Cache | QadiDecision>, answer: SeededDecision) => void;
+  /**
+   * What the host last answered for `args`, or `undefined`: the answer the fetcher gives the query's own refetch of an entry the
+   * sandbox keeps watched, so the host is asked nothing while the sandbox is set.
+   */
+  readonly hostAnswer: (args: DecisionArgs) => SeededDecision | undefined;
 }
 
 /**

@@ -111,6 +111,14 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
       : Option.none();
   });
 
+/** The context a fetch runs in, with the query's own service in it, or none when the fetch holds no such service. */
+const queryContext: Effect.Effect<Option.Option<Context.Context<Query.Cache | QadiDecision>>, never, Query.Cache> =
+  Effect.gen(function* () {
+    const self = yield* Effect.serviceOption(QadiDecision);
+    const cache = yield* Effect.context<Query.Cache>();
+    return Option.map(self, (service) => Context.add(cache, QadiDecision, service));
+  });
+
 /**
  * Provides `QadiDecision`'s fetcher and `SetSubject`, over a catalog.
  *
@@ -166,19 +174,24 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           args: DecisionArgs,
         ): Effect.fn.Return<SeededDecision, DecisionUnavailable, Query.Cache> {
           const state = yield* currentSubjectState.pipe(Effect.provideService(AtomRegistry.AtomRegistry, registry));
+          const overrides = Option.getOrUndefined(sandbox);
+          const sandboxed = overrides?.current();
           if (state === undefined || state.key !== args.subject) {
+            // An entry for the page's own subject that a sandbox keeps watched is polled by the query's own interval: it is
+            // answered with what the host last answered, and the host is asked nothing, so the sandbox's end finds the page as
+            // it was (WR-C-03).
+            const kept = overrides === undefined || sandboxed === undefined ? undefined : overrides.hostAnswer(args);
+            if (kept !== undefined) return kept;
             yield* Metric.update(subjectMismatchesTotal, 1);
             return yield* Effect.interrupt;
           }
           const policy = catalog.resolve(args.policy);
           if (Option.isNone(policy)) return yield* new DecisionUnavailable({ reason: "UnknownPolicy" });
+          // The fetch runs with the query's own service in its context, which the seam needs to watch the entry.
+          const queried = overrides === undefined ? Option.none() : yield* queryContext;
           // A sandbox's entry is answered sealed and local: no seed is held for its key, so nothing is re-checked.
-          const overrides = Option.getOrUndefined(sandbox);
-          const sandboxed = overrides?.current();
           if (overrides !== undefined && sandboxed !== undefined && sandboxed.state.key === state.key) {
-            // The fetch runs with the query's own service in its context, which `reask` needs to watch the entry.
-            const self = yield* Effect.serviceOption(QadiDecision);
-            if (Option.isSome(self)) overrides.track(args, Context.add(yield* Effect.context<Query.Cache>(), QadiDecision, self.value));
+            if (Option.isSome(queried)) overrides.track(args, queried.value);
             return yield* sandboxed.evaluate({ args, policy: policy.value, state, includeTrace: false });
           }
           const held = server ? Option.none() : yield* heldSeed(args);
@@ -209,7 +222,10 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
               );
             }
           }
-          if (!server) return seed;
+          if (!server) {
+            if (overrides !== undefined && Option.isSome(queried)) overrides.remember(args, queried.value, seed);
+            return seed;
+          }
           // A server seed is a dehydrated entry once the page ships it, so it is counted as one.
           yield* Effect.sync(countDehydrated);
           return keyedFor(seed, args.subject);

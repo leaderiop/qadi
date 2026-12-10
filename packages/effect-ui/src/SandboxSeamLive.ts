@@ -22,6 +22,11 @@
  * layer's scope closes, and each of the three clears the atom, closes the evaluator's scope and tells the
  * listeners. Its evaluation is not a re-check of a seed, so none of core's hydration counters moves (T-126-92).
  *
+ * **The host is asked nothing, during or after.** While an override is set every gate asks under the sandbox's key, so
+ * the entries the host's own evaluation answered would have no watcher and expire after the query's idle time. The seam
+ * keeps a watcher on each of them in the override's scope, and answers the query's own refetch of one with what the host
+ * last answered, so a leave finds them as they were whatever the sandbox's duration (WR-C-03, BEH-QD-1034).
+ *
  * `build` is the sentinel `qadi-sandbox-live`: a value a minifier keeps in a development build and no production
  * build holds, so the bundle checks and gate 14 find a live seam where none belongs.
  */
@@ -34,13 +39,14 @@ import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as CryptoError from "effect/crypto/CryptoError";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { Query } from "effect/ui";
 import { GatePolicy, encodeAuthSubject, gateKeyOf, makeSubject, outcomeOf, subjectKeyOf } from "@qadi/core";
-import type { AuthSubject, DecisionResult, DecisionUnavailable, GateRegistry, SubjectKey } from "@qadi/core";
+import type { AuthSubject, DecisionResult, DecisionUnavailable, GateRegistry, SeededDecision, SubjectKey } from "@qadi/core";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import { localEvaluation } from "./Evaluation.ts";
@@ -58,6 +64,9 @@ import { onRealSubjectChange, realSubjectState, setSandboxSubject } from "./Subj
 
 /** Which module this is. */
 export const build: SandboxSeamBuild = "qadi-sandbox-live";
+
+/** What a fetch of a decision runs in: the query's cache and its own service, which a watcher of the entry needs. */
+type QueryContext = Context.Context<Query.Cache | QadiDecision>;
 
 /** The seam each gate registry's client-role decision layer registered, while that layer's scope is open. */
 const seams = new WeakMap<GateRegistry, SandboxSeam>();
@@ -130,10 +139,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
       const listeners = new Set<() => void>();
       let active: Active | undefined = undefined;
       // What the fetcher decided under the override now set, by gate key, with the cache each was asked through; an end drops it.
-      const asked = new Map<
-        string,
-        Map<string, { readonly args: DecisionArgs; readonly context: Context.Context<Query.Cache | QadiDecision> }>
-      >();
+      const asked = new Map<string, Map<string, { readonly args: DecisionArgs; readonly context: QueryContext }>>();
 
       // The atom is cleared before the listeners hear of it, and the scope closes even if a listener throws.
       const swap = (next: Active | undefined): void => {
@@ -156,6 +162,8 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           const key = yield* mintKey(subject, random);
           const scope = yield* Scope.make();
           const evaluate = yield* localEvaluation(layer).pipe(Scope.provide(scope));
+          // Before the swap moves the gates to the sandbox's key, so no host entry is left unwatched for an instant.
+          yield* keepHosted(scope);
           swap({
             override: { state: { key, subject: Option.some(Redacted.make(wire)) }, evaluate },
             scope,
@@ -172,7 +180,35 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         });
       };
 
-      const track = (args: DecisionArgs, context: Context.Context<Query.Cache | QadiDecision>): void => {
+      // What the host's own evaluation answered for the real subject, by args: the entries a sandbox keeps watched while it lasts.
+      let hostedFor: SubjectKey | undefined = undefined;
+      const hosted = new Map<
+        string,
+        { readonly args: DecisionArgs; readonly context: QueryContext; readonly answer: SeededDecision }
+      >();
+      const remember = (args: DecisionArgs, context: QueryContext, answer: SeededDecision): void => {
+        if (args.subject !== hostedFor) hosted.clear();
+        hostedFor = args.subject;
+        hosted.set(JSON.stringify(args), { args, context, answer });
+      };
+      const hostAnswer = (args: DecisionArgs): SeededDecision | undefined =>
+        args.subject === hostedFor ? hosted.get(JSON.stringify(args))?.answer : undefined;
+
+      // While the sandbox lasts every gate asks under the sandbox's key, so nothing watches the host's entries and each would
+      // expire after its idle time, and a leave would ask the host again (WR-C-03). A watcher per entry the cache still holds,
+      // forked in the override's scope, keeps them; ending the override interrupts the fiber and releases the watcher.
+      const keepHosted = (scope: Scope.Scope): Effect.Effect<void> =>
+        Effect.forEach(
+          Array.from(hosted.values()),
+          ({ args, context }) =>
+            Effect.gen(function* () {
+              if (AsyncResult.isInitial(yield* QadiDecision.peek(args))) return;
+              yield* Effect.forkIn(Stream.runDrain(QadiDecision.changes(args)), scope, { startImmediately: true });
+            }).pipe(Effect.provideContext(context)),
+          { discard: true },
+        );
+
+      const track = (args: DecisionArgs, context: QueryContext): void => {
         const key = Option.getOrUndefined(gateKeyOf(GatePolicy.Ref({ ref: args.policy }), args.resource));
         if (key === undefined) return;
         const entries = asked.get(key) ?? new Map();
@@ -235,7 +271,7 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
           }),
       );
 
-      return { current: () => active?.override, track };
+      return { current: () => active?.override, track, remember, hostAnswer };
     }),
   );
 

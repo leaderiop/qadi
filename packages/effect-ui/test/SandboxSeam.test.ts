@@ -504,6 +504,35 @@ describe("a question asked again under the sandbox, when it is held", () => {
   );
 });
 
+describe("a sandbox that outlasts the query's idle time", () => {
+  it.effect("asks the host nothing after the leave, whatever the sandbox's duration, and shows the page's own verdict at once", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const asked: Array<string> = [];
+      const seen = yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(switchingPage(real), {});
+        yield* TestHost.settle;
+        const asksBefore = asked.length;
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: EvaluationServicesNone, subject: carol });
+        yield* TestHost.settle;
+        const sandboxed = root.text();
+        // Past the query's idle time (1 minute) and its refetch interval (5 minutes), with nothing but the sandbox's key asking.
+        yield* TestClock.adjust("20 minutes");
+        yield* TestHost.settle;
+        const during = asked.length - asksBefore;
+        seam.leave();
+        yield* TestHost.settle;
+        yield* TestClock.adjust("1 second");
+        yield* TestHost.settle;
+        return { asksBefore, sandboxed, during, left: root.text(), after: asked.length - asksBefore };
+      }).pipe(Effect.scoped, Effect.provide(localHost(real, gates, asked)));
+      assert.deepStrictEqual(seen, { asksBefore: 1, sandboxed: "allowed", during: 0, left: "denied", after: 0 });
+    }),
+  );
+});
+
 describe("what ends an override, and who is told", () => {
   /** An entry layer whose scope holds a finalizer that finishes a second later, counted once it has. */
   const slowToClose = (closed: { count: number }): Layer.Layer<never> =>
