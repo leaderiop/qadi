@@ -79,6 +79,53 @@ describe("an end the dock did not cause", () => {
   });
 });
 
+describe("an end the binding made just before the page's subject changed (WR-B-01)", () => {
+  const regionText = (dock: MountedDock): string => dock.root.querySelector("[role=status]")?.textContent ?? "";
+
+  it("is said once by the region of the dock that replaces the one whose region went with it", async () => {
+    const { dock, stub } = await started();
+    const said: Array<string> = [];
+    // Watches the root, not a region, and only the regions that replace the first: that region goes with the old run, and the sentence is owed in the next.
+    const original = dock.root.querySelector("[role=status]");
+    let previous = "";
+    const observer = new MutationObserver(() => {
+      const current = dock.root.querySelector("[role=status]");
+      const text = current === original ? "" : (current?.textContent ?? "");
+      if (text !== "" && text !== previous) said.push(text);
+      previous = text;
+    });
+    observer.observe(dock.root, { childList: true, characterData: true, subtree: true });
+
+    // The binding ends its override, then the host's re-render hands the dock the next subject's key: an Effect UI page's subject change.
+    await inAct(() => stub.endByPage());
+    await inAct(() => dock.handle.configure({ subjectKey: "second", sandboxSeam: stub.seam }));
+    await inAct(() => vi.waitFor(() => expect(regionText(dock)).toBe(sandboxText.endedAnnounced)));
+    await inAct(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+    observer.disconnect();
+
+    expect(said).toEqual([sandboxText.endedAnnounced]);
+  });
+
+  it("is not carried once its sentence has stood for a polite interval: a later change of subject says nothing", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { dock, stub } = await started();
+      await inAct(() => stub.endByPage());
+      await inAct(async () => {
+        await vi.advanceTimersByTimeAsync(3_100);
+      });
+      await inAct(() => dock.handle.configure({ subjectKey: "second", sandboxSeam: stub.seam }));
+      await inAct(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+
+      expect(regionText(dock)).not.toBe(sandboxText.endedAnnounced);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("a who-can grant withdrawn from a sandbox deciding as a directory subject", () => {
   it("says so once, ends the sandbox, and leaves a host input focused", async () => {
     const { dock, stub } = await started();

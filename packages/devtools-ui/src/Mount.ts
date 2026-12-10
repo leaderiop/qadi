@@ -43,6 +43,7 @@ import { pageStorage, readPreferences, writePreferences } from "./Preferences.ts
 import type { Preferences } from "./Preferences.ts";
 import { makePresetSource, pollReading, pollTargetOf, samePollTarget } from "./Preset.ts";
 import type { PollTarget } from "./Preset.ts";
+import { POLITE_INTERVAL } from "./state/Announcer.ts";
 import { heldSubjectKey, operatorOf } from "./state/HeldSubjectKey.ts";
 import { makePageSession } from "./state/PageSession.ts";
 import type { PageSession } from "./state/PageSession.ts";
@@ -205,6 +206,11 @@ interface Run {
   readonly page: PageSession | undefined;
   /** The run's sandbox controller, which leaves its sandbox when the run's scope closes. */
   readonly sandbox: SandboxController;
+  /**
+   * Whether the binding ended this run's sandbox and the region that said so has not stood for one polite interval, so that
+   * replacing the run now removes it unheard and the next run says the end (WR-B-01).
+   */
+  endedUnheard: boolean;
   /** What the controller shows its banner from: the mount's page and host, and the content the run's renderer fills. */
   readonly banner: SandboxBannerSlot;
   readonly source: (options: IslandOptions) => Source | undefined;
@@ -343,6 +349,29 @@ export const mountIsland = (
           };
   };
 
+  // The ends the binding makes by itself are said in the run's own region, which a rebuild takes away at once. The mount, which
+  // outlives runs, keeps the end until its sentence has stood for one polite interval, so the run that replaces this one says it.
+  const watchEnds = (self: Run): Effect.Effect<void, never, Scope.Scope> =>
+    Effect.gen(function* () {
+      const fork = Effect.runForkWith(yield* Effect.context<never>());
+      let timer: Fiber.Fiber<void> | undefined;
+      const settle = (): void => {
+        if (timer !== undefined) fork(Fiber.interrupt(timer));
+        timer = undefined;
+      };
+      const stop = self.sandbox.events((event) => {
+        settle();
+        self.endedUnheard = event._tag === "Ended" || event._tag === "Withdrawn";
+        if (self.endedUnheard) {
+          timer = fork(Effect.sleep(POLITE_INTERVAL).pipe(Effect.andThen(Effect.sync(() => void (self.endedUnheard = false)))));
+        }
+      });
+      yield* Effect.addFinalizer(() => Effect.sync(() => {
+        stop();
+        settle();
+      }));
+    });
+
   // A run in `scope`: the model takes `next` or refuses it, which closes the scope, and the poll starts.
   const openRun = (scope: Scope.Closeable, next: IslandOptions): Effect.Effect<Run, ModelRefusedInputs> =>
     Effect.gen(function* () {
@@ -356,7 +385,8 @@ export const mountIsland = (
       };
       const sandbox = yield* sandboxController({ model, seam: sandboxSeam, banner, operator: operatorOf(next.subjectKey) });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
-      const self: Run = { scope, model, page, sandbox, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
+      const self: Run = { scope, model, page, sandbox, endedUnheard: false, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
+      yield* watchEnds(self);
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });
       yield* Effect.addFinalizer(() => Effect.sync(() => startPoll(self, undefined)));
       startPoll(self, pollTargetOf(next));
@@ -381,7 +411,7 @@ export const mountIsland = (
       tab: carrying?.tab ?? (drawn ?? previous).model.dock.getSnapshot().tab,
       focused: carrying?.focused ?? root.activeElement !== null,
       // A rebuild in flight keeps what an earlier one found: the sandbox it saw on is gone with its run, however many runs ago.
-      sandboxEnded: carrying?.sandboxEnded === true || previous.sandbox.state.getSnapshot().sandbox !== undefined,
+      sandboxEnded: carrying?.sandboxEnded === true || previous.endedUnheard || previous.sandbox.state.getSnapshot().sandbox !== undefined,
     };
     rebuilding = Effect.runFork(
       Effect.gen(function* () {
