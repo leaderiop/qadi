@@ -6,16 +6,16 @@ current_phase: 126
 current_phase_name: Exploring
 current_plan: 34
 status: executing
-stopped_at: Completed 126-37-PLAN.md
-last_updated: "2026-12-10T20:55:05.939Z"
+stopped_at: Completed 126-38-PLAN.md
+last_updated: "2026-12-10T21:11:38.568Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 19b4f315d8e59afc496a111f14ee226878ea21cf
+state_head: e8648f69d7c03e012150bee1999d5b9c288a050d
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 194
-  completed_plans: 193
+  completed_plans: 194
   percent: 67
 ---
 
@@ -1252,6 +1252,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P35 | 32 min | 3 tasks | 15 files |
 | Phase 126 P36 | 2h 30m | 3 tasks | 4 files |
 | Phase QD-126 P37 | 45 min | 3 tasks | 19 files |
+| Phase 126 P38 | 16 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2404,6 +2405,7 @@ Progress: [███████░░░] 67%
 - [Phase 126]: 126-35: one 0.13 upgrade-guide section per breaking changeset paragraph; TabId gaining sandbox is breaking in the devtools and devtools-ui changesets
 - [Phase 126]: 126-36: the final gate ran stepwise (pnpm example replaced by the three example checks, Next e2e from the throwaway 3299/3298 copy); every step, the surface compare (74 = expected lines) and the orchestrator's mutation run passed
 - [Phase QD-126]: Plan 37: port-fault arming is a closed FaultArming member of the #sandbox-resolved controller (Armable from the live module, Refused NotDevelopment from the off module); the headless @qadi/devtools FaultsSession has no build condition and refuses nothing
+- [Phase 126]: 126-38: port faults are development-only, proven in a browser in each example and recorded in the spec as CCR-QD-571 (autonomous decision, not an owner approval)
 
 ### Pending Todos
 
@@ -2536,8 +2538,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T20:55:04.003Z
-Stopped at: Completed 126-37-PLAN.md
+Last session: 2026-12-10T21:11:36.343Z
+Stopped at: Completed 126-38-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
