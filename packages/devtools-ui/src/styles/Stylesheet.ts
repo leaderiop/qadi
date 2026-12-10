@@ -104,9 +104,7 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-pill-hint { color: var(--qd-muted); }`,
   `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
   `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); max-height: calc(100vh - var(--qd-banner-block, 0px)); border-top: 1px solid var(--qd-border-strong); }`,
-  `.qd-dock--right { top: 0; right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
-  // The banner owns the viewport's top edge and a side dock starts under it: a rule of its own, because the placement's `top: 0` is pinned (ADR-QD-248).
-  `.qd-dock.qd-dock--right { top: var(--qd-banner-block, 0px); }`,
+  `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
   `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; }`,
   `.qd-separator { position: absolute; z-index: 1; padding: var(--qd-space-xs); background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
   `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,

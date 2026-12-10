@@ -69,7 +69,7 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
       "border-top": "1px solid var(--qd-border-strong)",
     });
     declares(".qd-dock--right", {
-      top: "0",
+      top: "var(--qd-banner-block, 0px)",
       right: "0",
       bottom: "0",
       width: "var(--qd-size)",

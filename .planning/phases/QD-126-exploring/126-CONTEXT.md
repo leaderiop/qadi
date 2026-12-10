@@ -988,6 +988,8 @@ A plan `<precondition>` that waits on one of these is satisfied by this record. 
 
 **Owner approval, fourth round (2026-12-10):** (9) the plain-page axe scan's scroll-edge acceptance is by measured geometry, replacing the two selector rows (`.qd-ink--deny` and `.qd-sim-label`) in `examples/plain-page/e2e/a11y.spec.ts` (2026-12-10).
 
+**Owner approval, fifth round (2026-12-10):** (10) the side dock's banner offset is folded into the base `.qd-dock--right` rule as UI-SPEC states (`top: var(--qd-banner-block, 0px)`), the more specific `.qd-dock.qd-dock--right` rule plan 26 added is deleted, and the pre-phase pin in `packages/devtools-ui/test/dock/ShellStyles.test.ts` moves from `top: 0` to the banner offset (2026-12-10).
+
 </specifics>
 
 <deferred>

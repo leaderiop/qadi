@@ -81,7 +81,7 @@ describe("the banner's inner boxes", () => {
 
 describe("the dock and the lens yield the top edge to the banner", () => {
   it("a side dock starts under the banner, and falls back to the top edge with no banner", () => {
-    assert.strictEqual(rule(".qd-dock.qd-dock--right").get("top"), "var(--qd-banner-block, 0px)");
+    assert.strictEqual(rule(".qd-dock--right").get("top"), "var(--qd-banner-block, 0px)");
   });
 
   it("a bottom dock's height stops under the banner", () => {
