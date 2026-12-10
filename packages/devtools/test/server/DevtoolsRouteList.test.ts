@@ -1,8 +1,9 @@
 /**
  * The routes `devtoolsRoutes` and `devtoolsServer` mount, listed from the permission registry with
  * every option given: each is a `GET` at one of the six `devtoolsPath` values, none takes a path
- * parameter, the who-can grant answers an empty body to any query, and no path names a view-as or a
- * sandbox action (ADR-QD-248, T-126-02, T-126-12).
+ * parameter, the who-can grant answers an empty body to any query, and no path names a view-as, an
+ * impersonation or a sandbox action, each such path answering 404 to a GET and a POST (ADR-QD-248, BEH-QD-1041,
+ * INV-QD-501, T-126-02, T-126-11, T-126-12).
  *
  * Who-can is computed in the dock over candidates the dock holds, so the server must never answer
  * subjects, and the sandbox's view-as is the dock's own and never reaches the server. The list is read
@@ -51,18 +52,19 @@ const PREFIXES: ReadonlyArray<`/${string}` | undefined> = [undefined, "/api"];
 const closedList = (prefix: `/${string}` | undefined): ReadonlySet<string> =>
   new Set(ROUTES.map((route) => devtoolsPath(route, prefix)));
 
-/** A path that names a view-as or a sandbox action: the substrings `view` and `sandbox`, or an `as` segment. */
+/** A path that names a view-as, an impersonation or a sandbox action: the substrings `view`, `sandbox` and `impersonat`, or an `as` or `subject` segment, with its leading underscores read away (the routes are `__name`). */
 const namesViewAsOrSandbox = (path: string): boolean =>
-  /view|sandbox/i.test(path) || path.split("/").some((segment) => segment.toLowerCase() === "as");
+  /view|sandbox|impersonat/i.test(path) ||
+  path.split("/").some((segment) => ["as", "subject"].includes(segment.replace(/^_+/, "").toLowerCase()));
 
 /** A path parameter or a wildcard in a route's pattern. */
 const hasPathParameter = (path: string): boolean => /[:*{}]/.test(path);
 
 type Endpoint = { readonly method: string; readonly path: string };
 
-const get = (handler: (request: Request) => Promise<Response>, path: string) =>
+const get = (handler: (request: Request) => Promise<Response>, path: string, method = "GET") =>
   Effect.promise(() =>
-    handler(new Request(`http://srv.test${path}`, { headers: { authorization: "Bearer root-token" } })),
+    handler(new Request(`http://srv.test${path}`, { method, headers: { authorization: "Bearer root-token" } })),
   );
 
 /** Every endpoint the registry lists, read through the registry's own route. */
@@ -148,9 +150,21 @@ describe("the routes the devtools builders mount (ADR-QD-248)", () => {
           const answered = yield* get(handler, `${path}?subject=alice&policy=x&resource=doc-1`);
           assert.strictEqual(answered.status, 204);
           assert.strictEqual(yield* Effect.promise(() => answered.text()), "");
-          for (const beside of ["__who-can/alice", "__view-as", "__sandbox", "__who-can/subjects", "__as/alice"]) {
+          for (const beside of [
+            "__who-can/alice",
+            "__view-as",
+            "__view-as/alice",
+            "__sandbox",
+            "__sandbox/start",
+            "__who-can/subjects",
+            "__as/alice",
+            "__impersonate/alice",
+            "__subject/alice",
+          ]) {
             const base = prefix ?? "";
-            assert.strictEqual((yield* get(handler, `${base}/${beside}`)).status, 404, beside);
+            for (const method of ["GET", "POST"]) {
+              assert.strictEqual((yield* get(handler, `${base}/${beside}`, method)).status, 404, `${method} ${beside}`);
+            }
           }
           yield* Effect.promise(dispose);
         }));
@@ -164,7 +178,7 @@ describe("the routes the devtools builders mount (ADR-QD-248)", () => {
   });
 
   it("the view-as and sandbox check refuses what it describes (its positive twin)", () => {
-    for (const path of ["/__view-as", "/api/__sandbox/reset", "/x/as/alice", "/x/As/bob"]) {
+    for (const path of ["/__view-as", "/api/__sandbox/reset", "/x/as/alice", "/x/As/bob", "/__impersonate/alice", "/__subject/alice"]) {
       assert.isTrue(namesViewAsOrSandbox(path), path);
     }
   });
