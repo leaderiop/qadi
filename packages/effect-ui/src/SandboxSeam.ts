@@ -18,7 +18,7 @@ import type * as Result from "effect/Result";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { AuthSubject, GateRegistry, StandingEvaluationServices } from "@qadi/core";
 import type { Query } from "effect/ui";
-import type { DecisionArgs } from "./DecisionQuery.ts";
+import type { DecisionArgs, QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionEvaluator } from "./Evaluation.ts";
 import type { SubjectState } from "./Subject.ts";
 
@@ -62,11 +62,13 @@ export interface SandboxSeam {
   readonly yourself: () => Result.Result<AuthSubject, YourselfUnavailable>;
   readonly subscribe: (listener: () => void) => () => void;
   /**
-   * Asks the entries decided under the hold's `key` (a `gateKeyOf` key) again, each once it holds its first answer.
+   * Asks the entries decided under the hold's `key` (a `gateKeyOf` key) again, each once it holds its first answer, a
+   * failure being one as it is in the React binding.
    *
    * A `Rechecking` hold answers the first ask and holds the next, and an entry only asks again when it is invalidated,
    * so the island calls this once the first ask has begun: the invalidation lands on a settled entry, restarts its
-   * fetch, and that second ask is the one that waits. An entry the override has not decided is left alone.
+   * fetch, and that second ask is the one that waits. An entry the override has not decided is left alone. The wait for
+   * the first answer is a fiber of the override's own scope, so ending the override interrupts it.
    */
   readonly reask: (key: string) => void;
   /** The key the active override's state holds, minted for that activation, or `undefined` when none is set. */
@@ -86,8 +88,11 @@ export interface SandboxOverride {
 /** What the override service holds: the override now set, or `undefined`. */
 export interface SandboxOverridesShape {
   readonly current: () => SandboxOverride | undefined;
-  /** Tells the seam the fetcher is deciding `args` under the override, with the cache it was asked through, so `reask` can reach it. */
-  readonly track: (args: DecisionArgs, cache: Context.Context<Query.Cache>) => void;
+  /**
+   * Tells the seam the fetcher is deciding `args` under the override, with the context it was asked through (the query's cache
+   * and its fetcher), so `reask` can watch and invalidate the entry.
+   */
+  readonly track: (args: DecisionArgs, context: Context.Context<Query.Cache | QadiDecision>) => void;
 }
 
 /**

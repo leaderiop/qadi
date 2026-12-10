@@ -7,14 +7,17 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   AttributeResolver,
   DECISIONS_ROUTE_PATH,
+  PortReply,
   EvaluationServicesNone,
   GatePolicy,
   definePolicies,
   gateKeyOf,
   gte,
+  attributeResolverPort,
   hasAttribute,
   makeGateRegistry,
   makeSubject,
+  scriptedPort,
 } from "@qadi/core";
 import type { GateRegistry } from "@qadi/core";
 import * as Cause from "effect/Cause";
@@ -23,6 +26,8 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Supervisor from "effect/Supervisor";
+import type * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -435,6 +440,66 @@ describe("a question asked again under the sandbox", () => {
         assert.strictEqual(reads.count, 2);
         assert.strictEqual(asked.length, hostAsks);
       }).pipe(Effect.scoped, Effect.provide(hostOver(real, gates, asked)));
+    }),
+  );
+});
+
+describe("a question asked again under the sandbox, when it is held", () => {
+  it.effect("a failed first answer is an answer: the re-ask lands, as it does in the React binding", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const down = scriptedPort(attributeResolverPort, () => PortReply.fail("down"));
+      yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(gatedPage, {});
+        yield* TestHost.settle;
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: Layer.merge(EvaluationServicesNone, down.layer), subject: carol });
+        yield* TestHost.settle;
+        assert.strictEqual(down.calls.length, 1);
+        // The poll this replaced waited for a decision, and a failure is none: the hold never took effect.
+        seam.reask(gatedKey);
+        yield* TestHost.settle;
+        yield* TestClock.adjust("20 millis");
+        yield* TestHost.settle;
+        assert.strictEqual(down.calls.length, 2);
+        assert.strictEqual(root.text(), "denied");
+      }).pipe(Effect.scoped, Effect.provide(hostOver(real, gates)));
+    }),
+  );
+
+  it.effect("waits in the override's scope: a leave interrupts every fiber a re-ask forked, and a question never answered leaves none", () =>
+    Effect.gen(function* () {
+      const gates = makeGateRegistry();
+      const real = yield* stateOf(dave);
+      const live = new Set<Fiber.Fiber<unknown, unknown>>();
+      const tracker: Supervisor.Supervisor = {
+        onStart: (fiber) => void live.add(fiber),
+        onEnd: (fiber) => void live.delete(fiber),
+        onBlock: () => {},
+        onUnblock: () => {},
+      };
+      const never = Layer.succeed(AttributeResolver, { resolve: () => Effect.never });
+      yield* Effect.gen(function* () {
+        yield* TestHost.mount(gatedPage, {});
+        yield* TestHost.settle;
+        const seam = yield* seamOf(gates);
+        yield* seam.enter({ layer: Layer.merge(EvaluationServicesNone, never), subject: carol });
+        yield* TestHost.settle;
+        const before = new Set(live);
+        seam.reask(gatedKey);
+        seam.reask(gatedKey);
+        yield* TestHost.settle;
+        const waiting = [...live].filter((fiber) => !before.has(fiber));
+        assert.isAbove(waiting.length, 0, "the unanswered question holds a waiting fiber");
+        seam.leave();
+        yield* TestHost.settle;
+        assert.deepStrictEqual(
+          waiting.filter((fiber) => live.has(fiber)),
+          [],
+          "no fiber the re-ask forked outlives the override",
+        );
+      }).pipe(Effect.scoped, Effect.provide(hostOver(real, gates)), Effect.withSupervisor(tracker));
     }),
   );
 });

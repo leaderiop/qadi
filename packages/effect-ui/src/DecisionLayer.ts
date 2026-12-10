@@ -7,6 +7,7 @@
  *
  * No `"use client"`: a server render builds it too.
  */
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -175,7 +176,9 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           const overrides = Option.getOrUndefined(sandbox);
           const sandboxed = overrides?.current();
           if (overrides !== undefined && sandboxed !== undefined && sandboxed.state.key === state.key) {
-            overrides.track(args, yield* Effect.context<Query.Cache>());
+            // The fetch runs with the query's own service in its context, which `reask` needs to watch the entry.
+            const self = yield* Effect.serviceOption(QadiDecision);
+            if (Option.isSome(self)) overrides.track(args, Context.add(yield* Effect.context<Query.Cache>(), QadiDecision, self.value));
             return yield* sandboxed.evaluate({ args, policy: policy.value, state, includeTrace: false });
           }
           const held = server ? Option.none() : yield* heldSeed(args);

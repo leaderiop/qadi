@@ -33,13 +33,14 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
+import * as Stream from "effect/Stream";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as CryptoError from "effect/crypto/CryptoError";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import type { Query } from "effect/ui";
-import { GatePolicy, currentDecision, encodeAuthSubject, gateKeyOf, makeSubject, subjectKeyOf } from "@qadi/core";
-import type { AuthSubject, GateRegistry, SubjectKey } from "@qadi/core";
+import { GatePolicy, encodeAuthSubject, gateKeyOf, makeSubject, outcomeOf, subjectKeyOf } from "@qadi/core";
+import type { AuthSubject, DecisionResult, DecisionUnavailable, GateRegistry, SubjectKey } from "@qadi/core";
 import { QadiDecision } from "./DecisionQuery.ts";
 import type { DecisionArgs } from "./DecisionQuery.ts";
 import { localEvaluation } from "./Evaluation.ts";
@@ -69,6 +70,12 @@ interface Active {
   /** The real subject's key when the sandbox was entered: the end by a subject change compares against it. */
   readonly realKey: SubjectKey | undefined;
 }
+
+/** Whether a result holds an answer for `subject`: anything but a first ask or a re-check still running. */
+const answered = (result: DecisionResult<DecisionUnavailable>, subject: SubjectKey): boolean => {
+  const outcome = outcomeOf(result, subject)._tag;
+  return outcome !== "Pending" && outcome !== "Rechecking";
+};
 
 /** Closes `scope` now, and runs what is left of its finalizers in the background when they did not all finish at once. */
 const closeInBackground = (scope: Scope.Closeable): void => {
@@ -118,10 +125,15 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         onNone: () => SecureRandom.layerWebCrypto,
         onSome: (service) => Layer.succeed(SecureRandom.SecureRandom, service),
       });
+      // Forked in the layer's own context, so a clock or supervisor it was built under governs what the seam forks.
+      const runFork = Effect.runForkWith(yield* Effect.context<never>());
       const listeners = new Set<() => void>();
       let active: Active | undefined = undefined;
       // What the fetcher decided under the override now set, by gate key, with the cache each was asked through; an end drops it.
-      const asked = new Map<string, Map<string, { readonly args: DecisionArgs; readonly cache: Context.Context<Query.Cache> }>>();
+      const asked = new Map<
+        string,
+        Map<string, { readonly args: DecisionArgs; readonly context: Context.Context<Query.Cache | QadiDecision> }>
+      >();
 
       // The atom is cleared before the listeners hear of it, and the scope closes even if a listener throws.
       const swap = (next: Active | undefined): void => {
@@ -160,28 +172,32 @@ export const sandboxSeamLayer: SandboxSeamLayerOf = (gates) =>
         });
       };
 
-      const track = (args: DecisionArgs, cache: Context.Context<Query.Cache>): void => {
+      const track = (args: DecisionArgs, context: Context.Context<Query.Cache | QadiDecision>): void => {
         const key = Option.getOrUndefined(gateKeyOf(GatePolicy.Ref({ ref: args.policy }), args.resource));
         if (key === undefined) return;
         const entries = asked.get(key) ?? new Map();
-        entries.set(JSON.stringify(args), { args, cache });
+        entries.set(JSON.stringify(args), { args, context });
         asked.set(key, entries);
       };
 
-      // Each entry is invalidated once it holds a settled decision: before that, the invalidation would restart the first
-      // ask and leave a re-check with no verdict to read over. The wait ends with the override it began under.
+      // Each entry is invalidated once it holds an answer (a failure is one, as in the React binding): before that, the
+      // invalidation would restart the first ask and leave a re-check with no verdict to read over. The wait is the entry's own
+      // change stream, forked in the override's scope, so ending the override interrupts it and releases its watcher.
       const reask = (key: string): void => {
         const under = active;
-        for (const { args, cache } of asked.get(key)?.values() ?? []) {
-          Effect.runFork(
-            Effect.gen(function* () {
-              while (active === under) {
-                if (currentDecision(yield* QadiDecision.peek(args), args.subject) !== undefined) {
-                  return yield* QadiDecision.invalidate(args);
-                }
-                yield* Effect.sleep("5 millis");
-              }
-            }).pipe(Effect.provideContext(cache)),
+        if (under === undefined) return;
+        for (const { args, context } of asked.get(key)?.values() ?? []) {
+          runFork(
+            Effect.forkIn(
+              QadiDecision.changes(args).pipe(
+                Stream.filter((result) => answered(result, args.subject)),
+                Stream.take(1),
+                Stream.runDrain,
+                Effect.andThen(QadiDecision.invalidate(args)),
+                Effect.provideContext(context),
+              ),
+              under.scope,
+            ),
           );
         }
       };
