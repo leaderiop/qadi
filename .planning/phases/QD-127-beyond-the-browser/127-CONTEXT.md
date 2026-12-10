@@ -1150,6 +1150,22 @@ All decisions below were made autonomously on 2026-12-10 under the owner's stand
 9. **D-27, the MCP's strict default redaction** (resource ids only, subject attributes dropped), stricter than the
    upstream's. Recommended: accept.
 
+### Orchestrator's resolution of the owner flags (decided autonomously, 2026-12-10)
+
+Under the owner's standing instruction (decide every grey area, the cleanest solution, not the simplest) and phase 126's standing approval 8 (an additive closed-union pin that weakens nothing needs no further approval), each flag above is settled as its default:
+
+1. DVCLI-04 is amended to its true shape: the bin imports `@effect/platform-node` subpaths plus exactly one `node:http` `createServer`, held by the `CLI_BIN_BUDGET` row. REQUIREMENTS.md's wording follows in the plan that lands the bin.
+2. `redis` is installed as the platform's peer and never loaded; gate 14 asserts it is not loaded. Recorded in ADR-QD-250.
+3. The `whyNot` capability is its own grant for the MCP only; the dock and `qadi explain` keep phase 124's rule (why-not under read). An additive member, covered by approval 8.
+4. The diagnostics `deployment` key is an additive wire key, covered by approval 8.
+5. DVJOIN-01: the chip copies and identifies the trace for Effect DevTools (whose 4.2.0 protocol cannot be told to open one), with a test proving it is the same trace. The requirement's "opens" is amended to say so, not deferred.
+6. The model and log-row pins (`DockModelInputs.commands`, a `ModelBounds` row, `logLine` with `causedBy`) are additive, covered by approval 8.
+7. The agreement corpus gains its `mcp` member, covered by approval 8.
+8. The root `build` gains the island bundling step (Vite), with ADR-QD-049 amended in the same plan.
+9. The MCP's own redaction defaults to strict (resource ids only, subject attributes dropped).
+
+Any pin change that is not purely additive, or any change to a test expectation that existed at the phase base, still goes to the owner before it is made.
+
 </specifics>
 
 <deferred>
