@@ -11,3 +11,5 @@ Fix: in each flagged paragraph, name the gate by its script (`node scripts/check
 `node scripts/check-api-surface.mjs` for gate 13, `node scripts/check-devtools-claims.mjs` for gate 12) and keep one step's command per
 paragraph. The phase's docs plan (the one that rewrites the ADR's claims as built) is the natural owner, and `pnpm check` is red on
 gate 11 until then.
+
+- Resolved 2026-12-11 by the orchestrator in 5d307b95f: the 17 gate-11 references in ADR-QD-249 and ADR-QD-250 now name their scripts; `node scripts/check-dod-table.mjs` exits 0.
