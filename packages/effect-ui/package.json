@@ -18,6 +18,17 @@
   },
   "description": "Effect UI binding for Qadi: decisions as queries, read through core",
   "sideEffects": false,
+  "imports": {
+    "#sandbox": {
+      "types": "./src/SandboxSeamOff.ts",
+      "bun": {
+        "development": "./src/SandboxSeamLive.ts",
+        "default": "./src/SandboxSeamOff.ts"
+      },
+      "development": "./lib/SandboxSeamLive.js",
+      "default": "./lib/SandboxSeamOff.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",

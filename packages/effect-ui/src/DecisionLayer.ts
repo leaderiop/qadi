@@ -36,6 +36,8 @@ import { gateRegistrationLayer } from "./GateRegistration.ts";
 import { countDehydrated, countMismatch, countRecheck } from "./HydrationCounts.ts";
 import { recheckLayer } from "./Recheck.ts";
 import type { HydrationMarker, RecheckDecisions, StartupRecheck } from "./Recheck.ts";
+import { sandboxSeamLayer } from "./SandboxReach.ts";
+import { SandboxOverrides } from "./SandboxSeam.ts";
 import { currentSubjectState, SetSubject, setSubjectLayer } from "./Subject.ts";
 
 /**
@@ -68,6 +70,15 @@ export interface DecisionLayerOptions<R> {
    */
   readonly gates?: GateRegistry | undefined;
 }
+
+/**
+ * What the fetcher's layer is provided before it builds: the sandbox seam of `options.gates`, or nothing.
+ *
+ * Only a client role with `gates` registers one, so the server role and a page with no registry carry none, and
+ * outside development `#sandbox` makes this empty whatever the options are.
+ */
+const sandboxLayer = <R>(options: DecisionLayerOptions<R>): Layer.Layer<never, never, AtomRegistry.AtomRegistry> =>
+  options.role === "client" && options.gates !== undefined ? sandboxSeamLayer(options.gates) : Layer.empty;
 
 /** A seed as the same seed for `key`, so a server's seed covers an entry on hydration (INV-QD-463). */
 const keyedFor = (seed: SeededDecision, key: SubjectKey): SeededDecision =>
@@ -126,6 +137,12 @@ const heldSeed = (args: DecisionArgs): Effect.Effect<Option.Option<SeededDecisio
  * start-up re-check ran, because something else asked, is warned of once per layer build: that page
  * showed its seeds unchecked until then (AR-118-01).
  *
+ * Under `development` and with `gates` in the client role, the fetcher also answers a development sandbox's
+ * override when one is set (`sandboxSeamOf(gates)`): the entry is guarded as above under the sandbox's own
+ * subject key, then answered by a local sealed evaluation against this catalog with the override's layer,
+ * whatever `evaluate` is configured, and never counted as a re-check of a seed (ADR-QD-248). Under every other
+ * condition `#sandbox` resolves to nothing and this branch never runs.
+ *
  * With `gates` and the client role it also provides the package-private `GateRegistration`, which a
  * mounted gate reads with `Effect.serviceOption` to register itself. It is not in the layer's type,
  * because it is optional by design: in every other case the service is absent, not empty, and so is
@@ -139,6 +156,7 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
     QadiDecision.toLayer(
       Effect.gen(function* () {
         const registry = yield* AtomRegistry.AtomRegistry;
+        const sandbox = yield* Effect.serviceOption(SandboxOverrides);
         const warned = yield* Ref.make(false);
         const evaluate = yield* options.evaluate;
         const server = options.role === "server";
@@ -153,6 +171,11 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
           }
           const policy = catalog.resolve(args.policy);
           if (Option.isNone(policy)) return yield* new DecisionUnavailable({ reason: "UnknownPolicy" });
+          // A sandbox's entry is answered sealed and local: no seed is held for its key, so nothing is re-checked.
+          const sandboxed = Option.getOrUndefined(Option.map(sandbox, (overrides) => overrides.current()));
+          if (sandboxed !== undefined && sandboxed.state.key === state.key) {
+            return yield* sandboxed.evaluate({ args, policy: policy.value, state, includeTrace: false });
+          }
           const held = server ? Option.none() : yield* heldSeed(args);
           const seed = yield* evaluate({ args, policy: policy.value, state, includeTrace });
           if (Option.isSome(held)) {
@@ -188,7 +211,7 @@ export const decisionLayer = <Policies extends Readonly<Record<string, Policy>>,
         });
         return server ? (args: DecisionArgs) => fetch(args).pipe(Effect.catchCause(() => Effect.interrupt)) : fetch;
       }),
-    ),
+    ).pipe(Layer.provide(sandboxLayer(options))),
     setSubjectLayer,
     recheckLayer(options.role, started),
     options.role === "client" && options.gates !== undefined ? gateRegistrationLayer(options.gates) : Layer.empty,

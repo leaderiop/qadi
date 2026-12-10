@@ -40,8 +40,25 @@ export type SubjectState = typeof SubjectState.Type;
  */
 const subjectAtom = Atom.make<SubjectState>(undefined).pipe(Atom.keepAlive);
 
-/** The read-only projection of {@link subjectAtom}: `UiAtom.share` of it returns a `Shared` with no `set`. */
-const readOnlySubject = Atom.readable((get) => get(subjectAtom));
+/**
+ * The subject a development sandbox decides as, while one is set: `undefined` outside one.
+ *
+ * Module-private like {@link subjectAtom}, and written only by {@link setSandboxSubject}, which the sandbox seam
+ * calls. It is a second atom beside the subject, never a write of it, so a sandbox changes what every gate and the
+ * fetcher read without touching the session's value or dispatching {@link SetSubject} (ADR-QD-248, INV-QD-502).
+ * Kept alive: its value is the whole of the override, and a node dropped for want of a reader would end it.
+ */
+const sandboxSubjectAtom = Atom.make<NonNullable<SubjectState> | undefined>(undefined).pipe(Atom.keepAlive);
+
+/**
+ * The read-only projection every gate and the fetcher read: the sandbox's subject while one is set, else the real one.
+ *
+ * `UiAtom.share` of it returns a `Shared` with no `set`.
+ */
+const readOnlySubject = Atom.readable((get) => get(sandboxSubjectAtom) ?? get(subjectAtom));
+
+/** The read-only projection of the real subject alone: what a sandbox's "as yourself" and its end-by-subject-change read. */
+const realSubject = Atom.readable((get) => get(subjectAtom));
 
 /**
  * The subject as a value shared with every component that lists it in `reads`, read-only.
@@ -91,13 +108,43 @@ export const setSubjectLayer = SetSubject.toLayer(
 );
 
 /**
- * The registry's current subject state, which the decision fetcher compares keys against.
+ * The registry's current subject state, which the decision fetcher compares keys against: the sandbox's while one
+ * is set, else the real one.
  *
  * Package-private: out of the barrel.
  */
 export const currentSubjectState: Effect.Effect<SubjectState, never, AtomRegistry.AtomRegistry> = Effect.gen(
   function* () {
     const registry = yield* AtomRegistry.AtomRegistry;
-    return registry.get(subjectAtom);
+    return registry.get(readOnlySubject);
   },
 );
+
+/**
+ * The registry's real subject state, whatever a sandbox is set: a sandbox's "as yourself" and its end by a subject
+ * change read it.
+ *
+ * Package-private: out of the barrel.
+ */
+export const realSubjectState = (registry: AtomRegistry.AtomRegistry): SubjectState => registry.get(realSubject);
+
+/**
+ * Calls `listener` with the real subject state whenever it changes.
+ *
+ * Returns the unsubscription. Package-private: out of the barrel.
+ */
+export const onRealSubjectChange = (
+  registry: AtomRegistry.AtomRegistry,
+  listener: (state: SubjectState) => void,
+): (() => void) => registry.subscribe(realSubject, listener);
+
+/**
+ * Sets, or with `undefined` clears, the subject every gate and the fetcher read in `registry`.
+ *
+ * The one write of {@link sandboxSubjectAtom}, called only by the development sandbox seam. It never writes the
+ * real subject. Package-private: out of the barrel.
+ */
+export const setSandboxSubject = (
+  registry: AtomRegistry.AtomRegistry,
+  state: NonNullable<SubjectState> | undefined,
+): void => registry.set(sandboxSubjectAtom, state);
