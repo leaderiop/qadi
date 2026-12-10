@@ -6,16 +6,16 @@ current_phase: 126
 current_phase_name: Exploring
 current_plan: 34
 status: executing
-stopped_at: Completed 126-34-PLAN.md
-last_updated: "2026-12-10T14:45:15.907Z"
+stopped_at: Completed 126-35-PLAN.md
+last_updated: "2026-12-10T15:10:23.466Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: ea4749bf0b88b1269c202b297196e1bb06978d8b
+state_head: e88c7243d82f9430c7c46b75d63518fc7ca49c69
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 190
+  completed_plans: 191
   percent: 67
 ---
 
@@ -1249,6 +1249,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P32 | 80 min | 3 tasks | 14 files |
 | Phase 126 P33 | 20 min | 3 tasks | 5 files |
 | Phase 126 P34 | 40min | 3 tasks | 14 files |
+| Phase 126 P35 | 32 min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -2397,6 +2398,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: 126-32: the Effect UI newsroom keys the dock on the cookie's real subject key, not the shared value a sandbox overrides; a key-only host refuses Yourself, so its sandbox proofs run as a declared role, and holds are pressed on the Sandbox tab (Effect UI gates have no element for the lens). Decided autonomously.
 - [Phase 126]: 126-33: the Next newsroom's dock gets its catalogue through Shell directly (roles and policies cross the Server Component boundary); the editor-only control on /newsroom is the draft body, since the source line's binding obligation makes Can render its fallback for every subject
 - [Phase 126]: 126-33: a seeded guard is held on its seed by holding /api/ports/** in the e2e, and one lens popover that stays open reads the decision id before, during and after the sandbox, because the lens ignores a click on the guard it already holds as the pick
+- [Phase 126]: 126-35: the doc-example scratch tsconfig emits no declarations; TS2883 fired on every effect-ui example once devtools-ui linked @qadi/effect-ui as an optional peer
+- [Phase 126]: 126-35: one 0.13 upgrade-guide section per breaking changeset paragraph; TabId gaining sandbox is breaking in the devtools and devtools-ui changesets
 
 ### Pending Todos
 
@@ -2529,8 +2532,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T14:45:12.823Z
-Stopped at: Completed 126-34-PLAN.md
+Last session: 2026-12-10T15:10:14.550Z
+Stopped at: Completed 126-35-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
