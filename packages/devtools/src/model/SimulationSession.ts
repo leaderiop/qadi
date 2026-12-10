@@ -230,6 +230,7 @@ export interface SimulationSession {
    *
    * Nothing runs: a run held before is dropped, and the Simulator's own `run` is the only command that evaluates
    * (BEH-QD-1025). Every part of the form but those four starts empty, because the cell never said what the ports held.
+   * A cell measured on a snapshot hands over that snapshot's answers (`capture`).
    */
   readonly seedFrom: (seed: {
     readonly policy: Policy;
@@ -237,6 +238,12 @@ export interface SimulationSession {
     readonly action: string;
     readonly resource: Resource;
     readonly source: SourceChoice;
+    /**
+     * The answers the cell was measured on, when its source was `Snapshot`: the Simulator adopts them as its own capture, so a
+     * re-run under `Snapshot` answers from the snapshot the cell read and never from another (WR-A-04). Absent, the Simulator
+     * keeps its own capture, which for a source other than `Snapshot` is the right thing to keep.
+     */
+    readonly capture?: CapturedAnswers | undefined;
   }) => void;
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
   readonly setPorts: (ports: EvaluationPortsLayer | undefined) => void;
@@ -648,9 +655,10 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
 
     replay: reseed,
 
-    seedFrom: ({ policy, candidate, action, resource, source }) => {
+    seedFrom: ({ policy, candidate, action, resource, source, capture: measuredOn }) => {
       choice = choose(choice, policy);
       sourceChoice = source;
+      if (measuredOn !== undefined) capture = measuredOn;
       const { id, roles, permissions, attributes } = candidateSubject(candidate);
       const next: SimulationInput = { subject: { id, roles: [...roles], permissions: [...permissions], attributes }, action, resource };
       writeDraft(next, resourceTextOf(next));

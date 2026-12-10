@@ -41,7 +41,7 @@ import {
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
-import { answerCount } from "../../src/model/Capture.ts";
+import { answerCount, emptyAnswers } from "../../src/model/Capture.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { policyLabel } from "../../src/model/Catalogue.ts";
 import { readOutcome } from "../../src/model/Inspect.ts";
@@ -339,6 +339,19 @@ describe("seeding the form from a matrix cell holds the question and runs nothin
 
       session.seedFrom({ ...cell, candidate: CandidateSubject.Directory({ subject: alice, seenInLog: true }) });
       assert.strictEqual(session.getSnapshot().draft.subject.id, "alice");
+    }));
+
+  it.effect("adopts the capture a snapshot cell was measured on, and keeps its own when the cell hands none (WR-A-04)", () =>
+    Effect.gen(function* () {
+      const session = yield* sessionWith(clearance);
+      assert.isUndefined(session.getSnapshot().capture);
+      const answers = emptyAnswers;
+
+      session.seedFrom({ ...cell, source: "Snapshot", candidate: CandidateSubject.NoRole(), capture: answers });
+      assert.strictEqual(session.getSnapshot().capture, answers);
+
+      session.seedFrom({ ...cell, source: "Fixtures", candidate: CandidateSubject.NoRole() });
+      assert.strictEqual(session.getSnapshot().capture, answers);
     }));
 
   it.effect("evaluates nothing when it seeds, and drops a run in flight", () =>

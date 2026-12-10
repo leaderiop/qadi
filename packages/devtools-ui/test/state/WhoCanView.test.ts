@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { WhoCanState, dockText, matrixText, whoCanText } from "@qadi/devtools";
+import type { CapturedAnswers } from "@qadi/devtools";
 import { DetailBody } from "../../src/state/MatrixGrid.ts";
 import { actionAt, resourceAt, toggleRow, whoCanAnnouncement, whoCanLayout, withdrawalAnnouncement } from "../../src/state/WhoCanView.ts";
 import type { OpenRows, RemedyReaders, WhoCanSnapshot } from "../../src/state/WhoCanView.ts";
@@ -141,6 +142,15 @@ describe("a row's disclosure", () => {
       resource: doc1,
       source: "Fixtures",
     });
+  });
+
+  it("hands the Simulator the answers a snapshot row was measured on (WR-A-04)", () => {
+    const answers: CapturedAnswers = Object.create(null);
+    const taken = answerOf({ measured: { ...answer.measured, question: { ...answer.measured.question, source: { _tag: "Snapshot", answers } } } });
+    const layout = whoCanLayout(whoCanSnapshot({ state: heldAnswer(taken) }), snapshotOf(), new Set(), none);
+    const rows = layout.head?.lists.flatMap((list) => list.rows) ?? [];
+    expect(rows.map((row) => row.seed.capture === answers)).toEqual([true, true, true]);
+    expect(rowsOf(new Set()).map((row) => row.seed.capture)).toEqual([undefined, undefined, undefined]);
   });
 
   it("holds remedies for a denied row only, and only where the model holds a plan for it", () => {

@@ -668,6 +668,44 @@ describe("a run in flight", () => {
   );
 });
 
+describe("opening a cell in the Simulator hands it the snapshot the cell was measured on (WR-A-04)", () => {
+  it.effect("MS26c a cell measured on the matrix's own capture re-runs in the Simulator from that capture, not from the Simulator's older one", () =>
+    Effect.gen(function* () {
+      let level = 5;
+      const ports = portsLayer({ AttributeResolver: scriptedPort(attributeResolverPort, () => PortReply.answer(level), "host").layer });
+      const model = yield* dockModelOf({ catalogue: clearanceCatalogue, ports });
+      const cell = { action: "read", resource: { id: "doc-1" } };
+
+      // The Simulator captures alice's answer at clearance 5, then the host's answer moves to 0.
+      model.simulation.seedFrom({ policy: needsClearance, candidate: CandidateSubject.Typed({ subject: alice }), ...cell, source: "Live" });
+      yield* ran(model.simulation);
+      level = 0;
+
+      // The matrix reads alice live (its own capture, at 0), then asks again on its default, the snapshot of that capture.
+      model.matrix.setQuestion({ ...askAlice, resources: [cell.resource] });
+      model.matrix.chooseSource("Live");
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held" && state.result.measured.source._tag === "Live");
+      model.matrix.run();
+      yield* untilMatrix(model, ({ state }) => state._tag === "Held" && state.result.measured.source._tag === "Snapshot");
+      const { result } = held(model);
+      assert.deepStrictEqual(result.entries.map((entry) => entry.cell._tag), ["Deny"]);
+
+      const { source } = result.measured.question;
+      assert.strictEqual(source._tag, "Snapshot");
+      model.simulation.seedFrom({
+        policy: result.measured.question.policy,
+        candidate: CandidateSubject.Typed({ subject: alice }),
+        ...cell,
+        source: "Snapshot",
+        capture: source._tag === "Snapshot" ? source.answers : undefined,
+      });
+      const outcome = yield* ran(model.simulation).pipe(Effect.map(() => model.simulation.getSnapshot().run));
+      assert.strictEqual(outcome._tag === "Ran" && outcome.outcome._tag === "Decided" ? outcome.outcome.decision._tag : outcome._tag, "Deny");
+    }),
+  );
+});
+
 describe("a stopped Live run", () => {
   it.effect("MS26b is not stale for the source it ran on, as a finished Live run is not", () =>
     Effect.gen(function* () {

@@ -4,10 +4,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { dockText, matrixText } from "@qadi/devtools";
+import type { CapturedAnswers } from "@qadi/devtools";
 import {
   INITIAL_AXES,
   MatrixGridCommand,
   candidateKeyOf,
+  capturedOf,
   cellAt,
   chooseAction,
   chooseAxis,
@@ -42,6 +44,7 @@ import {
 } from "../support/matrixGrid.ts";
 
 const shape: GridShape = { rows: 3, columns: 4 };
+const capturedAnswers: CapturedAnswers = Object.create(null);
 const key = (name: string, extra: { ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean } = {}) => ({ key: name, ctrlKey: false, ...extra });
 const go = (row: number, column: number) => MatrixGridCommand.Move({ position: { row, column } });
 
@@ -246,6 +249,17 @@ describe("the pane reads the held decision and seeds the Simulator from the cell
     const missed = detailOf(mixed, cellAt(grid, { row: 2, column: 1 })?.key);
     expect(isDetail(failed) && failed.body._tag).toBe("Failed");
     expect(isDetail(missed) && missed.body._tag === "NotCaptured" && missed.body.sentence).toBe(matrixText.detail.notCaptured("AttributeResolver"));
+  });
+
+  it("hands the Simulator the answers a snapshot cell was measured on, and none for another source (WR-A-04)", () => {
+    const entry = entryAt(result, { axis: "actions", candidate: candidateKeyOf(readerCandidate), column: "edit", action: "edit", resource: "id:doc-1" });
+    if (entry === undefined) return expect.fail("the cell is missing");
+    expect(capturedOf({ _tag: "Fixtures" })).toBeUndefined();
+    const held = { ...result, measured: { ...result.measured, question: { ...result.measured.question, source: { _tag: "Fixtures" as const } } } };
+    expect(seedOf(held, entry).capture).toBeUndefined();
+    const taken = { ...held.measured.question, source: { _tag: "Snapshot" as const, answers: capturedAnswers } };
+    expect(capturedOf(taken.source)).toBe(capturedAnswers);
+    expect(seedOf({ ...held, measured: { ...held.measured, question: taken } }, entry).capture).toBe(capturedAnswers);
   });
 
   it("seeds the Simulator with the policy, candidate, action, resource and source the cell was asked under", () => {

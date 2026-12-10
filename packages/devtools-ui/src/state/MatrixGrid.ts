@@ -15,7 +15,7 @@ import * as Match from "effect/Match";
 import { Decided } from "@qadi/core";
 import type { Decision, Policy, Resource } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, dockText, fieldsBySubjects, matrixText, policyLabel, readOutcome, subjectsByActions, verdictOfOutcome } from "@qadi/devtools";
-import type { CandidateSubject, FieldCell, GridCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
+import type { CandidateSubject, CapturedAnswers, FieldCell, GridCell, MatrixEntry, MatrixResult, RecordOutcome, Verdict } from "@qadi/devtools";
 import type { Tone } from "./VerdictTreatment.ts";
 import { resourceText } from "./Words.ts";
 
@@ -484,4 +484,14 @@ export const seedOf = (result: MatrixResult, entry: MatrixEntry) => ({
   action: entry.action,
   resource: entry.resource,
   source: result.measured.source._tag,
+  capture: capturedOf(result.measured.question.source),
 });
+
+/**
+ * The answers a result was measured on when its source was the snapshot, else none.
+ *
+ * Handed to the Simulator with the seed, so its re-run under `Snapshot` reads the snapshot the cell read and not whichever
+ * one the Simulator holds (WR-A-04).
+ */
+export const capturedOf = (source: MatrixResult["measured"]["question"]["source"]): CapturedAnswers | undefined =>
+  source._tag === "Snapshot" ? source.answers : undefined;

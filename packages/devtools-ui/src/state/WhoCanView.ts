@@ -16,9 +16,9 @@
 import * as Match from "effect/Match";
 import type { Resource } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, MatrixCell, dockText, faultsText, matrixText, whoCanText } from "@qadi/devtools";
-import type { CandidateSubject, WhoCanAnswer, WhoCanSession } from "@qadi/devtools";
+import type { CandidateSubject, CapturedAnswers, WhoCanAnswer, WhoCanSession } from "@qadi/devtools";
 import type { Line, MatrixSnapshot, PolicyOption, RunRowView } from "./AccessView.ts";
-import { DetailBody, explainedBody } from "./MatrixGrid.ts";
+import { DetailBody, capturedOf, explainedBody } from "./MatrixGrid.ts";
 import type { Tone } from "./VerdictTreatment.ts";
 import { remediesIdleBlock, remediesRunningBlock } from "./WhyNotView.ts";
 import type { RemediesBlock } from "./WhyNotView.ts";
@@ -77,6 +77,8 @@ export interface RowSeed {
   readonly action: string;
   readonly resource: Resource;
   readonly source: WhoCanAnswer["measured"]["source"]["_tag"];
+  /** The answers the row was measured on when its source was the snapshot, which the Simulator adopts (WR-A-04). */
+  readonly capture: CapturedAnswers | undefined;
 }
 
 /** One of the three lists. */
@@ -187,6 +189,7 @@ const seedOf = (answer: WhoCanAnswer, candidate: CandidateSubject): RowSeed => (
   action: answer.measured.question.action,
   resource: answer.measured.question.resource,
   source: answer.measured.source._tag,
+  capture: capturedOf(answer.measured.question.source),
 });
 
 /** What a failed or uncaptured row's disclosure says: the model's sentence for it, and that a failure is not a denial. */
