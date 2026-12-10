@@ -2,6 +2,7 @@
  * A matrix session's snapshot and results built by hand, for the tests of what a view or the mount reads of one: nothing here
  * runs a matrix, so each state is as the test says.
  */
+import * as HashMap from "effect/HashMap";
 import { Allow, hasPermission, makeSubject, makeSubjectId, permission, role } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { CandidateSubject, Grant, MatrixCell, MatrixState, grantsOf } from "@qadi/devtools";
@@ -53,7 +54,7 @@ export const uncaptured = MatrixCell.NotCaptured({ port: "AttributeResolver" });
 
 export const resultOf = (...cells: ReadonlyArray<MatrixCell>): MatrixResult => ({
   entries: cells.map((cell, at) => entry(cell, at)),
-  measured: { question: { policy: mayRead, candidates: [], actions: ["read"], resources: [], source: { _tag: "Fixtures" } }, source: { _tag: "Fixtures" }, grants: noGrants, catalogueHash: 0, withDirectory: false, ranAt: 0 },
+  measured: { question: { policy: mayRead, candidates: [], actions: ["read"], resources: [], source: { _tag: "Fixtures" }, faults: HashMap.empty() }, source: { _tag: "Fixtures" }, grants: noGrants, catalogueHash: 0, withDirectory: false, ranAt: 0 },
   completed: cells.every((cell) => cell._tag === "Allow"),
 });
 

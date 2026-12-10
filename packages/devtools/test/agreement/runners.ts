@@ -11,6 +11,7 @@
 import * as Arr from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Predicate from "effect/Predicate";
@@ -593,6 +594,7 @@ const matrixRows: Runner = (question) =>
         actions: [action],
         resources: [resource],
         source: live(portsOfQuestion(asked)),
+        faults: HashMap.empty(),
       },
       { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
     );
@@ -638,6 +640,7 @@ const whoCanRows: Runner = (question) =>
         resource,
         candidates: [CandidateSubject.Typed({ subject: subjectOfQuestion(asked) })],
         source: live(portsOfQuestion(asked)),
+        faults: HashMap.empty(),
       },
       { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted() } },
     );

@@ -3,6 +3,7 @@
  * resources are the ones its entries answer, in the order the model holds them, so `subjectsByActions` and `fieldsBySubjects`
  * read it as they read a real run. Nothing here evaluates: each cell is as the test says.
  */
+import * as HashMap from "effect/HashMap";
 import { Allow, Deny, hasPermission, makeSubject, makeSubjectId, obligation, permission, role } from "@qadi/core";
 import type { Policy, Resource } from "@qadi/core";
 import { CandidateSubject, Grant, MatrixCell, grantsOf } from "@qadi/devtools";
@@ -60,7 +61,7 @@ export const resultOfGrid = ({ candidates, actions, resources, cell }: GridFixtu
   return {
     entries,
     measured: {
-      question: { policy: mayEdit, candidates, actions, resources, source: { _tag: "Fixtures" } },
+      question: { policy: mayEdit, candidates, actions, resources, source: { _tag: "Fixtures" }, faults: HashMap.empty() },
       source: { _tag: "Fixtures" },
       grants: grantsOf(() => Grant.NotGranted()),
       catalogueHash: 0,

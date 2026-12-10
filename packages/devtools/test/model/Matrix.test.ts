@@ -10,6 +10,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import {
@@ -67,6 +68,7 @@ const questionOf = (parts: Partial<MatrixQuestion>): MatrixQuestion => ({
   actions: ["edit"],
   resources: [doc("doc-1")],
   source: fixtures,
+  faults: HashMap.empty(),
   ...parts,
 });
 

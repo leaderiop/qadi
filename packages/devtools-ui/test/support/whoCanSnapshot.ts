@@ -2,6 +2,7 @@
  * A who-can session's snapshot and answers built by hand, for the tests of what a view or the mount reads of one: nothing here
  * runs who can, so each state is as the test says.
  */
+import * as HashMap from "effect/HashMap";
 import { WhoCan, WhoCanState } from "@qadi/devtools";
 import type { WhoCanAnswer } from "@qadi/devtools";
 import type { WhoCanSnapshot } from "../../src/state/WhoCanView.ts";
@@ -29,7 +30,7 @@ export const answerOf = (change: Partial<WhoCanAnswer> = {}): WhoCanAnswer => ({
   failed: [WhoCan.NotCaptured({ candidate: noRoleCandidate, port: "AttributeResolver" })],
   limits: [],
   measured: {
-    question: { policy: mayEdit, action: "edit", resource: doc1, candidates: [editorCandidate, aliceCandidate, noRoleCandidate], source: { _tag: "Fixtures" } },
+    question: { policy: mayEdit, action: "edit", resource: doc1, candidates: [editorCandidate, aliceCandidate, noRoleCandidate], source: { _tag: "Fixtures" }, faults: HashMap.empty() },
     source: { _tag: "Fixtures" },
     grants: noGrants,
     catalogueHash: 0,

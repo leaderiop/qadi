@@ -10,6 +10,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as References from "effect/References";
@@ -67,6 +68,7 @@ const questionOf = (source: SimulationSource): MatrixQuestion => ({
   actions: ["edit", "read"],
   resources: [resource],
   source,
+  faults: HashMap.empty(),
 });
 
 const options = {
