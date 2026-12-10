@@ -115,15 +115,16 @@ puts the dock on it once the browser has committed the element. A mount never ru
 served markup and the markup the browser adopts are identical: the dock adds no client-only element and
 cannot break adoption. The browser entry holds the mount's args (`src/client/devtools.ts`) before the app
 starts; a server render and the in-process tests hold none, so no dock starts there. `url` is the literal
-`"/"` (the routes are at the root, and the island trims the trailing `/`), `subjectKey` is the subject
-state's own key, so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
+`"/"` (the routes are at the root, and the island trims the trailing `/`), `subjectKey` is the page's real subject
+key, read from the `qadi_subject` cookie (never from the shared subject value, which a devtools sandbox replaces with
+its own key), so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
 `gates` and `catalog` by the wrapper.
 
 - **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `development`):
   `production` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and anything else mounts all
-  five routes (the fifth, `remedies`, because the newsroom passes that option). Each mounted route still
-  re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and remedies for
-  `/__remedies`; the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
+  six routes (the fifth and sixth, `remedies` and `whoCan`, because the newsroom passes those options). Each mounted
+  route still re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and
+  remedies for `/__remedies`, read and who-can for `/__who-can`; the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
   and `/__decisions` and `/__diagnostics` answer `200` to the editor persona and `403` to the reporter, the
   reader and a request with no session (`test/devtools-routes.test.ts`). The guard is only as strong as the
   session: the personas are an unsigned selector, so the demo grants `devtools:read` to any visitor who
@@ -142,7 +143,7 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
   `allowInProduction` names `"remedies"` as well, and this one does not, so a production page's dock holds no
   remedy even for the editor (`e2e/devtools.spec.ts`, `test/devtools-routes.test.ts`).
 - **Pins and exported tests need two options naming the catalog.** `src/client/devtools.ts` hands the dock
-  `catalogue: { policies }`, so a pin of `publishArticle` is a named pin and not a copy of its JSON, and
+  `catalogue: { policies, roles }`, so a pin of `publishArticle` is a named pin and not a copy of its JSON, and
   `testExport: { catalog: { module: "../src/domain/policies.ts", exportName: "catalog" } }`, so `Copy as test`
   imports that `catalog` and resolves the pin's policy by name (the specifier is written as given, so it is the path from `test/`, where
   the exported text is saved, to `src/domain/policies.ts`). The pins live in the browser's `localStorage`
@@ -180,6 +181,34 @@ state's own key, so a subject switch reconfigures the dock, and the Guards tab's
 - **Not locatable.** An Effect UI `Can` is headless: it has no node of its own, so the lens cannot outline it.
   A development build's Guards tab lists each one as `not locatable: headless, it has no node of its own`,
   and its highlight control says there is nothing to point at.
+
+### The Access and Sandbox tabs
+
+- **Access asks what a policy lets through, over the declared roles.** `src/client/devtools.ts` declares one role per
+  persona in the catalogue (`editor`, `reporter`, `reader`, `auditor`), which are the matrix's candidates beside the
+  subject who holds no role. The matrix runs one policy over those candidates, the actions and the resources typed in
+  the form, and a cell opens the explanation of its verdict; `Who can` lists, for one action on one resource, who is
+  allowed with the way in and who is denied with the closest miss. `Who can` is a grant of its own, `devtools:whoCan`,
+  which only the editor persona holds: the `whoCan` option mounts `/__who-can`, which answers `204` to a viewer who
+  holds `devtools:read` and `devtools:whoCan` and `403` to any other, and the dock draws the view only on an exact `204`.
+  The auditor and the reader see the matrix and no `Who can`, and the dock asks the route at most once, for the grant
+  (`e2e/dev/exploring.spec.ts`, `test/devtools-routes.test.ts`). A production server does not name `"whoCan"` in
+  `allowInProduction`, so the route is `404` there.
+- **The Sandbox tab is development only.** It starts a sandbox that decides the page's guards in the browser, with
+  faults armed on the ports, questions held `Pending` or `Rechecking`, and any declared or typed subject: a fault on
+  `AttributeResolver` turns the `Your access` row to `Couldn't check`, a hold turns the publish control to `Checking…`,
+  and `Reset sandbox` on the banner (or an end of the page's own subject) puts the real answers back. The page's server,
+  stores, cache, log and `localStorage` are not touched, and `e2e/dev/sandbox.spec.ts` counts no request to
+  `/__decide` from the first start to the last reset. The banner is on the viewport's top edge and the dock yields to
+  it; `e2e/dev/banner.spec.ts` pins that, and that a host's own `!important` rules do not hide it. In a production build
+  the same tab is one sentence, no control: `e2e/devtools.spec.ts` shows it, reads every script response for the
+  development build's marker (`qadi-sandbox-live`) and finds none, and `test/Bundle.test.ts` pins the same on the two
+  built bundles.
+- **What this host limits.** The page knows its subject by key only (the cookie's: the browser never holds the
+  subject), so `Yourself`, which needs the subject's grants, is refused with its reason and every sandbox here chooses a
+  subject (`any subject holding role editor`, and the like). An Effect UI `Can` registers no element, so the lens has
+  nothing to point at and a hold is pressed on the Sandbox tab's held-question rows, which run the same command as the
+  lens popover's `Hold Pending`.
 
 Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 
@@ -223,7 +252,7 @@ Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 | `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
 | `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
 | `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the args the browser hands `devtoolsMount`: the base url, the gate registry (development only) and the catalog. |
-| `src/domain/` | The catalog, the `devtools:read` and `devtools:remedies` permissions, the 200 deterministic articles and the four demo users. |
+| `src/domain/` | The catalog, the `devtools:read`, `devtools:remedies` and `devtools:whoCan` permissions, the 200 deterministic articles and the four demo users. |
 
 ---
 

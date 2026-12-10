@@ -14,7 +14,8 @@ const clientCode = async (mode: "production" | "e2e" | "development"): Promise<s
     logLevel: "silent",
     // Vitest runs with NODE_ENV=test, so Vite's own `development|production` condition would resolve to `development` and
     // a production build would take the live sandbox. A shell build has no NODE_ENV and resolves the mode's own condition; say so.
-    resolve: mode === "e2e" ? {} : { conditions: ["module", "browser", mode] },
+    // The e2e build is the production one plus the test handle (`pnpm build:e2e`), so it resolves `production`.
+    resolve: { conditions: ["module", "browser", mode === "e2e" ? "production" : mode] },
     build: { write: false },
   });
   const outputs = (Array.isArray(built) ? built : [built]).flatMap((result) => ("output" in result ? result.output : []));
@@ -40,6 +41,10 @@ describe("the shipped client bundle", () => {
 
   it("the production bundle carries no live sandbox", async () => {
     expect(await clientCode("production")).not.toContain(SANDBOX_SENTINEL);
+  });
+
+  it("the e2e bundle, which the production end-to-end project serves, carries no live sandbox", async () => {
+    expect(await clientCode("e2e")).not.toContain(SANDBOX_SENTINEL);
   });
 
   it("the production bundle holds the off controller", async () => {

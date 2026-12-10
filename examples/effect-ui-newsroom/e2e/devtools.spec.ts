@@ -31,6 +31,12 @@ const TOGGLE_CHORD = "Alt+Shift+KeyQ";
 /** The string the dock's renderer writes into the DOM it builds, which only the dock's own chunk may hold. */
 const SENTINEL = "qadi-dock-renderer";
 
+/** The build marker the live sandbox controller writes into the page, which only a development build may carry (INV-QD-501). */
+const SANDBOX_LIVE = "qadi-sandbox-live";
+
+/** The Sandbox tab's whole panel in a production build. */
+const PRODUCTION_SENTENCE = "The sandbox is available in development builds only.";
+
 /** The diagnostics route the chord probes. */
 const PROBE = "/__diagnostics";
 
@@ -304,5 +310,42 @@ test.describe("what the network and the page's globals see on the production bui
     expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
     expect(after.symbols.filter((symbol) => !before.symbols.includes(symbol))).toEqual([]);
     expect(after).toEqual(before);
+  });
+});
+
+test.describe("the production build holds no sandbox (ADR-QD-248, INV-QD-501, T-126-14)", () => {
+  test("editor: the Sandbox tab's panel is the one production sentence, with no control and no banner", async ({ page }) => {
+    await signIn(page, "editor");
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+    await openDock(page);
+    await dock(page).getByRole("tab", { name: /^Sandbox/ }).click();
+
+    const panel = dock(page).getByRole("tabpanel");
+    await expect(panel).toHaveText(PRODUCTION_SENTENCE);
+    const sentence = panel.getByTestId("qadi-sandbox-production");
+    await expect(sentence).toHaveText(PRODUCTION_SENTENCE);
+    // The off module's marker, and no section of the sandbox of any kind.
+    await expect(sentence).toHaveAttribute("data-qd-sandbox-build", "off");
+    for (const control of ["button", "textbox", "combobox", "checkbox", "heading", "group"] as const) {
+      await expect(panel.getByRole(control), `no ${control} in the panel`).toHaveCount(0);
+    }
+    await expect(page.locator(".qd-banner-host")).toHaveCount(0);
+  });
+
+  test("editor: no script response holds the live sandbox's marker and no live sandbox module is requested, the dock's own chunk read", async ({ page }) => {
+    await signIn(page, "editor");
+    const network = watchNetwork(page);
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+    await openDock(page);
+    // Collected after the dock has loaded and the Sandbox tab is shown, so the chunk that holds the dock is among those read.
+    await dock(page).getByRole("tab", { name: /^Sandbox/ }).click();
+    await expect(dock(page).getByTestId("qadi-sandbox-production")).toBeVisible();
+
+    const seen = await network.scripts();
+    expect(seen.filter((script) => script.text.includes(SENTINEL)), "the control: the dock's own chunk was read").not.toHaveLength(0);
+    expect(seen.filter((script) => script.text.includes(SANDBOX_LIVE)).map((script) => script.url)).toEqual([]);
+    expect(seen.filter((script) => /SandboxLive|SandboxSeamLive/.test(script.url)).map((script) => script.url)).toEqual([]);
   });
 });
