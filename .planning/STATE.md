@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 126
 current_phase_name: Exploring
-current_plan: 20
+current_plan: 21
 status: executing
-stopped_at: Completed 126-19-PLAN.md
-last_updated: "2026-12-10T03:45:40.902Z"
+stopped_at: Completed 126-20-PLAN.md
+last_updated: "2026-12-10T04:15:48.709Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 125 complete, transitioned to Phase 126
-state_head: 8b51e0ef060c1fa6b5b08a73416de9e76460103e
+state_head: 89277b4293562b7eaeac48d28e64b7f6ef5eb3b5
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 192
-  completed_plans: 175
+  completed_plans: 176
   percent: 67
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 126 — Exploring
-Current Plan: 20
+Current Plan: 21
 Total Plans in Phase: 34
 Status: Executing (plans 01-06 of 36 complete, 07 running)
 Last activity: 2026-12-09 — Phase 125 complete, transitioned to Phase 126
@@ -1234,6 +1234,7 @@ Progress: [███████░░░] 67%
 | Phase 126 P17 | 27min | 3 tasks | 28 files |
 | Phase 126 P18 | 2h | 3 tasks | 40 files |
 | Phase 126 P19 | 40min | 3 tasks | 17 files |
+| Phase 126 P20 | 35min | 3 tasks | 31 files |
 
 ## Accumulated Context
 
@@ -2361,6 +2362,8 @@ Progress: [███████░░░] 67%
 - [Phase 126]: Plan 17: a fault is a scriptedPort double applied in portsOf inside the sealed run; Slow settles the sealed base and delays it; a source that cannot take the armed faults is a Refused plan, never a dropped fault
 - [Phase 126]: Plan 18: one faults store (DockModel.faults) read by the Simulator, matrix and who-can; MeasuredUnder.faults and StaleReason faults compared after source; evidence entry points take no faults
 - [Phase 126]: Plan 19: dockText.faults is a top-level group; the reset is announced from the strip button through the mount's announcer; focus returns to the tabpanel only when the dock held it (rule F1)
+- [Phase 126]: Plan 20: Hold, Holds and SandboxOrigin live in leaf modules, not Sandbox.ts, because madge counts type imports and one module would be a cycle; sandboxLayer takes no catalogue since a Ref key equals its body's key
+- [Phase 126]: Plan 20: holds are latches owned by the caller so a rebuilt sandbox layer keeps an unreleased latch; the sandboxLane store is a ring of 500, so the model holds 25 stores and 32 bounds rows
 
 ### Pending Todos
 
@@ -2493,8 +2496,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T03:45:39.681Z
-Stopped at: Completed 126-19-PLAN.md
+Last session: 2026-12-10T04:15:47.443Z
+Stopped at: Completed 126-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

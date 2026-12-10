@@ -1000,7 +1000,7 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 19/36 plans executed
+**Plans**: 20/36 plans executed
 
 Plans:
 **Wave 1**
@@ -1061,7 +1061,7 @@ Plans:
 - [x] 126-19-PLAN.md — The faults UI: the shared fault list, the strip's `faults` item with `Reset faults`, and `Under faults` headers
 
 **Wave 20** *(blocked on Wave 19 completion)*
-- [ ] 126-20-PLAN.md — `Sandbox.ts`, `SandboxLane.ts`, `SandboxText.ts`: the sealed sandbox layer, holds as latches, the lane, seal and agreement
+- [x] 126-20-PLAN.md — `Sandbox.ts`, `SandboxLane.ts`, `SandboxText.ts`: the sealed sandbox layer, holds as latches, the lane, seal and agreement
 
 **Wave 21** *(blocked on Wave 20 completion)*
 - [ ] 126-21-PLAN.md — The island's `#sandbox` condition, the `sandbox-dev-only` rule, gate 14 under both conditions and the bundle sentinel
@@ -1158,6 +1158,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
-| 126. Exploring | 19/36 | In Progress | - |
+| 126. Exploring | 20/36 | In Progress | - |
 | 127. Beyond the browser | 0/TBD | Not started | - |
 | 128. Verification | 0/TBD | Not started | - |
