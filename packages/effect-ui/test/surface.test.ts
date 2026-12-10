@@ -37,6 +37,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "qadiReads",
   "readPageState",
   "remoteEvaluation",
+  "sandboxSeamOf",
   "subjectInitialValue",
   "visibleOf",
 ];

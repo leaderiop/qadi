@@ -33,6 +33,9 @@
  *                 and no static closure of the island holds the live controller's sentinel
  *   3i. react sandbox — the same two probes for `@qadi/react`'s provider slot (`SandboxSeamOff.js` and
  *                 `SandboxSeamLive.js`), and no static closure of its entry points holds the live slot's sentinel
+ *   3j. effect-ui sandbox — the same probes for `@qadi/effect-ui`'s decision-layer seam (`SandboxSeamOff.js` and
+ *                 `SandboxSeamLive.js`), the packed default's `sandboxSeamOf` answering `undefined`, and no static
+ *                 closure of its entry points holding the live seam's sentinel
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -1389,6 +1392,108 @@ process.exit(0);
 }
 
 // ---------------------------------------------------------------------------
+// Check 3j — `@qadi/effect-ui`'s decision-layer seam is the live module under `development` and the off module under
+// every other condition (ADR-QD-248, INV-QD-501, T-126-14, T-126-89).
+//
+// The same two probes as check 3i, for the Effect UI binding, and one more: through the package's own public entry,
+// `sandboxSeamOf(makeGateRegistry())` must answer `undefined` under the default conditions, so a production page finds
+// no slot. The default conditions must load `SandboxSeamOff.js` alone; `--conditions=development` must load
+// `SandboxSeamLive.js` alone and carry the sentinel (a fresh registry has no seam under it either, since no
+// decision layer was built over it). Then the static closure of every `exports` entry, with `#sandbox` read as its
+// `default` file, must hold no file carrying the sentinel.
+// ---------------------------------------------------------------------------
+
+{
+  const effectUi = installed.find((candidate) => candidate.name === "@qadi/effect-ui");
+  if (effectUi === undefined) fail("@qadi/effect-ui is not packed, so the effect-ui sandbox condition check has nothing to read");
+  else {
+    const packed = JSON.parse(readFileSync(join(effectUi.target, "package.json"), "utf8"));
+    const sandboxDefault = packed.imports?.["#sandbox"]?.default;
+    const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
+    if (typeof sandboxDefault !== "string") fail("@qadi/effect-ui declares no `#sandbox` default target");
+    else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
+      fail("@qadi/effect-ui declares an exports entry with no `import` file");
+    } else {
+      const rel = (path) => path.replace(/^\.\//, "");
+      const seen = new Set();
+      const queue = entries.map(rel);
+      while (queue.length > 0) {
+        const file = queue.pop();
+        if (seen.has(file)) continue;
+        seen.add(file);
+        const path = join(effectUi.target, file);
+        if (!existsSync(path)) {
+          fail(`@qadi/effect-ui: ${file} is reached by a static import and is not in the tarball`);
+          continue;
+        }
+        const text = readFileSync(path, "utf8");
+        if (withoutComments(text).includes(SANDBOX_SENTINEL)) {
+          fail(`@qadi/effect-ui/${file} holds the sandbox sentinel "${SANDBOX_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live seam`);
+        }
+        for (const specifier of staticSpecifiers(text)) {
+          if (specifier === "#sandbox") queue.push(rel(sandboxDefault));
+          else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
+          // Any other way into the package is one this walk does not follow, so a sentinel reached through it would pass.
+          else if (specifier.startsWith("#") || specifier.startsWith("@qadi/effect-ui")) {
+            fail(`@qadi/effect-ui/${file} imports "${specifier}", a route into the package this check does not follow`);
+          }
+        }
+      }
+
+      writeFileSync(
+        join(effectUi.target, "probe-sandbox-seam.mjs"),
+        `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+const { build, sandboxSeamLayer } = await import("#sandbox");
+const { sandboxSeamOf } = await import("@qadi/effect-ui");
+const { makeGateRegistry } = await import("@qadi/core");
+console.log(
+  JSON.stringify({
+    build,
+    layer: typeof sandboxSeamLayer,
+    seam: sandboxSeamOf(makeGateRegistry()) === undefined ? "none" : "seam",
+    // The entry point and the probe's own import both resolve the one file, so each is listed once.
+    files: [...new Set(seen.filter((url) => /\\/@qadi\\/effect-ui\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)))],
+  }),
+);
+process.exit(0);
+`,
+      );
+      try {
+        const seamOf = (flags) =>
+          JSON.parse(
+            execFileSync("node", [...flags, "probe-sandbox-seam.mjs"], { cwd: effectUi.target, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+              .trim()
+              .split("\n")
+              .at(-1) ?? "{}",
+          );
+        const off = seamOf([]);
+        const live = seamOf(["--conditions=development"]);
+        const loads = (probe) => (probe.files ?? []).join(", ");
+        if (loads(off) !== "SandboxSeamOff.js" || off.build !== "off" || off.seam !== "none" || off.layer !== "function") {
+          fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)} and seam ${JSON.stringify(off.seam)}, wanted SandboxSeamOff.js alone, build "off" and no seam from sandboxSeamOf`);
+        }
+        if (loads(live) !== "SandboxSeamLive.js" || live.build !== SANDBOX_SENTINEL || live.seam !== "none" || live.layer !== "function") {
+          fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)}, wanted SandboxSeamLive.js alone and build "${SANDBOX_SENTINEL}"`);
+        }
+        if (loads(off) === "SandboxSeamOff.js" && loads(live) === "SandboxSeamLive.js" && off.seam === "none" && live.build === SANDBOX_SENTINEL) {
+          console.log(`effect-ui sandbox: the default conditions load SandboxSeamOff.js and sandboxSeamOf answers undefined, --conditions=development loads SandboxSeamLive.js and carries the sentinel; ${seen.size} file(s) in the static closure of ${entries.length} entry point(s) hold no sentinel`);
+        }
+      } catch (error) {
+        fail(`resolving the packed @qadi/effect-ui sandbox seam under each condition failed:\n${why(error)}`);
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Check 3f — the packed on-demand mount fetches the dock only after a 200 (ADR-QD-245, DVPRE-03, D-18).
 //
 // The default conditions give the on-demand mount, so this runs the island as a consumer's bundler would leave
@@ -1606,7 +1711,7 @@ import {
   Withheld,
   type WithheldKept,
 } from "@qadi/core";
-import { SubjectState } from "@qadi/effect-ui";
+import { SubjectState, sandboxSeamOf } from "@qadi/effect-ui";
 import { makeQadi } from "@qadi/promise";
 import { qadiTestLayer } from "@qadi/testing";
 import {
@@ -1949,6 +2054,7 @@ await qadi.dispose();
 expect("testing layer", typeof qadiTestLayer, "function");
 expect("react provider", typeof QadiProvider, "function");
 expect("effect-ui subject state not yet known", Schema.is(SubjectState)(undefined), true);
+expect("effect-ui sandbox seam is absent outside development", sandboxSeamOf(makeGateRegistry()), undefined);
 
 // hydrateDecisions takes the atom set or any value with its hydrate capability, and refuses one without. The payload
 // crosses as the JSON text a page embeds, so both hydrations read the decoded payload, not the in-memory object.
