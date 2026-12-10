@@ -17,13 +17,58 @@
  * report exits 1 before it reads the real one. The plants are a file at 79.9 (must fail), one at 80 (must pass), one whose
  * ignored mutants must not count, one of no scored mutant (must fail), one the report does not hold (must fail) and one the
  * `mutate` patterns do not name (must fail).
+ *
+ * The lists themselves are held by `EXPECTED_FLOOR`, one table in this file, checked in both directions like the repository's
+ * other budgets (AGENTS.md section 5 and 6): a config that stops exporting `perFileFloor`, a path dropped from or added to a
+ * list, a config that starts exporting one and a table row whose config is gone each fail, so narrowing the floor is a reviewed
+ * edit to the config and to this table together (WR-A-03). Each planted check runs first too.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { matchesGlob } from "node:path";
-import { pathToFileURL } from "node:url";
 
 /** The lowest score a named file may have, in percent. */
 const FLOOR = 80;
+
+/** Each config's `perFileFloor`, as the repository holds it: the one declaration the configs' own lists are checked against. */
+const EXPECTED_FLOOR = {
+  "stryker.devtools.mjs": [
+    "packages/devtools/src/model/Grants.ts",
+    "packages/devtools/src/model/Candidates.ts",
+    "packages/devtools/src/model/MeasuredUnder.ts",
+    "packages/devtools/src/model/Matrix.ts",
+    "packages/devtools/src/model/MatrixSession.ts",
+    "packages/devtools/src/model/MatrixText.ts",
+    "packages/devtools/src/model/WhoCan.ts",
+    "packages/devtools/src/model/WhoCanSession.ts",
+    "packages/devtools/src/model/WhoCanText.ts",
+    "packages/devtools/src/model/PortFaults.ts",
+    "packages/devtools/src/model/FaultsSession.ts",
+    "packages/devtools/src/model/FaultsText.ts",
+    "packages/devtools/src/model/Sandbox.ts",
+    "packages/devtools/src/model/SandboxLane.ts",
+    "packages/devtools/src/model/SandboxText.ts",
+    "packages/devtools/src/model/ObservedResources.ts",
+    "packages/devtools/src/model/SandboxHolds.ts",
+    "packages/devtools/src/model/Coverage.ts",
+    "packages/devtools/src/model/Verdict.ts",
+  ],
+  "stryker.devtools-ui.mjs": [
+    "packages/devtools-ui/src/state/AccessView.ts",
+    "packages/devtools-ui/src/state/MatrixGrid.ts",
+    "packages/devtools-ui/src/state/WhoCanView.ts",
+    "packages/devtools-ui/src/state/FaultsView.ts",
+    "packages/devtools-ui/src/state/SandboxView.ts",
+    "packages/devtools-ui/src/state/LaneView.ts",
+    "packages/devtools-ui/src/state/SandboxAnnouncements.ts",
+    "packages/devtools-ui/src/sandbox/SandboxController.ts",
+    "packages/devtools-ui/src/sandbox/SandboxLive.ts",
+    "packages/devtools-ui/src/banner/BannerHost.ts",
+    "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
+    "packages/devtools-ui/src/styles/Stylesheet.ts",
+  ],
+  "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
+  "stryker.effect-ui.mjs": ["packages/effect-ui/src/SandboxSeamLive.ts"],
+};
 
 const DETECTED = new Set(["Killed", "Timeout"]);
 const UNDETECTED = new Set(["Survived", "NoCoverage"]);
@@ -71,6 +116,28 @@ const checkMutate = (mutate, files) =>
     })
     .map((file) => `${file}: no \`mutate\` pattern names it`);
 
+/**
+ * The problems of the lists the configs export against the table: `found` is each exporting config's name and list. A config
+ * the table lacks, a row no config answers, and a path on one side only each fail.
+ */
+const checkLists = (expected, found) => {
+  const problems = [];
+  for (const name of Object.keys(expected)) {
+    if (!(name in found)) problems.push(`${name}: the table holds it but the config exports no \`perFileFloor\` (or is gone)`);
+  }
+  for (const [name, files] of Object.entries(found)) {
+    const table = expected[name];
+    if (table === undefined) {
+      problems.push(`${name}: exports a \`perFileFloor\` the table in this script does not hold`);
+      continue;
+    }
+    for (const file of table) if (!files.includes(file)) problems.push(`${name}: the table holds ${file} but the list dropped it`);
+    for (const file of files) if (!table.includes(file)) problems.push(`${name}: the list holds ${file} but the table does not`);
+    if (new Set(files).size !== files.length) problems.push(`${name}: the list names a file twice`);
+  }
+  return problems;
+};
+
 /** A report entry with `counts` mutants of each status. */
 const entryOf = (counts) => ({
   mutants: Object.entries(counts).flatMap(([status, count]) => Array.from({ length: count }, () => ({ status }))),
@@ -89,21 +156,36 @@ const PLANTS = [
   { name: "one file under and one over", report: { files: { a: entryOf({ Killed: 1 }), b: entryOf({ Survived: 1 }) } }, files: ["a", "b"], fails: true },
 ];
 
+const LIST_PLANTS = [
+  { name: "lists equal to the table", expected: { a: ["x", "y"] }, found: { a: ["y", "x"] }, fails: false },
+  { name: "a path dropped from a list", expected: { a: ["x", "y"] }, found: { a: ["x"] }, fails: true },
+  { name: "a path added to a list", expected: { a: ["x"] }, found: { a: ["x", "y"] }, fails: true },
+  { name: "a path named twice", expected: { a: ["x"] }, found: { a: ["x", "x"] }, fails: true },
+  { name: "a config that stops exporting a list", expected: { a: ["x"], b: ["y"] }, found: { a: ["x"] }, fails: true },
+  { name: "a config that starts exporting a list", expected: { a: ["x"] }, found: { a: ["x"], b: ["y"] }, fails: true },
+];
+const wrongLists = LIST_PLANTS.filter((plant) => (checkLists(plant.expected, plant.found).length > 0) !== plant.fails);
+
+/** A config's import URL, once-encoded: a checkout path with a space stays `%20`, never `%2520` (IN-A-08). */
+const configUrlOf = (name, root) => new URL(name, root).href;
+
 const problemsOf = ({ report, files, mutate = files }) => [...checkReport(report, files).problems, ...checkMutate(mutate, files)];
 const wrong = PLANTS.filter((plant) => (problemsOf(plant).length > 0) !== plant.fails);
-if (wrong.length > 0) {
-  for (const { name, fails } of wrong) console.error(`check-mutation-files: the check answered wrongly for a plant: ${name} (it must ${fails ? "fail" : "pass"})`);
-  process.exit(1);
-}
+for (const { name, fails } of wrongLists) console.error(`check-mutation-files: the list check answered wrongly for a plant: ${name} (it must ${fails ? "fail" : "pass"})`);
+for (const { name, fails } of wrong) console.error(`check-mutation-files: the check answered wrongly for a plant: ${name} (it must ${fails ? "fail" : "pass"})`);
+const spaced = configUrlOf("stryker.x.mjs", new URL("file:///a%20b/"));
+if (spaced !== "file:///a%20b/stryker.x.mjs") console.error(`check-mutation-files: a config path with a space resolved to ${spaced}`);
+if (wrong.length > 0 || wrongLists.length > 0 || spaced !== "file:///a%20b/stryker.x.mjs") process.exit(1);
 
 const ROOT = new URL("..", import.meta.url);
 const suites = [];
 for (const name of readdirSync(ROOT).filter((entry) => /^stryker.*\.mjs$/.test(entry))) {
-  const config = await import(pathToFileURL(new URL(name, ROOT).pathname).href);
+  const config = await import(configUrlOf(name, ROOT));
   if (config.perFileFloor !== undefined) suites.push({ name, files: config.perFileFloor, mutate: config.default.mutate ?? [], report: config.default.jsonReporter?.fileName });
 }
-if (suites.length === 0) {
-  console.error("check-mutation-files: no stryker config at the repository root exports a `perFileFloor` list");
+const listProblems = checkLists(EXPECTED_FLOOR, Object.fromEntries(suites.map(({ name, files }) => [name, files])));
+if (listProblems.length > 0) {
+  for (const problem of listProblems) console.error(`check-mutation-files: ${problem}`);
   process.exit(1);
 }
 
