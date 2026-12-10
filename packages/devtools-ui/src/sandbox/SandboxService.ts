@@ -29,7 +29,7 @@ import type { ThemeChoice } from "../Options.ts";
  * closed word and no sentence, because the dock states the reason in its own text (INV-QD-478): `NoBinding` when
  * the page has no sandbox seam (no provider, or a layer with no gates), `NotStarted` for a command that needs a
  * sandbox before one was started, `SubjectUnknown` and `KeyOnly` when "as yourself" has no subject to be,
- * `SubjectRefused` and `KeyNotMinted` when the binding could not key the sandbox's subject, and `FaultsRefused`
+ * `SubjectRefused` and `KeyNotMinted` when the binding could not key the sandbox's subject and `FaultsRefused`
  * when the source cannot take an armed fault.
  */
 export type SandboxRefusal =
@@ -98,6 +98,8 @@ export interface SandboxInputs {
   readonly model: DockModel;
   readonly seam: SandboxSeam | undefined;
   readonly banner?: SandboxBannerSlot | undefined;
+  /** Who is operating the dock, as the mount's `subjectKey` says it: every lane entry's origin names it, `this page` when absent (BEH-QD-1037). */
+  readonly operator?: string | undefined;
 }
 
 /**
@@ -174,7 +176,12 @@ export interface SandboxController {
   readonly start: (settings?: SandboxStart) => Effect.Effect<SandboxCommandResult>;
   /** Leaves the sandbox: disarms its faults and releases its holds, and shows the live page as it was. */
   readonly reset: () => Effect.Effect<SandboxCommandResult>;
-  readonly setSubject: (subject: CandidateSubject) => Effect.Effect<SandboxCommandResult>;
+  /**
+   * Decides as `subject` from now on, in a fresh override: nothing the previous subject was answered survives (BEH-QD-1041).
+   *
+   * `pin` is the label of the pin the subject was chosen from.
+   */
+  readonly setSubject: (subject: CandidateSubject, pin?: string) => Effect.Effect<SandboxCommandResult>;
   readonly setSource: (source: SandboxSource) => Effect.Effect<SandboxCommandResult>;
   /** Holds the question at `key` (a `gateKeyOf` key) the way `hold` says. */
   readonly hold: (key: string, hold: Hold) => Effect.Effect<SandboxCommandResult>;

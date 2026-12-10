@@ -353,7 +353,7 @@ export const mountIsland = (
         dockHost: host,
         content: makeExternalStore<SandboxBannerContent | undefined>(undefined),
       };
-      const sandbox = yield* sandboxController({ model, seam: sandboxSeam, banner });
+      const sandbox = yield* sandboxController({ model, seam: sandboxSeam, banner, operator: next.subjectKey });
       // A source builder per run, so a new subject's stream is a new request with `headers` run again.
       const self: Run = { scope, model, page, sandbox, banner, source: makePresetSource(), options: next, poll: undefined, polled: undefined, grants: undefined, grantProbe: undefined };
       yield* Effect.try({ try: () => model.configure(inputsFor(self, next, undefined)), catch: (error) => new ModelRefusedInputs({ error }) });

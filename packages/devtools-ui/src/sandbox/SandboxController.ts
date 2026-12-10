@@ -67,7 +67,7 @@ class AnsweredKeys extends Set<string> {
 export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxController")(function* (
   inputs: SandboxInputs,
 ): Effect.fn.Return<Omit<SandboxController, "build">, never, Scope.Scope> {
-  const { model, seam } = inputs;
+  const { model, seam, operator } = inputs;
   const lock = Semaphore.makeUnsafe(1);
   const latches = new Map<string, Latch.Latch>();
   let state: Sandbox | undefined = undefined;
@@ -110,7 +110,7 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     state = next;
     return Effect.suspend(() =>
       seam.enter({
-        layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered }),
+        layer: sandboxLayer(next, { lane: model.sandboxLane, latches, answered, operator }),
         subject: candidateSubjectOf(next.subject),
       }),
     ).pipe(
@@ -226,8 +226,8 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
     yourself: () => (seam === undefined ? Result.fail("NoBinding") : seam.yourself()),
     start,
     reset: () => endTelling("Reset").pipe(Effect.as(done)),
-    setSubject: (subject) =>
-      whenStarted((current) => enter({ ...current, subject, asYourself: false }).pipe(Effect.map(saying(switched)))),
+    setSubject: (subject, pin) =>
+      whenStarted((current) => enter({ ...current, subject, asYourself: false, pin }).pipe(Effect.map(saying(switched)))),
     setSource: (source) =>
       whenStarted((current) =>
         Result.isFailure(applyFaults(source._tag, current.faults))

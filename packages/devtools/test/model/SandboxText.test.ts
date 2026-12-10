@@ -52,6 +52,14 @@ describe("the banner", () => {
     assert.strictEqual(sandboxText.banner(yourself, undefined).detail, " — as yourself (alice), on fixtures");
   });
 
+  it("reads a pin's subject as its id and the pin's label", () => {
+    const pinned: Sandbox = { ...base, subject: CandidateSubject.Typed({ subject: makeSubject({ id: "carol" }) }), pin: "carol reads" };
+    assert.strictEqual(sandboxText.banner(pinned, undefined).detail, " — as carol (pin: carol reads), on fixtures");
+    assert.strictEqual(sandboxText.strip(pinned, undefined), "sandbox · as carol (pin: carol reads), on fixtures");
+    // Yourself outranks a pin label: the page's own subject is never a pin.
+    assert.strictEqual(sandboxText.banner({ ...yourself, pin: "x" }, undefined).detail, " — as yourself (alice), on fixtures");
+  });
+
   it("names a snapshot by its capture time, or alone where the time is not known", () => {
     const onSnapshot: Sandbox = { ...base, source: snapshot(emptyAnswers) };
     assert.match(sandboxText.banner(onSnapshot, Date.UTC(2026, 11, 10, 10, 2)).detail, /^ — as any subject holding role editor, on the snapshot of \d\d:\d\d$/);

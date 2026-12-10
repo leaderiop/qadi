@@ -54,6 +54,8 @@ export interface Sandbox {
   readonly subject: CandidateSubject;
   /** Whether the subject is the page's own, so the dock says `yourself` and not the subject's phrase. */
   readonly asYourself: boolean;
+  /** The label of the pin the subject was chosen from, so the dock says `{id} (pin: {label})`; a pin's subject is a `Typed` candidate. */
+  readonly pin?: string | undefined;
   readonly source: SandboxSource;
   readonly faults: FaultSet;
   readonly holds: Holds;
@@ -70,14 +72,16 @@ export interface SandboxLayerOptions {
   /** The held keys whose first ask has been answered, which a `Rechecking` hold keeps across a rebuild. */
   readonly answered?: Set<string>;
   /** Who activated the sandbox, as the origin line says it: `this page` when absent. */
-  readonly operator?: string;
+  readonly operator?: string | undefined;
 }
 
 /** The phrase for the sandbox's subject, which the lane's origin and the banner both read. */
-export const subjectPhraseOf = (sandbox: Pick<Sandbox, "subject" | "asYourself">): string =>
+export const subjectPhraseOf = (sandbox: Pick<Sandbox, "subject" | "asYourself" | "pin">): string =>
   sandbox.asYourself
     ? `yourself (${String(authSubjectOf(sandbox.subject).id)})`
-    : matrixText.candidate(sandbox.subject);
+    : sandbox.pin === undefined
+      ? matrixText.candidate(sandbox.subject)
+      : `${String(authSubjectOf(sandbox.subject).id)} (pin: ${sandbox.pin})`;
 
 /** The key a hold is set on: the guard's key (`gateKeyOf`), absent for a question that cannot be keyed and so cannot be held. */
 const holdKeyOf = (question: Question): Option.Option<string> =>
