@@ -216,3 +216,42 @@ test.describe("a production build holds no sandbox (ADR-QD-248, INV-QD-501, T-12
     expect(seen.filter((script) => script.text.includes(SANDBOX_LIVE)).map((script) => script.url)).toEqual([]);
   });
 });
+
+test.describe("a production build arms no port fault (ADR-QD-248, INV-QD-501, DVEXR-04)", () => {
+  test("hakim: no tab of the open dock draws a fault control, each absence read after a control the same tab does draw", async ({
+    context,
+    page,
+  }) => {
+    await context.addCookies(as("hakim"));
+    await page.goto("/newsroom");
+    await page.waitForLoadState("networkidle");
+    await openDock(page);
+
+    /** Every control of the port-fault disclosure, the list and the strip's reset, by test id and by name. */
+    const faultControls = () => [
+      ...["qadi-faults-toggle", "qadi-faults-summary", "qadi-faults", "qadi-fault-row", "qadi-strip-reset-faults"].map((id) => dock(page).getByTestId(id)),
+      dock(page).getByRole("button", { name: /port faults/i }),
+    ];
+    const findNoFaultControl = async (where: string): Promise<void> => {
+      for (const control of faultControls()) await expect(control, `no fault control on ${where}`).toHaveCount(0);
+    };
+
+    await dock(page).getByRole("tab", { name: /^Simulator/ }).click();
+    await expect(dock(page).getByTestId("qadi-simulator-policy")).toBeVisible();
+    await findNoFaultControl("the Simulator tab");
+
+    await dock(page).getByRole("tab", { name: /^Access/ }).click();
+    await expect(dock(page).getByTestId("qadi-access-toolbar")).toBeVisible();
+    await findNoFaultControl("the Access tab");
+
+    const tabs = dock(page).getByRole("tab");
+    const count = await tabs.count();
+    expect(count, "the tablist holds more than one tab").toBeGreaterThan(1);
+    for (let index = 0; index < count; index += 1) {
+      const each = tabs.nth(index);
+      await each.click();
+      await expect(each).toHaveAttribute("aria-selected", "true");
+      await findNoFaultControl(`tab ${index + 1} of ${count}`);
+    }
+  });
+});

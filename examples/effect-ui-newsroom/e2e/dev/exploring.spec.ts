@@ -11,7 +11,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { devtoolsPath } from "@qadi/http";
-import { addChip, dock, openAccess, openDock, signIn } from "./dock.ts";
+import { addChip, dock, openAccess, openDock, signIn, tab } from "./dock.ts";
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -83,6 +83,33 @@ test.describe("the Access tab in the Effect UI newsroom's development dock", () 
     const denied = dock(page).getByTestId("qadi-whocan-denied").getByTestId("qadi-whocan-sentence");
     await expect(denied).toHaveCount(4);
     for (const sentence of await denied.allTextContents()) expect(sentence).toContain(" — closest: ");
+  });
+
+  test("the editor arms a port fault from the Access tab: the run says it was measured under it, and Reset faults clears it and marks the grid stale", async ({ page }) => {
+    await signIn(page, "editor");
+    await openDock(page);
+    await openAccess(page);
+    await askPublish(page);
+
+    await dock(page).getByTestId("qadi-faults-toggle").click();
+    const row = dock(page).locator('[data-testid="qadi-fault-row"][data-port="AttributeResolver"]');
+    await row.getByRole("button", { name: "Fail", exact: true }).click();
+    await expect(dock(page).getByTestId("qadi-faults-summary")).toHaveText("1 port fault");
+    await expect(dock(page).getByText("Under faults: AttributeResolver fails.")).toBeVisible();
+
+    await dock(page).getByRole("button", { name: "Run matrix" }).click();
+    // `publishArticle` reads no port, so the fault changes no verdict; the run still says it was measured under it.
+    await expect(dock(page).getByTestId("qadi-matrix-summary")).toHaveText("5 cells: 1 allowed, 4 denied.");
+    await expect(dock(page).getByTestId("qadi-matrix-line").filter({ hasText: "Under faults: AttributeResolver fails." })).toHaveCount(1);
+
+    await dock(page).getByTestId("qadi-strip-reset-faults").click();
+    await expect(dock(page).getByTestId("qadi-faults-summary")).toHaveText("no faults");
+    await expect(row).toHaveAttribute("data-armed", "false");
+    await expect(dock(page).getByTestId("qadi-matrix-tag")).toHaveText("stale");
+
+    // The development dock draws the disclosure on the Simulator tab too.
+    await tab(page, /^Simulator/).click();
+    await expect(dock(page).getByTestId("qadi-faults-toggle")).toBeVisible();
   });
 
   for (const persona of ["reader", "auditor"] as const) {
