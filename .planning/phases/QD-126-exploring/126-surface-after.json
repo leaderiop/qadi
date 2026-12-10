@@ -2833,8 +2833,8 @@
       ]
     },
     "@qadi/devtools": {
-      "both": 70,
-      "count": 423,
+      "both": 71,
+      "count": 426,
       "names": [
         {
           "kind": "type",
@@ -3262,6 +3262,10 @@
         },
         {
           "kind": "type",
+          "name": "GridCell"
+        },
+        {
+          "kind": "type",
           "name": "HeldChoice"
         },
         {
@@ -3439,6 +3443,10 @@
         {
           "kind": "type",
           "name": "NotRetainedReason"
+        },
+        {
+          "kind": "both",
+          "name": "NotRunCell"
         },
         {
           "kind": "type",
@@ -4075,6 +4083,10 @@
         {
           "kind": "value",
           "name": "callsOf"
+        },
+        {
+          "kind": "value",
+          "name": "candidateKeyOf"
         },
         {
           "kind": "value",
@@ -4827,8 +4839,8 @@
       ]
     },
     "@qadi/http": {
-      "both": 9,
-      "count": 87,
+      "both": 10,
+      "count": 88,
       "names": [
         {
           "kind": "type",
@@ -4893,6 +4905,10 @@
         {
           "kind": "type",
           "name": "DevtoolsCorsOptions"
+        },
+        {
+          "kind": "both",
+          "name": "DevtoolsPermissionShared"
         },
         {
           "kind": "type",
@@ -5563,6 +5579,6 @@
       ]
     }
   },
-  "head": "c17495733833c3f0e8b5c0f39c086a270374bd6a",
-  "total": 1368
+  "head": "487eb22cb14261b9bd35f772312d480ca92e8dc9",
+  "total": 1372
 }
