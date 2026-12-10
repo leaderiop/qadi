@@ -44,9 +44,11 @@ import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
-import type { EvaluationOutcome, EvaluationClock, Policy } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, Policy, Resource } from "@qadi/core";
 import { makeExternalStore } from "./ExternalStore.ts";
 import type { CapturedAnswers } from "./Capture.ts";
+import { subjectOf as candidateSubject } from "./Candidates.ts";
+import type { CandidateSubject } from "./Candidates.ts";
 import type { PolicySighting } from "./Catalogue.ts";
 import { readOutcome, type RecordOutcome } from "./Inspect.ts";
 import { baselineDiff, type Baseline } from "./Replay.ts";
@@ -210,6 +212,21 @@ export interface SimulationSession {
    * apart by which command is called, never by comparing entries (ARCH-63).
    */
   readonly replay: (entry: TimelineEntry) => void;
+  /**
+   * Fills the form with the question of one matrix or who-can cell: its policy and source are chosen, the subject is the
+   * candidate's (a role's candidate holds that role and what it flattens to, a typed or directory subject its own) and the
+   * action and resource are its own, in one update.
+   *
+   * Nothing runs: a run held before is dropped, and the Simulator's own `run` is the only command that evaluates
+   * (BEH-QD-1025). Every part of the form but those four starts empty, because the cell never said what the ports held.
+   */
+  readonly seedFrom: (seed: {
+    readonly policy: Policy;
+    readonly candidate: CandidateSubject;
+    readonly action: string;
+    readonly resource: Resource;
+    readonly source: SourceChoice;
+  }) => void;
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
   readonly setPorts: (ports: EvaluationPortsLayer | undefined) => void;
   /**
@@ -580,6 +597,16 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     },
 
     replay: reseed,
+
+    seedFrom: ({ policy, candidate, action, resource, source }) => {
+      choice = choose(choice, policy);
+      sourceChoice = source;
+      const { id, roles, permissions, attributes } = candidateSubject(candidate);
+      const next: SimulationInput = { subject: { id, roles: [...roles], permissions: [...permissions], attributes }, action, resource };
+      writeDraft(next, resourceTextOf(next));
+      clearRun();
+      commit();
+    },
 
     setPorts: (next) => {
       if (next === ports) return;

@@ -18,7 +18,7 @@ import type { DockModel } from "@qadi/devtools";
 import { accessLayout, disclosureAfterPress, focusAfterRun, simulatorSubject } from "../../state/AccessView.ts";
 import type { FocusNow, Line, QuestionDisclosure } from "../../state/AccessView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
-import { INITIAL_AXES, chooseAction, chooseAxis, chooseResource, detailOf, matrixGridView, selectionAfter } from "../../state/MatrixGrid.ts";
+import { INITIAL_AXES, chooseAction, chooseAxis, chooseResource, detailOf, matrixGridView, seedOf, selectionAfter } from "../../state/MatrixGrid.ts";
 import type { CellKey, MatrixAxes } from "../../state/MatrixGrid.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
@@ -258,8 +258,12 @@ export function AccessPanel({ model, idBase, runs, focusPanel }: AccessPanelProp
           selection={selection}
           idBase={idBase}
           onSelect={setSelection}
-          // Wired with the Simulator's seed in the plan's third task.
-          onOpen={() => undefined}
+          onOpen={(entry) => {
+            // The Simulator takes the question and holds no result: its own Run is the only command that evaluates.
+            model.simulation.seedFrom(seedOf(result, entry));
+            model.dock.setTab("simulator");
+            focusPanel();
+          }}
         />
       )}
     </div>

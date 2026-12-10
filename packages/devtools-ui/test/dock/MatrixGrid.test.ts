@@ -252,6 +252,32 @@ describe("the selection follows its cell through a re-run (BEH-QD-1025)", () => 
   });
 });
 
+describe("Open in Simulator seeds the question and evaluates nothing (BEH-QD-1025, T-126-66)", () => {
+  it("fills the Simulator with the cell's candidate, action and resource, switches to its tab, focuses the panel and holds no result", async () => {
+    const dock = await accessDock();
+    await askEditOfDoc(dock);
+    await addTo(dock, dockText.access.form.addAction, "read");
+    await runMatrix(dock);
+    const [, , denied] = cellsOf(dock.root);
+    await press(denied ?? null);
+    const before = calls.evaluations;
+
+    await press(one(dock, "qadi-matrix-open"));
+
+    const simulator = dock.model.simulation.getSnapshot();
+    expect(dock.model.dock.getSnapshot().tab).toBe("simulator");
+    expect(dock.within.getByRole("tab", /^Simulator/).getAttribute("aria-selected")).toBe("true");
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+    expect(simulator.draft.subject.id).toBe("role:reader");
+    expect(simulator.draft.subject.roles).toEqual(["reader"]);
+    expect(simulator.draft.action).toBe("edit");
+    expect(simulator.draft.resource).toEqual({ id: "doc-1" });
+    expect(simulator.sourceChoice).toBe("Fixtures");
+    expect(simulator.run._tag).toBe("Idle");
+    expect(calls.evaluations).toBe(before);
+  });
+});
+
 describe("the two-by-two fixture", () => {
   it("holds the cells the tests above read", () => {
     expect(twoByTwo().entries.map(({ cell }) => cell._tag)).toEqual(["Allow", "Allow", "Deny", "Allow"]);
