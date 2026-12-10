@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decodeStoredPins } from "@qadi/devtools";
+import { decodeStoredPins, entryKey } from "@qadi/devtools";
 import type { PinStorageMode } from "@qadi/devtools";
 import { mountDevtools } from "../src/mount/Eager.ts";
 import { mountIsland as mountOnce, nextFrame } from "../src/Mount.ts";
@@ -11,6 +11,7 @@ import { PINS_KEY } from "../src/PinStorage.ts";
 import { PREFERENCES_KEY } from "../src/Preferences.ts";
 import { ResizeOutcome, ShellState, sizeBounds } from "../src/state/Shell.ts";
 import { inAct } from "./dock/act.ts";
+import { deniedRecord } from "./support/denials.ts";
 import { mountDock } from "./support/mountDock.ts";
 import { pinOne, watchModels } from "./support/pinFixtures.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
@@ -641,7 +642,7 @@ describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-24
 
     const { model } = mountPolling("/api");
 
-    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "Granted" }));
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "Granted", whyNot: "NotGranted" }));
   });
 
   it("a probe's answer for a replaced poll is dropped: the new server is not granted by the old one", async () => {
@@ -658,19 +659,19 @@ describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-24
     for (const resolve of release) resolve();
     await inAct(() => new Promise<void>((done) => setTimeout(done, 120)));
 
-    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted", whyNot: "NotGranted" });
   });
 
   it("a new poll target forgets both grants at once", async () => {
     const asked = stubServers((path) => (path.startsWith("/other/") ? new Promise<Response>(() => {}) : noContent()));
     const { handle, model } = mountPolling("/api");
-    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "Granted", whoCan: "Granted" }));
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "Granted", whoCan: "Granted", whyNot: "Granted" }));
 
     handle.configure({ url: "/other", diagnostics: { intervalMillis: 20 } });
 
-    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted", whyNot: "NotGranted" });
     await until(() => expect(asked).toContain("/other/__remedies"));
-    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted" });
+    expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted", whyNot: "NotGranted" });
   });
 
   it("with no url every capability is granted and no request is made", async () => {
@@ -683,7 +684,63 @@ describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-24
 
     await inAct(() => new Promise<void>((done) => setTimeout(done, 60)));
 
-    expect(grantTags(renderer.inputs[0]?.model.grants.getSnapshot() ?? {})).toEqual({ remedies: "Granted", whoCan: "Granted" });
+    expect(grantTags(renderer.inputs[0]?.model.grants.getSnapshot() ?? {})).toEqual({ remedies: "Granted", whoCan: "Granted", whyNot: "Granted" });
     expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it("one mount probes the why-not route once, beside the remedies and who-can probes (DVMCP-02)", async () => {
+    const asked = stubServers(() => noContent());
+    const { model } = mountPolling("/api");
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "Granted", whoCan: "Granted", whyNot: "Granted" }));
+    // Several polls past the probes, so "once" has had its repeats to fail on.
+    await until(() => expect(asked.filter((path) => path.endsWith("/__diagnostics")).length).toBeGreaterThanOrEqual(4));
+
+    const count = (route: string) => asked.filter((path) => path === `/api/${route}`).length;
+    expect({ remedies: count("__remedies"), whoCan: count("__who-can"), whyNot: count("__why-not") }).toEqual({
+      remedies: 1,
+      whoCan: 1,
+      whyNot: 1,
+    });
+  });
+});
+
+describe("a dock under the read permission alone still shows a denial's why-not view (DVMCP-02, ADR-QD-246)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("with the why-not route answering 403 and the stream readable, a selected denial renders its why-not view", async () => {
+    const record = await deniedRecord();
+    let probes = 0;
+    vi.stubGlobal("fetch", (input: URL | string): Promise<Response> => {
+      const { pathname } = new URL(String(input), "http://localhost");
+      if (pathname === "/api/__decisions") return Promise.resolve(eventStream([record]));
+      if (pathname === "/api/__diagnostics") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              wiring: { _tag: "Read", report: { ports: [], cache: { present: false } } },
+              activity: [],
+              environment: "Server",
+              epoch: 7,
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      if (pathname === "/api/__why-not") probes += 1;
+      if (pathname.startsWith("/api/__")) return Promise.resolve(new Response(null, { status: 403 }));
+      return Promise.reject(new TypeError(`unexpected request ${pathname}`));
+    });
+    const dock = await inAct(() => mountDock({ url: "/api", diagnostics: { intervalMillis: 20 } }));
+    await inAct(() => vi.waitFor(() => expect(probes).toBe(1)));
+    expect(dock.model.grants.getSnapshot().whyNot._tag).toBe("NotGranted");
+
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    await inAct(() => vi.waitFor(() => expect(dock.model.dock.getSnapshot().rows.length).toBe(1)));
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+
+    expect(dock.within.getByRole("tab", "Why not").getAttribute("aria-selected")).toBe("true");
+    expect(dock.root.querySelector("[data-testid=qadi-whynot-measured]")).not.toBeNull();
   });
 });
