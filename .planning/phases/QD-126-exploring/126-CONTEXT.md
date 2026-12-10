@@ -985,6 +985,9 @@ A plan `<precondition>` that waits on one of these is satisfied by this record. 
 
 **Owner approval, third round (2026-12-09, after plan 05):** (7) the two pre-phase type pins plan 05 widened to add the planned who-can route are approved: `packages/http/test/DevtoolsRouteAddress.tst.ts` pins the six-member `DevtoolsRoute` union (title "five" becomes "six"), and `packages/devtools/test/surface.tst.ts` gains `"whoCan"` in the `DevtoolsServerOptions` key list with a twin pin; (8) standing rule for the rest of this phase: a pre-phase pin that only adds a planned new member to a closed union (a key, a tag, a list entry this phase's plans prescribe), weakening nothing, is approved, and the executor records it in its SUMMARY as an owner-approved expectation change under item (8). Any other change to a pre-phase expectation is still reported, not made.
 
+
+**Owner approval, fourth round (2026-12-10):** (9) the plain-page axe scan's scroll-edge acceptance is by measured geometry, replacing the two selector rows (`.qd-ink--deny` and `.qd-sim-label`) in `examples/plain-page/e2e/a11y.spec.ts` (2026-12-10).
+
 </specifics>
 
 <deferred>

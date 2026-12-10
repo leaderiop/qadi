@@ -27,3 +27,8 @@
 - The Simulator's `incomplete` color-contrast result is fixed in the commit that follows `d80b52037` as an accepted-undecided row in
   `examples/plain-page/e2e/a11y.spec.ts`: nothing overlaps the label; the form is taller than the dock body, so the scroll edge (the viewport's bottom
   edge) cuts the label of the row it reaches, and axe cannot hit-test the cut part. The same class as the accepted `.qd-ink--deny` row.
+- Superseded by owner decision (2026-12-10, "Check by position"): the Simulator item, and the `.qd-ink--deny` row it matched, are now accepted by measured
+  geometry and no selector. `examples/plain-page/e2e/a11y.spec.ts` accepts a `partially obscured` color-contrast result only when the page shows that the
+  node's box straddles the client-box edge of a scrolling ancestor (or the viewport) and every sampled point of its part inside that box hits the node, a
+  descendant or one of its own ancestors (a scroll clip, not another element). A node inside every scroll box, or covered by another element, still fails;
+  proven with a throwaway overlay test (deleted).
