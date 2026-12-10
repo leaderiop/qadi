@@ -30,6 +30,8 @@ export interface SandboxText {
     readonly startRefusedPaused: string;
     /** Why `Start sandbox` is refused while no subject is chosen. */
     readonly startRefusedNoSubject: string;
+    /** Why `Start sandbox` is refused while `Another subject` is pressed and no subject is chosen yet. */
+    readonly startRefusedNoChoice: string;
     /** Why `Start sandbox` is refused on a page that handed the dock no sandbox to enter. */
     readonly startRefusedNoBinding: string;
     /** What a press that the page refused says: the subject could not be keyed, or the key could not be made. */
@@ -103,6 +105,7 @@ export const sandboxText: SandboxText = {
       "Start it and devtools decides this page's guards itself, from fixtures or a snapshot, with the faults and holds you choose. The page's own subject, stores, cache, log and server are not touched, and nothing is kept after a reload.",
     startRefusedPaused: "Resume the page first: a paused page shows a recorded moment, not the sandbox.",
     startRefusedNoSubject: "Choose a subject to decide as: this page's own subject is not known to the dock.",
+    startRefusedNoChoice: "Choose a subject to decide as.",
     startRefusedNoBinding: "This page gave the dock no sandbox to enter: its guards are not wired to the dock.",
     subjectRefused: "The page refused this subject: it holds an attribute the sandbox's key cannot carry, or it is too large.",
     keyNotMinted: "The page could not make a sandbox key, so the sandbox did not start.",

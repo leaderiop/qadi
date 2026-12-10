@@ -193,6 +193,7 @@ export const makeSandboxController = Effect.fn("qadi.devtools-ui.sandboxControll
       if (seam === undefined) return refused("NoBinding");
       if (state !== undefined) return done;
       const chosen = settings?.subject;
+      if (chosen === undefined && settings?.decide === "Another") return refused("NoSubjectChosen");
       if (chosen?._tag === "Directory" && !whoCanGranted()) return refused("DirectoryNotGranted");
       const decided =
         chosen === undefined

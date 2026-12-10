@@ -81,8 +81,30 @@ describe("the state section", () => {
       title: sandboxText.tab.offTitle,
       body: sandboxText.tab.offBody,
       start: dockText.sandbox.start,
+      decide: "Yourself",
       refusal: undefined,
     });
+  });
+
+  it("refuses a start under `Another subject` with no subject chosen, in the one sentence, and sends the mode with the start", () => {
+    const card = sandboxTabView(input({ mode: "Another" })).state;
+
+    expect(card).toMatchObject({ _tag: "Off", decide: "Another", refusal: sandboxText.tab.startRefusedNoChoice });
+    expect(sandboxText.tab.startRefusedNoChoice).toBe("Choose a subject to decide as.");
+  });
+
+  it("starts under `Another subject` once a subject is chosen, and under `Yourself` with none", () => {
+    const chosen = { candidate: CandidateSubject.NoRole() };
+
+    expect(sandboxTabView(input({ mode: "Another", startSubject: chosen })).state).toMatchObject({ decide: "Another", refusal: undefined });
+    expect(sandboxTabView(input({ mode: "Yourself" })).state).toMatchObject({ decide: "Yourself", refusal: undefined });
+  });
+
+  it("keeps a missing page subject's own sentence under `Another subject`, and says a paused page first", () => {
+    expect(sandboxTabView(input({ mode: "Another", yourself: Result.fail("KeyOnly") })).state).toMatchObject({
+      refusal: sandboxText.tab.startRefusedNoSubject,
+    });
+    expect(sandboxTabView(input({ mode: "Another", paused: true })).state).toMatchObject({ refusal: sandboxText.tab.startRefusedPaused });
   });
 
   it("refuses a start on a paused page with the model's sentence", () => {
@@ -425,6 +447,7 @@ describe("what a refused command says", () => {
     "KeyNotMinted",
     "FaultsRefused",
     "DirectoryNotGranted",
+    "NoSubjectChosen",
   ];
 
   it("says a sentence for every refusal the viewer can cause, and nothing for the two the screen already shows", () => {
@@ -438,6 +461,7 @@ describe("what a refused command says", () => {
       ["KeyNotMinted", sandboxText.tab.keyNotMinted],
       ["FaultsRefused", faultsText.slowLive],
       ["DirectoryNotGranted", sandboxText.tab.directoryNotGranted],
+      ["NoSubjectChosen", sandboxText.tab.startRefusedNoChoice],
     ]);
   });
 });

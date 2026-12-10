@@ -213,6 +213,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
                     controller.start({
                       ...(source === undefined ? {} : { source }),
                       ...(startSubject === undefined ? {} : { subject: startSubject.candidate, pin: startSubject.pin }),
+                      decide: card.decide,
                     }),
                   );
                 }}

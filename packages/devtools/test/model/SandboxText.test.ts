@@ -110,6 +110,7 @@ describe("the tab", () => {
     );
     assert.strictEqual(sandboxText.tab.startRefusedPaused, "Resume the page first: a paused page shows a recorded moment, not the sandbox.");
     assert.strictEqual(sandboxText.tab.startRefusedNoSubject, "Choose a subject to decide as: this page's own subject is not known to the dock.");
+    assert.strictEqual(sandboxText.tab.startRefusedNoChoice, "Choose a subject to decide as.");
   });
 
   it("says why a page the dock cannot sandbox refuses a start, in plain sentences with no internal name", () => {

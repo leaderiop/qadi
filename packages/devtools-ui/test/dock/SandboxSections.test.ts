@@ -72,6 +72,21 @@ describe("Decide as and Source", () => {
     expect(stub.entries.length).toBe(0);
   });
 
+  it("refuses `Start sandbox` under `Another subject` with no subject chosen, says so, and starts nothing; a chosen subject lifts it", async () => {
+    const { dock, stub } = await open(stubSeam(makeSubject({ id: "u1" })));
+
+    await inAct(() => one(dock, "qadi-sandbox-another").click());
+    expect(startButton(dock).getAttribute("aria-disabled")).toBe("true");
+    expect(one(dock, "qadi-sandbox-reason").textContent).toBe(sandboxText.tab.startRefusedNoChoice);
+    expect(startButton(dock).getAttribute("aria-describedby")).toBe(one(dock, "qadi-sandbox-reason").id);
+    await inAct(() => startButton(dock).click());
+    expect(stub.entries.length).toBe(0);
+    expect(dock.within.queryByRole("button", dockText.sandbox.reset)).toBeNull();
+
+    await inAct(() => one(dock, "qadi-sandbox-yourself").click());
+    expect(startButton(dock).getAttribute("aria-disabled")).toBeNull();
+  });
+
   it("has `Fixtures` pressed, `Snapshot` refused with its reason while nothing is captured, and no Live button (the segments hold `Yourself`, `Another subject`, `Fixtures` and `Snapshot`)", async () => {
     const { dock } = await open();
     const snapshot = one(dock, "qadi-sandbox-source-Snapshot");

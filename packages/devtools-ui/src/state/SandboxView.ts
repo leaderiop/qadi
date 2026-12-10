@@ -46,6 +46,8 @@ export interface OffCard {
   readonly title: string;
   readonly body: string;
   readonly start: string;
+  /** What a start decides as, which it is sent with so that `Another subject` and no choice is refused, never run as the page's own. */
+  readonly decide: DecideMode;
   /** Why `Start sandbox` is refused, which the button is described by; `undefined` when it can start. */
   readonly refusal: string | undefined;
 }
@@ -184,7 +186,9 @@ export interface SandboxViewInput {
 const startRefusalOf = (input: SandboxViewInput): string | undefined => {
   if (Result.isFailure(input.yourself) && input.yourself.failure === "NoBinding") return sandboxText.tab.startRefusedNoBinding;
   if (input.paused) return sandboxText.tab.startRefusedPaused;
-  return Result.isFailure(input.yourself) && input.startSubject === undefined ? sandboxText.tab.startRefusedNoSubject : undefined;
+  if (input.startSubject !== undefined) return undefined;
+  if (Result.isFailure(input.yourself)) return sandboxText.tab.startRefusedNoSubject;
+  return modeNow(input) === "Another" ? sandboxText.tab.startRefusedNoChoice : undefined;
 };
 
 /** The reason `Yourself` cannot be chosen: a shared subject that is a key only, or no subject known at all. */
@@ -215,6 +219,7 @@ const stateCard = (input: SandboxViewInput): OffCard | OnCard => {
         title: sandboxText.tab.offTitle,
         body: sandboxText.tab.offBody,
         start: dockText.sandbox.start,
+        decide: modeNow(input),
         refusal: startRefusalOf(input),
       }
     : {
@@ -443,6 +448,7 @@ const REFUSAL_LINES: { readonly [R in SandboxRefusal]: string | undefined } = {
   // The sandbox has no source that refuses a fault; the sentence is the model's for a refused one all the same.
   FaultsRefused: faultsText.slowLive,
   DirectoryNotGranted: sandboxText.tab.directoryNotGranted,
+  NoSubjectChosen: sandboxText.tab.startRefusedNoChoice,
 };
 
 export const refusalLine = (reason: SandboxRefusal): string | undefined => REFUSAL_LINES[reason];

@@ -31,7 +31,8 @@ import type { ThemeChoice } from "../Options.ts";
  * sandbox before one was started, `SubjectUnknown` and `KeyOnly` when "as yourself" has no subject to be,
  * `SubjectRefused` and `KeyNotMinted` when the binding could not key the sandbox's subject, `FaultsRefused`
  * when the source cannot take an armed fault, and `DirectoryNotGranted` for a directory subject chosen without the
- * who-can grant.
+ * who-can grant, and `NoSubjectChosen` for a start under `Another subject` that names no subject (never read as
+ * "as yourself").
  */
 export type SandboxRefusal =
   | "NotDevelopment"
@@ -42,7 +43,8 @@ export type SandboxRefusal =
   | "SubjectRefused"
   | "KeyNotMinted"
   | "FaultsRefused"
-  | "DirectoryNotGranted";
+  | "DirectoryNotGranted"
+  | "NoSubjectChosen";
 
 /** Why a binding could not enter a sandbox: the subject could not be keyed. */
 export type SandboxEnterRefusal = "SubjectRefused" | "KeyNotMinted";
@@ -163,6 +165,11 @@ export interface SandboxStart {
   readonly source?: SandboxSource;
   readonly subject?: CandidateSubject;
   readonly pin?: string | undefined;
+  /**
+   * What the viewer pressed on `Decide as`. `Another` with no `subject` is refused with `NoSubjectChosen`: the press says
+   * another subject, so the run is never started as the page's own. Absent, or `Yourself`, with no `subject` decides as yourself.
+   */
+  readonly decide?: "Yourself" | "Another";
 }
 
 /**

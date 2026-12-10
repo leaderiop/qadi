@@ -62,6 +62,30 @@ describe("start", () => {
     }),
   );
 
+  it.effect("refuses `Another subject` with no subject chosen, never starting as the page's own, and announces nothing", () =>
+    Effect.gen(function* () {
+      const stub = stubSeam(makeSubject({ id: "page-user" }));
+      const { controller } = yield* controllerOver(stub);
+      const heard: Array<string> = [];
+      controller.events((event) => heard.push(event._tag));
+
+      assert.deepStrictEqual(yield* controller.start({ decide: "Another" }), { _tag: "Refused", reason: "NoSubjectChosen" });
+      assert.deepStrictEqual(yield* controller.start({ decide: "Another", source: { _tag: "Fixtures" } }), { _tag: "Refused", reason: "NoSubjectChosen" });
+      assert.strictEqual(stub.entries.length, 0);
+      assert.isUndefined(controller.state.getSnapshot().sandbox);
+      assert.deepStrictEqual(heard, []);
+
+      // The same press with a subject chosen starts as that subject, and `Yourself` with none starts as the page's own.
+      const dana = makeSubject({ id: "dana" });
+      assert.deepStrictEqual(yield* controller.start({ decide: "Another", subject: CandidateSubject.Typed({ subject: dana }) }), done);
+      assert.strictEqual(lastEntry(stub).subject, dana);
+      assert.isFalse(controller.state.getSnapshot().sandbox?.asYourself);
+      yield* controller.reset();
+      assert.deepStrictEqual(yield* controller.start({ decide: "Yourself" }), done);
+      assert.isTrue(controller.state.getSnapshot().sandbox?.asYourself);
+    }),
+  );
+
   it.effect("decides as the chosen subject and its pin label, and starts without a page subject when one is chosen", () =>
     Effect.gen(function* () {
       const stub = stubSeam("KeyOnly");
