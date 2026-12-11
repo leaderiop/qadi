@@ -293,7 +293,7 @@ export {
 export type { FaultSet } from "./model/PortFaults.ts";
 export { RawRecordJson, erasedText, rawRecordJson } from "./model/RawRecord.ts";
 export type { SkippedRemedy } from "./model/Remedies.ts";
-export { fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
+export { Deployment, fetchDiagnostics } from "./model/RemoteDiagnostics.ts";
 export type { FetchDiagnosticsOptions, RemoteDiagnostics } from "./model/RemoteDiagnostics.ts";
 export { erasedInputOf } from "./model/Replay.ts";
 export type {

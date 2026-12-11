@@ -279,6 +279,7 @@ export const devtoolsServer = (options: DevtoolsServerOptions): DevtoolsServer =
         collector,
         redaction: options.redact,
         log: { environment: options.environment, epoch: served.epoch },
+        deployment: options.deployment,
       });
       const byName = {
         decisions: () => decisionStreamRoute(options.permission, policy, served, routeOptions),

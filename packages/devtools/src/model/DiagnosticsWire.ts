@@ -124,7 +124,9 @@ const PortCallsWire = Schema.Struct({
  *
  * Closed at every level: the client's strict decode refuses a key it does not name. `portCalls` is
  * absent when no collector was handed over. `environment` and `epoch` name the log the reading's
- * routes serve and are written both or neither (ADR-QD-245).
+ * routes serve and are written both or neither (ADR-QD-245). `deployment` is the server's own word for
+ * whether it is a development or a production deployment, written only by a preset and absent from a
+ * reading no preset built (ADR-QD-249).
  */
 export const DiagnosticsWire = Schema.Struct({
   wiring: WiringReadWire,
@@ -132,6 +134,7 @@ export const DiagnosticsWire = Schema.Struct({
   portCalls: Schema.optionalKey(PortCallsWire),
   environment: Schema.optionalKey(Schema.String),
   epoch: Schema.optionalKey(Schema.Finite),
+  deployment: Schema.optionalKey(Schema.Literals(["development", "production"])),
 });
 export type DiagnosticsWire = typeof DiagnosticsWire.Type;
 
@@ -159,6 +162,13 @@ export interface DiagnosticsReadOptions extends Pick<DiagnosticsOptions, "layer"
    * is written and the wire is the one a host without a preset serves.
    */
   readonly log?: { readonly environment: string; readonly epoch: number } | undefined;
+  /**
+   * Whether the server that built this read is a development or a production deployment, set by the server preset.
+   *
+   * Written onto every answer as `deployment`; absent writes no key, and a client reads that as undeclared, never as
+   * development.
+   */
+  readonly deployment?: "development" | "production" | undefined;
 }
 
 const portReportOf = (row: PortReport & SameKeys<PortReport, WirePortReport>): WirePortReport => ({
@@ -279,6 +289,7 @@ export const makeDiagnosticsRead = Effect.fn("qadi.devtools.makeDiagnosticsRead"
   const redaction = options?.redaction ?? NO_REDACTION;
   const collector = options?.collector;
   const identity = options?.log === undefined ? {} : { environment: options.log.environment, epoch: options.log.epoch };
+  const deployment = options?.deployment === undefined ? {} : { deployment: options.deployment };
   return Effect.gen(function* () {
     const log = collector === undefined ? undefined : yield* collector.snapshot;
     const wire: DiagnosticsWire = {
@@ -286,6 +297,7 @@ export const makeDiagnosticsRead = Effect.fn("qadi.devtools.makeDiagnosticsRead"
       activity: (yield* portActivity).map(activityOf),
       ...(log === undefined ? {} : { portCalls: portCallsOf(log, redaction) }),
       ...identity,
+      ...deployment,
     };
     return yield* Result.match(encodeWire(wire), {
       onFailure: (error) => Effect.die(error),

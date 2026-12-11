@@ -5,6 +5,7 @@
  * one a deployment runs, and each test also reads back the request the client was given.
  */
 import { assert, describe, it } from "@effect/vitest";
+import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -18,6 +19,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
 import { makeDockModel } from "../../src/model/DockModel.ts";
 import { DockExplanation } from "../../src/model/Explanation.ts";
 import {
@@ -28,11 +31,15 @@ import {
   DecisionRecord,
   DecisionSink,
   evaluate,
+  EvaluationServicesNone,
   evaluationIdSequential,
   gte,
   hasAttribute,
   makeSubject,
   MAX_DECODE_DEPTH,
+  NO_REDACTION,
+  permission,
+  permissionKey,
   PortReply,
   portsLayer,
   RelationshipResolverNever,
@@ -41,7 +48,9 @@ import {
 import { WiringRead } from "../../src/model/Diagnostics.ts";
 import { decodeDiagnostics, makeDiagnosticsRead } from "../../src/model/DiagnosticsWire.ts";
 import { callsOf, collectPortCalls } from "../../src/model/PortCalls.ts";
-import { RemoteDiagnostics, fetchDiagnostics, readingOfWire } from "../../src/model/RemoteDiagnostics.ts";
+import { Deployment, RemoteDiagnostics, fetchDiagnostics, readingOfWire } from "../../src/model/RemoteDiagnostics.ts";
+import { devtoolsServer } from "../../src/server/index.ts";
+import type { DevtoolsServerOptions } from "../../src/server/index.ts";
 import { SourceState, type Source } from "../../src/model/Source.ts";
 import { settleTurns } from "../helpers.ts";
 
@@ -325,5 +334,83 @@ describe("a server's failed port call and its evaluation reach a remote reading 
       const outcome = answer.calls[0]?.outcome;
       assert.strictEqual(outcome?._tag, "Failed");
       assert.strictEqual(outcome?._tag === "Failed" ? outcome.kind : undefined, "Error");
+    }));
+});
+
+describe("fetchDiagnostics reads the server's own deployment (ADR-QD-249, DVMCP-03)", () => {
+  const readPermission = permission("devtools", "read");
+  const reader = makeSubject({ id: "reader", permissions: [permissionKey(readPermission)] });
+  const BASE = { environment: "Server", redact: NO_REDACTION, permission: readPermission };
+
+  /** A server built from `options`, read at `url` through a client that hands the request to its web handler. */
+  const answerOf = (options: DevtoolsServerOptions, url: string) =>
+    Effect.gen(function* () {
+      const { handler, dispose } = HttpRouter.toWebHandler(
+        devtoolsServer(options).routes.pipe(
+          Layer.provideMerge(PermissionRegistryLive),
+          Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(reader))),
+          Layer.provideMerge(EvaluationServicesNone),
+          Layer.provideMerge(HttpServer.layerServices),
+        ),
+      );
+      const httpClient = Layer.succeed(
+        HttpClient.HttpClient,
+        HttpClient.make((request) =>
+          Effect.map(
+            Effect.promise(() => handler(new Request(`http://srv.test${new URL(request.url).pathname}`, { headers: request.headers }))),
+            (response) => HttpClientResponse.fromWeb(request, response),
+          ),
+        ),
+      );
+      const answer = yield* fetchDiagnostics({ url, httpClient, headers: Effect.succeed({ authorization: "Bearer t" }) });
+      yield* Effect.promise(dispose);
+      return answer;
+    });
+
+  const deploymentOf = (answer: RemoteDiagnostics) =>
+    answer._tag === "Read" ? answer.deployment : assert.fail(`expected Read, got ${answer._tag}`);
+
+  it.effect("a development preset reads Development", () =>
+    Effect.gen(function* () {
+      const answer = yield* answerOf({ ...BASE, deployment: "development" }, "http://srv.test/__diagnostics");
+      assert.deepStrictEqual(deploymentOf(answer), Deployment.Development());
+    }));
+
+  it.effect("a production preset reads Production", () =>
+    Effect.gen(function* () {
+      const answer = yield* answerOf(
+        { ...BASE, deployment: "production", allowInProduction: ["diagnostics"] },
+        "http://srv.test/__diagnostics",
+      );
+      assert.deepStrictEqual(deploymentOf(answer), Deployment.Production());
+    }));
+
+  it.effect("a loopback production upstream still reads Production: development is never inferred from the address", () =>
+    Effect.gen(function* () {
+      const answer = yield* answerOf(
+        { ...BASE, deployment: "production", allowInProduction: ["diagnostics"] },
+        "http://127.0.0.1:3211/__diagnostics",
+      );
+      assert.deepStrictEqual(deploymentOf(answer), Deployment.Production());
+    }));
+
+  it.effect("a reading no preset built carries no deployment key and reads Undeclared", () =>
+    Effect.gen(function* () {
+      const body = JSON.stringify(yield* yield* makeDiagnosticsRead());
+      assert.notInclude(body, "deployment");
+      const { answer } = yield* read([{ status: 200, body }]);
+      assert.deepStrictEqual(deploymentOf(answer), Deployment.Undeclared());
+    }));
+
+  it.effect("a body naming a deployment other than development or production is refused as a malformed 200", () =>
+    Effect.gen(function* () {
+      const { answer } = yield* read([{ status: 200, body: bodyOf(false, ',"deployment":"staging"') }]);
+      assert.deepStrictEqual(answer, RemoteDiagnostics.Refused({ status: 200 }));
+    }));
+
+  it.effect("a body with an undeclared key is refused as a malformed 200, next to a valid deployment", () =>
+    Effect.gen(function* () {
+      const { answer } = yield* read([{ status: 200, body: bodyOf(false, ',"deployment":"development","stage":"x"') }]);
+      assert.deepStrictEqual(answer, RemoteDiagnostics.Refused({ status: 200 }));
     }));
 });

@@ -59,14 +59,30 @@ export interface FetchDiagnosticsOptions {
 }
 
 /**
+ * Whether the server that answered says it is a development or a production deployment.
+ *
+ * `Undeclared` is a reading no server preset built: it states nothing, and a consumer takes it as not development.
+ * Development is read from the body's own `deployment` key and from nothing else, never from the address the
+ * request went to, since a production server reached over a loopback tunnel is still a production server (ADR-QD-249).
+ */
+export type Deployment = Data.TaggedEnum<{
+  Development: {};
+  Production: {};
+  Undeclared: {};
+}>;
+
+export const Deployment = Data.taggedEnum<Deployment>();
+
+/**
  * What one read of the diagnostics route came to.
  *
  * `Read` is the only case that carries a reading, and only an exact 200 whose body decodes strictly
- * makes it. `Refused` carries the status that was answered (0 for an opaque redirect, 200 for a body
+ * makes it. It carries the server's {@link Deployment} beside the reading, because the deployment is a fact about
+ * the server and the dock's merged reading has no place for it. `Refused` carries the status that was answered (0 for an opaque redirect, 200 for a body
  * that is no diagnostics wire).
  */
 export type RemoteDiagnostics = Data.TaggedEnum<{
-  Read: { readonly reading: DiagnosticsReading };
+  Read: { readonly reading: DiagnosticsReading; readonly deployment: Deployment };
   Refused: { readonly status: number };
   Unreachable: {};
 }>;
@@ -194,6 +210,19 @@ export const readingOfWire = (wire: DiagnosticsWire): DiagnosticsReading => ({
 });
 
 /**
+ * A decoded wire's deployment as the closed {@link Deployment}: an absent key is `Undeclared`.
+ *
+ * Package-private.
+ */
+export const deploymentOfWire: (wire: DiagnosticsWire) => Deployment = (wire) =>
+  Match.value(wire.deployment).pipe(
+    Match.when("development", () => Deployment.Development()),
+    Match.when("production", () => Deployment.Production()),
+    Match.when(undefined, () => Deployment.Undeclared()),
+    Match.exhaustive,
+  );
+
+/**
  * One GET of `options.url` under the rules every devtools probe shares, read by `read`: the headers effect run
  * once, no `traceparent`, `cache: "no-store"`, `redirect: "manual"` over the host's own `RequestInit`.
  *
@@ -244,7 +273,7 @@ const readDiagnostics = Effect.fn("qadi.devtools.fetchDiagnostics")(function* (
       : Effect.map(response.text, (text) =>
           Result.match(decodeDiagnostics(text), {
             onFailure: () => RemoteDiagnostics.Refused({ status: 200 }),
-            onSuccess: (wire) => RemoteDiagnostics.Read({ reading: readingOfWire(wire) }),
+            onSuccess: (wire) => RemoteDiagnostics.Read({ reading: readingOfWire(wire), deployment: deploymentOfWire(wire) }),
           }),
         ),
   );
