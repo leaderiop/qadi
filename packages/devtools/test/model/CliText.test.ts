@@ -8,7 +8,7 @@ import { cliText } from "../../src/model/CliText.ts";
 
 const URL_WITH_SECRET = "http://127.0.0.1:53817/#s=Qm9vdHN0cmFwU2VjcmV0MzJieXRlc0Jhc2U2NHVybA";
 
-describe("the served dock's upstream attribution (D-20)", () => {
+describe("the served dock's upstream attribution (DVCLI-03)", () => {
   it("prints a blank cell as a hyphen, so the fields keep their positions", () => {
     expect(cliText.blankCell).toBe("-");
   });
@@ -29,7 +29,7 @@ describe("the served dock's upstream attribution (D-20)", () => {
   });
 });
 
-describe("`qadi devtools` startup lines (D-16, D-20)", () => {
+describe("`qadi devtools` startup lines (DVCLI-03)", () => {
   it("says the link once, whole, with its warning, in the singular for one upstream", () => {
     expect(cliText.servingLine(1, URL_WITH_SECRET)).toBe(
       `Devtools for 1 upstream at ${URL_WITH_SECRET} (loopback only; the link is the key: do not share it)`,
@@ -159,7 +159,7 @@ describe("a refusal answers its cause and one fix (amendment 1)", () => {
   });
 });
 
-describe("startup refusals shared by every command (D-08, D-09, D-11)", () => {
+describe("startup refusals shared by every command (DVCLI-01)", () => {
   const { startup } = cliText;
 
   it("refuses a credential on argv, naming only the header and where to put it", () => {

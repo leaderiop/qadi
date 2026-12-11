@@ -31,6 +31,7 @@ import type {
 } from "@qadi/core";
 import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import {
+  cliText,
   describeDrops,
   dropTotal,
   explanationTopOf,
@@ -106,6 +107,7 @@ import {
   type HydrationView,
   type ImpactReplaySession,
   type ImpactReplayState,
+  type CliText,
   type LensSession,
   type LensSnapshot,
   type LogLine,
@@ -214,6 +216,7 @@ export type {
   CapturedAnswers,
   CardTone,
   Catalogue,
+  CliText,
   ChangeKind,
   ChangedQuestion,
   ChipAdded,
@@ -1021,6 +1024,29 @@ test("a row's cells are one closed record, read from a timeline entry", () => {
   expect<LogLine["verdict"]>().type.toBe<Verdict>();
   expect<Parameters<typeof logLine>>().type.toBe<[entry: TimelineEntry]>();
   expect<ReturnType<typeof logLine>>().type.toBe<LogLine>();
+});
+
+test("the CLI's words are one closed record of sentences, each a function of the values it names", () => {
+  expect<keyof CliText>().type.toBe<
+    | "blankCell"
+    | "pageTitle"
+    | "upstreamsStrip"
+    | "upstreamsDescription"
+    | "servingLine"
+    | "upstreamLine"
+    | "duplicateEnvironment"
+    | "portInUse"
+    | "stateLines"
+    | "refusals"
+    | "startup"
+    | "remediesPlan"
+  >();
+  expect(cliText).type.toBe<CliText>();
+  expect<CliText["servingLine"]>().type.toBe<(upstreams: number, url: string) => string>();
+  expect<CliText["startup"]["credentialOnArgv"]>().type.toBe<(name: string) => string>();
+  expect<CliText["startup"]["credentialInUrl"]>().type.toBe<(scheme: string, host: string) => string>();
+  expect<CliText["startup"]["headersLine"]>().type.toBe<(line: number) => string>();
+  expect<CliText["refusals"]["malformed"]>().type.toBe<(stage: "NotJson" | "TooDeep" | "Malformed") => string>();
 });
 
 test("a timeline store resizes itself and answers whether it did", () => {

@@ -8,12 +8,13 @@
  * concerns one takes only the header's name, the URL's scheme and host, or a line number (T-127-04, T-127-48). The one
  * sentence that carries a secret is `servingLine`, whose `url` is the loopback link the operator is meant to open.
  */
+import type { UntrustedRefusal } from "@qadi/core";
 import type * as Duration from "effect/Duration";
 import { durationText } from "./PortFaults.ts";
 import { whyNotText } from "./WhyNotText.ts";
 
 /** Why a body did not decode: the closed stages of core's `UntrustedRefusal`, named and never printed. */
-export type DecodeStage = "NotJson" | "TooDeep" | "Malformed";
+type DecodeStage = UntrustedRefusal["_tag"];
 
 export interface CliText {
   /** What a blank cell prints, so the fields of a line keep their positions. */
@@ -73,43 +74,64 @@ export interface CliText {
   readonly remediesPlan: (evaluations: number) => string;
 }
 
+/** `1 upstream`, `2 upstreams`. */
+const upstreams = (count: number): string => `${count} ${count === 1 ? "upstream" : "upstreams"}`;
+
+const CREDENTIAL_SOURCES = "set QADI_TOKEN or QADI_HEADERS";
+
+const NO_DIAGNOSTICS = "the server has no diagnostics route: the dock needs it";
+
+const unreadable = (status: number): string => `refused ${status}: this token cannot read decisions`;
+
 export const cliText: CliText = {
-  blankCell: "",
-  pageTitle: () => "",
-  upstreamsStrip: () => "",
-  upstreamsDescription: () => "",
-  servingLine: () => "",
-  upstreamLine: () => "",
-  duplicateEnvironment: () => "",
-  portInUse: () => "",
+  blankCell: "-",
+  pageTitle: (count) => (count <= 1 ? "Qadi devtools" : `Qadi devtools · ${upstreams(count)}`),
+  upstreamsStrip: (count) => `${upstreams(count)} · grants from upstream 1 of ${count}`,
+  upstreamsDescription: (labels) => labels.map((label, i) => `upstream ${i + 1}: ${label}`).join(" · "),
+  servingLine: (count, url) =>
+    `Devtools for ${upstreams(count)} at ${url} (loopback only; the link is the key: do not share it)`,
+  upstreamLine: (index, label, environment) =>
+    `upstream ${index}: ${label} · environment ${environment} · read: granted`,
+  duplicateEnvironment: (first, second, environment) =>
+    `upstreams ${first} and ${second} both report environment ${environment}: each upstream must report its own environment`,
+  portInUse: (port) =>
+    `cannot listen on 127.0.0.1:${port}: the port is in use: pass another --port, or omit it for a random one`,
   stateLines: {
-    connecting: () => "",
-    readGranted: () => "",
-    backlogShown: () => "",
-    live: () => "",
-    disconnected: () => "",
-    reconnected: () => "",
-    stopped: "",
+    connecting: (label) => `connecting to ${label}`,
+    readGranted: (environment) => `read: granted · environment ${environment}`,
+    backlogShown: (shown, requested) =>
+      shown === 0
+        ? "The server holds no records yet; live records follow."
+        : shown < requested
+          ? `${shown} of ${requested} requested records were held; live records follow.`
+          : `${shown} held ${shown === 1 ? "record" : "records"} shown; live records follow.`,
+    live: (label) => `live: following ${label}`,
+    disconnected: (delay, lastEventId) =>
+      `disconnected: retrying in ${durationText(delay)}${lastEventId === undefined ? "" : `, from record ${lastEventId}`}`,
+    reconnected: (label) => `reconnected: following ${label}`,
+    stopped: "stopped",
   },
   refusals: {
-    unreadable: () => "",
-    refusedStream: () => "",
-    redirected: () => "",
-    noDiagnostics: "",
-    unreachable: () => "",
-    malformed: () => "",
-    notRetained: () => "",
-    prefixed: () => "",
+    unreadable,
+    refusedStream: (status) => `refused ${status}: the server refused the stream`,
+    redirected: (status) =>
+      `refused ${status}: the server redirected; the CLI does not follow redirects with credentials`,
+    noDiagnostics: `${NO_DIAGNOSTICS}; mount devtoolsServer's diagnostics route`,
+    unreachable: (label, tag) =>
+      `cannot reach ${label}: ${tag}; check that the URL is right and the server is running`,
+    malformed: (stage) =>
+      `the server sent a body that does not decode: ${stage}; the CLI and the server versions must match`,
+    notRetained: (id, capacity) => `decision ${id} is not in the server's last ${capacity} records`,
+    prefixed: (index, line) => `upstream ${index}: ${line}`,
   },
   startup: {
-    credentialOnArgv: () => "",
-    credentialInUrl: () => "",
-    insecureUpstream: () => "",
-    headersLine: () => "",
-    catalogue: () => "",
+    credentialOnArgv: (name) =>
+      `--header ${name}: a credential cannot be passed on the command line: ${CREDENTIAL_SOURCES}`,
+    credentialInUrl: (scheme, host) =>
+      `${scheme}://${host}: a credential cannot be passed in the URL: ${CREDENTIAL_SOURCES}`,
+    insecureUpstream: (label) => `${label}: a credential is configured, so the upstream must be https or loopback`,
+    headersLine: (line) => `QADI_HEADERS: line ${line} is not "Name: value"`,
+    catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
   },
-  remediesPlan: () => "",
+  remediesPlan: (evaluations) => whyNotText.remediesPlan({ runs: evaluations, causesIO: false }),
 };
-
-void durationText;
-void whyNotText;
