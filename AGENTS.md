@@ -1213,6 +1213,13 @@ like §13a, so no later section renumbers.
 - **A decision id is a link, never a verdict.** `GateInstance.decisionId` joins a guard to its log row and is never read to decide, reuse
   or cache a decision (INV-QD-480, §13).
 
+## 13c. The CLI
+
+**`@qadi/cli` is an application with one runtime file, `bin/qadi.ts`; its `node:*` reaches are counted in `CLI_BIN_BUDGET`.**
+
+| Bin runtime reach | Count | Why |
+| ----------------- | ----- | --- |
+
 ## 14. `@qadi/promise`
 
 A Promise-returning facade for callers who do not use Effect. One rule, and it is

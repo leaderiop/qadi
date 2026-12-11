@@ -110,7 +110,9 @@
  * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`
  * and the platform subpaths. A specifier that is not a string literal is refused in every row. It fails when its
  * walk of `src` finds no file or its scan cannot run, and it carries planted self-tests in both directions
- * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c).
+ * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c). `CLI_BIN_BUDGET` counts the bin's `node:*` reaches per
+ * file, checked in both directions with a names guard and a check against section 13c's table, and
+ * `POLICY_WALK_PREFIXES` covers `packages/cli/src/` with no budget row, so the CLI cannot walk a policy.
  *
  * **`sandbox-dev-only`** reads every module reach of `packages/{devtools-ui,react,effect-ui}/{src,test}` from the same
  * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`),
@@ -5224,6 +5226,30 @@ const devtoolsUiImportPlants = [
 // the one runtime file. Read from the syntax tree through the scan `effect-ui-imports` uses, so a line break,
 // an alias or a string is not a way round it.
 // ---------------------------------------------------------------------------
+/**
+ * The `node:*` reaches of the CLI's bin, by file and exact count (ADR-QD-250, AGENTS.md section 13c).
+ *
+ * The bin is the one runtime file of `@qadi/cli`, and its `node:*` reaches are counted so a second
+ * runtime reach is a reviewed edit and not a drive-by import. It starts empty; the dock's loopback
+ * listener adds `packages/cli/bin/qadi.ts: 1` for `createServer` from `node:http`, because every
+ * `NodeHttpServer` layer takes a server factory. A file with no row may reach no `node:*` module
+ * (`[cli-imports]`), a row's count is checked in both directions (`[cli-bin-budget]`), the
+ * declaration each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and AGENTS.md
+ * section 13c's table is checked against it (`[cli-bin-budget-table]`). `src/` and `test/` are not
+ * counted: `src` reaches no `node:*` module at all, and a test reaches them freely.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const CLI_BIN_BUDGET = {};
+
+/**
+ * The name each `CLI_BIN_BUDGET` file's reach binds, checked to appear in the file's code (the rename
+ * guard `GUARDED_STORE_CALL_BUDGET_NAMES` gives its table). A budget row with no entry here fails too.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const CLI_BIN_BUDGET_NAMES = {};
+
 const CLI_SRC = "packages/cli/src/";
 const CLI_BIN = "packages/cli/bin/";
 const CLI_TEST = "packages/cli/test/";
@@ -5259,10 +5285,11 @@ const CLI_ROWS = [
     prefix: CLI_BIN,
     description:
       "@effect/platform-node subpaths, effect/* namespaces outside effect/ui*, relative paths into src/ and ../package.json, and a node:* reach only where CLI_BIN_BUDGET counts it",
-    allows: (rel, specifier) =>
+    allows: (rel, specifier, budget) =>
       cliPlatformSubpath(specifier) ||
       cliEffectNamespace(specifier) ||
-      cliRelativeWithin(rel, specifier, [CLI_SRC], true),
+      cliRelativeWithin(rel, specifier, [CLI_SRC], true) ||
+      (specifier.startsWith("node:") && (budget[rel] ?? 0) > 0),
   },
   {
     prefix: CLI_TEST,
@@ -5279,18 +5306,80 @@ const CLI_ROWS = [
   },
 ];
 /** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
-const cliImportRefusal = (rel, reach) => {
+const cliImportRefusal = (rel, reach, budget = CLI_BIN_BUDGET) => {
   const row = CLI_ROWS.find((one) => rel.startsWith(one.prefix));
   if (row === undefined) return undefined;
   if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
-  return row.allows(rel, reach.specifier)
+  return row.allows(rel, reach.specifier, budget)
     ? undefined
     : `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`;
 };
+/**
+ * The rows of `budget` whose count disagrees with the `node:*` reaches counted per file, as
+ * `[rel, budgeted, found]`: a count above and a count below both, and a row whose file has none.
+ * A file with reaches and no row is `cli-imports`' to refuse, with its line.
+ */
+const cliBinBudgetMismatches = (budget, counts) =>
+  Object.entries(budget).flatMap(([rel, budgeted]) => {
+    const found = counts.get(rel) ?? 0;
+    return found === budgeted ? [] : [[rel, budgeted, found]];
+  });
+const cliBinBudgetPlants = [
+  { what: "a count that matches", budget: { "b.ts": 1 }, counts: new Map([["b.ts", 1]]), mismatches: 0 },
+  { what: "a count above its row", budget: { "b.ts": 1 }, counts: new Map([["b.ts", 2]]), mismatches: 1 },
+  { what: "a count below its row", budget: { "b.ts": 2 }, counts: new Map([["b.ts", 1]]), mismatches: 1 },
+  { what: "a row whose file has no reach", budget: { "b.ts": 1 }, counts: new Map(), mismatches: 1 },
+  { what: "a reach in a file with no row, which `cli-imports` refuses instead", budget: {}, counts: new Map([["b.ts", 1]]), mismatches: 0 },
+];
 const CLI_PLANT_SRC = `${CLI_SRC}P.ts`;
+const CLI_PLANT_BIN = `${CLI_BIN}P.ts`;
+const CLI_PLANT_TEST = `${CLI_TEST}P.test.ts`;
+/** A budget that counts the planted bin file, so a plant can show a counted `node:*` reach standing. */
+const CLI_PLANT_BIN_BUDGET = { [CLI_PLANT_BIN]: 1 };
+// A plant is one file the reading must answer refused or not; `budget` replaces `CLI_BIN_BUDGET` for it.
 const cliImportPlants = [
   { what: "`node:fs` import in src", rel: CLI_PLANT_SRC, text: 'import * as Fs from "node:fs";\n', refused: true },
-  { what: "`effect/Effect` and `@qadi/core` imports in src", rel: CLI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\nimport { guard } from "@qadi/core";\n', refused: false },
+  { what: "`import type` of `node:fs` in src", rel: CLI_PLANT_SRC, text: 'import type { Stats } from "node:fs";\n', refused: true },
+  { what: "`export … from` of `node:path` in src", rel: CLI_PLANT_SRC, text: 'export { join } from "node:path";\n', refused: true },
+  { what: "`import(\"node:fs\")` in src", rel: CLI_PLANT_SRC, text: 'const m = import("node:fs");\n', refused: true },
+  { what: "`require(\"node:fs\")` in src", rel: CLI_PLANT_SRC, text: 'const m = require("node:fs");\n', refused: true },
+  { what: "`import(\"node:fs\")` type in src", rel: CLI_PLANT_SRC, text: 'type S = import("node:fs").Stats;\n', refused: true },
+  { what: "`/// <reference types>` of `node` in src", rel: CLI_PLANT_SRC, text: '/// <reference types="node" />\nexport const none = 1;\n', refused: true },
+  { what: "a bare `fs` import in src", rel: CLI_PLANT_SRC, text: 'import * as Fs from "fs";\n', refused: true },
+  { what: "`@effect/platform-node` subpath import in src", rel: CLI_PLANT_SRC, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\n', refused: true },
+  { what: "`effect/ui` import in src", rel: CLI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui/html` import in src", rel: CLI_PLANT_SRC, text: 'import * as Html from "effect/ui/html";\n', refused: true },
+  { what: "`react` import in src", rel: CLI_PLANT_SRC, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@qadi/react` import in src", rel: CLI_PLANT_SRC, text: 'import { QadiProvider } from "@qadi/react";\n', refused: true },
+  { what: "`@qadi/devtools-ui` import in src, a different package from `@qadi/devtools`", rel: CLI_PLANT_SRC, text: 'import { mountDevtools } from "@qadi/devtools-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in src, where only the root stands", rel: CLI_PLANT_SRC, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: true },
+  { what: "`@qadi/audit` import in src", rel: CLI_PLANT_SRC, text: 'import { Retention } from "@qadi/audit";\n', refused: true },
+  { what: "a relative import out of src, into the bin", rel: CLI_PLANT_SRC, text: 'import { run } from "../bin/qadi.ts";\n', refused: true },
+  { what: "a relative `.js` import in src", rel: CLI_PLANT_SRC, text: 'import { run } from "./Flags.js";\n', refused: true },
+  { what: "a non-literal `import(name)` in src", rel: CLI_PLANT_SRC, text: "const m = import(name);\n", refused: true },
+  { what: "`effect/Effect`, `effect/cli/Command`, the three Qadi roots and a relative `.ts` import in src", rel: CLI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\nimport * as Command from "effect/cli/Command";\nimport { guard } from "@qadi/core";\nimport { guardApi } from "@qadi/http";\nimport { simulate } from "@qadi/devtools";\nimport { qadiCommand } from "./Program.ts";\n', refused: false },
+  { what: "a comment and a string that name `node:fs` and `react` in src", rel: CLI_PLANT_SRC, text: '// import * as Fs from "node:fs";\nexport const word = "react";\n', refused: false },
+  { what: "`@effect/platform-node` root barrel import in bin", rel: CLI_PLANT_BIN, text: 'import * as NodeContext from "@effect/platform-node";\n', refused: true },
+  { what: "`@effect/platform-node` subpath imports in bin", rel: CLI_PLANT_BIN, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\nimport * as NodeServices from "@effect/platform-node/NodeServices";\n', refused: false },
+  { what: "an unbudgeted `node:http` import in bin", rel: CLI_PLANT_BIN, text: 'import { createServer } from "node:http";\n', refused: true },
+  { what: "an unbudgeted `export … from` of `node:http` in bin", rel: CLI_PLANT_BIN, text: 'export { createServer } from "node:http";\n', refused: true },
+  { what: "an unbudgeted `import(\"node:http\")` in bin", rel: CLI_PLANT_BIN, text: 'const m = import("node:http");\n', refused: true },
+  { what: "a budgeted `node:http` import in bin", rel: CLI_PLANT_BIN, text: 'import { createServer } from "node:http";\n', refused: false, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "a budgeted `node:http` import in another bin file", rel: `${CLI_BIN}Q.ts`, text: 'import { createServer } from "node:http";\n', refused: true, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "a bare `http` import in bin, even where a `node:*` reach is budgeted", rel: CLI_PLANT_BIN, text: 'import { createServer } from "http";\n', refused: true, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "`effect/ui` import in bin", rel: CLI_PLANT_BIN, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`react` import in bin", rel: CLI_PLANT_BIN, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@qadi/core` import in bin, which the runtime file has no use for", rel: CLI_PLANT_BIN, text: 'import { guard } from "@qadi/core";\n', refused: true },
+  { what: "a relative import of a bin sibling", rel: CLI_PLANT_BIN, text: 'import { other } from "./Other.ts";\n', refused: true },
+  { what: "`effect/*` and relative imports into src and `../package.json` in bin", rel: CLI_PLANT_BIN, text: 'import * as Command from "effect/cli/Command";\nimport { qadiCommand } from "../src/Program.ts";\nimport manifest from "../package.json" with { type: "json" };\n', refused: false },
+  { what: "a non-literal `import(name)` in bin", rel: CLI_PLANT_BIN, text: "const m = import(name);\n", refused: true },
+  { what: "`react` import in a test", rel: CLI_PLANT_TEST, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@testing-library/react` import in a test", rel: CLI_PLANT_TEST, text: 'import { render } from "@testing-library/react";\n', refused: true },
+  { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },
+  { what: "`@effect/platform-node` root barrel import in a test", rel: CLI_PLANT_TEST, text: 'import * as NodeContext from "@effect/platform-node";\n', refused: true },
+  { what: "`@qadi/devtools-ui` import in a test", rel: CLI_PLANT_TEST, text: 'import { mountDevtools } from "@qadi/devtools-ui";\n', refused: true },
+  { what: "a non-literal `import(name)` in a test", rel: CLI_PLANT_TEST, text: "const m = import(name);\n", refused: true },
+  { what: "`@effect/vitest`, `node:child_process`, platform-node subpath, `effect/*` and relative imports in a test", rel: CLI_PLANT_TEST, text: 'import { it } from "@effect/vitest";\nimport { spawnSync } from "node:child_process";\nimport * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";\nimport * as Effect from "effect/Effect";\nimport { qadiCommand } from "../src/Program.ts";\nimport { belowNodeFloor } from "./NodeFloor.ts";\n', refused: false },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "cli-imports-"));
@@ -5319,7 +5408,7 @@ const cliImportPlants = [
     );
     const refusalsOf = (i) =>
       parsed[i].flatMap((reach) => {
-        const reason = cliImportRefusal(judged[i].rel, reach);
+        const reason = cliImportRefusal(judged[i].rel, reach, judged[i].budget);
         return reason === undefined ? [] : [{ reach, reason }];
       });
     real.forEach((rel, i) => {
@@ -5338,6 +5427,37 @@ const cliImportPlants = [
         );
       }
     });
+    // The bin's `node:*` reaches against `CLI_BIN_BUDGET`, counted from the same reaches, in both directions.
+    const nodeReaches = new Map(
+      real.flatMap((rel, i) =>
+        rel.startsWith(CLI_BIN)
+          ? [[rel, parsed[i].filter((reach) => reach.specifier?.startsWith("node:") === true).length]]
+          : [],
+      ),
+    );
+    for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+      if (nodeReaches.has(rel)) continue;
+      failures += 1;
+      console.error(`${rel}  [cli-bin-budget] is in CLI_BIN_BUDGET but is no file of ${CLI_BIN}.`);
+    }
+    for (const [rel, budgeted, found] of cliBinBudgetMismatches(CLI_BIN_BUDGET, nodeReaches)) {
+      if (!nodeReaches.has(rel)) continue;
+      failures += 1;
+      console.error(
+        `${rel}  [cli-bin-budget] reaches ${found} node:* module(s) where CLI_BIN_BUDGET allows ${budgeted}.\n` +
+          `    The bin is the one runtime file; update CLI_BIN_BUDGET and AGENTS.md section 13c's table together (ADR-QD-250).`,
+      );
+    }
+    for (const plant of cliBinBudgetPlants) {
+      const found = cliBinBudgetMismatches(plant.budget, plant.counts).length;
+      if (found !== plant.mismatches) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify([...plant.counts])}  [cli-imports-self-test] the bin budget check found ${found} ` +
+            `mismatch(es) in a planted ${plant.what}, expected ${plant.mismatches}.`,
+        );
+      }
+    }
   } catch (error) {
     failures += 1;
     console.error(
@@ -5347,6 +5467,63 @@ const cliImportPlants = [
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// The declaration each `CLI_BIN_BUDGET` file's reach binds must appear in the file's code, so a rename cannot leave
+// the budget describing nothing; a budget row with no names entry escapes that guard and fails too.
+for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+  if (rel in CLI_BIN_BUDGET_NAMES) continue;
+  failures += 1;
+  console.error(`${rel}  [cli-bin-budget-names] is in CLI_BIN_BUDGET with no entry in CLI_BIN_BUDGET_NAMES.`);
+}
+for (const [rel, names] of Object.entries(CLI_BIN_BUDGET_NAMES)) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) {
+    failures += 1;
+    console.error(
+      `${rel}  [cli-bin-budget-names] ${rel} is named by CLI_BIN_BUDGET_NAMES but does not exist: ` +
+        `it was renamed or removed without the budget following.`,
+    );
+    continue;
+  }
+  const code = blankCode(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
+  for (const name of names) {
+    if (new RegExp(`\\b${name}\\b`).test(code)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [cli-bin-budget-names] CLI_BIN_BUDGET_NAMES names \`${name}\`, but it appears nowhere in ` +
+        `this file's code: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// AGENTS.md section 13c's table is the budget stated for readers: its file column must be exactly the budget's keys,
+// with the same counts. The table may be empty, and its header may not be missing.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Bin runtime reach\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [cli-bin-budget-table] the section 13c `| Bin runtime reach | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in CLI_BIN_BUDGET && CLI_BIN_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [cli-bin-budget-table] section 13c lists ${rel} (${count}), which CLI_BIN_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [cli-bin-budget-table] ${rel} is in CLI_BIN_BUDGET with no row in section 13c's table.`);
   }
 }
 
@@ -5660,8 +5837,9 @@ const panelWordsPlants = [
 
 // ---------------------------------------------------------------------------
 // ADR-QD-246 / ADR-QD-004 — no second evaluator. Devtools explains and simulates, and a verdict
-// comes only from core's `evaluate` through `simulate`, so a module of `@qadi/devtools` or
-// `@qadi/devtools-ui` that walks policy tags or trace tags could become one. The six names that
+// comes only from core's `evaluate` through `simulate`, so a module of `@qadi/devtools`,
+// `@qadi/devtools-ui` or `@qadi/cli` (whose `src` serves the MCP tools, ADR-QD-249) that walks policy tags
+// or trace tags could become one. The CLI's `src` has no budget row. The six names that
 // walk (`foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases`,
 // `childrenOf`) are counted per file, read from the syntax tree
 // (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing (a string used as an
@@ -5671,7 +5849,7 @@ const panelWordsPlants = [
 // to count each (`[policy-walk-self-check]`).
 // ---------------------------------------------------------------------------
 const POLICY_WALK_SCAN = join(ROOT, "scripts", "lib", "policy-walk-scan.mjs");
-const POLICY_WALK_PREFIXES = ["packages/devtools/src/", DEVTOOLS_UI_SRC];
+const POLICY_WALK_PREFIXES = ["packages/devtools/src/", DEVTOOLS_UI_SRC, "packages/cli/src/"];
 /** @type {Readonly<Record<string, number>>} */
 const POLICY_WALK_BUDGET = {
   // Enumerating the candidate requirements of a policy: the `PolicyCases` annotation of
@@ -5693,6 +5871,7 @@ const POLICY_WALK_BUDGET_NAMES = {
 };
 const POLICY_WALK_PLANT = "packages/devtools/src/model/P.ts";
 const POLICY_WALK_PLANT_DOCK = `${DEVTOOLS_UI_SRC}dock/P.tsx`;
+const POLICY_WALK_PLANT_CLI = `${CLI_SRC}P.ts`;
 // A plant is one file the reading must count exactly once as `name`; a `name` of null is a control
 // it must count as nothing.
 const policyWalkPlants = [
@@ -5703,6 +5882,8 @@ const policyWalkPlants = [
   { what: "`foldTraceCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldTraceCases(t, cases);\n", name: "foldTraceCases" },
   { what: "`TraceCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: TraceCases<number> = cases;\n", name: "TraceCases" },
   { what: "`childrenOf` call in a `.tsx` file under devtools-ui's dock", rel: POLICY_WALK_PLANT_DOCK, text: "export const v = <ul>{childrenOf(p).map(render)}</ul>;\n", name: "childrenOf" },
+  { what: "`childrenOf` call in the CLI's src, which no budget row allows", rel: POLICY_WALK_PLANT_CLI, text: "export const n = childrenOf(p).length;\n", name: "childrenOf" },
+  { what: "`foldPolicyCases` call in the CLI's src", rel: POLICY_WALK_PLANT_CLI, text: "export const n = foldPolicyCases(p, cases);\n", name: "foldPolicyCases" },
   { what: "a string-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["childrenOf"](p);\n', name: "childrenOf" },
   { what: "a template-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: "export const n = core[`foldPolicyCases`](p, cases);\n", name: "foldPolicyCases" },
   { what: "an element access that names no walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["other"](p) + words["childrenOf is a name"];\n', name: null },
@@ -5752,7 +5933,7 @@ const policyWalkPlants = [
       const at = real.indexOf(rel);
       if (at === -1) {
         failures += 1;
-        console.error(`${rel}  [policy-walk] is in POLICY_WALK_BUDGET but is no file of @qadi/devtools or @qadi/devtools-ui src.`);
+        console.error(`${rel}  [policy-walk] is in POLICY_WALK_BUDGET but is no file of @qadi/devtools, @qadi/devtools-ui or @qadi/cli src.`);
         continue;
       }
       for (const name of POLICY_WALK_BUDGET_NAMES[rel] ?? []) {
@@ -5765,6 +5946,13 @@ const policyWalkPlants = [
       }
     }
     policyWalkPlants.forEach((plant, j) => {
+      if (!POLICY_WALK_PREFIXES.some((prefix) => plant.rel.startsWith(prefix))) {
+        failures += 1;
+        console.error(
+          `${plant.rel}  [policy-walk-self-check] a planted ${plant.what} lies under no prefix of POLICY_WALK_PREFIXES, ` +
+            `so the walk would not read a file like it.`,
+        );
+      }
       const found = parsed[real.length + j].names.map(({ name }) => name);
       const ok = plant.name === null ? found.length === 0 : found.length === 1 && found[0] === plant.name;
       if (!ok) {
@@ -5778,7 +5966,7 @@ const policyWalkPlants = [
   } catch (error) {
     failures += 1;
     console.error(
-      `scripts/lib/policy-walk-scan.mjs  [policy-walk-scan] could not read the devtools packages' source ` +
+      `scripts/lib/policy-walk-scan.mjs  [policy-walk-scan] could not read the devtools packages' and the CLI's source ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
