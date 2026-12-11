@@ -3,7 +3,8 @@
  * only and sent as exactly one header (DVCLI-03, T-127-73). Stub `location` and `history` objects stand for the browser.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NoSession, readSession, SESSION_HEADER, sessionHeaders } from "../../island/Session.ts";
+import { SESSION_HEADER } from "../../src/IslandContract.ts";
+import { NoSession, readSession, sessionHeaders } from "../../island/Session.ts";
 
 /** 32 bytes as base64url, unpadded: the secret's real length. */
 const SECRET = "Qm9vdHN0cmFwU2VjcmV0MzJieXRlc0Jhc2U2NHVybAA";

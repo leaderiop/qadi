@@ -1,10 +1,11 @@
 {
   // The browser entry's own project, beside `src` and `bin` rather than in them: it needs the DOM and no Node, and it
   // consumes the workspace packages through their `exports` maps against the emitted `lib/`, as the Vite examples do, so
-  // the build order (`tsc -b` builds the packages first) is the type check's. Vite compiles the bundle; `tsc` only checks it,
+  // the build order (`tsc -b` builds the packages first) is the type check's. It includes one file of `src/`, `IslandContract.ts`
+  // (so `rootDir` is the package): the session header and the configuration body have one definition, which both sides import. Vite compiles the bundle; `tsc` only checks it,
   // and emits declarations into an ignored directory because a project another one references must emit.
   "extends": "../../../tsconfig.base.json",
-  "include": ["*.ts"],
+  "include": ["*.ts", "../src/IslandContract.ts"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node"],
@@ -16,7 +17,7 @@
     "declarationMap": false,
     "sourceMap": false,
     "outDir": "../.island-types",
-    "rootDir": ".",
+    "rootDir": "..",
     "tsBuildInfoFile": "../.island-types/.tsbuildinfo"
   }
 }

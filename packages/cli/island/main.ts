@@ -18,11 +18,8 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { cliText, mergeSources, sourceFromStream } from "@qadi/devtools";
 import { mountDevtools } from "@qadi/devtools-ui";
-import { decodeIslandConfig } from "./IslandConfig.ts";
+import { CONFIG_PATH, decodeIslandConfig } from "../src/IslandContract.ts";
 import { readSession, sessionHeaders } from "./Session.ts";
-
-/** The proxy's own route, guarded by the session like every proxied one. */
-const CONFIG_PATH = "/qadi-cli/config";
 
 /** The proxy's base for upstream `index`: the mount streams and polls `<base>/__…` routes from it. */
 const upstreamBase = (index: number): string => `/u/${index}`;

@@ -7,7 +7,7 @@ import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vitest";
 import { hasPermission, permission, Policy } from "@qadi/core";
 import { decodeCatalogue } from "@qadi/devtools";
-import { decodeIslandConfig } from "../../island/IslandConfig.ts";
+import { decodeIslandConfig } from "../src/IslandContract.ts";
 
 const viewer = { name: "viewer", permissions: [{ resource: "doc", action: "read" }], inherits: [] };
 const catalogue = {

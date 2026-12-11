@@ -5233,9 +5233,9 @@ const devtoolsUiImportPlants = [
  * The `node:*` reaches of the CLI's bin, by file and exact count (ADR-QD-250, AGENTS.md section 13c).
  *
  * The bin is the one runtime file of `@qadi/cli`, and its `node:*` reaches are counted so a second
- * runtime reach is a reviewed edit and not a drive-by import. It starts empty; the dock's loopback
- * listener adds `packages/cli/bin/qadi.ts: 1` for `createServer` from `node:http`, because every
- * `NodeHttpServer` layer takes a server factory. A file with no row may reach no `node:*` module
+ * runtime reach is a reviewed edit and not a drive-by import. Its one row is `packages/cli/bin/qadi.ts: 1`,
+ * `createServer` from `node:http`, the dock's loopback listener, because every `NodeHttpServer` layer takes a
+ * server factory. A file with no row may reach no `node:*` module
  * (`[cli-imports]`), a row's count is checked in both directions (`[cli-bin-budget]`), the
  * declaration each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and AGENTS.md
  * section 13c's table is checked against it (`[cli-bin-budget-table]`). `src/` and `test/` are not
@@ -5243,7 +5243,7 @@ const devtoolsUiImportPlants = [
  *
  * @type {Readonly<Record<string, number>>}
  */
-const CLI_BIN_BUDGET = {};
+const CLI_BIN_BUDGET = { "packages/cli/bin/qadi.ts": 1 };
 
 /**
  * The name each `CLI_BIN_BUDGET` file's reach binds, checked to appear in the file's code (the rename
@@ -5251,13 +5251,15 @@ const CLI_BIN_BUDGET = {};
  *
  * @type {Readonly<Record<string, ReadonlyArray<string>>>}
  */
-const CLI_BIN_BUDGET_NAMES = {};
+const CLI_BIN_BUDGET_NAMES = { "packages/cli/bin/qadi.ts": ["createServer"] };
 
 const CLI_SRC = "packages/cli/src/";
 const CLI_BIN = "packages/cli/bin/";
 const CLI_TEST = "packages/cli/test/";
 const CLI_ISLAND = "packages/cli/island/";
 const CLI_ISLAND_CONFIG = `${CLI_ISLAND}vite.config.ts`;
+/** The one file of `src/` the page reaches: the session header's name and the configuration body, which both sides read. */
+const CLI_ISLAND_CONTRACT = `${CLI_SRC}IslandContract.ts`;
 const CLI_MANIFEST = "packages/cli/package.json";
 /** The Qadi packages the CLI's `src` and tests reach, each by its root and no path under it. */
 const CLI_QADI_ROOTS = new Set(["@qadi/core", "@qadi/http", "@qadi/devtools"]);
@@ -5306,11 +5308,12 @@ const CLI_ROWS = [
   {
     prefix: CLI_ISLAND,
     description:
-      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/devtools and @qadi/devtools-ui by their roots, relative .ts paths inside island/, and vite in vite.config.ts alone",
+      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/devtools and @qadi/devtools-ui by their roots, relative .ts paths inside island/ and src/IslandContract.ts alone of src/, and vite in vite.config.ts alone",
     allows: (rel, specifier) =>
       cliEffectNamespace(specifier) ||
       CLI_ISLAND_QADI_ROOTS.has(specifier) ||
       cliRelativeWithin(rel, specifier, [CLI_ISLAND]) ||
+      (specifier.endsWith(".ts") && posix.join(posix.dirname(rel), specifier) === CLI_ISLAND_CONTRACT) ||
       (rel === CLI_ISLAND_CONFIG && specifier === "vite"),
   },
   {
@@ -5408,7 +5411,11 @@ const cliImportPlants = [
   { what: "`import(\"node:url\")` in island", rel: CLI_PLANT_ISLAND, text: 'const m = import("node:url");\n', refused: true },
   { what: "`effect/ui` import in island", rel: CLI_PLANT_ISLAND, text: 'import { Query } from "effect/ui";\n', refused: true },
   { what: "`@effect/platform-node` subpath import in island", rel: CLI_PLANT_ISLAND, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\n', refused: true },
-  { what: "a relative import out of island, into src", rel: CLI_PLANT_ISLAND, text: 'import { qadiCommand } from "../src/Program.ts";\n', refused: true },
+  { what: "a relative import out of island, into src beyond the one contract file", rel: CLI_PLANT_ISLAND, text: 'import { qadiCommand } from "../src/Program.ts";\n', refused: true },
+  { what: "a relative import of `src/Secret`-like sibling of the contract, which is no contract", rel: CLI_PLANT_ISLAND, text: 'import { mintSecret } from "../src/devtools/Secret.ts";\n', refused: true },
+  { what: "a relative `.js` import of the contract file in island", rel: CLI_PLANT_ISLAND, text: 'import { SESSION_HEADER } from "../src/IslandContract.js";\n', refused: true },
+  { what: "the contract file's own import in island", rel: CLI_PLANT_ISLAND, text: 'import { SESSION_HEADER } from "../src/IslandContract.ts";\n', refused: false },
+  { what: "the contract file imported by a test of the page", rel: CLI_PLANT_TEST, text: 'import { SESSION_HEADER } from "../src/IslandContract.ts";\n', refused: false },
   { what: "`vite` import in an island module other than vite.config.ts", rel: CLI_PLANT_ISLAND, text: 'import { defineConfig } from "vite";\n', refused: true },
   { what: "a non-literal `import(name)` in island", rel: CLI_PLANT_ISLAND, text: "const m = import(name);\n", refused: true },
   { what: "`effect/*`, `@qadi/core`, `@qadi/devtools`, the `@qadi/devtools-ui` root and a relative `.ts` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Effect from "effect/Effect";\nimport * as FetchHttpClient from "effect/http/FetchHttpClient";\nimport { untrustedDecoder } from "@qadi/core";\nimport { cliText } from "@qadi/devtools";\nimport { mountDevtools } from "@qadi/devtools-ui";\nimport { readSession } from "./Session.ts";\n', refused: false },

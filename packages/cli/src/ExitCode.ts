@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as CliError from "effect/cli/CliError";
+import type { PortInUse } from "./devtools/Serve.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
@@ -66,6 +67,7 @@ export type CliRefusal =
   | HeadersMalformed
   | InsecureUpstream
   | NoDiagnosticsRoute
+  | PortInUse
   | UpstreamMalformed
   | UpstreamRedirected
   | UpstreamRefused
@@ -83,6 +85,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     HeadersMalformed: () => ExitCode.Usage(),
     InsecureUpstream: () => ExitCode.Usage(),
     NoDiagnosticsRoute: () => ExitCode.Refused(),
+    PortInUse: () => ExitCode.Unreachable(),
     UpstreamMalformed: () => ExitCode.Malformed(),
     UpstreamRedirected: () => ExitCode.Refused(),
     UpstreamRefused: () => ExitCode.Refused(),
@@ -100,6 +103,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   HeadersMalformed: true,
   InsecureUpstream: true,
   NoDiagnosticsRoute: true,
+  PortInUse: true,
   UpstreamMalformed: true,
   UpstreamRedirected: true,
   UpstreamRefused: true,

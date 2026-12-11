@@ -6,9 +6,7 @@
  * neither the address bar a viewer copies from nor the history entry keeps it, and the caller keeps it in a
  * closure and in no storage (T-127-73). It sends nothing and decides nothing; the proxy compares the header.
  */
-
-/** The request header the proxy compares with the secret, on every route but the static assets. */
-export const SESSION_HEADER = "x-qadi-session";
+import { SESSION_HEADER } from "../src/IslandContract.ts";
 
 /** What a link without a usable secret answers. */
 export interface NoSession {

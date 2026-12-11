@@ -1229,15 +1229,16 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`,
   and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `island/`, the browser entry of the page `qadi devtools` serves (below),
   reaches `effect/*` namespaces (never `effect/ui*`), `@qadi/core`, `@qadi/devtools` and `@qadi/devtools-ui` by their roots and no path
-  under them (so no development-only subpath, no `react*`, no `node:*`), and relative `.ts` paths inside `island/`; `vite` is reached by
-  `island/vite.config.ts` alone. `test/` reaches what `src/`, `bin/` and `island/`
+  under them (so no development-only subpath, no `react*`, no `node:*`), relative `.ts` paths inside `island/`, and one file of `src/`,
+  `IslandContract.ts`, the session header's name and the configuration body the proxy and the page both read, so each has one definition;
+  `vite` is reached by `island/vite.config.ts` alone. `test/` reaches what `src/`, `bin/` and `island/`
   do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
   fixture upstream serves a real `devtoolsServer` (`CLI_TEST_QADI_SUBPATHS`). A specifier that is not a string literal is refused in every
   row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
   for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
   and every other rule's allowlist are not widened to admit the CLI: its `src/` is inside their scope, and the bin is outside it.
 - **The served page is a production build of the island, shipped in `files`.** `packages/cli/island/` is the page's entry
-  (`index.html`, `main.ts`, `Session.ts`, `IslandConfig.ts`), outside `src/` and `bin/` because it is browser code, with its own
+  (`index.html`, `main.ts`, `Session.ts`), outside `src/` and `bin/` because it is browser code, with its own
   `tsconfig.json` (the DOM lib), a project in the root `tsconfig.json` graph, so `pnpm typecheck` checks it with the packages it reads (it emits declarations only, into an ignored directory). `pnpm --filter @qadi/cli build:island` builds it
   with Vite `8.1.5`, the examples' pin, under Vite's default production condition, into `packages/cli/island-dist/`, and the root `build`
   runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 (`node scripts/check-package-install.mjs`, check 3l) see it. Under
@@ -1249,12 +1250,13 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   (T-127-72, T-127-73, T-127-74).
 - **The bin's `node:*` reaches are counted: `CLI_BIN_BUDGET`.** A reach is counted per file, exactly, and checked in both
   directions (`[cli-bin-budget]`), the name each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and this table is
-  checked against the budget (`[cli-bin-budget-table]`). The table is empty until the dock's loopback listener lands: its one row is
-  `packages/cli/bin/qadi.ts` for `createServer` from `node:http`, because every `NodeHttpServer` layer takes a server factory (ADR-QD-250).
-  A new row is a reviewed edit to the budget and this table together.
+  checked against the budget (`[cli-bin-budget-table]`). Its one row is the dock's loopback listener: the bin provides `Listener`
+  (`src/Listener.ts`, a `host` of the literal `127.0.0.1` and a `layer(port)`) with `NodeHttpServer.layer(createServer, { host: "127.0.0.1", port })`,
+  so no host flag exists and `src/` opens no socket (ADR-QD-250, T-127-78). A new row is a reviewed edit to the budget and this table together.
 
 | Bin runtime reach | Count | Why |
 | ----------------- | ----- | --- |
+| `packages/cli/bin/qadi.ts` | 1 | `createServer` from `node:http`: every `NodeHttpServer` layer takes a server factory, and the loopback listener is the one runtime reach (ADR-QD-250). |
 
 - **The CLI decides nothing an evaluator decides.** Every verdict is the server's, or `simulate`'s in the sealed environment over fixtures or a
   record's snapshot. `POLICY_WALK_PREFIXES` (§6's policy-walk rule) names `packages/cli/src/` and the policy-walk table has no row for it, so a
