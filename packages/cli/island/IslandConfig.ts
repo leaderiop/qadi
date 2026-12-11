@@ -1,5 +1,5 @@
 /**
- * The served page's configuration: the one body `/qadi-cli/config` answers (D-20, DVCLI-03).
+ * The served page's configuration: the one body `/qadi-cli/config` answers (DVCLI-03, ADR-QD-249).
  *
  * The proxy writes it and the page reads it, and both go through this one module so the wire has one
  * definition (AGENTS.md section 7). The page decodes it through core's `untrustedDecoder` with unknown keys
@@ -14,11 +14,20 @@ import type { UntrustedRefusal } from "@qadi/core";
 import { CatalogueWire } from "@qadi/devtools";
 
 /** What the proxy tells the page: the upstreams it reads, in order, and the catalogue it was given. */
-export const IslandConfig = Schema.Struct({
+export interface IslandConfig {
+  readonly upstreams: ReadonlyArray<{ readonly label: string }>;
+  readonly catalogue?: CatalogueWire;
+}
+
+/**
+ * The wire of {@link IslandConfig}, the one definition: the interface is the type the schema is checked against, written out
+ * because this directory is type-checked as a project the root graph references, so its declarations are emitted, and the
+ * catalogue codec's inferred type names a role type that `@qadi/devtools` keeps to itself.
+ */
+export const IslandConfig: Schema.Codec<IslandConfig, unknown> = Schema.Struct({
   upstreams: Schema.Array(Schema.Struct({ label: Schema.String })),
   catalogue: Schema.optionalKey(CatalogueWire),
 });
-export type IslandConfig = typeof IslandConfig.Type;
 
 const decoder = untrustedDecoder(IslandConfig, { unknownKeys: "refuse" });
 

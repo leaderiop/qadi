@@ -1,10 +1,10 @@
 /**
- * The page `qadi devtools` serves: the production dock over the proxy's routes (D-05, D-20, D-21, DVCLI-03).
+ * The page `qadi devtools` serves: the production dock over the proxy's routes (DVCLI-03, ADR-QD-249).
  *
  * It reads the session from the link's fragment, asks the proxy for its configuration, and mounts the dock from the
  * `@qadi/devtools-ui` root. This asset is built under the default (production) condition, so that root's `#mount` is the
  * on-demand mount, which draws nothing until the proxied diagnostics route answers 200, and `#sandbox` and `#timeTravel`
- * are their off modules: the page holds no sandbox, no fault control and no recorder (D-21). Every word the page shows is
+ * are their off modules: the page holds no sandbox, no fault control and no recorder (ADR-QD-249). Every word the page shows is
  * `@qadi/devtools`' (`cliText`); this file decides nothing about who may see what, the proxy and the upstreams do.
  *
  * The secret lives in this file's closure alone and goes out as `x-qadi-session` on every request through the mount's

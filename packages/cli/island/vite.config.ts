@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
 /**
- * Builds the page `qadi devtools` serves into `../island-dist` (D-05).
+ * Builds the page `qadi devtools` serves into `../island-dist` (DVCLI-03, ADR-QD-249).
  *
  * Under Vite's default production mode and no `define` of `NODE_ENV`, so `@qadi/devtools-ui`'s `imports` map resolves
  * `#mount` to the on-demand mount and `#sandbox` and `#timeTravel` to their off modules; `manifest: true` is what

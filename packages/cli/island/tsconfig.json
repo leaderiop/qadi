@@ -1,16 +1,22 @@
 {
   // The browser entry's own project, beside `src` and `bin` rather than in them: it needs the DOM and no Node, and it
   // consumes the workspace packages through their `exports` maps against the emitted `lib/`, as the Vite examples do, so
-  // `pnpm typecheck` builds the packages first. Vite compiles the bundle; nothing is emitted by `tsc`.
+  // the build order (`tsc -b` builds the packages first) is the type check's. Vite compiles the bundle; `tsc` only checks it,
+  // and emits declarations into an ignored directory because a project another one references must emit.
   "extends": "../../../tsconfig.base.json",
   "include": ["*.ts"],
   "compilerOptions": {
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "paths": {},
-    "noEmit": true,
-    "composite": false,
-    "declaration": false,
-    "declarationMap": false
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "declaration": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "outDir": "../.island-types",
+    "rootDir": ".",
+    "tsBuildInfoFile": "../.island-types/.tsbuildinfo"
   }
 }

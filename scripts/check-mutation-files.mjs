@@ -76,6 +76,7 @@ const EXPECTED_FLOOR = {
     "packages/cli/src/TailLine.ts",
     "packages/cli/src/ExplainLayout.ts",
     "packages/cli/src/mcp/Untrusted.ts",
+    "packages/cli/island/Session.ts",
   ],
   "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
   "stryker.effect-ui.mjs": ["packages/effect-ui/src/SandboxSeamLive.ts"],

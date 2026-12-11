@@ -15,6 +15,7 @@ export const perFileFloor = [
   "packages/cli/src/TailLine.ts",
   "packages/cli/src/ExplainLayout.ts",
   "packages/cli/src/mcp/Untrusted.ts",
+  "packages/cli/island/Session.ts",
 ];
 
 /**
@@ -25,7 +26,9 @@ export const perFileFloor = [
  * are admitted, which answer each status is, and that a grant is asked for on every call), and the text-safety trio
  * (`Escape.ts`, `TerminalText.ts` and `mcp/Untrusted.ts`, which characters reach a terminal or an agent and as what), and `TailLine.ts` (the layout of a `qadi tail` line and its
  * state lines: which cell goes where, what is capped, what is coloured) and `ExplainLayout.ts` (the layout of a `qadi explain`: which section
- * is printed for which reading, and which glyph and word each node gets). Each later plan adds the pure
+ * is printed for which reading, and which glyph and word each node gets), and the served page's session read
+ * (`island/Session.ts`: which fragments are a secret, that the address is cleaned and that one header is sent;
+ * `IslandConfig.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the tool-grant table, the mode computation and the
  * proxy's route table with its Host and Origin checks.
@@ -79,6 +82,7 @@ export default {
     "packages/cli/src/ExplainLayout.ts",
   "packages/cli/src/ExplainLayout.ts",
     "packages/cli/src/mcp/Untrusted.ts",
+    "packages/cli/island/Session.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

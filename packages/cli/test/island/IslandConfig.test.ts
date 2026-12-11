@@ -1,5 +1,5 @@
 /**
- * The configuration `/qadi-cli/config` answers the served page (D-20): decoded strictly through core's untrusted
+ * The configuration `/qadi-cli/config` answers the served page (DVCLI-03, ADR-QD-249): decoded strictly through core's untrusted
  * decoder, with the catalogue held to `decodeCatalogue`'s own rules.
  */
 import * as Result from "effect/Result";

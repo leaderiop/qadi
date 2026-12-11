@@ -1,6 +1,6 @@
 /**
  * The served page's session: the secret is read from the fragment once, dropped from the address, held by the caller
- * only and sent as exactly one header (D-17, T-127-73). Stub `location` and `history` objects stand for the browser.
+ * only and sent as exactly one header (DVCLI-03, T-127-73). Stub `location` and `history` objects stand for the browser.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NoSession, readSession, SESSION_HEADER, sessionHeaders } from "../../island/Session.ts";

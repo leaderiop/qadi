@@ -1,5 +1,5 @@
 /**
- * The served page's session: the per-run secret `qadi devtools` puts in the link's fragment (D-17, DVCLI-03).
+ * The served page's session: the per-run secret `qadi devtools` puts in the link's fragment (DVCLI-03, ADR-QD-249).
  *
  * The fragment is never sent by the browser and never carried by a referrer, so the secret reaches this page and
  * nothing else. `readSession` takes it and removes the fragment from the address with `history.replaceState`, so

@@ -38,6 +38,9 @@
       "path": "packages/cli"
     },
     {
+      "path": "packages/cli/island"
+    },
+    {
       "path": "features"
     }
   ]
