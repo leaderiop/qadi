@@ -2,6 +2,7 @@ import { inspect } from "node:util";
 import { describe, expect, it } from "@effect/vitest";
 import { Grant } from "@qadi/devtools";
 import * as Cause from "effect/Cause";
+import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as CliError from "effect/cli/CliError";
@@ -27,6 +28,7 @@ import {
   fixtureUpstream,
   type FixtureUpstreamOptions,
 } from "./support/FixtureUpstream.ts";
+import { assertNoSecret, withCapturedOutput } from "./support/SecretSearch.ts";
 
 const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value) });
 
@@ -387,6 +389,63 @@ describe("grantOf", () => {
       expect(answer).toEqual(Grant.NotGranted());
       expect(fixture.requests).toHaveLength(1);
       expect(fixture.requests[0]?.redirect).toBe("manual");
+    }),
+  );
+});
+
+describe("no credential leaves the process", () => {
+  const TOKEN = "tok-9f8e7d-secret";
+  const COOKIE_VALUE = "zz-session-cookie-secret";
+
+  /** What a command does with a probe: states its refusal on stderr, as `Command.run` prints a `userMessage`. */
+  const runProbe = (options: FixtureUpstreamOptions, headers: HeaderList) =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream(options);
+      const url = yield* parseUpstream(fixture.text, headers);
+      const run = yield* withCapturedOutput(
+        Effect.gen(function* () {
+          const read = yield* probeRead(makeUpstream(url, headers));
+          const refusal = refusalOf(read, url.label);
+          if (refusal !== undefined) yield* Console.error(refusal[CliError.userMessage]);
+          return { read, refusal };
+        }).pipe(Effect.provide(fixture.fetchLayer)),
+        fixture,
+      );
+      return { fixture, run };
+    });
+
+  const HEADERS: HeaderList = [header("authorization", `Bearer ${TOKEN}`), header("cookie", `session=${COOKIE_VALUE}`)];
+
+  it.effect("finds no token or cookie in anything a 401 run wrote, served or rendered", () =>
+    Effect.gen(function* () {
+      const { fixture, run } = yield* runProbe({ respond: () => new Response("unauthorized", { status: 401 }) }, HEADERS);
+
+      expect(run.captured.find((one) => one.stream === "console.error")?.text).toContain("refused 401");
+      expect(fixture.bodies).toEqual(["unauthorized"]);
+      // The credentials did reach the server: the search is over what the process wrote, not what it sent.
+      expect(fixture.requests[0]?.headers["authorization"]).toBe(`Bearer ${TOKEN}`);
+      expect(fixture.requests[0]?.headers["cookie"]).toBe(`session=${COOKIE_VALUE}`);
+      const exit = run.exit;
+      const rendered = renderings(exit._tag === "Success" ? exit.value : exit).map((text, i) => ({ stream: `rendering ${i}`, text }));
+      assertNoSecret([...run.captured, ...rendered], [TOKEN, COOKIE_VALUE, `Bearer ${TOKEN}`]);
+    }),
+  );
+
+  it.effect("finds none in a granted run's served diagnostics, nor in the upstream URL's label or the headers' own renderings", () =>
+    Effect.gen(function* () {
+      const { fixture, run } = yield* runProbe({}, [header("authorization", `Bearer ${FIXTURE_TOKEN}`), header("cookie", `session=${COOKIE_VALUE}`)]);
+      expect(fixture.bodies[0]).toContain("wiring");
+      const url = yield* parseUpstream(fixture.text, HEADERS);
+      const upstream = makeUpstream(url, HEADERS);
+      const rendered = [url, upstream.url, upstream.clientLayer].flatMap(renderings).map((text, i) => ({ stream: `rendering ${i}`, text }));
+      assertNoSecret([...run.captured, ...rendered, ...HEADERS.flatMap((one) => renderings(one.value)).map((text, i) => ({ stream: `redacted ${i}`, text }))], [TOKEN, COOKIE_VALUE, FIXTURE_TOKEN]);
+    }),
+  );
+
+  it.effect("finds a secret a server echoes back, so the search is known to bite", () =>
+    Effect.gen(function* () {
+      const { run } = yield* runProbe({ respond: () => new Response(`you sent ${TOKEN}`, { status: 403 }) }, HEADERS);
+      expect(() => assertNoSecret(run.captured, [TOKEN])).toThrow(/in served at offset 9/);
     }),
   );
 });

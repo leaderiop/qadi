@@ -9,13 +9,15 @@ export const perFileFloor = [
   "packages/cli/src/ExitCode.ts",
   "packages/cli/src/Credentials.ts",
   "packages/cli/src/Flags.ts",
+  "packages/cli/src/Upstream.ts",
 ];
 
 /**
  * Mutation testing for `@qadi/cli`'s **deciding modules**: the ones where a surviving mutant is a wrong answer a
  * user or a script acts on. Today those are the exit-code table and teardown (`ExitCode.ts`, which code a run ends
  * with), the credential list and its header parse (`Credentials.ts`, which headers are sent and which are refused),
- * and the `--header` flag (`Flags.ts`, which credential names argv may not carry). Each later plan adds the pure
+ * the `--header` flag (`Flags.ts`, which credential names argv may not carry), and the upstream client (`Upstream.ts`, which URLs
+ * are admitted, which answer each status is, and that a grant is asked for on every call). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the terminal-safe text, the untrusted-field fence, the tool-grant table, the mode computation and the
  * proxy's route table with its Host and Origin checks.
@@ -62,6 +64,7 @@ export default {
     "packages/cli/src/ExitCode.ts",
     "packages/cli/src/Credentials.ts",
     "packages/cli/src/Flags.ts",
+    "packages/cli/src/Upstream.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

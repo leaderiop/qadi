@@ -70,6 +70,7 @@ const EXPECTED_FLOOR = {
     "packages/cli/src/ExitCode.ts",
     "packages/cli/src/Credentials.ts",
     "packages/cli/src/Flags.ts",
+    "packages/cli/src/Upstream.ts",
   ],
   "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
   "stryker.effect-ui.mjs": ["packages/effect-ui/src/SandboxSeamLive.ts"],
