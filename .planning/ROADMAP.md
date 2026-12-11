@@ -563,7 +563,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 - [x] **Phase 123: Presets and production** - Two calls adopt devtools; the server refuses to build without redaction and permission; production loads nothing before the probe answers 200 (completed 2026-12-07)
 - [x] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff (completed 2026-12-08)
 - [x] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay (completed 2026-12-09)
-- [ ] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment
+- [x] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment (completed 2026-12-11)
 - [ ] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins
 - [ ] **Phase 128: Verification** - Keyboard journeys on a 5,000-record backlog in development and production builds, axe in the shadow root, a large-feed benchmark, a UI review and the docs
 
@@ -1000,7 +1000,7 @@ Plans:
   4. Forced states and port faults (fail, kill, timeout, slow per port; hold Pending or Rechecking per question) run through `scriptedPort` in the sealed environment only, list the active faults with a one-click reset, and are refused outside development.
 **Notes**:
   - Write a threat model before planning: who-can and why-not are enumeration oracles, and view-as and fault injection must never wrap the live layer. View-as goes last and honours the subject-key rule (INV-QD-463).
-**Plans**: 38/38 plans executed
+**Plans**: 38/38 plans complete
 
 Plans:
 - [x] 126-37-PLAN.md
@@ -1275,6 +1275,6 @@ Plans:
 | 123. Presets and production | 21/21 | Complete    | 2026-12-07 |
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
-| 126. Exploring | 38/38 | In Progress | - |
+| 126. Exploring | 38/38 | Complete    | 2026-12-11 |
 | 127. Beyond the browser | 3/38 | In Progress | - |
 | 128. Verification | 0/TBD | Not started | - |
