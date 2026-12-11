@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 12
+current_plan: 13
 status: executing
-stopped_at: Completed 127-11-PLAN.md
-last_updated: "2026-12-11T01:39:27.204Z"
+stopped_at: Completed 127-12-PLAN.md
+last_updated: "2026-12-11T01:57:35.344Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 1701fb3da1d48794abede4e2f335aa4261b4c308
+state_head: cf85b95bfc521569900bee26ad327bd7da9875b3
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 205
+  completed_plans: 206
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 12
+Current Plan: 13
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1265,6 +1265,7 @@ Progress: [████████░░] 78%
 | Phase 127 P09 | 9 min | 3 tasks | 3 files |
 | Phase 127 P10 | 75 min | 3 tasks | 10 files |
 | Phase 127 P11 | 13 min | 3 tasks | 21 files |
+| Phase 127 P12 | 20 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2432,6 +2433,10 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-10: a bin-only package is recognised by its manifest's shape through scripts/lib/bin-only.mjs; the cli bin reads its version at run time so tsc emits no lib/package.json
 - [Phase 127]: 127-11: exitTeardown maps success, refusals and usage errors through one closed table; an interrupt and a defect keep the runtime's defaultTeardown (130 or an annotated code, and 1)
 - [Phase 127]: 127-11: a header value outside tab, printable ASCII and Latin-1 is refused by line or position, since fetch quotes a bad value back
+- [Phase 127]: 127-12: UpstreamRead.Granted carries the server's Deployment beside the reading, for plan 27's decideMode
+- [Phase 127]: 127-12: the client leaves redirects manual by overlaying redirect on each request's RequestInit (a layer cannot carry it), keeping the devtools probes' cache no-store
+- [Phase 127]: 127-12: a CLI test may reach the one subpath @qadi/devtools/server (CLI_TEST_QADI_SUBPATHS); src stays on the three roots
+- [Phase 127]: 127-12: a credential header set twice, or QADI_TOKEN beside an Authorization line, is refused at startup as DuplicateCredential naming the header and no value
 
 ### Pending Todos
 
@@ -2564,8 +2569,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-11T01:39:25.522Z
-Stopped at: Completed 127-11-PLAN.md
+Last session: 2026-12-11T01:57:33.720Z
+Stopped at: Completed 127-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
