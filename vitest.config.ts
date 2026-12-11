@@ -6,7 +6,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "html", "lcov"],
-      include: ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      include: ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx", "packages/cli/island/**/*.ts"],
       // Named explicitly, not `packages/*/src/**/index.ts`: `@qadi/promise`'s
       // index.ts is deliberately the whole implementation (ADR-QD-032), not a
       // barrel, and a blanket pattern excluded its real logic from measurement
@@ -22,6 +22,11 @@ export default defineConfig({
         "packages/devtools/src/react/index.ts",
         "packages/audit/src/index.ts",
         "packages/effect-ui/src/index.ts",
+        // `@qadi/cli`'s page entry and its Vite config are browser wiring and build config, which gate 14 and the browser proof
+        // exercise; the two modules beside them that decide something, the session read and the config decode, are held
+        // like `src`.
+        "packages/cli/island/main.ts",
+        "packages/cli/island/vite.config.ts",
         // The island's root barrel and its two wrapper barrels: one per entry point.
         "packages/devtools-ui/src/index.ts",
         "packages/devtools-ui/src/react/index.ts",
@@ -109,6 +114,12 @@ export default defineConfig({
         // amendment); the one runtime file, `bin/qadi.ts`, is outside `coverage.include` and is
         // exercised by the spawning tests instead.
         "packages/cli/src/**": {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
+        "packages/cli/island/**": {
           lines: 90,
           functions: 90,
           branches: 90,
