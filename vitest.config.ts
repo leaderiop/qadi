@@ -105,6 +105,15 @@ export default defineConfig({
           branches: 90,
           statements: 90,
         },
+        // `@qadi/cli`'s `src` is the command tree and what it serves, runtime-neutral (ADR-QD-049's
+        // amendment); the one runtime file, `bin/qadi.ts`, is outside `coverage.include` and is
+        // exercised by the spawning tests instead.
+        "packages/cli/src/**": {
+          lines: 90,
+          functions: 90,
+          branches: 90,
+          statements: 90,
+        },
         "packages/testing/src/**": {
           lines: 90,
           functions: 90,
