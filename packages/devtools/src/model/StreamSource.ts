@@ -17,7 +17,7 @@
  * is reported through `onMalformed` and skipped, exactly as the `EventSource` source did.
  */
 import * as Cause from "effect/Cause";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -70,6 +70,15 @@ export interface StreamSourceOptions {
    * (`describeDecodeRefusal` words it). Replaces the default log.
    */
   readonly onMalformed?: ((frame: string, refusal: DecodeRefusal) => void) | undefined;
+  /**
+   * A connection ended and the source will ask again: how long it will wait (its own capped, jittered backoff, the
+   * wait it is about to sleep and not an estimate) and the id of the last record frame it received, which the next
+   * request sends as `Last-Event-ID` (`undefined` before any). Called once per retry, before the wait starts, and
+   * never for a refusal, which ends the source. It must not throw: it runs inside the connection loop.
+   */
+  readonly onRetry?:
+    | ((retry: { readonly delay: Duration.Duration; readonly lastEventId: string | undefined }) => void)
+    | undefined;
 }
 
 /** The one media type a stream is requested as. */
@@ -243,7 +252,11 @@ export const sourceFromStream = (options: StreamSourceOptions): Source => {
           const ended = yield* connect(options, frames, position, connected);
           yield* set(ended);
           if (ended._tag === "Refused") return;
-          yield* Effect.sleep(yield* backoffMillis(position.failures));
+          const wait = yield* backoffMillis(position.failures);
+          yield* Effect.sync(() =>
+            options.onRetry?.({ delay: Duration.millis(wait), lastEventId: position.lastEventId }),
+          );
+          yield* Effect.sleep(wait);
           position.failures += 1;
           yield* set(SourceState.Connecting());
         }

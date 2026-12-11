@@ -502,6 +502,43 @@ describe("sourceFromStream — states, retry and resume (beh-source, inv-refused
         }).pipe(randomAt(AT_MAX)),
       ));
 
+    it.effect("onRetry hears the wait and the resume id before the wait starts, once per retry, and never for a refusal", () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const frames = yield* backlogFramesOf([a, b].flatMap((r) => (r === undefined ? [] : [r])));
+          const retries: Array<{ readonly delay: Duration.Duration; readonly lastEventId: string | undefined }> = [];
+          const script = scriptedClient([
+            { status: 503 },
+            { status: 200, frames },
+            { status: 403 },
+          ]);
+          const source = sourceFromStream({
+            url: URL_,
+            httpClient: script.layer,
+            syncTimeout: 0,
+            onRetry: (retry) => {
+              retries.push(retry);
+            },
+          });
+          yield* source.read;
+          yield* settle;
+          assert.deepStrictEqual(retries.map((retry) => [Duration.toMillis(retry.delay), retry.lastEventId]), [[500, undefined]]);
+          yield* TestClock.adjust(500);
+          yield* settle;
+          yield* TestClock.adjust(500);
+          yield* settle;
+          assert.strictEqual(script.requests.length, 3);
+          assert.deepStrictEqual(
+            retries.map((retry) => [Duration.toMillis(retry.delay), retry.lastEventId]),
+            [[500, undefined], [500, frames[1]?.id]],
+          );
+          assert.isString(frames[1]?.id);
+          yield* TestClock.adjust(30_000);
+          yield* settle;
+          assert.strictEqual(retries.length, 2, "a 403 is a refusal and ends the source, so nothing retries");
+        }).pipe(randomAt(AT_MAX)),
+      ));
+
     it.effect("a connection cut mid-prelude resumes into the same prelude", () =>
       Effect.scoped(
         Effect.gen(function* () {
