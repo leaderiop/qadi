@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 17
+current_plan: 18
 status: executing
-stopped_at: Completed 127-16-PLAN.md
-last_updated: "2026-12-11T03:12:27.495Z"
+stopped_at: Completed 127-17-PLAN.md
+last_updated: "2026-12-11T03:36:38.408Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 7b9322fb84743e45dfa8ebb25cea36f6c3db1d19
+state_head: 09f89e7f62d731286097eb6deecb3b39b1131e95
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 210
+  completed_plans: 211
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 17
+Current Plan: 18
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1270,6 +1270,7 @@ Progress: [████████░░] 78%
 | Phase 127 P14 | 85min | 3 tasks | 22 files |
 | Phase 127 P15 | 26min | 3 tasks | 25 files |
 | Phase 127 P16 | 15min | 3 tasks | 13 files |
+| Phase 127 P17 | 25 min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2445,6 +2446,9 @@ Progress: [████████░░] 78%
 - [Phase 127]: tail runs source.read itself and folds records into its own timeline; sourceFromStream's onRetry states the wait and resume id; the drop ledger is built in Tail.ts
 - [Phase 127]: explain reads the backlog through the decisions stream's prelude, and verifies remedies only after the remedies grant's exact 204 (plan 15)
 - [Phase 127]: 127-16: the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own; recorded in ADR-QD-249
+- [Phase 127]: The island's typecheck is a composite project referenced from the root tsconfig.json, not a third typecheck step, because check-dod-table counts typecheck's steps
+- [Phase 127]: The served page's source holds upstreams 1 to n-1 because the mount merges its own url stream (upstream 0) with source
+- [Phase 127]: build:island ends with the bundle sentinel over island-dist so every build, prepack and gate 14 enforce the production-condition proof
 
 ### Pending Todos
 
@@ -2577,8 +2581,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-11T03:12:26.562Z
-Stopped at: Completed 127-16-PLAN.md
+Last session: 2026-12-11T03:36:37.433Z
+Stopped at: Completed 127-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
