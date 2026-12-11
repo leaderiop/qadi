@@ -102,6 +102,16 @@
  * directory follows its source directory's row and gains nothing: no `@testing-library/*` and no `effect/ui*`
  * module beyond what that row allows.
  *
+ * **`cli-imports`** reads every module reach of `packages/cli/{src,bin,test}` from the same syntax tree and
+ * holds each directory to its own closed import set: `src/` reaches `effect/*` namespaces (no `effect/ui*`),
+ * `@qadi/core`, `@qadi/http`, `@qadi/devtools` and relative `.ts` paths inside `src/` and nothing else, so no Node
+ * built-in and no platform runtime enters it; `bin/`, the one runtime file, reaches `@effect/platform-node`
+ * subpaths (never the root barrel), `effect/*` namespaces, relative paths into `src/` and `../package.json`, and
+ * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`
+ * and the platform subpaths. A specifier that is not a string literal is refused in every row. It fails when its
+ * walk of `src` finds no file or its scan cannot run, and it carries planted self-tests in both directions
+ * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c).
+ *
  * **`sandbox-dev-only`** reads every module reach of `packages/{devtools-ui,react,effect-ui}/{src,test}` from the same
  * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`),
  * with or without an extension, and any reach whose specifier is not a string literal. A live sandbox module is
@@ -5199,6 +5209,139 @@ const devtoolsUiImportPlants = [
     failures += 1;
     console.error(
       `scripts/lib/signature-leaf-scan.mjs  [devtools-ui-imports-scan] could not read the island's reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-250 / INV-QD-506 — the import set of each directory of `@qadi/cli`. `src` is runtime-neutral:
+// it reaches `effect/*` namespaces (no `effect/ui*`), the three Qadi roots it serves and its own files, so
+// no Node built-in and no platform runtime can enter a module a test drives without a process. The bin is
+// the one runtime file. Read from the syntax tree through the scan `effect-ui-imports` uses, so a line break,
+// an alias or a string is not a way round it.
+// ---------------------------------------------------------------------------
+const CLI_SRC = "packages/cli/src/";
+const CLI_BIN = "packages/cli/bin/";
+const CLI_TEST = "packages/cli/test/";
+const CLI_MANIFEST = "packages/cli/package.json";
+/** The Qadi packages the CLI's `src` and tests reach, each by its root and no path under it. */
+const CLI_QADI_ROOTS = new Set(["@qadi/core", "@qadi/http", "@qadi/devtools"]);
+/** Whether a specifier is a namespace of `effect/` that is not `effect/ui` or a path under it. */
+const cliEffectNamespace = (specifier) => specifier.startsWith("effect/") && !underEffectUi(specifier);
+/** Whether a specifier is a `@effect/platform-node` subpath: the root barrel loads every runtime, so it is no subpath. */
+const cliPlatformSubpath = (specifier) => /^@effect\/platform-node\/[A-Za-z][A-Za-z0-9/._-]*$/.test(specifier);
+/** Whether a relative `.ts` specifier written in the file at `rel` lands under one of `within` (or is exactly `manifest`). */
+const cliRelativeWithin = (rel, specifier, within, manifest) => {
+  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return false;
+  const landed = posix.join(posix.dirname(rel), specifier);
+  if (manifest === true && landed === CLI_MANIFEST) return true;
+  return specifier.endsWith(".ts") && within.some((dir) => landed.startsWith(dir));
+};
+/**
+ * One row per directory of the package: the path prefix it governs, what it may reach, and whether a
+ * specifier stands there. A row allows only what it names, so a runtime, a framework or a Node built-in
+ * is refused by default. `bin/` also allows a `node:*` reach in a file `CLI_BIN_BUDGET` counts (the
+ * budget check holds the count).
+ */
+const CLI_ROWS = [
+  {
+    prefix: CLI_SRC,
+    description:
+      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools and relative .ts paths inside src/",
+    allows: (rel, specifier) =>
+      cliEffectNamespace(specifier) || CLI_QADI_ROOTS.has(specifier) || cliRelativeWithin(rel, specifier, [CLI_SRC]),
+  },
+  {
+    prefix: CLI_BIN,
+    description:
+      "@effect/platform-node subpaths, effect/* namespaces outside effect/ui*, relative paths into src/ and ../package.json, and a node:* reach only where CLI_BIN_BUDGET counts it",
+    allows: (rel, specifier) =>
+      cliPlatformSubpath(specifier) ||
+      cliEffectNamespace(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_SRC], true),
+  },
+  {
+    prefix: CLI_TEST,
+    description:
+      "@effect/vitest, vitest, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools and relative .ts paths inside the package",
+    allows: (rel, specifier) =>
+      specifier === "@effect/vitest" ||
+      specifier === "vitest" ||
+      specifier.startsWith("node:") ||
+      cliPlatformSubpath(specifier) ||
+      cliEffectNamespace(specifier) ||
+      CLI_QADI_ROOTS.has(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_SRC, CLI_BIN, CLI_TEST], true),
+  },
+];
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const cliImportRefusal = (rel, reach) => {
+  const row = CLI_ROWS.find((one) => rel.startsWith(one.prefix));
+  if (row === undefined) return undefined;
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
+  return row.allows(rel, reach.specifier)
+    ? undefined
+    : `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`;
+};
+const CLI_PLANT_SRC = `${CLI_SRC}P.ts`;
+const cliImportPlants = [
+  { what: "`node:fs` import in src", rel: CLI_PLANT_SRC, text: 'import * as Fs from "node:fs";\n', refused: true },
+  { what: "`effect/Effect` and `@qadi/core` imports in src", rel: CLI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\nimport { guard } from "@qadi/core";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "cli-imports-"));
+  try {
+    const real = [CLI_SRC, CLI_BIN, CLI_TEST]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith(CLI_SRC))) {
+      throw new Error(`the walk of ${CLI_SRC} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...cliImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = cliImportRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [cli-imports] ${reason} (BEH-QD-1043, AGENTS.md section 13c).`);
+      }
+    });
+    cliImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [cli-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [cli-imports-scan] could not read the CLI's reaches ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
