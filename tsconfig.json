@@ -35,6 +35,9 @@
       "path": "packages/devtools-ui"
     },
     {
+      "path": "packages/cli"
+    },
+    {
       "path": "features"
     }
   ]

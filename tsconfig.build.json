@@ -11,6 +11,8 @@
     { "path": "packages/predicate-prisma/tsconfig.src.json" },
     { "path": "packages/audit/tsconfig.src.json" },
     { "path": "packages/effect-ui/tsconfig.src.json" },
-    { "path": "packages/devtools-ui/tsconfig.src.json" }
+    { "path": "packages/devtools-ui/tsconfig.src.json" },
+    { "path": "packages/cli/tsconfig.src.json" },
+    { "path": "packages/cli/tsconfig.bin.json" }
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src/**/*.ts"],
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "outDir": "./lib/src",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "./.tsbuildinfo"
+  },
+  "references": [
+    { "path": "../core/tsconfig.src.json" },
+    { "path": "../http/tsconfig.src.json" },
+    { "path": "../devtools/tsconfig.src.json" }
+  ]
+}
