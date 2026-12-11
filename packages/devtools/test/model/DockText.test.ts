@@ -312,4 +312,8 @@ describe("a row's verdict labels and ids words (DVCLI-01, ADR-QD-246)", () => {
   it("words the ids line and the erased prefix once", () => {
     expect(dockText.ids).toEqual({ evaluation: "evaluation", trace: "trace", span: "span", separator: " · ", erased: "erased:" });
   });
+
+  it("words the Inspector's sub-view labels once, in the model", () => {
+    expect(dockText.subViews).toEqual({ whyNot: "Why not", explanation: "Explanation", trace: "Trace", rawJson: "Raw JSON" });
+  });
 });

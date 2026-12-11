@@ -8,7 +8,7 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
  */
 import type { Resource } from "@qadi/core";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
@@ -107,6 +107,11 @@ export interface DockText {
     /** The waterfall's column headers, in `traceText`'s row order. */
     readonly columns: readonly [string, string, string, string];
   };
+  /**
+   * The Inspector's sub-view labels, which the terminal's `explain` prints as its section headings: one per sub-view but `Test`,
+   * whose label is `exportTest.tab` (UI-SPEC rule 1).
+   */
+  readonly subViews: { readonly [K in "whyNot" | "explanation" | "trace" | "rawJson"]: string };
   /** The Pins tab's labels and fixed sentences, which no model value changes (ADR-QD-247, BEH-QD-999). */
   readonly pins: {
     /** The tab's label; the pin count that follows it is the view's. */
@@ -454,6 +459,7 @@ export const dockText: DockText = {
     failed: (reason) => `The page could not be paused: ${firstLine(reason)}.`,
   },
   trace: { columns: ["step", "starts", "takes", "outcome"] },
+  subViews: { whyNot: "Why not", explanation: "Explanation", trace: "Trace", rawJson: "Raw JSON" },
   pins: {
     tab: "Pins",
     pinQuestion: "Pin question",

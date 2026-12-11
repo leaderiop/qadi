@@ -23,10 +23,7 @@ const ORDER: ReadonlyArray<SubView> = inOrder<SubView>(POSITION);
 
 /** What each sub-view's tab says. */
 export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze({
-  whyNot: "Why not",
-  explanation: "Explanation",
-  trace: "Trace",
-  rawJson: "Raw JSON",
+  ...dockText.subViews,
   test: dockText.exportTest.tab,
 });
 

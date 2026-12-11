@@ -16,6 +16,7 @@ import {
   RemedyReport,
   RemedyResult,
   WhyNotBlocker,
+  dockText,
   whyNotText,
 } from "@qadi/devtools";
 import type { CalibrationRefusal, VerifiedRemedy, WhyNot, WhyNotBranch, WhyNotState } from "@qadi/devtools";
@@ -135,7 +136,7 @@ export const BUTTON_LABELS = Object.freeze({
 });
 
 /** The label of the sub-view's one tabpanel inside the Inspector's, which a test names. */
-export const WHY_NOT_REGION_LABEL = "Why not";
+export const WHY_NOT_REGION_LABEL = dockText.subViews.whyNot;
 
 /** The ids the panel's headings and lines carry, derived from the dock's minted panel id so they are unique per mount. */
 export const whyNotIds = (base: string) =>
