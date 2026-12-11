@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import { exitTeardown } from "../src/ExitCode.ts";
 import { qadiCommand } from "../src/Program.ts";
 
 const Manifest = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
@@ -25,10 +26,12 @@ const readVersion = Effect.gen(function* () {
   return (yield* Schema.decodeUnknownEffect(Manifest)(text)).version;
 });
 
-// The one runtime file: it holds the process, the Node services and nothing that decides.
+// The one runtime file: it holds the process, the Node services and nothing that decides. Every outcome exits through
+// the one closed code table.
 NodeRuntime.runMain(
   readVersion.pipe(
     Effect.flatMap((version) => Command.run(qadiCommand, { version })),
     Effect.provide(NodeServices.layer),
   ),
+  { teardown: exitTeardown },
 );
