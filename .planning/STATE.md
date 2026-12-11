@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 127-10-PLAN.md
-last_updated: "2026-12-11T01:26:41.551Z"
+stopped_at: Completed 127-11-PLAN.md
+last_updated: "2026-12-11T01:39:27.204Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 788c0a49a29c09d71ebc4797d620d6a7320d3a64
+state_head: 1701fb3da1d48794abede4e2f335aa4261b4c308
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 204
+  completed_plans: 205
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 11
+Current Plan: 12
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1264,6 +1264,7 @@ Progress: [████████░░] 78%
 | Phase 127 P08 | 13 min | 3 tasks | 16 files |
 | Phase 127 P09 | 9 min | 3 tasks | 3 files |
 | Phase 127 P10 | 75 min | 3 tasks | 10 files |
+| Phase 127 P11 | 13 min | 3 tasks | 21 files |
 
 ## Accumulated Context
 
@@ -2429,6 +2430,8 @@ Progress: [████████░░] 78%
 - [Phase 127]: cli-imports allows what a row names rather than forbidding what it fears; a node:* reach in the bin stands only where CLI_BIN_BUDGET has a row (an unbudgeted one is cli-imports' refusal, a moved count is cli-bin-budget's)
 - [Phase 127]: A CLI_BIN_BUDGET row also needs a CLI_BIN_BUDGET_NAMES entry (plan 18 adds both), and the CLI policy-walk plants are checked to lie under POLICY_WALK_PREFIXES
 - [Phase 127]: 127-10: a bin-only package is recognised by its manifest's shape through scripts/lib/bin-only.mjs; the cli bin reads its version at run time so tsc emits no lib/package.json
+- [Phase 127]: 127-11: exitTeardown maps success, refusals and usage errors through one closed table; an interrupt and a defect keep the runtime's defaultTeardown (130 or an annotated code, and 1)
+- [Phase 127]: 127-11: a header value outside tab, printable ASCII and Latin-1 is refused by line or position, since fetch quotes a bad value back
 
 ### Pending Todos
 
@@ -2561,8 +2564,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-11T01:26:39.915Z
-Stopped at: Completed 127-10-PLAN.md
+Last session: 2026-12-11T01:39:25.522Z
+Stopped at: Completed 127-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
