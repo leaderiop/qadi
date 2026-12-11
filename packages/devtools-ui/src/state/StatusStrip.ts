@@ -9,7 +9,7 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, describeDrops, dropTotal, faultsText, pinsText, sandboxText } from "@qadi/devtools";
+import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, cliText, describeDrops, dropTotal, faultsText, pinsText, sandboxText } from "@qadi/devtools";
 import type {
   ConnectionView,
   DiagnosticsSnapshot,
@@ -28,12 +28,14 @@ import { PauseState, fallbackSentence, pageTime } from "./PageSession.ts";
 export type StripTone = "Healthy" | "Warn" | "Absent" | "NotHanded" | "Muted";
 
 /** Which fact an item states. */
-export type StripItemId = "sandbox" | "faults" | "pause" | "pauseFallbacks" | "source" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
+export type StripItemId = "sandbox" | "faults" | "pause" | "pauseFallbacks" | "source" | "upstreams" | "sink" | "portCalls" | "guards" | "erases" | "drops" | "pins";
 
 export interface StripItem {
   readonly id: StripItemId;
   readonly text: string;
   readonly tone: StripTone;
+  /** What the item is about, read by a screen reader and shown as its `title`; absent for an item whose words say it all. */
+  readonly description?: string;
 }
 
 /**
@@ -59,6 +61,8 @@ export interface StripInput {
   readonly faults?: FaultSet | undefined;
   /** The sandbox now; absent or off leaves the item out. */
   readonly sandbox?: SandboxState | undefined;
+  /** The labels of the upstreams a served dock reads; fewer than two leaves the item out. */
+  readonly upstreams?: ReadonlyArray<string> | undefined;
 }
 
 /** What the pins item is made from: the model's tally, and the tally of the draft badges while one exists. */
@@ -174,6 +178,15 @@ const pinsItem = (pins: PinsStripInput | undefined): ReadonlyArray<StripItem> =>
   return [item("pins", pinsText.strip(tally, draftTally), tone)];
 };
 
+/**
+ * The upstreams item: the words and the labels are `cliText`'s, `Muted`, and present only for a dock reading two or more
+ * upstreams, so every host page and a one-upstream dock keep today's strip (DVCLI-03, ADR-QD-249).
+ */
+const upstreamsItem = (upstreams: ReadonlyArray<string> | undefined): ReadonlyArray<StripItem> =>
+  upstreams === undefined || upstreams.length < 2
+    ? []
+    : [{ ...item("upstreams", cliText.upstreamsStrip(upstreams.length), "Muted"), description: cliText.upstreamsDescription(upstreams) }];
+
 /** What the model holds that the strip reads. */
 export interface StripSources {
   readonly connection: ConnectionView;
@@ -191,6 +204,8 @@ export interface StripSources {
   readonly faults?: FaultSet | undefined;
   /** The run's sandbox; absent for a dock that has none to show. */
   readonly sandbox?: SandboxState | undefined;
+  /** The labels of the upstreams the dock reads; absent for a dock that is not served by the CLI. */
+  readonly upstreams?: ReadonlyArray<string> | undefined;
 }
 
 /** The newest decision record's erased classes: the record the strip's redaction item speaks of. */
@@ -230,11 +245,12 @@ export const stripInputOf = (sources: StripSources): StripInput => {
     pins: pinsInputOf(sources.pins),
     faults: sources.faults,
     sandbox: sources.sandbox,
+    upstreams: sources.upstreams,
   };
 };
 
 /**
- * The strip's items in the order it shows them: source, sink, port calls, guards, erases, drops, then pins. The sink
+ * The strip's items in the order it shows them: source, the upstreams (two or more only), sink, port calls, guards, erases, drops, then pins. The sink
  * and the port calls appear only when the model was handed what says them, so a dock given neither shows four, and the
  * pins item, the author's own, only while a pin is asserted and always last.
  *
@@ -248,6 +264,7 @@ export const stripItems = (input: StripInput): ReadonlyArray<StripItem> => [
   ...faultsItem(input.faults),
   ...pausedItems(input.page),
   sourceItem(input.connection, input.timeline),
+  ...upstreamsItem(input.upstreams),
   ...sinkItem(input.wiring),
   ...portCallsItem(input.portCallsCollected),
   guardsItem(input.guards),

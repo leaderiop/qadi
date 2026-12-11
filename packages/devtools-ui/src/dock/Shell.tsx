@@ -361,13 +361,15 @@ function Strip(props: {
   const pins = useStore(model.pins);
   const faults = useStore(model.faults);
   const sandbox = useStore(sessions.sandbox.state);
-  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins, faults, sandbox }));
+  const upstreams = useStore(sessions.upstreams);
+  const items = stripItems(stripInputOf({ connection, timeline, drops, gates, guardCount: instances.length, diagnostics, entries, page, pins, faults, sandbox, upstreams }));
   return (
     <div className="qd-strip">
       {items.map((item) => (
-        <span key={item.id} className={`qd-strip-item qd-strip-item--${item.id}`} id={item.id === "guards" ? guardsId : undefined}>
+        <span key={item.id} className={`qd-strip-item qd-strip-item--${item.id}`} id={item.id === "guards" ? guardsId : undefined} title={item.description}>
           <span className={`qd-strip-dot ${DOT_CLASS[item.tone]}`} aria-hidden="true" />
           {item.text}
+          {item.description !== undefined && <span className="qd-visually-hidden">{item.description}</span>}
           {item.id === "pause" && sessions.page !== undefined && (
             <StripAction
               root={root}

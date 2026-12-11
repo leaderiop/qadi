@@ -94,6 +94,8 @@ export interface IslandSessions {
   readonly onInvalidate: ReadableStore<(() => void) | undefined>;
   /** The host's `testExport` option as last handed; read when an export starts, never by the page (ADR-QD-247). */
   readonly testExport: ReadableStore<MountDevtoolsOptions["testExport"]>;
+  /** The labels of the upstreams the CLI-served dock reads, as last handed; the strip says so from two (DVCLI-03). */
+  readonly upstreams: ReadableStore<MountDevtoolsOptions["upstreams"]>;
   /**
    * Asks the shell to focus the tabpanel once the render that shows the request has committed.
    *
@@ -151,7 +153,7 @@ export const nextFrame: Effect.Effect<void> = Effect.callback<void>((resume, _si
 const describeElement = (element: Element): string =>
   element.id === "" ? element.tagName : `${element.tagName}#${element.id}`;
 
-/** The model's own inputs: the host props, the shell, the preset's address, headers and credentials, the subject's key, the load callback and the export's catalogue are not the model's. */
+/** The model's own inputs: the host props, the shell, the preset's address, headers and credentials, the subject's key, the load callback and the export's catalogue and the upstream labels are not the model's. */
 const modelInputsOf = ({
   unknownParents: _p,
   onInvalidate: _i,
@@ -162,6 +164,7 @@ const modelInputsOf = ({
   subjectKey: _k,
   onLoad: _l,
   testExport: _t,
+  upstreams: _up,
   page: _pg,
   sandboxSeam: _ss,
   ...inputs
@@ -288,6 +291,7 @@ export const mountIsland = (
   const unknownParents = makeExternalStore<ReadonlyArray<string> | undefined>(droppedParentsFor(options));
   const onInvalidate = makeExternalStore<(() => void) | undefined>(options.onInvalidate);
   const testExport = makeExternalStore<MountDevtoolsOptions["testExport"]>(options.testExport);
+  const upstreams = makeExternalStore<MountDevtoolsOptions["upstreams"]>(options.upstreams);
   const panelFocus = makeExternalStore<number>(0);
   // The first options' pause, kept for every run: a `configure` hands the island no page, and a new subject's dock must still have one.
   const pause = options.page;
@@ -477,6 +481,7 @@ export const mountIsland = (
       unknownParents: { subscribe: unknownParents.subscribe, getSnapshot: unknownParents.getSnapshot },
       onInvalidate: { subscribe: onInvalidate.subscribe, getSnapshot: onInvalidate.getSnapshot },
       testExport: { subscribe: testExport.subscribe, getSnapshot: testExport.getSnapshot },
+      upstreams: { subscribe: upstreams.subscribe, getSnapshot: upstreams.getSnapshot },
       panelFocus: {
         requests: { subscribe: panelFocus.subscribe, getSnapshot: panelFocus.getSnapshot },
         request: () => panelFocus.set(panelFocus.getSnapshot() + 1),
@@ -540,6 +545,7 @@ export const mountIsland = (
       unknownParents.set(droppedParentsFor(next));
       onInvalidate.set(next.onInvalidate);
       testExport.set(next.testExport);
+      upstreams.set(next.upstreams);
     },
     open: () => {
       if (MOUNTED.get(element) !== handle) return;

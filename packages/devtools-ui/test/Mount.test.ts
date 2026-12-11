@@ -744,3 +744,33 @@ describe("a dock under the read permission alone still shows a denial's why-not 
     expect(dock.root.querySelector("[data-testid=qadi-whynot-measured]")).not.toBeNull();
   });
 });
+
+describe("a mount handed two upstream labels (DVCLI-03, ADR-QD-249)", () => {
+  it("draws the upstreams item directly after source, with its description as hidden text and as its title", async () => {
+    const dock = await inAct(() => mountDock({ upstreams: ["https://a.example.test", "https://b.example.test/qadi"] }));
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+
+    const items = Array.from(dock.root.querySelectorAll(".qd-strip-item"));
+    const at = items.findIndex((item) => item.classList.contains("qd-strip-item--source"));
+    const upstreams = items[at + 1];
+    const description = "upstream 1: https://a.example.test · upstream 2: https://b.example.test/qadi";
+
+    expect(upstreams?.classList.contains("qd-strip-item--upstreams")).toBe(true);
+    expect(upstreams?.textContent).toBe(`2 upstreams · grants from upstream 1 of 2${description}`);
+    expect(upstreams?.querySelector(".qd-visually-hidden")?.textContent).toBe(description);
+    expect(upstreams?.getAttribute("title")).toBe(description);
+  });
+
+  it("draws the item for a later configure and takes it away again", async () => {
+    const dock = await inAct(() => mountDock({ upstreams: ["https://a.example.test"] }));
+    await inAct(() => dock.within.getByRole("button", /^Qadi devtools/).click());
+    const upstreamItems = () => dock.root.querySelectorAll(".qd-strip-item--upstreams").length;
+    expect(upstreamItems()).toBe(0);
+
+    await inAct(() => dock.handle.configure({ upstreams: ["https://a.example.test", "https://b.example.test"] }));
+    expect(upstreamItems()).toBe(1);
+
+    await inAct(() => dock.handle.configure({}));
+    expect(upstreamItems()).toBe(0);
+  });
+});

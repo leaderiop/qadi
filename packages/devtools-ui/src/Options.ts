@@ -37,7 +37,7 @@ export interface ShellOptions {
 }
 
 /**
- * What a host hands the island: exactly these seventeen options, each typed from its source (ADR-QD-245, DVPRE-02, ADR-QD-247, ADR-QD-248).
+ * What a host hands the island: exactly these eighteen options, each typed from its source (ADR-QD-245, DVPRE-02, ADR-QD-247, ADR-QD-248).
  *
  * The role graph's dropped parents and a reading taken elsewhere are not options: the mount resolves the
  * catalogue's roles itself and the preset's `url` is where its reading comes from, so neither is a host's to hand.
@@ -134,6 +134,15 @@ export interface MountDevtoolsOptions {
    * viewer types.
    */
   readonly subjects?: DockModelInputs["subjects"];
+  /**
+   * The labels of the upstreams a CLI-served dock reads, each the scheme, host and prefix of one upstream and never a
+   * credential, query or userinfo (DVCLI-03, ADR-QD-249): with two or more the strip says the dock is merged and that
+   * its grants come from the first.
+   *
+   * Host code, written by the CLI from its own configuration, never read from the page's URL, storage or a query string.
+   * Not a model input: it only changes what the strip says, and at most `MAX_UPSTREAMS` labels are accepted.
+   */
+  readonly upstreams?: ReadonlyArray<string> | undefined;
 }
 
 /**
@@ -190,6 +199,9 @@ const PLACEMENTS: Readonly<Record<DockPlacement, true>> = { bottom: true, right:
 const THEMES: Readonly<Record<ThemeChoice, true>> = { system: true, light: true, dark: true };
 const CREDENTIALS: Readonly<Record<RequestCredentials, true>> = { omit: true, "same-origin": true, include: true };
 
+/** The most upstream labels a mount accepts: the CLI's own bound on the upstreams it proxies (ADR-QD-249). */
+export const MAX_UPSTREAMS = 16;
+
 /** What `KeyboardEvent.code` looks like: `KeyQ`, `Digit1`, `ArrowLeft`, `F12`. */
 const KEY_CODE = /^[A-Z][A-Za-z0-9]*$/;
 
@@ -229,6 +241,13 @@ const checkedTestExport = (testExport: unknown): void => {
   if (!(Predicate.isString(exportName) && exportName !== "")) refuse("testExport.catalog.exportName", "a non-empty string", exportName);
 };
 
+const checkedUpstreams = (upstreams: unknown): void => {
+  if (!Array.isArray(upstreams)) return refuse("upstreams", "an array of labels", upstreams);
+  if (upstreams.length > MAX_UPSTREAMS) refuse("upstreams", `at most ${MAX_UPSTREAMS} labels`, `${upstreams.length} labels`);
+  const at = upstreams.findIndex((label: unknown) => !Predicate.isString(label));
+  if (at >= 0) refuse(`upstreams[${at}]`, "a string label", upstreams[at]);
+};
+
 /**
  * Throws for an option that can never be right, before anything moves.
  *
@@ -252,6 +271,8 @@ export const validateMountOptions = (options: MountDevtoolsOptions): void => {
   if (testExport !== undefined) checkedTestExport(testExport);
   const subjects: unknown = options.subjects;
   if (subjects !== undefined) checkedSubjects(subjects);
+  const upstreams: unknown = options.upstreams;
+  if (upstreams !== undefined) checkedUpstreams(upstreams);
   const shell: unknown = options.shell;
   if (shell === undefined) return;
   if (!Predicate.isObject(shell)) return refuse("shell", "a record", shell);
