@@ -49,7 +49,7 @@ const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * A bin-only package: a manifest with `bin` and an `exports` map with no `"."` key. Its surface is its
- * commands, which gate 13 reads against `spec/overview.md`'s Commands table, so it has no export list
+ * commands, which gate 13 (`node scripts/check-api-surface.mjs`) reads against `spec/overview.md`'s Commands table, so it has no export list
  * to snapshot. The rule is over the manifest's shape, never a package's name (D-07).
  */
 const isBinOnly = (manifest) =>
