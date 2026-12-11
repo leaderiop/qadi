@@ -388,6 +388,10 @@ const liveStream = () => {
 
 const decoder = new TextDecoder();
 
+/** The reader of a response's body: a streamed answer always has one. */
+const readerOf = (response: Response) =>
+  response.body === null ? Effect.die("the response has no body") : Effect.succeed(response.body.getReader());
+
 describe("qadi devtools: the proxy's stream", () => {
   it.live("forwards each frame as the fixture writes it, before the fixture ends the stream", () =>
     Effect.scoped(
@@ -396,13 +400,13 @@ describe("qadi devtools: the proxy's stream", () => {
         const { get } = yield* proxiedApp({ respond: () => live.response() });
         const response = yield* get(via(0, "decisions"), undefined, undefined);
         expect(response.headers.get("content-type")).toBe("text/event-stream");
-        const reader = response.body?.getReader();
+        const reader = yield* readerOf(response);
         live.send("id: 1\n\n");
-        expect(decoder.decode((yield* Effect.promise(() => reader?.read()))?.value)).toBe("id: 1\n\n");
+        expect(decoder.decode((yield* Effect.promise(() => reader.read())).value)).toBe("id: 1\n\n");
         live.send("id: 2\n\n");
-        expect(decoder.decode((yield* Effect.promise(() => reader?.read()))?.value)).toBe("id: 2\n\n");
+        expect(decoder.decode((yield* Effect.promise(() => reader.read())).value)).toBe("id: 2\n\n");
         live.end();
-        expect((yield* Effect.promise(() => reader?.read()))?.done).toBe(true);
+        expect((yield* Effect.promise(() => reader.read())).done).toBe(true);
       }),
     ),
   );
@@ -415,7 +419,8 @@ describe("qadi devtools: the proxy's stream", () => {
         const abort = new AbortController();
         const response = yield* get(via(0, "decisions"), { [SESSION_HEADER]: app.secret }, abort.signal);
         live.send("id: 1\n\n");
-        yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
+        const reader = yield* readerOf(response);
+        yield* Effect.promise(() => reader.read());
         abort.abort();
         yield* live.cancelled;
       }),
@@ -429,9 +434,9 @@ describe("qadi devtools: the proxy's stream", () => {
         const { get } = yield* proxiedApp({ respond: () => live.response() });
         const response = yield* get(via(0, "decisions"));
         live.send("id: 1\n\n");
-        const reader = response.body?.getReader();
-        yield* Effect.promise(() => reader?.read() ?? Promise.resolve(undefined));
-        yield* Effect.promise(() => reader?.cancel() ?? Promise.resolve());
+        const reader = yield* readerOf(response);
+        yield* Effect.promise(() => reader.read());
+        yield* Effect.promise(() => reader.cancel());
         yield* live.cancelled;
       }),
     ),
@@ -478,8 +483,9 @@ describe("qadi devtools: the proxy's stream", () => {
         const response = yield* get(via(0, "decisions"), { [SESSION_HEADER]: app.secret, accept: "text/event-stream" }, abort.signal);
         expect(response.status).toBe(200);
         expect(response.headers.get("content-type")).toContain("text/event-stream");
-        const first = yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
-        expect(decoder.decode(first?.value)).toContain("alice");
+        const reader = yield* readerOf(response);
+        const first = yield* Effect.promise(() => reader.read());
+        expect(decoder.decode(first.value)).toContain("alice");
         abort.abort();
       }),
     ),
@@ -503,8 +509,9 @@ describe("qadi devtools: the proxy's stream over a real socket", () => {
         const response = yield* Effect.promise(() =>
           fetch((link?.[1] ?? "") + via(0, "decisions"), { headers: { [SESSION_HEADER]: link?.[2] ?? "" }, signal: abort.signal }),
         );
-        const first = yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
-        expect(decoder.decode(first?.value)).toBe("id: 1\n\n");
+        const reader = yield* readerOf(response);
+        const first = yield* Effect.promise(() => reader.read());
+        expect(decoder.decode(first.value)).toBe("id: 1\n\n");
         abort.abort();
         yield* live.cancelled;
         yield* run.stop;
@@ -519,8 +526,8 @@ describe("qadi devtools: the proxy changes no byte", () => {
       Effect.gen(function* () {
         const body = new TextEncoder().encode(JSON.stringify([{ reason: text }]));
         const { get } = yield* proxiedApp({ respond: () => new Response(body, { headers: { "content-type": "application/json" } }) });
-        const bytes = new Uint8Array(yield* Effect.promise(() => get(via(0, "backlog")).pipe(Effect.runPromise).then((r) => r.arrayBuffer())));
-        expect(bytes).toEqual(body);
+        const response = yield* get(via(0, "backlog"));
+        expect(new Uint8Array(yield* Effect.promise(() => response.arrayBuffer()))).toEqual(body);
       }),
     ),
   );
