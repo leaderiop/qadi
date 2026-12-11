@@ -10,6 +10,7 @@
  * DENY is the misreading this whole tool exists to prevent: Deny and Error never share a channel
  * (INV-QD-006, ADR-QD-008).
  */
+import { dockText } from "@qadi/devtools";
 import type { DisplayState } from "@qadi/devtools";
 
 /** The look a state takes: the stylesheet's `qd-verdict--{tone}` and `qd-ink--{tone}` rules. */
@@ -30,11 +31,11 @@ export interface Treatment {
 const nonAnswer = (label: string): Treatment => Object.freeze({ label, tone: "none" });
 
 const TREATMENTS: { readonly [K in DisplayState]: Treatment } = {
-  Allow: Object.freeze({ label: "ALLOW", tone: "allow" }),
-  Deny: Object.freeze({ label: "DENY", tone: "deny" }),
-  Error: Object.freeze({ label: "ERROR", tone: "error" }),
-  // Not "UNKNOWN": the row is an obligation outcome whose decision never arrived, and naming what it is beats naming what is missing.
-  Unknown: nonAnswer("NO DECISION"),
+  // The four verdict words are the model's, so the terminal prints the ones the dock draws.
+  Allow: Object.freeze({ label: dockText.verdicts.Allow, tone: "allow" }),
+  Deny: Object.freeze({ label: dockText.verdicts.Deny, tone: "deny" }),
+  Error: Object.freeze({ label: dockText.verdicts.Error, tone: "error" }),
+  Unknown: nonAnswer(dockText.verdicts.Unknown),
   Pending: nonAnswer("PENDING"),
   Rechecking: nonAnswer("RECHECKING"),
   // Not reached is not refused: the evaluation did not need this branch.

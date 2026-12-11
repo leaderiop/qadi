@@ -121,7 +121,7 @@ export interface IdPart {
 }
 
 /** What separates the parts of the ids line. */
-export const IDS_SEPARATOR = " · ";
+export const IDS_SEPARATOR = dockText.ids.separator;
 
 /** The header's three lines below the tags; a line with nothing to say is `undefined`. */
 export interface HeaderLines {
@@ -140,9 +140,9 @@ export interface HeaderLines {
 export const headerLines = (entry: TimelineEntry): HeaderLines => {
   const record = entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
   const parts: ReadonlyArray<IdPart> = [
-    { label: "evaluation", value: entry.evaluationId, testId: "qadi-inspector-id" },
-    ...(record.traceId === undefined ? [] : [{ label: "trace", value: record.traceId, testId: "qadi-inspector-trace-id" }]),
-    ...(record.spanId === undefined ? [] : [{ label: "span", value: record.spanId, testId: "qadi-inspector-span-id" }]),
+    { label: dockText.ids.evaluation, value: entry.evaluationId, testId: "qadi-inspector-id" },
+    ...(record.traceId === undefined ? [] : [{ label: dockText.ids.trace, value: record.traceId, testId: "qadi-inspector-trace-id" }]),
+    ...(record.spanId === undefined ? [] : [{ label: dockText.ids.span, value: record.spanId, testId: "qadi-inspector-span-id" }]),
   ];
   return { policy: policyLine(entry), ids: parts, erased: erasedText(record.erased) };
 };

@@ -295,3 +295,21 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
     expect([lane.group, lane.page, lane.lane]).toEqual(["Log source", "Page", "Sandbox lane"]);
   });
 });
+
+describe("a row's verdict labels and ids words (DVCLI-01, ADR-QD-246)", () => {
+  it("shows each verdict as its word, and an outcome with no decision as NO DECISION rather than UNKNOWN", () => {
+    expect(dockText.verdicts).toEqual({ Allow: "ALLOW", Deny: "DENY", Error: "ERROR", Unknown: "NO DECISION" });
+  });
+
+  it("names a resource by its string id, else by its field names", () => {
+    expect([{ id: "doc-1", owner: "x" }, { owner: "x", tenant: 3 }, { id: 7 }].map(dockText.resourceText)).toEqual([
+      "doc-1",
+      "owner, tenant",
+      "id",
+    ]);
+  });
+
+  it("words the ids line and the erased prefix once", () => {
+    expect(dockText.ids).toEqual({ evaluation: "evaluation", trace: "trace", span: "span", separator: " · ", erased: "erased:" });
+  });
+});
