@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SHELL, validateMountOptions } from "../src/Options.ts";
+import { DEFAULT_SHELL, MAX_UPSTREAMS, validateMountOptions } from "../src/Options.ts";
 import type { DockPlacement, MountDevtoolsOptions, ThemeChoice } from "../src/Options.ts";
 
 /** Hands `validateMountOptions` a value the types would refuse, as untyped host code can. */
@@ -107,5 +107,21 @@ describe("validateMountOptions (DVISL-02, ADR-QD-242)", () => {
     expect(() => validateUntyped({ subjects: { list: "x" } })).toThrow(/mountDevtools: subjects.list must be a function/);
     expect(() => validateMountOptions({ subjects: { list: () => Effect.succeed([]) } })).not.toThrow();
     expect(() => validateMountOptions({ subjects: undefined })).not.toThrow();
+  });
+
+  it("refuses an upstreams that is no array of strings or holds more than the bound, naming the field, and accepts labels and none (DVCLI-03, ADR-QD-249)", () => {
+    for (const upstreams of ["https://a.example.test", 3, null, {}]) {
+      expect(() => validateUntyped({ upstreams })).toThrow(/mountDevtools: upstreams must be an array of labels/);
+    }
+    expect(() => validateUntyped({ upstreams: ["https://a.example.test", 7] })).toThrow(
+      /mountDevtools: upstreams\[1\] must be a string label, got 7/,
+    );
+    const labels = (count: number): ReadonlyArray<string> => Array.from({ length: count }, (_, at) => `https://u${at}.example.test`);
+    expect(() => validateMountOptions({ upstreams: labels(MAX_UPSTREAMS + 1) })).toThrow(
+      new RegExp(`mountDevtools: upstreams must be at most ${MAX_UPSTREAMS} labels`),
+    );
+    expect(() => validateMountOptions({ upstreams: labels(MAX_UPSTREAMS) })).not.toThrow();
+    expect(() => validateMountOptions({ upstreams: [] })).not.toThrow();
+    expect(() => validateMountOptions({ upstreams: undefined })).not.toThrow();
   });
 });

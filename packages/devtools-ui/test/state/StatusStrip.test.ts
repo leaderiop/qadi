@@ -513,3 +513,72 @@ describe("the sandbox item (DVEXR-03, ADR-QD-248, T-126-96)", () => {
     expect(stripInputOf(sources).sandbox).toBeUndefined();
   });
 });
+
+describe("stripItems: the upstreams item (DVCLI-03, ADR-QD-249)", () => {
+  const ids = (input: StripInput): ReadonlyArray<StripItem["id"]> => stripItems(input).map(({ id }) => id);
+  const today = ["source", "sink", "portCalls", "guards", "erases", "drops"];
+
+  it("leaves the strip as it is today for no upstreams, an empty list and one upstream", () => {
+    expect(ids(base)).toEqual(today);
+    expect(ids({ ...base, upstreams: undefined })).toEqual(today);
+    expect(ids({ ...base, upstreams: [] })).toEqual(today);
+    expect(ids({ ...base, upstreams: ["https://a.example.test"] })).toEqual(today);
+  });
+
+  it.each([
+    [["https://a.example.test", "https://b.example.test"], "2 upstreams · grants from upstream 1 of 2"],
+    [["https://a.example.test", "https://b.example.test", "https://c.example.test/qadi"], "3 upstreams · grants from upstream 1 of 3"],
+  ])("reads %j as %s, muted, directly after source", (upstreams, text) => {
+    expect(ids({ ...base, upstreams })).toEqual(["source", "upstreams", "sink", "portCalls", "guards", "erases", "drops"]);
+    expect(item({ ...base, upstreams }, "upstreams")).toMatchObject({ id: "upstreams", text, tone: "Muted" });
+  });
+
+  it("describes the labels as `upstream n: label` parts joined by a middle dot", () => {
+    const upstreams = ["https://a.example.test", "https://b.example.test/qadi", "https://c.example.test"];
+
+    expect(item({ ...base, upstreams }, "upstreams").description).toBe(
+      "upstream 1: https://a.example.test · upstream 2: https://b.example.test/qadi · upstream 3: https://c.example.test",
+    );
+  });
+
+  it("gives no other item a description", () => {
+    const withDescription = stripItems({ ...base, upstreams: ["https://a.example.test", "https://b.example.test"] }).filter(
+      ({ description }) => description !== undefined,
+    );
+
+    expect(withDescription.map(({ id }) => id)).toEqual(["upstreams"]);
+  });
+
+  it("keeps the item directly after source while the page is paused, which leads the strip", () => {
+    const paused: StripInput = {
+      ...base,
+      page: PauseState.Paused({ entryKey: "k", at: 0, unshown: 0 }),
+      upstreams: ["https://a.example.test", "https://b.example.test"],
+    };
+    const order = ids(paused);
+
+    expect(order.indexOf("upstreams")).toBe(order.indexOf("source") + 1);
+    expect(order[0]).toBe("pause");
+  });
+
+  it("carries the handed labels from the model's sources into the strip's input", () => {
+    const upstreams = ["https://a.example.test", "https://b.example.test"];
+    const fromSources = (given: ReadonlyArray<string> | undefined) =>
+      stripInputOf({
+        connection: ConnectionView.NoSource(),
+        timeline: TimelineStatus.Reading(),
+        drops: NO_DROPS,
+        gates: GatesView.Listed(),
+        guardCount: 0,
+        diagnostics: {
+          status: DiagnosticsStatus.Off(),
+          reading: { wiring: WiringRead.NotHanded(), activity: [], hydration: undefined, portCalls: undefined },
+        },
+        entries: [],
+        upstreams: given,
+      }).upstreams;
+
+    expect(fromSources(upstreams)).toBe(upstreams);
+    expect(fromSources(undefined)).toBeUndefined();
+  });
+});
