@@ -74,9 +74,9 @@ actuals:
 
 ## Deviations from Plan
 
-**1. [Rule 3 - Blocking] The contract move.** The plan carry-notes asked for one definition of `SESSION_HEADER` and `IslandConfig`. They moved to `src/IslandContract.ts`; the island's `tsconfig.json` includes that one file with `rootDir: ".."` (a project reference failed with TS2878). The cli-imports island row allows exactly that file, with accepted and refused plants, and section 13c says so. Updated tests: `test/IslandContract.test.ts` and `test/island/Session.test.ts` import from the new path. Plan-directed update of tests written in this phase (created by plan 17, commit 75c78608b).
+**1. [Rule 3 - Blocking] The contract move.** The plan carry-notes asked for one definition of `SESSION_HEADER` and `IslandConfig`. They moved to `src/IslandContract.ts`; the island's `tsconfig.json` includes that one file with `rootDir: ".."` (a project reference failed with TS2878). The cli-imports island row allows exactly that file, with accepted and refused plants, and section 13c says so. Updated tests: `test/IslandContract.test.ts` and `test/island/Session.test.ts` import from the new path. Plan-directed update of tests written in this phase (created by plan 17, commit c4e3874b6).
 
-**2. [Rule 3 - Blocking] Shared test layer.** `qadiCommand` now needs `Listener`, `Mac` and `SecureRandom`, so `CliTestLayer.ts` provides a refusing `Listener` and the web-crypto `Mac` and `SecureRandom`, plus `cliTestServicesWith(files)` for the one test that serves real files. `Program.test.ts` now uses `CliTestLayer` instead of its own copy of the same layers. Plan-directed update of tests written in this phase (commit 1568f263f).
+**2. [Rule 3 - Blocking] Shared test layer.** `qadiCommand` now needs `Listener`, `Mac` and `SecureRandom`, so `CliTestLayer.ts` provides a refusing `Listener` and the web-crypto `Mac` and `SecureRandom`, plus `cliTestServicesWith(files)` for the one test that serves real files. `Program.test.ts` now uses `CliTestLayer` instead of its own copy of the same layers. Plan-directed update of tests written in this phase (commit 1568f263f; `CliTestLayer.ts` commit 75c78608b).
 
 **3. [Rule 2 - Missing] `PortInUse` pin.** `ExitCode.test.ts` gained a `PortInUse` row in its refusal table (a new member added to a closed union; owner-approved expectation change, standing item (8)).
 
@@ -102,3 +102,7 @@ None beyond the plan's threat model: the new listener (loopback, secret-guarded)
 ## Not run
 
 The Stryker mutation run for `@qadi/cli` (`pnpm mutation`) was not run; the new files are registered in the scope and floor lists and the checker agrees, but their mutation scores are unmeasured.
+
+## Self-Check: PASSED
+
+All created files exist and the four commits (71158ae30, 94485bdb0, 18c868c0a, 00098cbd2) are ancestors of HEAD.
