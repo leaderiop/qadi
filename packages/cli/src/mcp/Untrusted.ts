@@ -1,3 +1,4 @@
+import { PolicyRefWire } from "@qadi/core";
 import * as Schema from "effect/Schema";
 import { UNTRUSTED_ID_BOUND, UNTRUSTED_LABEL_BOUND, UNTRUSTED_REASON_BOUND } from "../Bounds.ts";
 import { capCodePoints, escapeControls } from "../Escape.ts";
@@ -52,3 +53,33 @@ export const untrusted = (text: string, field: UntrustedField): Untrusted => {
     length: Array.from(text).length,
   };
 };
+
+/** The kinds of id with a format of their own. */
+export type IdKind = "evaluation" | "trace" | "span" | "policyRef";
+
+const isPolicyRefTail = Schema.is(PolicyRefWire);
+
+/**
+ * Each kind's format, one row per kind so a new kind is a compile error here.
+ *
+ * Core types every id as a string and states one format only, a policy ref's `#` and eight hex digits, which
+ * `isPolicyRefTail` reads from its schema. The rest are stated here: a trace id is 32 and a span id 16 lower-case hex
+ * digits (the W3C trace context's), and an evaluation id is the characters of a UUID or of `eval-1` (the default and
+ * the sequential service), because a host's own service may return anything. A ref's name is held to the same set
+ * plus `/`, and not empty, so the whole ref is made of characters that need no escape.
+ */
+const ID_FORMATS: Record<IdKind, (value: string) => boolean> = {
+  evaluation: (value) => /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value),
+  trace: (value) => /^[0-9a-f]{32}$/.test(value),
+  span: (value) => /^[0-9a-f]{16}$/.test(value),
+  policyRef: (value) => /^[A-Za-z0-9._:/-][A-Za-z0-9._:/#-]{0,199}$/.test(value) && isPolicyRefTail(value),
+};
+
+/**
+ * An id as it is when it matches its kind's format, an {@link Untrusted} otherwise.
+ *
+ * A pattern-checked string is safe to show as it is, because its characters need no escape. A value that fails its
+ * pattern is record text like any other and takes the id field's fence (D-28).
+ */
+export const checkedId = (kind: IdKind, value: string): string | Untrusted =>
+  ID_FORMATS[kind](value) ? value : untrusted(value, "id");
