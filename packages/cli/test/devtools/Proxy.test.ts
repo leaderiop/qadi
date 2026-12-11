@@ -4,8 +4,13 @@
  */
 import { devtoolsPath } from "@qadi/http";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import { HOSTILE_STRINGS } from "../support/HostileCorpus.ts";
+import { startDevtools } from "../support/RunningDevtools.ts";
+import { assertNoSecret } from "../support/SecretSearch.ts";
+import type { Captured } from "../support/SecretSearch.ts";
 import type { HeaderList } from "../../src/Credentials.ts";
 import { SESSION_HEADER } from "../../src/IslandContract.ts";
 import {
@@ -22,6 +27,8 @@ import { makeUpstream } from "../../src/Upstream.ts";
 import { FIXTURE_ORIGIN, FIXTURE_TOKEN, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstreamOptions } from "../support/FixtureUpstream.ts";
 import { request, runningApp } from "../support/ServedApp.ts";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as Layer from "effect/Layer";
 import type { DevtoolsRoute } from "@qadi/http";
 
 const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value) });
@@ -38,8 +45,8 @@ const proxiedApp = (options: FixtureUpstreamOptions = {}, upstreamHeaders: Reado
       { upstreams: upstreamHeaders.map((headers) => makeUpstream(url, headers)), fetchLayer: fixture.fetchLayer },
     );
     /** A page request to the proxy, with the run's secret unless the case names another header set. */
-    const get = (path: string, headers: Record<string, string> = { [SESSION_HEADER]: app.secret }) =>
-      app.send(request(path, { headers }));
+    const get = (path: string, headers: Record<string, string> = { [SESSION_HEADER]: app.secret }, signal?: AbortSignal) =>
+      app.send(request(path, { headers, ...(signal === undefined ? {} : { signal }) }));
     return { fixture, app, get };
   });
 
@@ -351,6 +358,229 @@ describe("qadi devtools: the proxy follows nothing", () => {
         expect(response.status).toBe(502);
         expect(yield* textOf(response)).toBe("");
         expect([...response.headers.keys()].sort()).toEqual([]);
+      }),
+    ),
+  );
+});
+
+/** A stream the fixture writes to when the test says so, and a mark that its reader went away. */
+const liveStream = () => {
+  const encoder = new TextEncoder();
+  const cancelled = Deferred.makeUnsafe<void>();
+  let controller: ReadableStreamDefaultController<Uint8Array> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start: (started) => {
+      controller = started;
+    },
+    cancel: () => {
+      Deferred.doneUnsafe(cancelled, Effect.void);
+    },
+  });
+  return {
+    response: () => new Response(body, { headers: { "content-type": "text/event-stream" } }),
+    send: (text: string) => controller?.enqueue(encoder.encode(text)),
+    end: () => controller?.close(),
+    cancelled: Deferred.await(cancelled).pipe(
+      Effect.timeoutOrElse({ duration: "5 seconds", orElse: () => Effect.die("the upstream request was left open") }),
+    ),
+  };
+};
+
+const decoder = new TextDecoder();
+
+describe("qadi devtools: the proxy's stream", () => {
+  it.live("forwards each frame as the fixture writes it, before the fixture ends the stream", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const live = liveStream();
+        const { get } = yield* proxiedApp({ respond: () => live.response() });
+        const response = yield* get(via(0, "decisions"), undefined, undefined);
+        expect(response.headers.get("content-type")).toBe("text/event-stream");
+        const reader = response.body?.getReader();
+        live.send("id: 1\n\n");
+        expect(decoder.decode((yield* Effect.promise(() => reader?.read()))?.value)).toBe("id: 1\n\n");
+        live.send("id: 2\n\n");
+        expect(decoder.decode((yield* Effect.promise(() => reader?.read()))?.value)).toBe("id: 2\n\n");
+        live.end();
+        expect((yield* Effect.promise(() => reader?.read()))?.done).toBe(true);
+      }),
+    ),
+  );
+
+  it.live("interrupts the fixture's handler when the page's request is aborted", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const live = liveStream();
+        const { get, app } = yield* proxiedApp({ respond: () => live.response() });
+        const abort = new AbortController();
+        const response = yield* get(via(0, "decisions"), { [SESSION_HEADER]: app.secret }, abort.signal);
+        live.send("id: 1\n\n");
+        yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
+        abort.abort();
+        yield* live.cancelled;
+      }),
+    ),
+  );
+
+  it.live("interrupts the fixture's handler when the page stops reading the response", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const live = liveStream();
+        const { get } = yield* proxiedApp({ respond: () => live.response() });
+        const response = yield* get(via(0, "decisions"));
+        live.send("id: 1\n\n");
+        const reader = response.body?.getReader();
+        yield* Effect.promise(() => reader?.read() ?? Promise.resolve(undefined));
+        yield* Effect.promise(() => reader?.cancel() ?? Promise.resolve());
+        yield* live.cancelled;
+      }),
+    ),
+  );
+
+  it.live("aborts an upstream request that has not answered when the page's request is aborted", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const aborted = Deferred.makeUnsafe<void>();
+        const started = Deferred.makeUnsafe<void>();
+        // An upstream that never answers: its request ends only when the client aborts it.
+        const hanging = Layer.succeed(FetchHttpClient.Fetch, (_input, init) => {
+          Deferred.doneUnsafe(started, Effect.void);
+          return new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => {
+              Deferred.doneUnsafe(aborted, Effect.void);
+              reject(new Error("aborted"));
+            });
+          });
+        });
+        const app = yield* runningApp(
+          { upstreams: [{ label: FIXTURE_ORIGIN }] },
+          { upstreams: [makeUpstream({ origin: FIXTURE_ORIGIN, prefix: undefined, label: FIXTURE_ORIGIN }, bearer)], fetchLayer: hanging },
+        );
+        const abort = new AbortController();
+        yield* Effect.forkChild(
+          app.send(request(via(0, "diagnostics"), { headers: { [SESSION_HEADER]: app.secret }, signal: abort.signal })),
+        );
+        yield* Deferred.await(started);
+        abort.abort();
+        yield* Deferred.await(aborted).pipe(
+          Effect.timeoutOrElse({ duration: "5 seconds", orElse: () => Effect.die("the upstream request was left open") }),
+        );
+      }),
+    ),
+  );
+
+  it.live("serves the decision stream of a real server, whose first frames are its prelude", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { fixture, get, app } = yield* proxiedApp();
+        yield* fixture.decide({ subject: "alice" });
+        const abort = new AbortController();
+        const response = yield* get(via(0, "decisions"), { [SESSION_HEADER]: app.secret, accept: "text/event-stream" }, abort.signal);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("content-type")).toContain("text/event-stream");
+        const first = yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
+        expect(decoder.decode(first?.value)).toContain("alice");
+        abort.abort();
+      }),
+    ),
+  );
+});
+
+describe("qadi devtools: the proxy's stream over a real socket", () => {
+  it.live("interrupts the fixture's handler when the page disconnects", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const live = liveStream();
+        const fixture = yield* fixtureUpstream({
+          respond: (asked) => (new URL(asked.url).pathname === devtoolsPath("decisions") ? live.response() : undefined),
+        });
+        const run = yield* startDevtools(fixture, []);
+        yield* run.until(() => run.out().length === 1);
+        const link = run.out()[0]?.match(/(http:\/\/127\.0\.0\.1:\d+)\/#s=([A-Za-z0-9_-]{43})/);
+        const abort = new AbortController();
+        // A node server sends a response's head with its first byte, as the real stream does with its prelude.
+        live.send("id: 1\n\n");
+        const response = yield* Effect.promise(() =>
+          fetch((link?.[1] ?? "") + via(0, "decisions"), { headers: { [SESSION_HEADER]: link?.[2] ?? "" }, signal: abort.signal }),
+        );
+        const first = yield* Effect.promise(() => response.body?.getReader().read() ?? Promise.resolve(undefined));
+        expect(decoder.decode(first?.value)).toBe("id: 1\n\n");
+        abort.abort();
+        yield* live.cancelled;
+        yield* run.stop;
+      }),
+    ),
+  );
+});
+
+describe("qadi devtools: the proxy changes no byte", () => {
+  it.live.each(HOSTILE_STRINGS)("hands the page the body with $name byte for byte", ({ text }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const body = new TextEncoder().encode(JSON.stringify([{ reason: text }]));
+        const { get } = yield* proxiedApp({ respond: () => new Response(body, { headers: { "content-type": "application/json" } }) });
+        const bytes = new Uint8Array(yield* Effect.promise(() => get(via(0, "backlog")).pipe(Effect.runPromise).then((r) => r.arrayBuffer())));
+        expect(bytes).toEqual(body);
+      }),
+    ),
+  );
+
+  it.live("hands the page bytes that are not text as they are", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const body = new Uint8Array([0xff, 0xfe, 0x00, 0x80, 0xc0, 0xaf, 0x7b, 0x7d]);
+        const { get } = yield* proxiedApp({ respond: () => new Response(body) });
+        const response = yield* get(via(0, "backlog"));
+        expect(new Uint8Array(yield* Effect.promise(() => response.arrayBuffer()))).toEqual(body);
+      }),
+    ),
+  );
+});
+
+describe("qadi devtools: the proxy leaks no token", () => {
+  it.live("serves a run's bodies and headers, and writes its streams, without the CLI's token", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* fixtureUpstream({ whyNot: true, remedies: true });
+        yield* fixture.decide({ subject: "alice", resource: { id: "doc-1" } });
+        const run = yield* startDevtools(fixture, []);
+        yield* run.until(() => run.out().length === 1);
+        const link = run.out()[0]?.match(/(http:\/\/127\.0\.0\.1:\d+)\/#s=([A-Za-z0-9_-]{43})/);
+        const origin = link?.[1] ?? "";
+        const secret = link?.[2] ?? "";
+        expect(secret).not.toBe("");
+        const served: Array<{ stream: string; text: string }> = [];
+        for (const path of [
+          "/qadi-cli/config",
+          via(0, "diagnostics"),
+          via(0, "backlog"),
+          via(0, "permissions"),
+          via(0, "remedies"),
+          via(0, "whyNot"),
+          via(5, "diagnostics"),
+        ]) {
+          const response = yield* Effect.promise(() => fetch(origin + path, { headers: { [SESSION_HEADER]: secret } }));
+          served.push({
+            stream: `served ${path} headers`,
+            text: [...response.headers].map(([name, value]) => `${name}: ${value}`).join("\n"),
+          });
+          served.push({ stream: `served ${path} body`, text: yield* Effect.promise(() => response.text()) });
+        }
+        const refused = yield* Effect.promise(() => fetch(origin + via(0, "diagnostics")));
+        expect(refused.status).toBe(403);
+        yield* run.stop;
+        // The token reached the upstream on every proxied request, so a search that finds none is no vacuous pass.
+        expect(fixture.requests.length).toBeGreaterThan(0);
+        expect(fixture.requests.every(({ headers }) => headers["authorization"] === `Bearer ${FIXTURE_TOKEN}`)).toBe(true);
+        const everything: Captured = [
+          { stream: "stdout", text: run.out().join("\n") },
+          { stream: "stderr", text: run.err().join("\n") },
+          { stream: "console", text: (yield* run.consoleLines).map(String).join("\n") },
+          ...served,
+        ];
+        assertNoSecret(everything, [FIXTURE_TOKEN]);
+        // The run's own secret is in the one serving line and in no other stream, served or written.
+        assertNoSecret(everything.filter(({ stream }) => stream !== "stdout"), [secret]);
       }),
     ),
   );

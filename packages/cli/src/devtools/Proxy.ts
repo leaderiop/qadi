@@ -89,8 +89,8 @@ const ask = (row: ProxyRoute, upstream: Upstream, headers: HeaderRecord) =>
       HttpClientRequest.setHeaders(forwardedRequestHeaders(headers)),
       HttpClientRequest.setHeaders(yield* upstream.headers),
     );
-    // Attached to the request's scope, so a page that disconnects aborts the upstream request with it.
-    const client = HttpClient.withScope(yield* HttpClient.HttpClient);
+    const client = yield* HttpClient.HttpClient;
+    // A page that disconnects interrupts the request's fiber and cancels the body below, and the client aborts the upstream request.
     const answer = yield* client.execute(outgoing);
     // The body is streamed as the upstream writes it and never read here: an event stream is live, and a record is evidence.
     return HttpServerResponse.stream(Stream.catchIf(answer.stream, isEmptyBody, () => Stream.empty), {

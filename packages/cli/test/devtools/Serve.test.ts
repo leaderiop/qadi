@@ -3,35 +3,19 @@
  * four headers, and the config route that answers the secret's holder only.
  */
 import { createServer, get } from "node:http";
-import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { cliText } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Result from "effect/Result";
-import * as Mac from "effect/crypto/Mac";
-import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as CliError from "effect/cli/CliError";
-import * as Command from "effect/cli/Command";
-import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
-import * as TestConsole from "effect/testing/TestConsole";
-import { exitTeardown } from "../../src/ExitCode.ts";
 import { decodeIslandConfig, SESSION_HEADER } from "../../src/IslandContract.ts";
-import { Listener } from "../../src/Listener.ts";
 import { PAGE_HEADERS } from "../../src/devtools/Page.ts";
 import { PortInUse } from "../../src/devtools/Serve.ts";
-import { qadiCommand } from "../../src/Program.ts";
-import { cliTestServicesWith } from "../CliTestLayer.ts";
-import { FIXTURE_TOKEN, fixtureUpstream } from "../support/FixtureUpstream.ts";
-import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
-import { stdioCapture } from "../support/SecretSearch.ts";
+import { fixtureUpstream } from "../support/FixtureUpstream.ts";
+import { codeOf, startDevtools } from "../support/RunningDevtools.ts";
 import { CONFIG, request, runningApp } from "../support/ServedApp.ts";
 
 describe("qadi devtools: the served page", () => {
@@ -127,89 +111,6 @@ describe("qadi devtools: the config route", () => {
     ),
   );
 });
-
-/** The listener the bin provides, on an ephemeral port of the same host unless the case names one. */
-const LoopbackListener = Layer.succeed(Listener, {
-  host: "127.0.0.1",
-  layer: (port) => NodeHttpServer.layer(createServer, { host: "127.0.0.1", port }),
-});
-
-const Crypto = Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
-
-const linesOf = (chunks: ReadonlyArray<string>): ReadonlyArray<string> =>
-  chunks.join("").split("\n").filter((text) => text !== "");
-
-/** What a running `qadi devtools` has written so far, and the means to end it. */
-interface RunningDevtools {
-  readonly out: () => ReadonlyArray<string>;
-  readonly err: () => ReadonlyArray<string>;
-  readonly until: (check: () => boolean) => Effect.Effect<void>;
-  /** Everything any `console` method or log line was handed. */
-  readonly consoleLines: Effect.Effect<ReadonlyArray<unknown>>;
-  readonly stop: Effect.Effect<void>;
-  readonly exit: Effect.Effect<Exit.Exit<unknown, unknown>>;
-}
-
-const startDevtools = (
-  fixture: FixtureUpstream,
-  args: ReadonlyArray<string>,
-  env: Record<string, string> = { QADI_TOKEN: FIXTURE_TOKEN },
-): Effect.Effect<RunningDevtools> =>
-  Effect.gen(function* () {
-    const capture = stdioCapture();
-    const testConsole = yield* TestConsole.make;
-    const program = Command.runWith(qadiCommand, { version: "0.0.0" })(["devtools", fixture.text, ...args]).pipe(
-      Effect.provideService(Console.Console, testConsole),
-      Effect.provide(
-        Layer.mergeAll(
-          // The page is served from the real `island-dist`, so this is the one test layer with the platform's file system.
-          cliTestServicesWith(NodeFileSystem.layer),
-          capture.layer,
-          fixture.fetchLayer,
-          LoopbackListener,
-          Crypto,
-          ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)),
-          Layer.succeed(TerminalCapabilities.TerminalCapabilities, { canColor: false, canAnimate: false, canPrompt: false }),
-        ),
-      ),
-    );
-    const fiber = yield* Effect.forkChild(Effect.exit(program));
-    return {
-      out: () => linesOf(capture.out),
-      err: () => linesOf(capture.err),
-      until: (check) =>
-        Effect.gen(function* () {
-          while (!check()) yield* Effect.sleep("5 millis");
-        }).pipe(
-          Effect.timeoutOrElse({
-            duration: "10 seconds",
-            orElse: () => Effect.die(`devtools did not reach the state the test waits for; stdout ${JSON.stringify(linesOf(capture.out))}, stderr ${JSON.stringify(linesOf(capture.err))}`),
-          }),
-        ),
-      consoleLines: Effect.map(
-        Effect.all([
-          testConsole.logLines,
-          testConsole.errorLines,
-          testConsole.warnLines,
-          testConsole.infoLines,
-          testConsole.debugLines,
-          testConsole.traceLines,
-        ]),
-        (lines) => lines.flat(),
-      ),
-      stop: Effect.asVoid(Fiber.interrupt(fiber)),
-      // An interrupted run has no value to join: its exit is how it ended, the interrupt included.
-      exit: Effect.map(Fiber.await(fiber), (done) => (Exit.isSuccess(done) ? done.value : done)),
-    };
-  });
-
-const codeOf = (exit: Exit.Exit<unknown, unknown>): number => {
-  let code = -1;
-  exitTeardown(exit, (number) => {
-    code = number;
-  });
-  return code;
-};
 
 /** The status of `GET /qadi-cli/config` sent with `Host: host`, which `fetch` cannot set: a rebinding page's own request. */
 const statusWithHost = (port: number, host: string, secret: string): Effect.Effect<number> =>
