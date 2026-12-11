@@ -1043,9 +1043,11 @@ test("the CLI's words are one closed record of sentences, each a function of the
     | "stateLines"
     | "refusals"
     | "startup"
+    | "page"
     | "remediesPlan"
   >();
   expect(cliText).type.toBe<CliText>();
+  expect<CliText["page"]>().type.toBe<{ readonly noSession: string; readonly configUnavailable: string }>();
   expect<CliText["servingLine"]>().type.toBe<(upstreams: number, url: string) => string>();
   expect<CliText["startup"]["credentialOnArgv"]>().type.toBe<(name: string) => string>();
   expect<CliText["startup"]["credentialInUrl"]>().type.toBe<(scheme: string, host: string) => string>();
