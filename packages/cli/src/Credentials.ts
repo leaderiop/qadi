@@ -107,7 +107,7 @@ const parseHeaderLines = (text: string): Effect.Effect<HeaderList, HeadersMalfor
  * The credential headers from the environment, every value held `Redacted` from the moment it is read.
  *
  * `QADI_TOKEN` becomes `authorization: Bearer <token>`, and `QADI_HEADERS` (newline-separated `Name: value`) follows it.
- * Both are redacted config reads, so no Qadi source reads `process.env` and the ambient `ConfigProvider` is the
+ * Both are redacted config reads, so no Qadi source reads the process environment itself and the ambient `ConfigProvider` is the
  * only door; neither set gives an empty list. The plain text of `QADI_HEADERS` lives only inside this function. A
  * failure of the provider itself is a defect, not an outcome: the process environment cannot fail to read.
  */

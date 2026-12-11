@@ -6,7 +6,7 @@ import { CredentialOnArgv, HeaderFlagMalformed, isCredentialHeader, splitHeader,
 /**
  * `--header 'Name: value'`, repeatable: a header that is not a secret.
  *
- * A credential comes from `QADI_TOKEN` or `QADI_HEADERS` and `argvHeaders` refuses one here. There is no `--token` flag.
+ * A credential comes from `QADI_TOKEN` or `QADI_HEADERS` and `argvHeaders` refuses one here. No flag takes a token.
  */
 export const headerFlag = Flag.String("header").pipe(
   Flag.withDescription(
