@@ -16,6 +16,7 @@ export const perFileFloor = [
   "packages/cli/src/ExplainLayout.ts",
   "packages/cli/src/devtools/Guards.ts",
   "packages/cli/src/devtools/Secret.ts",
+  "packages/cli/src/devtools/Proxy.ts",
   "packages/cli/src/mcp/Untrusted.ts",
   "packages/cli/island/Session.ts",
 ];
@@ -32,7 +33,8 @@ export const perFileFloor = [
  * (`island/Session.ts`: which fragments are a secret, that the address is cleaned and that one header is sent;
  * `IslandContract.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin), the proxy's request guards
  * (`devtools/Guards.ts`: which Host, Origin and method are refused, with which status) and the per-run secret
- * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches). Each later plan adds the pure
+ * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches) and the proxy (`devtools/Proxy.ts`: which
+ * index and path are forwarded, which headers cross each way). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the tool-grant table and the mode computation.
  *
@@ -85,6 +87,7 @@ export default {
     "packages/cli/src/ExplainLayout.ts",
     "packages/cli/src/devtools/Guards.ts",
     "packages/cli/src/devtools/Secret.ts",
+    "packages/cli/src/devtools/Proxy.ts",
     "packages/cli/src/mcp/Untrusted.ts",
     "packages/cli/island/Session.ts",
   ],
