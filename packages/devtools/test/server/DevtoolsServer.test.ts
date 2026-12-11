@@ -191,6 +191,21 @@ describe("devtoolsServer (ADR-QD-245, DVPRE-01)", () => {
     }),
   );
 
+  it.effect("the diagnostics body carries the preset's own deployment, and nothing else decides it (ADR-QD-249)", () =>
+    Effect.gen(function* () {
+      const deploymentOf = (server: DevtoolsServer) =>
+        Effect.gen(function* () {
+          const { handler, dispose } = webHandler(server);
+          const response = yield* get(handler, "/__diagnostics", "alice-token");
+          const body: { deployment?: string } = yield* Effect.promise(() => response.json());
+          yield* Effect.promise(dispose);
+          return body.deployment;
+        });
+      assert.strictEqual(yield* deploymentOf(devtoolsServer(development())), "development");
+      assert.strictEqual(yield* deploymentOf(devtoolsServer(production(["diagnostics"]))), "production");
+    }),
+  );
+
   it.effect("a record handed to ingest is read back from the stream with the environment it came from", () =>
     Effect.gen(function* () {
       const server = devtoolsServer(development());

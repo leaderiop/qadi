@@ -130,6 +130,16 @@ describe("a reading crosses the wire and decodes back (BEH-QD-915)", () => {
       assert.strictEqual(body.epoch, 1234);
     }));
 
+  it.effect("a deployment option crosses as the deployment key, and with none the body has no such key (ADR-QD-249)", () =>
+    Effect.gen(function* () {
+      for (const name of ["development", "production"] as const) {
+        const read = yield* makeDiagnosticsRead({ deployment: name });
+        assert.strictEqual(decoded(yield* bodyOf(read)).deployment, name);
+      }
+      const none = decoded(yield* bodyOf(yield* makeDiagnosticsRead()));
+      assert.notProperty(none, "deployment");
+    }));
+
   it.effect("with no log option the body has neither identity key (ADR-QD-245, DVPRE-01)", () =>
     Effect.gen(function* () {
       const read = yield* makeDiagnosticsRead();
@@ -434,6 +444,30 @@ describe("a body the wire does not state is refused, never thrown (BEH-QD-915)",
 
   it("an undeclared top-level key is Malformed", () => {
     const result = decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"extra":1}');
+
+    assert.isTrue(Result.isFailure(result));
+    if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+  });
+
+  it.each([["development"], ["production"]] as const)("a body naming the deployment %s decodes to that key (ADR-QD-249)", (name) => {
+    const result = decodeDiagnostics(`{"wiring":{"_tag":"NotHanded"},"activity":[],"deployment":"${name}"}`);
+
+    assert.isTrue(Result.isSuccess(result));
+    if (Result.isSuccess(result)) assert.strictEqual(result.success.deployment, name);
+  });
+
+  it.each([['"deployment":"staging"'], ['"deployment":1'], ['"deployment":null'], ['"deployment":"Development"']])(
+    "a body whose deployment is not development or production is Malformed: %s (ADR-QD-249)",
+    (key) => {
+      const result = decodeDiagnostics(`{"wiring":{"_tag":"NotHanded"},"activity":[],${key}}`);
+
+      assert.isTrue(Result.isFailure(result));
+      if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");
+    },
+  );
+
+  it("a body with a valid deployment and one undeclared key is still Malformed (ADR-QD-249)", () => {
+    const result = decodeDiagnostics('{"wiring":{"_tag":"NotHanded"},"activity":[],"deployment":"development","stage":"x"}');
 
     assert.isTrue(Result.isFailure(result));
     if (Result.isFailure(result)) assert.strictEqual(result.failure._tag, "Malformed");

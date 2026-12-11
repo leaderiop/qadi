@@ -29,6 +29,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "DEFAULT_QUESTIONS_INTERVAL_MILLIS",
   "DEFAULT_TIMELINE_CAPACITY",
   "DEVTOOLS_CAPABILITIES",
+  "Deployment",
   "DiagnosticsStatus",
   "DiagnosticsWire",
   "DiffBase",

@@ -70,6 +70,7 @@ import {
   type CoverageSource,
   type CoverageStore,
   type DiffLimit,
+  type Deployment,
   type Diagnostics,
   type DiagnosticsFeed,
   type DiagnosticsOptions,
@@ -224,6 +225,7 @@ export type {
   CoverageText,
   CustomPredicateCall,
   DepthReading,
+  Deployment,
   Diagnostics,
   DiagnosticsFeed,
   DiagnosticsOptions,
@@ -822,6 +824,11 @@ test("RemoteDiagnostics is exactly a reading, a refusal with its status, or unre
   expect<Extract<RemoteDiagnostics, { readonly _tag: "Refused" }>["status"]>().type.toBe<number>();
   expect<RemoteDiagnostics["_tag"]>().type.toBe<"Read" | "Refused" | "Unreachable">();
   expect<ReturnType<typeof fetchDiagnostics>>().type.toBe<Effect.Effect<RemoteDiagnostics>>();
+});
+
+test("Deployment is exactly development, production or undeclared, and a Read carries one", () => {
+  expect<Deployment["_tag"]>().type.toBe<"Development" | "Production" | "Undeclared">();
+  expect<Extract<RemoteDiagnostics, { readonly _tag: "Read" }>["deployment"]>().type.toBe<Deployment>();
 });
 
 test("DiagnosticsReading names the log its server serves, or none", () => {
