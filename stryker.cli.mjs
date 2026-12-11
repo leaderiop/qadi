@@ -1,0 +1,71 @@
+/**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVCLI-01, DVCLI-04). Stryker reads only the default
+ * export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/cli/src/ExitCode.ts",
+  "packages/cli/src/Credentials.ts",
+  "packages/cli/src/Flags.ts",
+];
+
+/**
+ * Mutation testing for `@qadi/cli`'s **deciding modules**: the ones where a surviving mutant is a wrong answer a
+ * user or a script acts on. Today those are the exit-code table and teardown (`ExitCode.ts`, which code a run ends
+ * with), the credential list and its header parse (`Credentials.ts`, which headers are sent and which are refused),
+ * and the `--header` flag (`Flags.ts`, which credential names argv may not carry). Each later plan adds the pure
+ * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
+ * together: the terminal-safe text, the untrusted-field fence, the tool-grant table, the mode computation and the
+ * proxy's route table with its Host and Origin checks.
+ *
+ * Left out on purpose: `bin/qadi.ts`, which only composes the Node layers and hands the teardown to the runtime,
+ * `src/Program.ts`, the command tree that each command's own module joins, and the stdio server, which is
+ * transport. A mutant in them is a rendering or wiring difference that gate 14 (`node scripts/check-package-install.mjs`)
+ * and the end-to-end tests already pin, and a branch there that decides something is a review finding.
+ *
+ * A separate configuration for the `vitest.dir` reason every per-package config here gives:
+ * `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a mutant in this package would have
+ * no covering test there. Every pattern below matches a file, and `scripts/check-dod-table.mjs`
+ * fails when one stops: a pattern that matches nothing would be a mistyped path passing with fewer
+ * mutants than it names.
+ *
+ * @type {import('@stryker-mutator/api/core').PartialStrykerOptions}
+ */
+export default {
+  packageManager: "pnpm",
+  testRunner: "vitest",
+
+  // Named explicitly for the reason `stryker.config.mjs` gives: under pnpm the
+  // default `["@stryker-mutator/*"]` glob does not follow far enough through
+  // the sandbox's symlinks and the child reports "no TestRunner plugins".
+  plugins: ["@stryker-mutator/vitest-runner"],
+  vitest: {
+    configFile: "packages/cli/vitest.config.ts",
+    dir: "packages/cli",
+  },
+
+  // Deliberately a path that does not exist — see `stryker.config.mjs`.
+  // Stryker's tsconfig preprocessor calls `ts.parseConfigFileTextToJson`, which
+  // TypeScript 7 removed, and no-ops when the named file is absent.
+  tsconfigFile: "tsconfig.stryker-disabled.json",
+  reporters: ["html", "json", "clear-text", "progress"],
+  htmlReporter: { fileName: "reports/mutation-cli/index.html" },
+  jsonReporter: { fileName: "reports/mutation-cli/mutation.json" },
+  coverageAnalysis: "perTest",
+  // Skips mutants in code that runs once at import time (ADR-QD-076): Stryker re-runs the whole
+  // suite for each, and they dominated the run time. Set false to examine them by hand.
+  ignoreStatic: true,
+
+  mutate: [
+    "packages/cli/src/ExitCode.ts",
+    "packages/cli/src/Credentials.ts",
+    "packages/cli/src/Flags.ts",
+  ],
+
+  thresholds: { high: 90, low: 80, break: 80 },
+
+  timeoutMS: 20000,
+  // No `concurrency`: Stryker's default, a worker per core — see `stryker.config.mjs`.
+};

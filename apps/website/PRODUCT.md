@@ -10,7 +10,7 @@ web
 
 Astro 7 + `@astrojs/starlight` 0.41.7 + Tailwind v4 (native `@tailwindcss/vite` plugin). This app pins TypeScript 6.0.3 locally, diverging from the workspace's `^7.0.0` catalog — TypeScript 7 support isn't there yet across the Astro/Starlight/`typescript-eslint` tooling chain this app depends on. Content lives in Astro content collections (`docs` via Starlight's `docsLoader`, a hand-built `blog` collection); the landing and compliance pages are plain `src/pages/*.astro`, deliberately outside Starlight's docs layout.
 
-`package.json` also declares no `engines.node` floor, unlike every other workspace manifest's `>=22.12.0` — deliberately, not by omission: this app's Node floor is Astro's own, and `pnpm check`'s `node scripts/check-website-build.mjs` step already runs `apps/website`'s type-check and build only on the matrix leg(s) whose Node satisfies `astro`'s own `engines.node` (see [Definitions of Done](../../spec/process/definitions-of-done.md), step 29), so a second, hand-maintained floor here would be a number to keep in sync with Astro's rather than a real constraint of its own.
+`package.json` also declares no `engines.node` floor, unlike every other workspace manifest's `>=22.12.0` — deliberately, not by omission: this app's Node floor is Astro's own, and `pnpm check`'s `node scripts/check-website-build.mjs` step already runs `apps/website`'s type-check and build only on the matrix leg(s) whose Node satisfies `astro`'s own `engines.node` (see [Definitions of Done](../../spec/process/definitions-of-done.md), step 30), so a second, hand-maintained floor here would be a number to keep in sync with Astro's rather than a real constraint of its own.
 
 ## Users
 
@@ -47,7 +47,7 @@ A developer lands on the homepage from a search, a link, or the npm/GitHub listi
 ## Evidence on Hand
 
 - Real GitHub repository: `https://github.com/leaderiop/qadi`.
-- Real, checkable numbers already used on-site: 95% test coverage on `@qadi/core` / 90% workspace-wide, 92% mutation score on `packages/audit` (`pnpm check` gate 22, `stryker.audit.mjs`), 33 total merge gates, five formally stated invariants (INV-QD-051 through INV-QD-055) backing the audit pipeline's correctness claims.
+- Real, checkable numbers already used on-site: 95% test coverage on `@qadi/core` / 90% workspace-wide, 92% mutation score on `packages/audit` (`pnpm check` gate 22, `stryker.audit.mjs`), 34 total merge gates, five formally stated invariants (INV-QD-051 through INV-QD-055) backing the audit pipeline's correctness claims.
 - No testimonials, customer logos, case studies, or pricing exist or should be fabricated — the library is pre-1.0 and has no customers yet.
 
 ## Product Principles

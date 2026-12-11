@@ -66,6 +66,11 @@ const EXPECTED_FLOOR = {
     "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
     "packages/devtools-ui/src/styles/Stylesheet.ts",
   ],
+  "stryker.cli.mjs": [
+    "packages/cli/src/ExitCode.ts",
+    "packages/cli/src/Credentials.ts",
+    "packages/cli/src/Flags.ts",
+  ],
   "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
   "stryker.effect-ui.mjs": ["packages/effect-ui/src/SandboxSeamLive.ts"],
 };

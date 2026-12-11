@@ -181,7 +181,7 @@
  *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
  *     (step 15 of `pnpm check`), `pnpm --filter @qadi/example-effect-ui check`
  *     (step 16) and `pnpm --filter @qadi/example-plain-page check` (step 17), and `apps/website` by `node scripts/check-website-build.mjs`
- *     (step 29) — each holds its code to its own toolchain's rules, not this
+ *     (step 30) — each holds its code to its own toolchain's rules, not this
  *     library's.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
