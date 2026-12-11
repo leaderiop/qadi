@@ -31,6 +31,8 @@ process listing:
 
 - `qadi tail <url>`: print the server's recent decisions, then follow new ones.
 
+- `qadi explain <url> <decision>`: explain one decision the server still holds, in the dock's words.
+
 Each later command is documented here when it lands.
 
 ### `qadi tail <url>`
@@ -75,6 +77,54 @@ Colour is the CLI's own sixteen-colour escapes and is written only on a terminal
 | 0 | Done. |
 | 2 | A flag or an argument was refused. |
 | 3 | The server refused the read or the stream (401, 403, another terminal 4xx, a redirect, no diagnostics route). |
+| 4 | The server could not be reached. |
+| 5 | The server answered with something that is not the devtools wire. |
+| 130 | Interrupted. |
+
+### `qadi explain <url> <decision>`
+
+```sh
+QADI_TOKEN=… qadi explain https://app.example.com ev_7c1d2e9a40f84b1c
+```
+
+`<decision>` is an evaluation id, the last field of a `qadi tail` line. It asks the server what it may read, reads the
+records the server still holds, and explains the one with that id. Nothing is evaluated on the server.
+
+Standard output is the explanation, in sections separated by one blank line:
+
+- the decision line (the same line `tail` prints) and a dim line of its ids (evaluation, trace, span, and what was erased);
+- `Explanation`: the policy's requirements as a tree, a glyph and a word on each node: `✓ ALLOW`, `✕ DENY`, `! DENY` when the
+  answer could not be established, `○ NOT REACHED`. A failed evaluation prints `! ERROR` and says a failure is not a denial;
+- `Trace`: the evaluation and each port call it made, in four columns (`step`, `starts`, `takes`, `outcome`), or the
+  dock's sentence for why the calls are not held;
+- `Why not`, for a denial only: the branches that could have allowed, closest first, and the requirements blocking them;
+- `remedies`, for a denial only and only when the server grants it (below).
+
+Everything else goes to standard error: `connecting to`, `read: granted`, and, before remedies are verified, how many
+evaluations that run makes. The server's own words and your own policy's words go through the same escaping as `tail`'s
+cells, cut at 256 code points, the `…` included.
+
+**Remedies are verified by re-evaluation, and only when the server says you may see them.** The CLI asks the
+`remedies` grant on every run, and prints the section only on the exact `204`. On a `403`, a `404` or any other
+answer it prints no `remedies` heading and no word about remedies, on either stream, and runs no verification. With
+the grant, each remedy is run on the whole policy in this process, over fixtures, and never reaches your resolvers. If
+the replay of the record does not reproduce its decision (a record does not carry roles, relationships or attributes),
+the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees.
+
+`--json` prints one line instead: the `ExplainAnswer` the MCP `explain` tool answers, with no colour. Every string a
+record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capped, and `remedies` is
+`{ "_tag": "NotGranted", "capability": "remedies" }` when the grant was not given.
+
+| Flag | Meaning |
+| --- | --- |
+| `--json` | Print the explanation as one JSON `ExplainAnswer`, with no colour. |
+| `--header` | An extra request header, as `Name: value`. Never a credential: those come from the environment. |
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Done. |
+| 2 | A flag or an argument was refused. |
+| 3 | The server refused the read, or does not hold `<decision>` (`decision ev_… is not in the server's last n records`, where `n` is how many records it answered with). Standard output is empty. |
 | 4 | The server could not be reached. |
 | 5 | The server answered with something that is not the devtools wire. |
 | 130 | Interrupted. |

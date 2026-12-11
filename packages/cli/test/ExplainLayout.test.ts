@@ -8,10 +8,12 @@ import {
   traceText,
   WhyNot,
   whyNotText,
+  withheldSentence,
 } from "@qadi/devtools";
-import type { InspectNode, LogLine, RecordOutcome } from "@qadi/devtools";
+import type { InspectNode, LogLine, RecordOutcome, TimedTrace, VerifiedRemedy, WhyNotBranch } from "@qadi/devtools";
 import { EXPLAIN_TEXT_BOUND } from "../src/Bounds.ts";
 import { explainLines, glyphOf, nodesWithDepth } from "../src/ExplainLayout.ts";
+import { styled } from "../src/TerminalText.ts";
 import type { ExplainReading } from "../src/ExplainLayout.ts";
 
 const node = (
@@ -115,7 +117,7 @@ describe("explainLines", () => {
 
   it("prints a trace that was not retained as the model's sentence, and no table", () => {
     const lines = explainLines(
-      { ...failed, trace: TraceView.NotRetained({ reason: "NotCollected", cache: { _tag: "NotConsulted" } }) },
+      { ...failed, trace: TraceView.NotRetained({ reason: "NotCollected", cache: "none" }) },
       false,
     );
     expect(lines).toContain(`  ${traceText.notRetained("NotCollected")}`);
@@ -146,5 +148,202 @@ describe("explainLines", () => {
     };
     for (const text of explainLines(denied, false)) expect([...text].length).toBeLessThanOrEqual(EXPLAIN_TEXT_BOUND + 16);
     expect(explainLines(denied, false).some((text) => text.includes("…"))).toBe(true);
+  });
+});
+
+const ESC = "\u001b";
+
+const branch = (over: Partial<WhyNotBranch> & Pick<WhyNotBranch, "rank">): WhyNotBranch => ({
+  path: "$",
+  label: "all of",
+  measured: true,
+  denied: [],
+  neverAsked: [],
+  undetermined: [],
+  evaluatedOnRequest: false,
+  ...over,
+});
+
+const measured = branch({ rank: 1, measured: true, denied: [node("member", "Denied")] });
+const unmeasured = branch({
+  rank: 2,
+  path: "$.1",
+  label: "any of",
+  measured: false,
+  neverAsked: [node("author", "NeverResolved")],
+  undetermined: [node("owner", "Denied", [], true)],
+});
+
+const deniedWhyNot = WhyNot.Denied({
+  branches: [measured, unmeasured],
+  blockers: [{ _tag: "DenyRowMatched", path: "$.2", label: "deny row" }],
+  omitted: 3,
+  bound: 2,
+});
+
+const timed: TimedTrace = {
+  _tag: "Timed",
+  environment: "Server",
+  evaluate: { durationMillis: 12.34, outcome: "Decided", cache: "miss" },
+  calls: [
+    {
+      port: "RelationshipResolver",
+      offsetMillis: 2.5,
+      durationMillis: 1,
+      outcome: { _tag: "Answered" },
+      attempts: undefined,
+      fields: { relation: "author-of" },
+    },
+  ],
+};
+
+const tree = node("all of", "Denied", [
+  node("member", "Allowed"),
+  node("owner", "Denied", [], true),
+  node("later", "NeverResolved"),
+]);
+
+const remedy = (over: Partial<VerifiedRemedy>): VerifiedRemedy => ({
+  kind: "single",
+  branchRank: undefined,
+  label: "give alice member",
+  edits: [],
+  result: { _tag: "VerifiedAllow" },
+  ...over,
+});
+
+const rich = (canColorLine: LogLine = LINE): ExplainReading => ({
+  line: canColorLine,
+  time: "10:02:14.311",
+  outcome: deniedOutcome(tree),
+  trace: timed,
+  whyNot: deniedWhyNot,
+  remedies: {
+    _tag: "Reported",
+    report: RemedyReport.Verified({
+      remedies: [
+        remedy({}),
+        remedy({ kind: "combined", branchRank: 2, label: "grant owner", result: { _tag: "DoesNotSuffice", verdict: "Deny" } }),
+        remedy({ label: "ask the resolver", result: { _tag: "CouldNotVerify", error: "Down" } }),
+      ],
+      skipped: [{ requirement: "a custom check", reason: "no edit can supply it" }],
+    }),
+  },
+});
+
+describe("explainLines, the whole layout", () => {
+  it("lays every section out in order, byte for byte, without colour", () => {
+    const plain = explainLines(rich(), false);
+    expect(plain).toEqual([
+      "10:02:14.311  DENY         alice  docs.delete  doc-1  inline  ev_7c1d2e9a40f84b1c",
+      LINE.ids,
+      "",
+      "Explanation",
+      "  ✕ all of  DENY",
+      "    ✓ member  ALLOW",
+      "    ! owner  DENY",
+      "    ○ later  NOT REACHED",
+      "",
+      "Trace",
+      `  ${traceText.summary(timed)}`,
+      `  ${traceText.clockNote("Server")}`,
+      "  step                                        starts    takes  outcome",
+      "  evaluate                                     +0 ms  12.3 ms  decided",
+      "  RelationshipResolver · relation=author-of  +2.5 ms     1 ms  answered",
+      "",
+      "Why not",
+      `  ${whyNotText.summary(deniedWhyNot)}`,
+      `  ${whyNotText.headings.blockers}`,
+      `    ${whyNotText.blocker({ _tag: "DenyRowMatched", path: "$.2", label: "deny row" })}`,
+      `  ${whyNotText.headings.measured}`,
+      `    ${whyNotText.branchLine(measured)} ${whyNotText.branchPath(measured)}`,
+      `       ${whyNotText.denied(node("member", "Denied"))}`,
+      `  ${whyNotText.headings.unmeasured}`,
+      `    ${whyNotText.branchLine(unmeasured)} ${whyNotText.branchPath(unmeasured)}`,
+      `       ${whyNotText.neverAsked(node("author", "NeverResolved"))}`,
+      `       ${whyNotText.undetermined(node("owner", "Denied", [], true))}`,
+      `  ${whyNotText.omitted(deniedWhyNot)}`,
+      "",
+      whyNotText.headings.remedies,
+      `  give alice member  ${whyNotText.remedyResult({ _tag: "VerifiedAllow" })}`,
+      `  ${whyNotText.combinedLead(2)} grant owner  ${whyNotText.remedyResult({ _tag: "DoesNotSuffice", verdict: "Deny" })}`,
+      `  ask the resolver  ${whyNotText.remedyResult({ _tag: "CouldNotVerify", error: "Down" })}`,
+      `  ${whyNotText.headings.skipped}`,
+      `    ${whyNotText.skippedRemedy({ requirement: "a custom check", reason: "no edit can supply it" })}`,
+    ]);
+  });
+});
+
+describe("explainLines, colour and the ends of each section", () => {
+  it("writes the tone of a verdict, a node and a remedy's result, and the dim ids line, only with colour on", () => {
+    const plain = explainLines(rich(), false);
+    const coloured = explainLines(rich(), true);
+    expect(coloured.join("\n")).toContain(ESC);
+    expect(plain.join("\n")).not.toContain(ESC);
+    expect(coloured.map((text) => text.replaceAll(new RegExp(`${ESC}\\[[0-9;]*m`, "g"), ""))).toEqual(plain);
+    expect(coloured[1]).toBe(styled("dim", LINE.ids, true));
+    expect(coloured).toContain(`    ${styled("green", "✓", true)} member  ${styled("green", "ALLOW", true)}`);
+    expect(coloured).toContain(`    ${styled("dim", "○", true)} later  ${styled("dim", "NOT REACHED", true)}`);
+    expect(coloured).toContain(`  ${styled("boldRed", "✕", true)} all of  ${styled("boldRed", "DENY", true)}`);
+    expect(coloured.some((text) => text.endsWith(styled("green", whyNotText.remedyResult({ _tag: "VerifiedAllow" }), true)))).toBe(true);
+    expect(coloured.some((text) => text.endsWith(styled("dim", whyNotText.remedyResult({ _tag: "DoesNotSuffice", verdict: "Deny" }), true)))).toBe(true);
+    expect(coloured.some((text) => text.endsWith(styled("yellow", whyNotText.remedyResult({ _tag: "CouldNotVerify", error: "Down" }), true)))).toBe(true);
+    expect(explainLines(failed, true)).toContain(`  ${styled("yellow", `! ${dockText.verdicts.Error}`, true)}`);
+  });
+
+  it("adds the erased ids to the ids line", () => {
+    const lines = explainLines(rich({ ...LINE, erased: "subject" }), false);
+    expect(lines[1]).toBe(`${LINE.ids}${dockText.ids.separator}${dockText.ids.erased} subject`);
+  });
+
+  it("states a withheld outcome in the dock's sentence and nothing of a tree", () => {
+    const lines = explainLines(
+      { ...failed, outcome: { _tag: "Withheld", kept: "Deny", obligation: { _tag: "NoneOwed" } } },
+      false,
+    );
+    expect(lines).toContain(`  ${withheldSentence("Deny")}`);
+  });
+
+  it("prints no blockers heading, no skipped heading and no omitted line when there are none, and says when no remedy was found", () => {
+    const quiet: ExplainReading = {
+      ...rich(),
+      whyNot: WhyNot.Denied({ branches: [measured], blockers: [], omitted: 0, bound: 50 }),
+      remedies: { _tag: "Reported", report: RemedyReport.Verified({ remedies: [], skipped: [] }) },
+    };
+    const lines = explainLines(quiet, false);
+    expect(lines).not.toContain(`  ${whyNotText.headings.blockers}`);
+    expect(lines).not.toContain(`  ${whyNotText.headings.unmeasured}`);
+    expect(lines).not.toContain(`  ${whyNotText.headings.skipped}`);
+    expect(lines.at(-1)).toBe(`  ${whyNotText.noRemedy()}`);
+    expect(lines.some((text) => text.includes("not listed"))).toBe(false);
+  });
+
+  it("prints the calibration card and a refused run, each line indented two spaces", () => {
+    const refusal = { simulated: "Deny", recorded: "Deny", unseeded: ["roles", "permissions"] } as const;
+    const card = whyNotText.calibrationRefusal(refusal);
+    const calibrated = explainLines(
+      { ...rich(), remedies: { _tag: "Reported", report: RemedyReport.NotCalibrated({ refusal }) } },
+      false,
+    );
+    expect(calibrated.slice(-3)).toEqual([`  ${card.title}`, `  ${card.body}`, `  ${card.fix}`]);
+    const refused = explainLines(
+      { ...rich(), remedies: { _tag: "Reported", report: RemedyReport.Refused({ reason: "no replay" }) } },
+      false,
+    );
+    expect(refused.at(-1)).toBe(`  ${whyNotText.runRefused("no replay")}`);
+  });
+
+  it("states a trace it cannot disclose and a why-not it cannot list, each as the model's sentence", () => {
+    const lines = explainLines({ ...rich(), whyNot: WhyNot.Undisclosed(), remedies: { _tag: "NotGranted" } }, false);
+    expect(lines).toContain(`  ${whyNotText.undisclosed()}`);
+    expect(lines).not.toContain(whyNotText.headings.remedies);
+  });
+
+  it("pads the trace columns to the widest cell and right-aligns starts and takes", () => {
+    const lines = explainLines(rich(), false);
+    const [header, evaluate, call] = lines.slice(lines.indexOf("Trace") + 3, lines.indexOf("Trace") + 6);
+    expect(evaluate?.indexOf("decided")).toBe(call?.indexOf("answered"));
+    expect(header?.indexOf("outcome")).toBe(call?.indexOf("answered"));
+    expect(header?.endsWith("starts    takes  outcome")).toBe(true);
   });
 });

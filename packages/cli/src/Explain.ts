@@ -1,6 +1,6 @@
 import {
-  cliText,
   DEFAULT_TIMELINE_CAPACITY,
+  dockText,
   emptyTimeline,
   Grant,
   ingestAll,
@@ -11,24 +11,33 @@ import {
   remedyRunOf,
   sourceFromStream,
   SourceState,
+  TraceView,
+  traceText,
   traceView,
+  WhyNot,
   whyNot,
+  cliText,
 } from "@qadi/devtools";
-import type { PortCallLog, TimelineEntry } from "@qadi/devtools";
+import type { InspectNode, PortCallLog, TimelineEntry } from "@qadi/devtools";
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import type * as Stdio from "effect/Stdio";
 import * as Argument from "effect/cli/Argument";
 import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { EXPLAIN_TEXT_BOUND } from "./Bounds.ts";
 import { readCredentials } from "./Credentials.ts";
-import { explainLines } from "./ExplainLayout.ts";
+import { explainLines, glyphOf, nodesWithDepth } from "./ExplainLayout.ts";
 import type { ExplainReading, RemediesReading } from "./ExplainLayout.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
+import { ExplainAnswer } from "./mcp/Answers.ts";
+import { checkedId, untrusted } from "./mcp/Untrusted.ts";
 import { timeOf, write } from "./Output.ts";
 import { stateLineOf, TailState } from "./TailLine.ts";
 import { styled, terminalSafe } from "./TerminalText.ts";
@@ -85,6 +94,115 @@ export const readingOf = (
   remedies,
 });
 
+const label = (text: string) => untrusted(text, "label");
+
+const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] = (remedies) => {
+  if (remedies._tag === "NotApplicable") return { _tag: "NotApplicable" };
+  if (remedies._tag === "NotGranted") return { _tag: "NotGranted", capability: "remedies" };
+  return RemedyReport.$match(remedies.report, {
+    Verified: ({ remedies: rows, skipped }) => ({
+      _tag: "Verified" as const,
+      remedies: rows.map((row) => ({
+        kind: row.kind,
+        ...(row.branchRank === undefined ? {} : { branchRank: row.branchRank }),
+        label: label(row.label),
+        result:
+          row.result._tag === "VerifiedAllow"
+            ? { _tag: "VerifiedAllow" as const }
+            : row.result._tag === "DoesNotSuffice"
+              ? { _tag: "DoesNotSuffice" as const, verdict: row.result.verdict }
+              : { _tag: "CouldNotVerify" as const, error: label(row.result.error) },
+      })),
+      skipped: skipped.map((one) => ({ requirement: label(one.requirement), reason: label(one.reason) })),
+    }),
+    NotCalibrated: ({ refusal }) => ({
+      _tag: "NotCalibrated" as const,
+      simulated: refusal.simulated,
+      recorded: refusal.recorded,
+      unseeded: [...refusal.unseeded],
+    }),
+    Refused: ({ reason }) => ({ _tag: "Refused" as const, reason: label(reason) }),
+  });
+};
+
+/**
+ * The `ExplainAnswer` of a reading, the value `--json` encodes and the MCP `explain` tool answers (ADR-QD-249).
+ *
+ * It is built from the reading `explainLines` prints, so a terminal and an agent are shown one thing, with every string a
+ * record or a policy wrote fenced (`untrusted`) and each id through `checkedId`. The remedies section is `NotGranted` when
+ * the grant was absent and `NotApplicable` for a decision that was no denial.
+ */
+export const explainAnswerOf = (reading: ExplainReading): ExplainAnswer => {
+  const { line } = reading;
+  return {
+    _tag: "ExplainAnswer",
+    decision: {
+      verdict: line.verdict,
+      environment: label(line.environment),
+      subject: untrusted(line.subject, "id"),
+      action: untrusted(line.action, "id"),
+      resource: untrusted(line.resource, "id"),
+      policy: label(line.policy),
+      evaluationId: checkedId("evaluation", line.evaluationId),
+      ...(line.traceId === "" ? {} : { traceId: checkedId("trace", line.traceId) }),
+      ...(line.spanId === "" ? {} : { spanId: checkedId("span", line.spanId) }),
+      ...(line.erased === undefined ? {} : { erased: line.erased }),
+    },
+    explanation: Match.value(reading.outcome).pipe(
+      Match.tagsExhaustive({
+        Failed: (): ExplainAnswer["explanation"] => ({ _tag: "Failed" }),
+        Withheld: ({ kept }): ExplainAnswer["explanation"] => ({ _tag: "Withheld", kept: label(kept) }),
+        Denied: ({ tree }): ExplainAnswer["explanation"] => ({ _tag: "Tree", nodes: treeNodes(tree) }),
+        Allowed: ({ tree }): ExplainAnswer["explanation"] => ({ _tag: "Tree", nodes: treeNodes(tree) }),
+      }),
+    ),
+    trace: TraceView.$match(reading.trace, {
+      Timed: (timed) => ({
+        _tag: "Timed" as const,
+        summary: traceText.summary(timed),
+        clock: label(traceText.clockNote(timed.environment)),
+        rows: [traceText.evaluateRow(timed), ...timed.calls.map((call) => traceText.callRow(call))].map((row) => ({
+          step: label(row.step),
+          starts: row.starts,
+          takes: row.takes,
+          outcome: row.outcome,
+        })),
+      }),
+      NotRetained: ({ reason }) => ({ _tag: "NotRetained" as const, reason }),
+      NoEvaluation: () => ({ _tag: "NoEvaluation" as const }),
+    }),
+    whyNot: WhyNot.$match(reading.whyNot, {
+      NotADenial: (): ExplainAnswer["whyNot"] => ({ _tag: "NotApplicable" }),
+      Undisclosed: (): ExplainAnswer["whyNot"] => ({ _tag: "Undisclosed" }),
+      Denied: (denied): ExplainAnswer["whyNot"] => ({
+        _tag: "Denied",
+        branches: denied.branches.map((branch) => ({
+          rank: branch.rank,
+          path: branch.path,
+          label: label(branch.label),
+          measured: branch.measured,
+          leaves: [
+            ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(leaf.label) })),
+            ...branch.neverAsked.map((leaf) => ({ kind: "neverAsked" as const, label: label(leaf.label) })),
+            ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(leaf.label) })),
+          ],
+        })),
+        blockers: denied.blockers.map((blocker) => ({ kind: blocker._tag, path: blocker.path, label: label(blocker.label) })),
+        omitted: denied.omitted,
+      }),
+    }),
+    remedies: answerRemedies(reading.remedies),
+  };
+};
+
+const treeNodes = (tree: InspectNode): Extract<ExplainAnswer["explanation"], { readonly _tag: "Tree" }>["nodes"] =>
+  nodesWithDepth(tree).map(({ depth, node }) => ({
+    depth,
+    glyph: glyphOf(node),
+    label: label(node.label),
+    state: dockText.nodeStates[node.status],
+  }));
+
 /**
  * What `explain` finds in the held backlog: the entry whose evaluation id is `id`, newest first when several records share it.
  *
@@ -119,9 +237,10 @@ const remediesOf = (upstream: Upstream, entry: DecisionEntry, canColor: boolean)
  *
  * The read is probed first, as `tail`'s is, then the server's held records are read once through the dock's own source
  * (the stream's prelude, which is the backlog) and the entry whose evaluation id is `<decision>` is explained from the
- * dock's models: `readOutcome`, `traceView`, `whyNot`. Nothing is evaluated on the server and
+ * dock's models: `inspect`, `traceView` and `traceText`, `whyNot` and `whyNotText`. Nothing is evaluated on the server and
  * nothing here evaluates: the one thing that runs policies is `@qadi/devtools`' remedy verification, behind the remedies
- * grant. An id the server does not hold is the typed refusal `DecisionNotRetained`, with stdout empty.
+ * grant. An id the server does not hold is the typed refusal `DecisionNotRetained`, with stdout empty. `--json` prints
+ * the MCP `explain` tool's `ExplainAnswer`, with no colour.
  */
 export const explainCommand = Command.make(
   "explain",
@@ -129,6 +248,10 @@ export const explainCommand = Command.make(
     url: Argument.String("url"),
     decision: Argument.String("decision"),
     header: headerFlag,
+    json: Flag.Boolean("json").pipe(
+      Flag.withDescription("Print the explanation as one JSON answer, with no colour."),
+      Flag.withDefault(false),
+    ),
   },
   (config) =>
     Effect.gen(function* () {
@@ -168,6 +291,11 @@ export const explainCommand = Command.make(
           const remedies = yield* remediesOf(upstream, entry, canColor);
           const time = yield* timeOf(entry.at);
           const reading = readingOf(entry, time, probed._tag === "Granted" ? probed.reading.portCalls : undefined, remedies);
+          if (config.json) {
+            // A value built from the schema's own types encodes; a throw here is a defect in this module, never a refusal.
+            const text = yield* Effect.sync(() => Schema.encodeSync(ExplainAnswer)(explainAnswerOf(reading)));
+            return yield* write("stdout", JSON.stringify(text));
+          }
           yield* Effect.forEach(explainLines(reading, canColor), (text) => write("stdout", text), { discard: true });
         }),
       );

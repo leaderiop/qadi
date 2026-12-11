@@ -7,10 +7,12 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
+import * as Schema from "effect/Schema";
 import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { exitTeardown } from "../src/ExitCode.ts";
+import { ExplainAnswer } from "../src/mcp/Answers.ts";
 import { qadiCommand } from "../src/Program.ts";
 import { CliTestServices } from "./CliTestLayer.ts";
 import { FIXTURE_TOKEN, fixtureUpstream, READ } from "./support/FixtureUpstream.ts";
@@ -292,6 +294,79 @@ describe("qadi explain: secrets", () => {
           ],
           [FIXTURE_TOKEN, `Bearer ${FIXTURE_TOKEN}`],
         );
+      }),
+    ),
+  );
+});
+
+/** The answer `--json` printed, decoded with the schema an agent decodes it with. */
+const answerOf = (run: ExplainRun) =>
+  Effect.gen(function* () {
+    expect(run.out).toHaveLength(1);
+    return yield* Schema.decodeUnknownEffect(ExplainAnswer)(JSON.parse(run.out[0] ?? ""));
+  });
+
+describe("qadi explain --json", () => {
+  it.live("prints one line that decodes as an ExplainAnswer, with the decision, the tree, the trace and why not", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID, "--json"]);
+        expect(run.code).toBe(0);
+        const answer = yield* answerOf(run);
+        expect(answer.decision.verdict).toBe("Deny");
+        expect(answer.decision.evaluationId).toBe(EVALUATION_ID);
+        expect(answer.explanation._tag).toBe("Tree");
+        expect(answer.trace._tag).toBe("Timed");
+        expect(answer.whyNot._tag).toBe("Denied");
+      }),
+    ),
+  );
+
+  it.live("says the remedies grant was not given as NotGranted under a 403, and an allow's as NotApplicable", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        yield* fixture.decide({ subject: "bob", allowed: true, evaluationId: "ev_0000000000000002", at: AT + 1000 });
+        fixture.setPermissions([READ]);
+        const denied = yield* answerOf(yield* explain(fixture, [EVALUATION_ID, "--json"]));
+        const allowed = yield* answerOf(yield* explain(fixture, ["ev_0000000000000002", "--json"]));
+        expect(denied.remedies).toEqual({ _tag: "NotGranted", capability: "remedies" });
+        expect(allowed.remedies).toEqual({ _tag: "NotApplicable" });
+        expect(allowed.whyNot).toEqual({ _tag: "NotApplicable" });
+      }),
+    ),
+  );
+
+  it.live("reports verified or calibration-refused remedies under the grant, never a bare absence", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const answer = yield* answerOf(yield* explain(fixture, [EVALUATION_ID, "--json"]));
+        expect(["Verified", "NotCalibrated", "Refused"]).toContain(answer.remedies._tag);
+      }),
+    ),
+  );
+
+  it.live("writes no colour with --json even on a terminal that has it", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID, "--json"], { canColor: true });
+        expect(run.out.join("\n")).not.toContain("\u001b");
+      }),
+    ),
+  );
+
+  it.live.each(HOSTILE_STRINGS)("prints $name fenced as untrusted text and decodes", ({ text }) =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide({ subject: text, action: text, resource: { id: text }, evaluationId: EVALUATION_ID, at: AT });
+        const run = yield* explain(fixture, [EVALUATION_ID, "--json"]);
+        const answer = yield* answerOf(run);
+        expect(run.out[0]).not.toMatch(/[\u0000-\u001f]/);
+        expect(answer.decision.subject._tag).toBe("Untrusted");
+        expect(answer.decision.subject.text.startsWith("⟦untrusted⟧")).toBe(true);
       }),
     ),
   );
