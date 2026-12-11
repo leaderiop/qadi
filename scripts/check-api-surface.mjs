@@ -9,7 +9,7 @@
  * Nothing connected an export to its documentation, so the connection survived only
  * as long as someone remembered it.
  *
- * Four checks:
+ * Five checks:
  *
  *   1. MISSING  — every export of every public package appears, as a backticked
  *                 token, somewhere between `## Public API surface` and
@@ -20,7 +20,14 @@
  *   3. PACKAGES — every workspace package appears in the Packages table.
  *   4. ENTRY    — a package's `exports` map is a closed list: no key contains `*`,
  *                 and every key other than `.` is a row of the "Entry points"
- *                 table in `spec/overview.md`, with a reason (ADR-QD-099).
+ *                 table in `spec/overview.md`, with a reason (ADR-QD-099). A bin-only
+ *                 package (D-07) has a row for each of its bins instead, written
+ *                 `<package> bin <name>`.
+ *   5. COMMANDS — a bin-only package's built command tree (`lib/src/Program.js`'s
+ *                 `<bin>Command`, walked through `subcommands`) and the Commands
+ *                 table under its package's section of `spec/overview.md` name exactly
+ *                 the same commands with exactly the same descriptions, in both
+ *                 directions (`[commands]`; `[commands-build]` when the build is missing).
  *
  * To leave an export out of the main tables, name it in the "Not listed above" table
  * *inside the document* with a reason. The rule is no **silent** omission, not no
@@ -53,6 +60,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OVERVIEW = join(ROOT, "spec", "overview.md");
@@ -131,6 +139,12 @@ const fail = (where, message) => failures.push(`${where}  ${message}`);
  */
 const isBinOnly = (manifest) =>
   manifest.bin !== undefined && manifest.bin !== null && !Object.hasOwn(manifest.exports ?? {}, ".");
+
+/** The bin names a manifest declares: the keys of an object `bin`, or the package's unscoped name for a string one. */
+const binNamesOf = ({ dir, name }) => {
+  const { bin } = JSON.parse(readFileSync(join(ROOT, "packages", dir, "package.json"), "utf8"));
+  return typeof bin === "string" ? [name.split("/").at(-1)] : Object.keys(bin);
+};
 
 /**
  * Every workspace package, public or not.
@@ -359,10 +373,17 @@ for (const pkg of publicPackages) {
 
 const everyExport = new Set(publicPackages.flatMap((p) => [...surfaceOf(p).keys()]));
 
+// A Commands table names commands, not exports: its rows are read by COMMANDS below.
+let inCommandsTable = false;
 for (const [index, line] of apiSection.split("\n").entries()) {
-  if (!line.startsWith("|") || line.includes("| ---")) continue;
+  if (!line.startsWith("|")) {
+    inCommandsTable = false;
+    continue;
+  }
+  if (line.includes("| ---")) continue;
   const cell = line.split("|")[1] ?? "";
-  if (cell.trim() === "Export") continue;
+  if (cell.trim() === "Command") inCommandsTable = true;
+  if (inCommandsTable || cell.trim() === "Export") continue;
 
   for (const [, name] of cell.matchAll(/`([^`]+)`/g)) {
     for (const token of name.split(",").map((t) => t.trim())) {
@@ -431,6 +452,20 @@ for (const pkg of publicPackages) {
   }
 }
 
+// A bin-only package's entry points are its bins, one row each.
+for (const pkg of publicPackages.filter((p) => p.binOnly)) {
+  for (const bin of binNamesOf(pkg)) manifestKeys.add(`${pkg.name} bin ${bin}`);
+}
+for (const specifier of manifestKeys) {
+  if (!declaredEntryPoints.has(specifier)) {
+    fail(
+      "spec/overview.md",
+      `[entry] ${specifier} is a bin of a bin-only package and not a row of "Entry points". ` +
+        `Add the row, with a reason, or remove the bin.`,
+    );
+  }
+}
+
 for (const specifier of declaredEntryPoints) {
   if (!manifestKeys.has(specifier)) {
     fail(
@@ -438,6 +473,86 @@ for (const specifier of declaredEntryPoints) {
       `[entry] "Entry points" lists ${specifier}, which no package.json exports.`,
     );
   }
+}
+
+// --- 5. Commands ------------------------------------------------------------
+//
+// A bin-only package's surface is its command tree. The built `Program.js` is the one
+// the bin runs, so walking it reads what a user gets from `--help`, and the table in
+// the package's section of the overview is what the document claims. Either side
+// gaining or losing a command, or a description, is a failure (T-127-57).
+
+/** Every command of a tree as `{ path, description }`, depth first: `qadi`, then `qadi tail`, and so on. */
+const commandsOf = (command, prefix = []) => {
+  const path = [...prefix, command.name];
+  const own = { path: path.join(" "), description: command.description };
+  const children = (command.subcommands ?? []).flatMap(({ commands }) => commands.flatMap((child) => commandsOf(child, path)));
+  return [own, ...children];
+};
+
+/** The `| Command | Description |` rows of a section's table: `{ path, description }`. */
+const commandRowsOf = (section) =>
+  section
+    .split("\n")
+    .filter((line) => line.startsWith("|") && !line.includes("| ---"))
+    .map((line) => {
+      const [, first = "", ...rest] = line.split(/(?<!\\)\|/);
+      return { path: /^\s*`([^`]+)`\s*$/.exec(first)?.[1], description: rest.slice(0, 1).join("").trim().replaceAll("\\|", "|") };
+    })
+    .filter((row) => row.path !== undefined);
+
+/** The messages for every command the tree and the table do not agree on, both directions. */
+const commandDrift = (tree, rows) => {
+  const messages = [];
+  const documentedRows = new Map(rows.map((row) => [row.path, row.description]));
+  const built = new Map(tree.map((row) => [row.path, row.description]));
+  for (const [path, description] of built) {
+    if (!documentedRows.has(path)) messages.push(`\`${path}\` is a command of the built tree and not a row of the Commands table`);
+    else if (documentedRows.get(path) !== description) {
+      messages.push(`\`${path}\` is described as "${description}" by the built tree and as "${documentedRows.get(path)}" by the Commands table`);
+    }
+  }
+  for (const path of documentedRows.keys()) {
+    if (!built.has(path)) messages.push(`\`${path}\` is a row of the Commands table and no command of the built tree`);
+  }
+  return messages;
+};
+
+// The reading plants its own violations every run: a table that reads correctly proves nothing if the comparison cannot fail.
+{
+  const tree = [{ path: "x", description: "Root." }, { path: "x sub", description: "Sub." }];
+  const rows = [{ path: "x", description: "Root." }, { path: "x sub", description: "Sub." }];
+  const planted = [
+    ["an agreeing pair", rows, 0],
+    ["a row the tree lacks", [...rows, { path: "x planted", description: "P." }], 1],
+    ["a command the table lacks", rows.slice(0, 1), 1],
+    ["a description that differs", [rows[0], { path: "x sub", description: "Other." }], 1],
+  ];
+  for (const [label, table, expected] of planted) {
+    const got = commandDrift(tree, table).length;
+    if (got !== expected) fail("scripts/check-api-surface.mjs", `[commands-self-check] ${label} produced ${got} message(s), planted ${expected}`);
+  }
+}
+
+for (const pkg of publicPackages.filter((p) => p.binOnly)) {
+  const where = `packages/${pkg.dir}`;
+  const built = join(ROOT, where, "lib", "src", "Program.js");
+  if (!existsSync(built)) {
+    fail(where, `[commands-build] ${relative(ROOT, built)} is missing, so ${pkg.name}'s commands cannot be read. Run pnpm build.`);
+    continue;
+  }
+  const exported = `${binNamesOf(pkg)[0]}Command`;
+  const root = (await import(pathToFileURL(built).href))[exported];
+  if (root === undefined) {
+    fail(where, `[commands-build] ${relative(ROOT, built)} exports no \`${exported}\`, the root of ${pkg.name}'s command tree.`);
+    continue;
+  }
+  const section = overview.split(`\n### \`${pkg.name}\``)[1]?.split(/\n#{2,3} /)[0];
+  if (section === undefined) {
+    fail("spec/overview.md", `[commands] there is no "### \`${pkg.name}\`" section holding ${pkg.name}'s Commands table.`);
+    continue;
+  }
+  for (const message of commandDrift(commandsOf(root), commandRowsOf(section))) fail("spec/overview.md", `[commands] ${message}.`);
 }
 
 // --- Report -----------------------------------------------------------------
