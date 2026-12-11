@@ -1,6 +1,9 @@
 import { cliText } from "@qadi/devtools";
+import * as Config from "effect/Config";
 import * as Data from "effect/Data";
-import type * as Redacted from "effect/Redacted";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as CliError from "effect/cli/CliError";
 
 /**
@@ -84,3 +87,40 @@ export const splitHeader = (line: string): { readonly name: string; readonly val
   const value = line.slice(colon + 1).trim();
   return TOKEN_NAME.test(name) && FIELD_VALUE.test(value) ? { name: name.toLowerCase(), value } : undefined;
 };
+
+/** Parses `QADI_HEADERS`: one `Name: value` per line, a blank line skipped, a bad line refused by its number. */
+const parseHeaderLines = (text: string): Effect.Effect<HeaderList, HeadersMalformed> =>
+  Effect.forEach(
+    text
+      .split("\n")
+      .map((line, index) => ({ line: line.replace(/\r$/, ""), number: index + 1 }))
+      .filter(({ line }) => line.trim() !== ""),
+    ({ line, number }) => {
+      const header = splitHeader(line);
+      return header === undefined
+        ? Effect.fail(new HeadersMalformed({ line: number }))
+        : Effect.succeed({ name: header.name, value: Redacted.make(header.value) });
+    },
+  );
+
+/**
+ * The credential headers from the environment, every value held `Redacted` from the moment it is read.
+ *
+ * `QADI_TOKEN` becomes `authorization: Bearer <token>`, and `QADI_HEADERS` (newline-separated `Name: value`) follows it.
+ * Both are redacted config reads, so no Qadi source reads `process.env` and the ambient `ConfigProvider` is the
+ * only door; neither set gives an empty list. The plain text of `QADI_HEADERS` lives only inside this function. A
+ * failure of the provider itself is a defect, not an outcome: the process environment cannot fail to read.
+ */
+export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed> = Effect.gen(function* () {
+  const token = yield* Config.option(Config.Redacted("QADI_TOKEN"));
+  const headers = yield* Config.option(Config.Redacted("QADI_HEADERS"));
+  const bearer: HeaderList = Option.match(token, {
+    onNone: () => [],
+    onSome: (secret) => [{ name: "authorization", value: Redacted.make(`Bearer ${Redacted.value(secret)}`) }],
+  });
+  const lines = yield* Option.match(headers, {
+    onNone: () => Effect.succeed<HeaderList>([]),
+    onSome: (secret) => parseHeaderLines(Redacted.value(secret)),
+  });
+  return [...bearer, ...lines];
+}).pipe(Effect.catchTag("ConfigError", Effect.die));
