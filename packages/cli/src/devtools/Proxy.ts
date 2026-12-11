@@ -2,6 +2,8 @@ import { devtoolsPath } from "@qadi/http";
 import type { DevtoolsRoute } from "@qadi/http";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
+import type * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -74,6 +76,9 @@ export const upstreamIndexOf = (text: string | undefined, count: number): number
 /** The path of a request target, as it was written: no query and no fragment, and no decoding. */
 export const rawPathOf = (target: string): string => target.split(/[?#]/, 1)[0] ?? "";
 
+/** An upstream answer with no body at all (a 404, a 200 of length 0): `stream` reports it as a failure, and it is an empty body. */
+const isEmptyBody = (error: HttpClientError.HttpClientError): boolean => error.reason._tag === "EmptyBodyError";
+
 /** What a refused page request answers: a status and no body, so it says nothing a hostile page could read. */
 const refused = (status: number): HttpServerResponse.HttpServerResponse => HttpServerResponse.empty({ status });
 
@@ -88,12 +93,14 @@ const ask = (row: ProxyRoute, upstream: Upstream, headers: HeaderRecord) =>
     const client = HttpClient.withScope(yield* HttpClient.HttpClient);
     const answer = yield* client.execute(outgoing);
     // The body is streamed as the upstream writes it and never read here: an event stream is live, and a record is evidence.
-    return HttpServerResponse.stream(answer.stream, {
+    return HttpServerResponse.stream(Stream.catchIf(answer.stream, isEmptyBody, () => Stream.empty), {
       status: answer.status,
       headers: { ...forwardedResponseHeaders(answer.headers), "cache-control": "private, no-store" },
     });
   }).pipe(
     Effect.provide(upstream.clientLayer),
+    // No trace headers: the request carries the page's two and the configured list, and nothing the proxy's own span would add.
+    Effect.provideService(HttpClient.TracerPropagationEnabled, false),
     // An upstream that cannot be reached is a bad gateway with no body: the cause is never the page's to read.
     Effect.catchTag("HttpClientError", () => Effect.succeed(refused(502))),
   );
