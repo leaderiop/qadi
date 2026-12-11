@@ -125,6 +125,14 @@ const failures = [];
 const fail = (where, message) => failures.push(`${where}  ${message}`);
 
 /**
+ * A bin-only package: a manifest with `bin` and an `exports` map with no `"."` key. Its surface is its
+ * commands rather than an export list, so it has no `src/index.ts` to read and no export table to hold;
+ * the rule is over the manifest's shape, never a package's name (D-07).
+ */
+const isBinOnly = (manifest) =>
+  manifest.bin !== undefined && manifest.bin !== null && !Object.hasOwn(manifest.exports ?? {}, ".");
+
+/**
  * Every workspace package, public or not.
  *
  * Driven by `packages/*&#47;package.json` rather than a glob over `**\/*.ts`, because
@@ -135,8 +143,8 @@ const packages = readdirSync(join(ROOT, "packages"))
   .map((dir) => {
     const manifest = join(ROOT, "packages", dir, "package.json");
     if (!existsSync(manifest)) return undefined;
-    const { name, private: isPrivate } = JSON.parse(readFileSync(manifest, "utf8"));
-    return { dir, name, isPrivate: isPrivate === true };
+    const parsed = JSON.parse(readFileSync(manifest, "utf8"));
+    return { dir, name: parsed.name, isPrivate: parsed.private === true, binOnly: isBinOnly(parsed) };
   })
   .filter((p) => p !== undefined);
 
@@ -231,8 +239,12 @@ const exportsOf = (file) => {
  * be expanded to every `src/*.ts` module (CCR-QD-102, after a wildcard made
  * eleven exports invisible to this checker); ADR-QD-099 removed the wildcards,
  * so there is nothing left to expand.
+ *
+ * A bin-only package has no entry point here at all: it publishes a command tree, which the
+ * COMMANDS check reads instead (D-07).
  */
-const entryPointsOf = ({ dir }) => {
+const entryPointsOf = ({ dir, binOnly }) => {
+  if (binOnly) return [];
   const packageDir = join(ROOT, "packages", dir);
   const src = join(packageDir, "src");
   const { exports: map } = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));
@@ -399,6 +411,8 @@ for (const pkg of publicPackages) {
   );
   for (const key of Object.keys(map ?? {})) {
     if (key === ".") continue;
+    // A bin-only package's `exports` map is its manifest alone: metadata, not an entry point.
+    if (pkg.binOnly && key === "./package.json") continue;
     const specifier = `${pkg.name}${key.slice(1)}`;
     manifestKeys.add(specifier);
     if (key.includes("*")) {
