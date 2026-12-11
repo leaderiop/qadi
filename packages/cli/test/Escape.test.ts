@@ -76,15 +76,24 @@ describe("capCodePoints", () => {
   });
 
   it("drops the escape whole in a cell", () => {
-    const cell = terminalSafe(`${"a".repeat(62)}\u001bz`, 64);
-    expect(cell).toBe(`${"a".repeat(62)}…`);
+    const cell = terminalSafe(`${"a".repeat(58)}\u001bz`, 64);
+    expect(cell).toBe(`${"a".repeat(58)}…`);
   });
 });
 
 describe("terminalSafe", () => {
-  it("ends a capped cell in an ellipsis and an uncapped one in nothing", () => {
-    expect(terminalSafe("a".repeat(65), 64)).toBe(`${"a".repeat(64)}…`);
+  it("returns a text of exactly the cap whole and cuts one more to exactly the cap, ending in an ellipsis", () => {
     expect(terminalSafe("a".repeat(64), 64)).toBe("a".repeat(64));
+    const cell = terminalSafe("a".repeat(65), 64);
+    expect(cell).toBe(`${"a".repeat(63)}…`);
+    expect(Array.from(cell).length).toBe(64);
+  });
+
+  it("keeps an emoji whole when it is the last code point before the ellipsis", () => {
+    const cell = terminalSafe(`${"a".repeat(62)}😀bc`, 64);
+    expect(cell).toBe(`${"a".repeat(62)}😀…`);
+    expect(Array.from(cell).length).toBe(64);
+    expect(wellFormed(cell)).toBe(true);
   });
 
   it("caps after escaping, so an escape counts as its own length", () => {

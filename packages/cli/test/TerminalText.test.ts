@@ -26,6 +26,6 @@ describe("the hostile corpus through terminalSafe", () => {
     const cell = terminalSafe(text, TERMINAL_CELL_BOUND);
     expect(cell).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
     expect(cell).not.toContain("\u001b");
-    expect(Array.from(cell).length).toBeLessThanOrEqual(TERMINAL_CELL_BOUND + 1);
+    expect(Array.from(cell).length).toBeLessThanOrEqual(TERMINAL_CELL_BOUND);
   });
 });

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -331,8 +331,9 @@ REQUIREMENT: Every record-derived string printed in human mode MUST go through t
              controls U+202A to U+202E and U+2066 to U+2069 and every other format character) and every unpaired surrogate with a visible
              `\u{…}` escape in lower-case hexadecimal, such as `\u{1b}`. A line feed MUST be escaped, so one record is one line.
 
-REQUIREMENT: Each cell MUST be capped at 64 characters, `explain`'s record text at 256, both counted in code points after escaping. A capped cell ends in `…`,
-             and the cut MUST NOT split a `\u{…}` escape or a surrogate pair. Padding counts characters after escaping. A wide character
+REQUIREMENT: Each cell MUST be capped at 64 characters, `explain`'s record text at 256, both counted in code points after escaping. A capped cell ends in `…` and holds at most the cap
+             in code points, the `…` included: text of exactly the cap is whole, and one code point more is cut to the cap minus one code points of escaped text, then the `…`.
+             The cut MUST NOT split a `\u{…}` escape or a surrogate pair. Padding counts characters after escaping. A wide character
              (CJK, an emoji) may misalign its own row, which is accepted: the CLI does not measure grapheme widths.
 
 REQUIREMENT: Colour MUST come only from the CLI's own escapes and only when `TerminalCapabilities.canColor` is true, read once per run for both streams
