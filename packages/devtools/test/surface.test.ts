@@ -163,6 +163,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "isUnfiltered",
   "listHolds",
   "locatableIds",
+  "logLine",
   "makeDiagnosticsFeed",
   "makeDiagnosticsRead",
   "makeDockModel",

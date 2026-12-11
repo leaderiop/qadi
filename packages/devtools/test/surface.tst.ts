@@ -45,6 +45,7 @@ import {
   gateLinkReason,
   grantsOf,
   isPicking,
+  logLine,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
   makeDockModel,
@@ -107,6 +108,7 @@ import {
   type ImpactReplayState,
   type LensSession,
   type LensSnapshot,
+  type LogLine,
   type ModelBounds,
   type NeverAsked,
   type NotExportableReason,
@@ -151,6 +153,7 @@ import {
   type TimelineStatusReadout,
   type TimelineStore,
   type TraceView,
+  type Verdict,
   type WhoCanAnswer,
   type WhoCanOptions,
   type WhoCanPlan,
@@ -307,6 +310,7 @@ export type {
   LeadParts,
   LensSession,
   LensSnapshot,
+  LogLine,
   ModelBounds,
   NeverAsked,
   NodeCoverage,
@@ -993,6 +997,30 @@ test("the lens is a store of its snapshot, read by two functions", () => {
   expect<Parameters<typeof pickedOf>>().type.toBe<[snapshot: LensSnapshot]>();
   expect<ReturnType<typeof pickedOf>>().type.toBe<string | undefined>();
   expect<ReturnType<typeof isPicking>>().type.toBe<boolean>();
+});
+
+test("a row's cells are one closed record, read from a timeline entry", () => {
+  expect<keyof LogLine>().type.toBe<
+    | "key"
+    | "at"
+    | "environment"
+    | "subject"
+    | "action"
+    | "resource"
+    | "erased"
+    | "verdict"
+    | "verdictLabel"
+    | "duration"
+    | "evaluationId"
+    | "traceId"
+    | "spanId"
+    | "policy"
+    | "erasedDetail"
+    | "ids"
+  >();
+  expect<LogLine["verdict"]>().type.toBe<Verdict>();
+  expect<Parameters<typeof logLine>>().type.toBe<[entry: TimelineEntry]>();
+  expect<ReturnType<typeof logLine>>().type.toBe<LogLine>();
 });
 
 test("a timeline store resizes itself and answers whether it did", () => {
