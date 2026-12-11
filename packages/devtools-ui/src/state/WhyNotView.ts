@@ -119,13 +119,7 @@ export interface WhyNotLayout {
 /** The elements a finished run moves focus to. */
 export type FocusTarget = "measured" | "unmeasured" | "remediesHeading" | "evaluateAllButton" | "remediesButton";
 
-export const SECTION_HEADINGS = Object.freeze({
-  blockers: "blocked by",
-  measured: "branches, closest first",
-  unmeasured: "not fully measured",
-  remedies: "remedies",
-  skipped: "no remedy could be built for",
-});
+export const SECTION_HEADINGS = whyNotText.headings;
 
 export const BUTTON_LABELS = Object.freeze({
   evaluateAll: "Evaluate all branches",

@@ -325,4 +325,14 @@ describe("whyNotText, remedies", () => {
       "A run would be refused: the host did not pass a `ports` layer",
     );
   });
+
+  it("words the five section headings once, in the model", () => {
+    assert.deepStrictEqual(whyNotText.headings, {
+      blockers: "blocked by",
+      measured: "branches, closest first",
+      unmeasured: "not fully measured",
+      remedies: "remedies",
+      skipped: "no remedy could be built for",
+    });
+  });
 });

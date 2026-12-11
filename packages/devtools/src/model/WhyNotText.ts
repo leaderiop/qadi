@@ -2,7 +2,7 @@
  * The sentences of a why-not reading, beside the model that holds their values.
  *
  * Words are UI-SPEC's Why not table, verbatim, so the island, the CLI and the MCP server read one
- * set (ADR-QD-246). Headings and button labels are the island's, not here. A sentence is built from the
+ * set (ADR-QD-246). The section headings are here, so the terminal's `explain` prints the dock's; button labels are the island's. A sentence is built from the
  * value it is given and nothing else, and none is decided here: whether a line shows is the view's
  * question, answered by the value (`omitted` is `undefined` when nothing was left out).
  */
@@ -15,6 +15,15 @@ import type { CalibrationRefusal } from "./WhyNotRun.ts";
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
 export interface WhyNotText {
+  /** The headings over the sections of a why-not reading, one per section. */
+  readonly headings: {
+    readonly blockers: string;
+    readonly measured: string;
+    readonly unmeasured: string;
+    readonly remedies: string;
+    /** The heading over the remedies no edit could be built for. */
+    readonly skipped: string;
+  };
   /** The heading: how many branches could have allowed and how close the closest is. */
   readonly summary: (denied: Denied) => string;
   /** `{rank}. {k} requirements away: {label}`, or what an unmeasured branch did not measure. */
@@ -130,6 +139,13 @@ const unmeasuredLine = (branch: WhyNotBranch): string =>
   ].join(", ");
 
 export const whyNotText: WhyNotText = {
+  headings: {
+    blockers: "blocked by",
+    measured: "branches, closest first",
+    unmeasured: "not fully measured",
+    remedies: "remedies",
+    skipped: "no remedy could be built for",
+  },
   summary,
   branchLine: (branch) =>
     `${branch.rank}. ${
