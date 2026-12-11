@@ -85,7 +85,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 - [ ] **DVCLI-01**: `qadi tail <url>` streams decisions with custom headers, taking a token through `Config.redacted` and never from argv.
 - [ ] **DVCLI-02**: `qadi explain <url> <decision>` prints the decision's explanation and why-not.
 - [ ] **DVCLI-03**: `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback with a per-run secret and Host/Origin checks.
-- [ ] **DVCLI-04**: `@qadi/cli` keeps `src` runtime-neutral (its bin imports only `@effect/platform-node` subpaths, under a budget row), declares Node `>=22.19.0`, and gate 14 checks the bin (shebang, executable, `--help` offline) and the island asset in the tarball; ADR-QD-049 is amended and gate 12's absence claims for the CLI retire.
+- [ ] **DVCLI-04**: `@qadi/cli` keeps `src` runtime-neutral (its bin imports `@effect/platform-node` subpaths plus exactly one `node:http` `createServer`, held by the `CLI_BIN_BUDGET` row), declares Node `>=22.19.0`, and gate 14 checks the bin (shebang, executable, `--help` offline) and the island asset in the tarball; ADR-QD-049 is amended and gate 12's absence claims for the CLI retire.
 
 ### MCP server (DVMCP)
 
