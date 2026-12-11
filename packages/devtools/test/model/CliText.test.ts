@@ -91,6 +91,8 @@ describe("`qadi tail` state lines (stderr)", () => {
       "disconnected: retrying in 500 ms, from record ev_7c1d2e9a40f84b1c",
     );
     expect(stateLines.disconnected(Duration.seconds(4))).toBe("disconnected: retrying in 4 s");
+    expect(stateLines.disconnected(Duration.millis(12.142423))).toBe("disconnected: retrying in 12 ms");
+    expect(stateLines.disconnected(Duration.millis(999.7))).toBe("disconnected: retrying in 1 s");
   });
 
   it("says it reconnected and that it stopped", () => {
