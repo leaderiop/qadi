@@ -14,7 +14,7 @@
  * publishable with exactly one of the two tools, and nothing recorded which
  * (ADR-QD-033).
  *
- * Seven checks, in order of what they would catch:
+ * Checks, in order of what they would catch:
  *
  *   0. build    — every public package is referenced by `tsconfig.build.json`,
  *                 *and* by the root `tsconfig.json` (the typecheck graph)
@@ -39,6 +39,12 @@
  *   3j. effect-ui sandbox — the same probes for `@qadi/effect-ui`'s decision-layer seam (`SandboxSeamOff.js` and
  *                 `SandboxSeamLive.js`), the packed default's `sandboxSeamOf` answering `undefined`, and no static
  *                 closure of its entry points holding the live seam's sentinel
+ *   3l. bin     — a bin-only package (a `bin` and no `"."` export, D-07) is packed, installed and run as a user
+ *                 runs it: the bin file exists and starts `#!/usr/bin/env node`, a mode-755 link to it runs, every
+ *                 command of `spec/overview.md`'s Commands table answers `--help` with exit 0 and its description,
+ *                 offline and with no `redis` specifier resolved, the tarball holds one `package.json` and no
+ *                 `workspace:` or `catalog:` in it (T-127-31, T-127-33). Such a package has no root to import, so
+ *                 checks 3 and 3b leave its `"."` and `./package.json` out.
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -99,9 +105,10 @@
  * a failure to load or run that parse fails the gate, naming the installed TypeScript,
  * whose unstable API a routine upgrade can move.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { binNamesOf, commandsTableOf, isBinOnly } from "./lib/bin-only.mjs";
 import { declarationEscapes, entryPointsOf, ESCAPE_SELF_CHECK, runEscapeSelfCheck } from "./lib/declaration-escape.mjs";
 import {
   failureCause,
@@ -266,10 +273,12 @@ const RUNTIME_PROBES = [
  */
 const DEVTOOLS_RUNTIME_PROBES = [
   "AffectedSubject",
+  "CATALOGUE_TEXT_BOUND",
   "CallsView",
   "CandidateSubject",
   "ConnectionView",
   "DEVTOOLS_CAPABILITIES",
+  "Deployment",
   "DiagnosticsWire",
   "DiffBase",
   "DiffLimit",
@@ -332,7 +341,9 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "announcesStop",
   "callsOf",
   "candidatesOf",
+  "cliText",
   "coverageText",
+  "decodeCatalogue",
   "decodeDiagnostics",
   "decodeStoredPins",
   "describeDrops",
@@ -370,6 +381,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "isPicking",
   "listHolds",
   "locatableIds",
+  "logLine",
   "makeDiagnosticsRead",
   "makeDockModel",
   "makeExternalStore",
@@ -414,7 +426,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
 /**
  * The `@qadi/http` values check 4's consumer must use when it runs, wrapped by the module hook the way
  * `DEVTOOLS_RUNTIME_PROBES` are: `@qadi/http` has no feeds, so these are its whole list, and the same absent
- * and unused checks hold. `devtoolsCors`, `devtoolsRoutes`, `diagnosticsRoute`, `remediesRoute` and `whoCanRoute` are
+ * and unused checks hold. `devtoolsCors`, `devtoolsRoutes`, `diagnosticsRoute`, `remediesRoute`, `whoCanRoute` and `whyNotRoute` are
  * served over a real round trip, so a
  * default or a header a build drops fails there as well as here.
  */
@@ -425,6 +437,7 @@ const HTTP_RUNTIME_PROBES = [
   "diagnosticsRoute",
   "remediesRoute",
   "whoCanRoute",
+  "whyNotRoute",
 ];
 
 /**
@@ -442,12 +455,12 @@ const SERVER_RUNTIME_PROBES = ["devtoolsServer"];
 const REACT_VALUE_PROBES = ["useProvidedDevtoolsFeed"];
 
 /**
- * The probes whose value is a string, which no hook can wrap: a primitive has no property to read and
+ * The probes whose value is a string or a number, which no hook can wrap: a primitive has no property to read and
  * is not called. The run cannot see a primitive used, so the guard asks the compiled consumer for a use
  * beyond its import instead (`mentionedBeyondImport`), and the consumer states the value it must hold.
  * A name here that stops being a string is wrapped like any other and passes through the same check.
  */
-const VALUE_PROBES = new Set(["DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME", "FAILURE_IS_NOT_A_DENIAL"]);
+const VALUE_PROBES = new Set(["CATALOGUE_TEXT_BOUND", "DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME", "FAILURE_IS_NOT_A_DENIAL"]);
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -760,11 +773,14 @@ for (const [range, version, admitted] of TILDE_SELF_CHECK) {
 // Check 3 — every entry point imports through the exports map.
 // ---------------------------------------------------------------------------
 
-const importProbe = installed
+// A bin-only package has no root to import: check 3l runs its bin instead.
+const rooted = installed.filter(({ source }) => !isBinOnly(source));
+
+const importProbe = rooted
   .map(({ name }, index) => `import * as m${index} from "${name}";`)
   .join("\n");
 
-const probeReport = installed
+const probeReport = rooted
   .map(({ name }, index) => `  console.log("${name}", Object.keys(m${index}).length);`)
   .join("\n");
 
@@ -816,9 +832,10 @@ const libModules = (root, relative = "") =>
 const declaredSubpaths = [];
 const refusedSpecifiers = [];
 
-for (const { name, target } of installed) {
+for (const { name, target, source } of installed) {
   const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
-  const declared = Object.keys(packed.exports ?? {}).filter((key) => key !== ".");
+  // A bin-only package's `./package.json` is its manifest, metadata with no module to import.
+  const declared = Object.keys(packed.exports ?? {}).filter((key) => key !== "." && !(isBinOnly(source) && key === "./package.json"));
   for (const key of declared) {
     if (key.includes("*")) {
       fail(`${name}: exports declares the wildcard "${key}"; an entry point list is closed (ADR-QD-099)`);
@@ -1680,6 +1697,176 @@ for (const status of [403, 200]) {
 }
 
 // ---------------------------------------------------------------------------
+// Check 3l — a bin-only package runs as a user runs it (D-07, T-127-31, T-127-33, T-127-55, T-127-56).
+//
+// Its surface is its commands, so the artifact is read the way a user meets it: the manifest's `bin` file exists
+// and starts with the `node` shebang, a link made to it with mode 755 (what an installer makes) runs, and every
+// command of `spec/overview.md`'s Commands table answers `--help` through `node <installed>/<bin>` with exit 0 and
+// its table description on stdout, with no proxy variable in the environment and, behind a `registerHooks({ resolve })`
+// recorder of check 3g's form, no `redis` specifier resolved. Module loading is static (the bin imports `Program.ts`,
+// which imports every command, and `cli-imports` refuses a non-literal specifier), so `--help` covers every module the
+// commands load; a command that later adds a literal dynamic `import()` must extend this check with a start-up probe.
+//
+// The tarball holds exactly one `package.json`: Node reads the nearest manifest for `type` and package self-reference,
+// so a copy under `lib/` (what a JSON import makes `tsc` emit) would stand between every file there and the real one,
+// and carry the protocols the packed manifest has resolved. No string of any packed manifest begins `workspace:` or
+// `catalog:`. The bin's runs are skipped, with the reason printed, below the Node floor the installed manifest's
+// `engines.node` states, and on win32, where a link is not run directly.
+// ---------------------------------------------------------------------------
+
+/** The hook every `--help` run is started under: it fails on any `redis` specifier, naming it on stderr first. */
+const REDIS_HOOK = `import { registerHooks } from "node:module";
+const refuse = (what) => {
+  process.stderr.write("qadi-probe: redis resolved: " + what + "\\n");
+  throw new Error("qadi-probe: redis resolved: " + what);
+};
+registerHooks({
+  resolve(specifier, context, next) {
+    // The specifier is judged before it resolves, since a \`redis\` that is not installed throws inside \`next\`.
+    if (/redis/i.test(specifier)) refuse(specifier);
+    const resolved = next(specifier, context);
+    // A pnpm store directory names its peers (\`...@4.2.0_redis@6.2.1/node_modules/@effect/...\`), so only the path inside the last node_modules counts.
+    if (/redis/i.test(resolved.url.split("/node_modules/").at(-1))) refuse(specifier + " -> " + resolved.url);
+    return resolved;
+  },
+});
+`;
+
+/** The proxy variables a run must not see: a command that answers `--help` needs no network, so none is set. */
+const PROXY_VARIABLES = /^(all|http|https|no)_proxy$/i;
+const offlineEnv = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => !PROXY_VARIABLES.test(key)));
+
+/** `>=major.minor.patch` read as `[major, minor, patch]`, or `undefined` for any other range. */
+const nodeFloorOf = (range) => {
+  const match = /^>=(\d+)\.(\d+)\.(\d+)$/.exec(range ?? "");
+  return match === null ? undefined : match.slice(1).map(Number);
+};
+const atLeast = (version, floor) => {
+  for (let i = 0; i < 3; i += 1) if (version[i] !== floor[i]) return version[i] > floor[i];
+  return true;
+};
+
+/** Every `package.json` file under `root`, as paths relative to it. */
+const manifestsUnder = (root, relative = "") =>
+  readdirSync(join(root, relative), { withFileTypes: true }).flatMap((entry) => {
+    const next = relative === "" ? entry.name : `${relative}/${entry.name}`;
+    if (entry.isDirectory()) return manifestsUnder(root, next);
+    return entry.name === "package.json" ? [next] : [];
+  });
+
+/** Every string of a parsed JSON value that begins with a workspace-time protocol. */
+const protocolStrings = (value) =>
+  typeof value === "string"
+    ? /^(workspace:|catalog:)/.test(value) ? [value] : []
+    : value !== null && typeof value === "object"
+      ? Object.values(value).flatMap(protocolStrings)
+      : [];
+
+const BIN_PLANTS = [
+  ["a nested manifest holding a workspace protocol", { name: "x", dependencies: { a: "workspace:^" } }, 1],
+  ["a nested manifest holding a catalog protocol", { name: "x", devDependencies: { a: "catalog:" } }, 1],
+  ["a resolved manifest", { name: "x", dependencies: { a: "^1.2.3" } }, 0],
+];
+for (const [label, manifest, expected] of BIN_PLANTS) {
+  if (protocolStrings(manifest).length !== expected) fail(`[bin-self-check] planted ${label} was not judged as planted`);
+}
+
+const binOnlyInstalled = installed.filter(({ source }) => isBinOnly(source));
+const overviewText = readFileSync(join(ROOT, "spec", "overview.md"), "utf8");
+
+const hookFile = join(SANDBOX, "probe-no-redis.mjs");
+if (binOnlyInstalled.length > 0) {
+  writeFileSync(hookFile, REDIS_HOOK);
+  // The hook must refuse a `redis` specifier before it may be trusted to pass the commands.
+  mkdirSync(join(SANDBOX, "redis"), { recursive: true });
+  writeFileSync(join(SANDBOX, "redis", "stub.mjs"), "export {};\n");
+  for (const [label, text] of [["an import of redis", 'import "redis";\n'], ["an import of a module under a redis directory", 'import "./redis/stub.mjs";\n']]) {
+    writeFileSync(join(SANDBOX, "plant-entry.mjs"), text);
+    const planted = spawnSync("node", ["--import", hookFile, "plant-entry.mjs"], { cwd: SANDBOX, encoding: "utf8", timeout: CHILD_TIMEOUT_MS });
+    if (planted.status === 0 || !String(planted.stderr).includes("qadi-probe: redis resolved")) {
+      fail(`[bin-self-check] the redis hook did not refuse a planted ${label} (exit ${planted.status}, stderr ${String(planted.stderr).slice(0, 200)})`);
+    }
+  }
+  writeFileSync(join(SANDBOX, "plant-entry.mjs"), "export {};\n");
+  const control = spawnSync("node", ["--import", hookFile, "plant-entry.mjs"], { cwd: SANDBOX, encoding: "utf8", timeout: CHILD_TIMEOUT_MS });
+  if (control.status !== 0) fail(`[bin-self-check] the redis hook refused a module that imports nothing (exit ${control.status}, stderr ${String(control.stderr).slice(0, 200)})`);
+}
+
+for (const { name, target } of binOnlyInstalled) {
+  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+  const bins = Object.entries(typeof packed.bin === "string" ? { [binNamesOf(packed)[0]]: packed.bin } : (packed.bin ?? {}));
+  if (bins.length === 0) fail(`${name}: the packed manifest declares no bin`);
+
+  // The tarball: one manifest, and no workspace protocol in any packed manifest.
+  const manifests = manifestsUnder(target);
+  if (manifests.length !== 1 || manifests[0] !== "package.json") {
+    fail(`${name}: the tarball holds ${manifests.length} package.json file(s) (${manifests.join(", ")}), wanted the root one alone: Node reads the nearest one for \`type\` and self-reference`);
+  }
+  for (const file of manifests) {
+    for (const found of protocolStrings(JSON.parse(readFileSync(join(target, file), "utf8")))) {
+      fail(`${name}: ${file} holds "${found}", a workspace protocol no registry can resolve`);
+    }
+  }
+
+  // The commands the document claims.
+  const rows = commandsTableOf(overviewText, name);
+  if (rows === undefined || rows.length === 0) {
+    fail(`${name}: spec/overview.md has no Commands table under "### \`${name}\`" for check 3l to run`);
+    continue;
+  }
+
+  const floor = nodeFloorOf(packed.engines?.node);
+  if (floor === undefined) fail(`${name}: engines.node is ${JSON.stringify(packed.engines?.node)}, wanted a \`>=major.minor.patch\` floor check 3l can read`);
+  const here = process.versions.node.split(".").map(Number);
+  let skip;
+  if (process.platform === "win32") skip = "a link is not run directly on win32";
+  else if (floor !== undefined && !atLeast(here, floor)) skip = `Node ${process.versions.node} is below the ${packed.engines.node} floor of ${name}`;
+
+  for (const [binName, binPath] of bins) {
+    const file = join(target, binPath);
+    if (!existsSync(file)) {
+      fail(`${name}: bin ${binName} is ${binPath}, which is not in the tarball`);
+      continue;
+    }
+    const first = readFileSync(file, "utf8").split("\n", 1)[0];
+    if (first !== "#!/usr/bin/env node") fail(`${name}: bin ${binName} starts ${JSON.stringify(first)}, wanted "#!/usr/bin/env node"`);
+    if (skip !== undefined) {
+      console.log(`bin ${binName}: runs skipped, ${skip}`);
+      continue;
+    }
+
+    // A link with mode 755, as an installer makes one, runs.
+    chmodSync(file, 0o755);
+    const linkDir = join(SANDBOX, "bin-link");
+    mkdirSync(linkDir, { recursive: true });
+    const link = join(linkDir, binName);
+    rmSync(link, { force: true });
+    symlinkSync(file, link);
+    const linked = spawnSync(link, ["--help"], { cwd: linkDir, encoding: "utf8", env: offlineEnv(), timeout: CHILD_TIMEOUT_MS });
+    if (linked.status !== 0) fail(`${name}: the 755 link to ${binName} exited ${linked.status} on --help: ${String(linked.stderr).slice(0, 300)}`);
+
+    // Every command of the table, from the packed file, offline and with no `redis` resolved.
+    const squash = (text) => String(text).replace(/\s+/g, " ");
+    for (const { path, description } of rows) {
+      const words = path.split(" ");
+      if (words[0] !== binName) continue;
+      const ran = spawnSync("node", ["--import", hookFile, file, ...words.slice(1), "--help"], {
+        cwd: linkDir,
+        encoding: "utf8",
+        env: offlineEnv(),
+        timeout: CHILD_TIMEOUT_MS,
+      });
+      if (String(ran.stderr).includes("qadi-probe: redis resolved")) fail(`${name}: \`${path} --help\` resolved a redis specifier: ${String(ran.stderr).split("\n").find((line) => line.includes("qadi-probe"))}`);
+      else if (ran.status !== 0) fail(`${name}: \`${path} --help\` exited ${ran.status}: ${String(ran.stderr).slice(0, 300)}`);
+      else if (!squash(ran.stdout).includes(squash(description))) fail(`${name}: \`${path} --help\` did not print its table description "${description}"`);
+    }
+  }
+  if (skip === undefined) {
+    console.log(`bin: ${bins.map(([binName]) => binName).join(", ")} of ${name} runs through a 755 link, and ${rows.length} command(s) answer --help offline with their table descriptions and no redis resolved`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Check 4 — a TypeScript consumer type-checks against the shipped .d.ts and
 // then authorizes correctly.
 //
@@ -1842,9 +2029,15 @@ import {
   ConnectionView,
   type Coverage,
   coverageText,
+  CATALOGUE_TEXT_BOUND,
+  type CatalogueWireRead,
+  type CliText,
+  cliText,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
+  decodeCatalogue,
   decodeDiagnostics,
   decodeStoredPins,
+  Deployment,
   type Diagnostics,
   type DiagnosticsOptions,
   type DiagnosticsReadOptions,
@@ -1930,7 +2123,9 @@ import {
   LensSnapshot,
   type LensSession,
   listHolds,
+  type LogLine,
   locatableIds,
+  logLine,
   makeDiagnosticsFeed,
   makeDiagnosticsRead,
   makeDockModel,
@@ -2110,6 +2305,8 @@ import {
   subjectExtractorBearer,
   whoCanRoute,
   type WhoCanRouteOptions,
+  whyNotRoute,
+  type WhyNotRouteOptions,
 } from "@qadi/http";
 
 const read = permission("document", "read");
@@ -2325,6 +2522,22 @@ expect("a report lists the remedies it verified", RemedyReport.$is("Verified")(r
 
 // A stored pin list is read back by the packed codec (DVPOL-01); the other pin names follow in their own block below.
 expect("a stored pin list round-trips through the packed codec", decodeStoredPins(encodeStoredPins([]))._tag, "Stored");
+
+// The CLI's shared readings (DVCLI-01, DVCLI-03, DVMCP-03), each called once through the packed root: a timeline row's cells are read
+// once, the terminal's words are one record, a deployment is told by its tag, and the catalogue file's codec refuses text past its
+// bound before any parse, refuses what is not JSON and reads a well-formed catalogue, with nothing of the text in a refusal.
+const logged: LogLine = logLine(only);
+expect("a timeline row keeps its entry's key and the dock's word for its verdict", logged.key === entryKey(only) && logged.verdictLabel === dockText.verdicts[logged.verdict], true);
+const terminalWords: CliText = cliText;
+expect("the terminal words a blank cell as one dash", terminalWords.blankCell, "-");
+expect("a deployment is told from the others by its tag", Deployment.$is("Development")(Deployment.Development()) && !Deployment.$is("Production")(Deployment.Development()), true);
+const tooLong: CatalogueWireRead = decodeCatalogue("x".repeat(CATALOGUE_TEXT_BOUND + 1));
+expect("catalogue text past its bound is refused before any parse", tooLong._tag === "Refused" && tooLong.stage === "TooLong", true);
+const notCatalogue: CatalogueWireRead = decodeCatalogue("not json");
+expect("catalogue text that is not JSON is refused by its stage alone", notCatalogue._tag === "Refused" && notCatalogue.stage === "NotJson", true);
+const catalogueRead: CatalogueWireRead = decodeCatalogue('{"version":1,"policies":{},"roles":[]}');
+expect("a well-formed catalogue is read", catalogueRead._tag === "Decoded" && catalogueRead.catalogue.roles?.length === 0, true);
+expect("the catalogue text bound is one million characters", CATALOGUE_TEXT_BOUND, 1_000_000);
 
 // A recorded decision is replayed (DVPOL-04): the seed reproduces the allow, the plan counts the decisions of the base
 // revision, an identical draft changes none of them, and every refusal, result and state is told apart by its tag.
@@ -3642,6 +3855,31 @@ expect(
   403,
 );
 expect("the who-can route refuses an anonymous request", (await whoCanHandler(new Request("http://localhost/__who-can"))).status, 403);
+// The why-not route answers as the who-can route does, an empty 204 to its permission's holder and the guard's 403 to everyone
+// else, with the same two cache headers, and \`devtoolsRoutes\` mounts it only behind the read policy and its own permission
+// together: a viewer holding the read permission alone is refused (DVMCP-02).
+const whyNotOptions: WhyNotRouteOptions = {};
+const WhyNotFixtureLayer = Layer.mergeAll(
+  whyNotRoute(read, hasPermission(read), whyNotOptions),
+  whyNotRoute(write, hasPermission(write), { prefix: "/other" }),
+).pipe(
+  Layer.provideMerge(PermissionRegistryLive),
+  Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(alice))),
+  Layer.provideMerge(services),
+  Layer.provideMerge(HttpServer.layerServices),
+);
+const { handler: whyNotHandler } = HttpRouter.toWebHandler(WhyNotFixtureLayer);
+const whyNotGranted = await whyNotHandler(new Request("http://localhost/__why-not", { headers: { authorization: "Bearer any" } }));
+expect("the why-not route grants its permission's holder with a 204", whyNotGranted.status, 204);
+expect("the why-not grant is one viewer's and no cache keeps it", whyNotGranted.headers.get("cache-control"), "private, no-store");
+expect("the why-not grant varies on the cookie", whyNotGranted.headers.get("vary"), "Cookie");
+expect("the why-not grant carries no body", await whyNotGranted.text(), "");
+expect(
+  "the why-not route refuses a subject without its permission",
+  (await whyNotHandler(new Request("http://localhost/other/__why-not", { headers: { authorization: "Bearer any" } }))).status,
+  403,
+);
+expect("the why-not route refuses an anonymous request", (await whyNotHandler(new Request("http://localhost/__why-not"))).status, 403);
 const routesLog = await Effect.runPromise(makeDecisionLog({ environment: "Consumer" }));
 // The who-can grant is behind a permission of its own, never the read permission (IN-A-06): the viewer here holds both, and
 // \`devtoolsRoutes\` refuses a grant given the read permission at the call.
@@ -3682,6 +3920,26 @@ expect(
   "devtoolsRoutes mounts no who-can route when it is not given",
   (await routesWithoutHandler(new Request("http://localhost/__who-can", { headers: { authorization: "Bearer any" } }))).status,
   404,
+);
+
+const whyNotRoutes = (viewer: typeof alice) =>
+  HttpRouter.toWebHandler(
+    devtoolsRoutes(read, hasPermission(read), routesLog, { whyNot: { permission: write } }).pipe(
+      Layer.provideMerge(PermissionRegistryLive),
+      Layer.provideMerge(subjectExtractorBearer(() => Effect.succeed(viewer))),
+      Layer.provideMerge(services),
+      Layer.provideMerge(HttpServer.layerServices),
+    ),
+  ).handler;
+expect(
+  "devtoolsRoutes mounts the why-not route for a viewer holding its permission as well as the read permission",
+  (await whyNotRoutes(routesViewer)(new Request("http://localhost/__why-not", { headers: { authorization: "Bearer any" } }))).status,
+  204,
+);
+expect(
+  "devtoolsRoutes refuses the why-not route to a viewer holding the read permission alone",
+  (await whyNotRoutes(alice)(new Request("http://localhost/__why-not", { headers: { authorization: "Bearer any" } }))).status,
+  403,
 );
 
 // The server preset (\`@qadi/devtools/server\`): one call, and its routes are guarded by the permission it was given.

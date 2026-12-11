@@ -14,7 +14,8 @@
       "@qadi/devtools-ui",
       "@qadi/audit",
       "@qadi/predicate-sql",
-      "@qadi/predicate-prisma"
+      "@qadi/predicate-prisma",
+      "@qadi/cli"
     ]
   ],
   "linked": [],

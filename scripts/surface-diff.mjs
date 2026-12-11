@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isBinOnly } from "./lib/bin-only.mjs";
 import { failureCause, runTypescriptChild } from "./lib/typescript-server-child.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -48,14 +49,6 @@ const refuse = (message) => {
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * A bin-only package: a manifest with `bin` and an `exports` map with no `"."` key. Its surface is its
- * commands, which gate 13 (`node scripts/check-api-surface.mjs`) reads against `spec/overview.md`'s Commands table, so it has no export list
- * to snapshot. The rule is over the manifest's shape, never a package's name (D-07).
- */
-const isBinOnly = (manifest) =>
-  manifest.bin !== undefined && manifest.bin !== null && !Object.hasOwn(manifest.exports ?? {}, ".");
-
-/**
  * The entry points of the public packages under `base`: `{ entry, pkg, key, types }`, where
  * `entry` is the package name plus the `exports` key's subpath, sorted by entry.
  */
@@ -66,6 +59,9 @@ const entryPoints = (base) => {
     if (!existsSync(manifest)) continue;
     const parsed = JSON.parse(readFileSync(manifest, "utf8"));
     const { name, private: isPrivate, exports: map } = parsed;
+    // A bin-only package's surface is its commands, which gate 13 (`node scripts/check-api-surface.mjs`) reads
+    // against `spec/overview.md`'s Commands table, so it has no export list to snapshot. The rule is the
+    // manifest's shape (`scripts/lib/bin-only.mjs`), never a package's name.
     if (isPrivate === true || isBinOnly(parsed)) continue;
     const entries = Object.entries(map ?? {}).filter(([, value]) => typeof value?.types === "string");
     if (entries.length === 0) refuse(`${name}: its exports map has no entry point with a types target`);
