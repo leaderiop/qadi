@@ -13,3 +13,13 @@ paragraph. The phase's docs plan (the one that rewrites the ADR's claims as buil
 gate 11 until then.
 
 - Resolved 2026-12-11 by the orchestrator in 5d307b95f: the 17 gate-11 references in ADR-QD-249 and ADR-QD-250 now name their scripts; `node scripts/check-dod-table.mjs` exits 0.
+
+## Plan 15: `pnpm test:tstyche` fails on `packages/devtools/test/model/Source.tst.ts`
+
+`node scripts/run-tstyche.mjs` (`pnpm test:tstyche`) reports one failing file, `packages/devtools/test/model/Source.tst.ts`, line 32:
+`sourceFromStream`'s `onMalformed` refusal type is now a five-member union (`NotJson`, `TooDeep`, `Malformed`, `Inconsistent`,
+`UnsupportedVersion`) and the pin names `DecodeRefusal`, which is narrower. Plan 15 changes neither `Source.ts`, `Source.tst.ts` nor
+`packages/core/src`, so the failure was not caused by plan 15; plan 15 left it, because the pin is a value expectation
+of an earlier plan. Fix: widen the pin to the refusal type `sourceFromStream` now takes, with the owner's approval, because it
+changes an existing pin. Every other type test passes (112 of 113 files), including `packages/devtools/test/surface.tst.ts` with the
+`RemedyRun` pin plan 15 added.
