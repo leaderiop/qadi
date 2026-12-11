@@ -32,7 +32,7 @@
   ],
   "scripts": {
     "build": "tsc -b tsconfig.json",
-    "build:island": "vite build --config island/vite.config.ts",
+    "build:island": "vite build --config island/vite.config.ts && node ../../scripts/check-bundle-sentinel.mjs island-dist",
     "prepack": "pnpm -w run build",
     "typecheck": "tsc -b tsconfig.json",
     "test": "vitest run"

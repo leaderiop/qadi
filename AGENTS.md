@@ -1242,7 +1242,7 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   with Vite `8.1.5`, the examples' pin, under Vite's default production condition, into `packages/cli/island-dist/`, and the root `build`
   runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 (`node scripts/check-package-install.mjs`, check 3l) see it. Under
   that condition `@qadi/devtools-ui`'s `#mount` is the on-demand mount and `#sandbox` and `#timeTravel` are their off modules, so the
-  page holds no sandbox, no fault control and no recorder, and `node scripts/check-bundle-sentinel.mjs packages/cli/island-dist` holds
+  page holds no sandbox, no fault control and no recorder, and `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, which holds
   the renderer behind its dynamic import and refuses the sandbox's live build marker. The page reads the session secret from the link's
   fragment once, drops it with `history.replaceState`, keeps it in a closure and never in storage, and sends it as `x-qadi-session` on every
   request; it names only files inside `island-dist/`, loads no script from another origin and builds nothing under `development`
