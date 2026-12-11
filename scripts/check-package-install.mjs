@@ -44,7 +44,10 @@
  *                 command of `spec/overview.md`'s Commands table answers `--help` with exit 0 and its description,
  *                 offline and with no `redis` specifier resolved, the tarball holds one `package.json` and no
  *                 `workspace:` or `catalog:` in it (T-127-31, T-127-33). Such a package has no root to import, so
- *                 checks 3 and 3b leave its `"."` and `./package.json` out.
+ *                 checks 3 and 3b leave its `"."` and `./package.json` out. A package that ships `island-dist` (the
+ *                 page `qadi devtools` serves) also holds `island-dist/index.html` in the tarball, with every file
+ *                 its `src` and `href` attributes name and nothing named outside `island-dist` or on another origin
+ *                 (T-127-72, T-127-74).
  *   4. consumer — a TypeScript consumer type-checks against the shipped
  *                 `.d.ts` and then authorizes correctly when run
  *
@@ -106,8 +109,8 @@
  * whose unstable API a routine upgrade can move.
  */
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { binNamesOf, commandsTableOf, isBinOnly } from "./lib/bin-only.mjs";
 import { declarationEscapes, entryPointsOf, ESCAPE_SELF_CHECK, runEscapeSelfCheck } from "./lib/declaration-escape.mjs";
 import {
@@ -1762,6 +1765,22 @@ const protocolStrings = (value) =>
       ? Object.values(value).flatMap(protocolStrings)
       : [];
 
+/** The `src` and `href` values of an HTML text, in order of appearance. */
+const ASSET_ATTRIBUTE = /\b(?:src|href)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+const assetRefsOf = (html) => [...html.matchAll(ASSET_ATTRIBUTE)].map((match) => match[1] ?? match[2]);
+
+/**
+ * Why `ref`, written in the page at the root of `root`, is not a file inside `root`: another origin, a path that leaves it,
+ * or a file the tarball does not hold. `undefined` when it is a file inside.
+ */
+const assetProblem = (root, ref) => {
+  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(ref)) return "names another origin";
+  const resolved = resolve(root, ref.split(/[?#]/)[0]);
+  if (resolved !== root && !resolved.startsWith(root + sep)) return "names a path outside island-dist";
+  if (!existsSync(resolved) || !statSync(resolved).isFile()) return "names a file that is not in the tarball";
+  return undefined;
+};
+
 const BIN_PLANTS = [
   ["a nested manifest holding a workspace protocol", { name: "x", dependencies: { a: "workspace:^" } }, 1],
   ["a nested manifest holding a catalog protocol", { name: "x", devDependencies: { a: "catalog:" } }, 1],
@@ -1769,6 +1788,28 @@ const BIN_PLANTS = [
 ];
 for (const [label, manifest, expected] of BIN_PLANTS) {
   if (protocolStrings(manifest).length !== expected) fail(`[bin-self-check] planted ${label} was not judged as planted`);
+}
+
+// The asset check's own reading, each answer proven on a planted page before the real one is read. `index.html` is the file
+// every real tarball holds, so it stands for "a file inside".
+{
+  const plantRoot = join(SANDBOX, "asset-plant");
+  mkdirSync(plantRoot, { recursive: true });
+  writeFileSync(join(plantRoot, "index.html"), "<!doctype html>\n");
+  const plants = [
+    ["a script on another origin", 'src="https://cdn.example.test/x.js"', "names another origin"],
+    ["a protocol-relative script", "src='//cdn.example.test/x.js'", "names another origin"],
+    ["a data URL", 'href="data:text/javascript,1"', "names another origin"],
+    ["a path above the root", 'src="../lib/bin/qadi.js"', "names a path outside island-dist"],
+    ["an absolute path", 'src="/assets/x.js"', "names a path outside island-dist"],
+    ["a file the tarball lacks", 'src="./assets/missing.js"', "names a file that is not in the tarball"],
+    ["a file inside, with a query", 'src="./index.html?v=1"', undefined],
+  ];
+  for (const [label, attribute, expected] of plants) {
+    const refs = assetRefsOf(`<script ${attribute}></script>`);
+    const found = refs.length === 1 ? assetProblem(plantRoot, refs[0]) : "read no reference";
+    if (found !== expected) fail(`[asset-self-check] planted ${label} was judged ${JSON.stringify(found)}, wanted ${JSON.stringify(expected)}`);
+  }
 }
 
 const binOnlyInstalled = installed.filter(({ source }) => isBinOnly(source));
@@ -1805,6 +1846,22 @@ for (const { name, target } of binOnlyInstalled) {
   for (const file of manifests) {
     for (const found of protocolStrings(JSON.parse(readFileSync(join(target, file), "utf8")))) {
       fail(`${name}: ${file} holds "${found}", a workspace protocol no registry can resolve`);
+    }
+  }
+
+  // The served page: `island-dist/index.html` and every file it names are packed, and it names nothing else.
+  if ((packed.files ?? []).includes("island-dist")) {
+    const islandRoot = join(target, "island-dist");
+    const indexFile = join(islandRoot, "index.html");
+    if (!existsSync(indexFile)) fail(`${name}: the tarball holds no island-dist/index.html, the page \`qadi devtools\` serves`);
+    else {
+      const refs = assetRefsOf(readFileSync(indexFile, "utf8"));
+      if (refs.length === 0) fail(`${name}: island-dist/index.html names no script, so it serves no dock`);
+      for (const ref of refs) {
+        const problem = assetProblem(islandRoot, ref);
+        if (problem !== undefined) fail(`${name}: island-dist/index.html ${problem}: ${ref}`);
+      }
+      console.log(`island: island-dist/index.html of ${name} is packed with the ${refs.length} file(s) it names, none outside island-dist or on another origin`);
     }
   }
 

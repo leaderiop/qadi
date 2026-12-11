@@ -102,12 +102,15 @@
  * directory follows its source directory's row and gains nothing: no `@testing-library/*` and no `effect/ui*`
  * module beyond what that row allows.
  *
- * **`cli-imports`** reads every module reach of `packages/cli/{src,bin,test}` from the same syntax tree and
+ * **`cli-imports`** reads every module reach of `packages/cli/{src,bin,island,test}` from the same syntax tree and
  * holds each directory to its own closed import set: `src/` reaches `effect/*` namespaces (no `effect/ui*`),
  * `@qadi/core`, `@qadi/http`, `@qadi/devtools` and relative `.ts` paths inside `src/` and nothing else, so no Node
  * built-in and no platform runtime enters it; `bin/`, the one runtime file, reaches `@effect/platform-node`
- * subpaths (never the root barrel), `effect/*` namespaces, relative paths into `src/` and `../package.json`, and
- * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`,
+ * subpaths (never the root barrel), `effect/*` namespaces, relative paths into `src/`, and
+ * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `island/`, the browser entry of the page it serves, reaches `effect/*`
+ * namespaces (no `effect/ui*`), `@qadi/core`, `@qadi/devtools` and the `@qadi/devtools-ui` root, each by its root and no path under
+ * it, and relative `.ts` paths inside `island/`, with `vite` in `vite.config.ts` alone, so no Node built-in, no framework and no
+ * development-only subpath can enter the production page; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`,
  * the platform subpaths and `@qadi/devtools/server`, which the fixture upstream serves a real `devtoolsServer` from. A specifier that is not a string literal is refused in every row. It fails when its
  * walk of `src` finds no file or its scan cannot run, and it carries planted self-tests in both directions
  * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c). `CLI_BIN_BUDGET` counts the bin's `node:*` reaches per
@@ -5253,6 +5256,8 @@ const CLI_BIN_BUDGET_NAMES = {};
 const CLI_SRC = "packages/cli/src/";
 const CLI_BIN = "packages/cli/bin/";
 const CLI_TEST = "packages/cli/test/";
+const CLI_ISLAND = "packages/cli/island/";
+const CLI_ISLAND_CONFIG = `${CLI_ISLAND}vite.config.ts`;
 const CLI_MANIFEST = "packages/cli/package.json";
 /** The Qadi packages the CLI's `src` and tests reach, each by its root and no path under it. */
 const CLI_QADI_ROOTS = new Set(["@qadi/core", "@qadi/http", "@qadi/devtools"]);
@@ -5265,6 +5270,8 @@ const CLI_TEST_QADI_SUBPATHS = new Set(["@qadi/devtools/server"]);
 const cliEffectNamespace = (specifier) => specifier.startsWith("effect/") && !underEffectUi(specifier);
 /** Whether a specifier is a `@effect/platform-node` subpath: the root barrel loads every runtime, so it is no subpath. */
 const cliPlatformSubpath = (specifier) => /^@effect\/platform-node\/[A-Za-z][A-Za-z0-9/._-]*$/.test(specifier);
+/** The page's own Qadi reaches: each package by its root, and `@qadi/devtools-ui`'s root with no subpath, the development-only ones included. */
+const CLI_ISLAND_QADI_ROOTS = new Set(["@qadi/core", "@qadi/devtools", "@qadi/devtools-ui"]);
 /** Whether a relative `.ts` specifier written in the file at `rel` lands under one of `within` (or is exactly `manifest`). */
 const cliRelativeWithin = (rel, specifier, within, manifest) => {
   if (!specifier.startsWith("./") && !specifier.startsWith("../")) return false;
@@ -5289,12 +5296,22 @@ const CLI_ROWS = [
   {
     prefix: CLI_BIN,
     description:
-      "@effect/platform-node subpaths, effect/* namespaces outside effect/ui*, relative paths into src/ and ../package.json, and a node:* reach only where CLI_BIN_BUDGET counts it",
+      "@effect/platform-node subpaths, effect/* namespaces outside effect/ui*, relative paths into src/, and a node:* reach only where CLI_BIN_BUDGET counts it",
     allows: (rel, specifier, budget) =>
       cliPlatformSubpath(specifier) ||
       cliEffectNamespace(specifier) ||
-      cliRelativeWithin(rel, specifier, [CLI_SRC], true) ||
+      cliRelativeWithin(rel, specifier, [CLI_SRC]) ||
       (specifier.startsWith("node:") && (budget[rel] ?? 0) > 0),
+  },
+  {
+    prefix: CLI_ISLAND,
+    description:
+      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/devtools and @qadi/devtools-ui by their roots, relative .ts paths inside island/, and vite in vite.config.ts alone",
+    allows: (rel, specifier) =>
+      cliEffectNamespace(specifier) ||
+      CLI_ISLAND_QADI_ROOTS.has(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_ISLAND]) ||
+      (rel === CLI_ISLAND_CONFIG && specifier === "vite"),
   },
   {
     prefix: CLI_TEST,
@@ -5308,7 +5325,7 @@ const CLI_ROWS = [
       cliEffectNamespace(specifier) ||
       CLI_QADI_ROOTS.has(specifier) ||
       CLI_TEST_QADI_SUBPATHS.has(specifier) ||
-      cliRelativeWithin(rel, specifier, [CLI_SRC, CLI_BIN, CLI_TEST], true),
+      cliRelativeWithin(rel, specifier, [CLI_SRC, CLI_BIN, CLI_ISLAND, CLI_TEST], true),
   },
 ];
 /** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
@@ -5340,6 +5357,7 @@ const cliBinBudgetPlants = [
 const CLI_PLANT_SRC = `${CLI_SRC}P.ts`;
 const CLI_PLANT_BIN = `${CLI_BIN}P.ts`;
 const CLI_PLANT_TEST = `${CLI_TEST}P.test.ts`;
+const CLI_PLANT_ISLAND = `${CLI_ISLAND}P.ts`;
 /** A budget that counts the planted bin file, so a plant can show a counted `node:*` reach standing. */
 const CLI_PLANT_BIN_BUDGET = { [CLI_PLANT_BIN]: 1 };
 // A plant is one file the reading must answer refused or not; `budget` replaces `CLI_BIN_BUDGET` for it.
@@ -5377,8 +5395,25 @@ const cliImportPlants = [
   { what: "`react` import in bin", rel: CLI_PLANT_BIN, text: 'import { useState } from "react";\n', refused: true },
   { what: "`@qadi/core` import in bin, which the runtime file has no use for", rel: CLI_PLANT_BIN, text: 'import { guard } from "@qadi/core";\n', refused: true },
   { what: "a relative import of a bin sibling", rel: CLI_PLANT_BIN, text: 'import { other } from "./Other.ts";\n', refused: true },
-  { what: "`effect/*` and relative imports into src and `../package.json` in bin", rel: CLI_PLANT_BIN, text: 'import * as Command from "effect/cli/Command";\nimport { qadiCommand } from "../src/Program.ts";\nimport manifest from "../package.json" with { type: "json" };\n', refused: false },
+  { what: "`effect/*` and relative imports into src in bin", rel: CLI_PLANT_BIN, text: 'import * as Command from "effect/cli/Command";\nimport { qadiCommand } from "../src/Program.ts";\n', refused: false },
+  { what: "a `../package.json` import in bin, which nothing needs since the manifest is read as a file", rel: CLI_PLANT_BIN, text: 'import manifest from "../package.json" with { type: "json" };\n', refused: true },
   { what: "a non-literal `import(name)` in bin", rel: CLI_PLANT_BIN, text: "const m = import(name);\n", refused: true },
+  { what: "`react` import in island", rel: CLI_PLANT_ISLAND, text: 'import { createRoot } from "react";\n', refused: true },
+  { what: "`react-dom/client` import in island", rel: CLI_PLANT_ISLAND, text: 'import { createRoot } from "react-dom/client";\n', refused: true },
+  { what: "`@qadi/devtools-ui/react` import in island, the wrapper subpath a Vue or plain page has no use for", rel: CLI_PLANT_ISLAND, text: 'import { QadiDevtools } from "@qadi/devtools-ui/react";\n', refused: true },
+  { what: "`@qadi/devtools-ui/effect-ui` import in island", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in island, the server preset a page cannot run", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: true },
+  { what: "`@qadi/http` import in island", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsPath } from "@qadi/http";\n', refused: true },
+  { what: "`node:fs` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Fs from "node:fs";\n', refused: true },
+  { what: "`import(\"node:url\")` in island", rel: CLI_PLANT_ISLAND, text: 'const m = import("node:url");\n', refused: true },
+  { what: "`effect/ui` import in island", rel: CLI_PLANT_ISLAND, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`@effect/platform-node` subpath import in island", rel: CLI_PLANT_ISLAND, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\n', refused: true },
+  { what: "a relative import out of island, into src", rel: CLI_PLANT_ISLAND, text: 'import { qadiCommand } from "../src/Program.ts";\n', refused: true },
+  { what: "`vite` import in an island module other than vite.config.ts", rel: CLI_PLANT_ISLAND, text: 'import { defineConfig } from "vite";\n', refused: true },
+  { what: "a non-literal `import(name)` in island", rel: CLI_PLANT_ISLAND, text: "const m = import(name);\n", refused: true },
+  { what: "`effect/*`, `@qadi/core`, `@qadi/devtools`, the `@qadi/devtools-ui` root and a relative `.ts` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Effect from "effect/Effect";\nimport * as FetchHttpClient from "effect/http/FetchHttpClient";\nimport { untrustedDecoder } from "@qadi/core";\nimport { cliText } from "@qadi/devtools";\nimport { mountDevtools } from "@qadi/devtools-ui";\nimport { readSession } from "./Session.ts";\n', refused: false },
+  { what: "`vite` import in island/vite.config.ts", rel: CLI_ISLAND_CONFIG, text: 'import { defineConfig } from "vite";\n', refused: false },
+  { what: "`react` import in island/vite.config.ts, where only `vite` stands", rel: CLI_ISLAND_CONFIG, text: 'import react from "react";\n', refused: true },
   { what: "`react` import in a test", rel: CLI_PLANT_TEST, text: 'import { useState } from "react";\n', refused: true },
   { what: "`@testing-library/react` import in a test", rel: CLI_PLANT_TEST, text: 'import { render } from "@testing-library/react";\n', refused: true },
   { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },
@@ -5393,7 +5428,7 @@ const cliImportPlants = [
 {
   const scratch = mkdtempSync(join(tmpdir(), "cli-imports-"));
   try {
-    const real = [CLI_SRC, CLI_BIN, CLI_TEST]
+    const real = [CLI_SRC, CLI_BIN, CLI_ISLAND, CLI_TEST]
       .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
       .map((file) => relative(ROOT, file));
     if (!real.some((rel) => rel.startsWith(CLI_SRC))) {

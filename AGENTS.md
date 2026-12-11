@@ -1226,13 +1226,27 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
 - **Imports are a closed set, enforced, one row per directory.** In `packages/cli`: `src/` reaches `effect/<Module>` namespaces (never
   `effect/ui*`), `@qadi/core`, `@qadi/http` and `@qadi/devtools` by their roots, and relative `.ts` paths inside `src/`, and nothing
   else, so no Node built-in and no platform runtime can enter the code a test drives without a process. `bin/` reaches
-  `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`
-  and `../package.json`, and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `test/` reaches what `src/` and `bin/`
+  `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`,
+  and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `island/`, the browser entry of the page `qadi devtools` serves (below),
+  reaches `effect/*` namespaces (never `effect/ui*`), `@qadi/core`, `@qadi/devtools` and `@qadi/devtools-ui` by their roots and no path
+  under them (so no development-only subpath, no `react*`, no `node:*`), and relative `.ts` paths inside `island/`; `vite` is reached by
+  `island/vite.config.ts` alone. `test/` reaches what `src/`, `bin/` and `island/`
   do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
   fixture upstream serves a real `devtoolsServer` (`CLI_TEST_QADI_SUBPATHS`). A specifier that is not a string literal is refused in every
   row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
   for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
   and every other rule's allowlist are not widened to admit the CLI: its `src/` is inside their scope, and the bin is outside it.
+- **The served page is a production build of the island, shipped in `files`.** `packages/cli/island/` is the page's entry
+  (`index.html`, `main.ts`, `Session.ts`, `IslandConfig.ts`), outside `src/` and `bin/` because it is browser code, with its own
+  `tsconfig.json` (the DOM lib), a project in the root `tsconfig.json` graph, so `pnpm typecheck` checks it with the packages it reads (it emits declarations only, into an ignored directory). `pnpm --filter @qadi/cli build:island` builds it
+  with Vite `8.1.5`, the examples' pin, under Vite's default production condition, into `packages/cli/island-dist/`, and the root `build`
+  runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 (`node scripts/check-package-install.mjs`, check 3l) see it. Under
+  that condition `@qadi/devtools-ui`'s `#mount` is the on-demand mount and `#sandbox` and `#timeTravel` are their off modules, so the
+  page holds no sandbox, no fault control and no recorder, and `node scripts/check-bundle-sentinel.mjs packages/cli/island-dist` holds
+  the renderer behind its dynamic import and refuses the sandbox's live build marker. The page reads the session secret from the link's
+  fragment once, drops it with `history.replaceState`, keeps it in a closure and never in storage, and sends it as `x-qadi-session` on every
+  request; it names only files inside `island-dist/`, loads no script from another origin and builds nothing under `development`
+  (T-127-72, T-127-73, T-127-74).
 - **The bin's `node:*` reaches are counted: `CLI_BIN_BUDGET`.** A reach is counted per file, exactly, and checked in both
   directions (`[cli-bin-budget]`), the name each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and this table is
   checked against the budget (`[cli-bin-budget-table]`). The table is empty until the dock's loopback listener lands: its one row is
