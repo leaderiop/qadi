@@ -25,12 +25,14 @@
   },
   "files": [
     "lib",
+    "island-dist",
     "src",
     "bin",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -b tsconfig.json",
+    "build:island": "vite build --config island/vite.config.ts",
     "prepack": "pnpm -w run build",
     "typecheck": "tsc -b tsconfig.json",
     "test": "vitest run"
@@ -44,6 +46,10 @@
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",
+    "@qadi/devtools-ui": "workspace:^",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "8.1.5",
     "vitest": "catalog:"
   },
   "keywords": [

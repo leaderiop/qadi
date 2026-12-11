@@ -78,6 +78,13 @@ export interface CliText {
     readonly upstreamScheme: string;
     readonly catalogue: (path: string, stage: DecodeStage) => string;
   };
+  /** What the served page says in place of the dock when it cannot start: each a cause and one fix. */
+  readonly page: {
+    /** The link was opened without its fragment. */
+    readonly noSession: string;
+    /** The proxy did not answer its configuration with a 200. */
+    readonly configUnavailable: string;
+  };
   /** The stderr sentence before `explain` verifies remedies: how many evaluations run, all in this process. */
   readonly remediesPlan: (evaluations: number) => string;
 }
@@ -148,6 +155,11 @@ export const cliText: CliText = {
     upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
     upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
     catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
+  },
+  page: {
+    noSession: "this page holds no session key: open the whole link that qadi devtools printed",
+    configUnavailable:
+      "the devtools proxy did not answer its configuration: run qadi devtools again and open the link it prints",
   },
   remediesPlan: (evaluations) => whyNotText.remediesPlan({ runs: evaluations, causesIO: false }),
 };

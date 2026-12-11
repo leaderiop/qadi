@@ -61,6 +61,24 @@ describe("`qadi devtools` startup lines (DVCLI-03)", () => {
   });
 });
 
+describe("the served page's own refusals (DVCLI-03)", () => {
+  it("says a link opened without its session key, and the one fix", () => {
+    expect(cliText.page.noSession).toBe("this page holds no session key: open the whole link that qadi devtools printed");
+  });
+
+  it("says a proxy that did not answer its configuration, and the one fix", () => {
+    expect(cliText.page.configUnavailable).toBe(
+      "the devtools proxy did not answer its configuration: run qadi devtools again and open the link it prints",
+    );
+  });
+
+  it("carries no secret in either sentence", () => {
+    for (const line of [cliText.page.noSession, cliText.page.configUnavailable]) {
+      expect(line).not.toContain("#s=");
+    }
+  });
+});
+
 describe("`qadi tail` state lines (stderr)", () => {
   const { stateLines } = cliText;
 
