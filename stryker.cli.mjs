@@ -14,6 +14,8 @@ export const perFileFloor = [
   "packages/cli/src/TerminalText.ts",
   "packages/cli/src/TailLine.ts",
   "packages/cli/src/ExplainLayout.ts",
+  "packages/cli/src/devtools/Guards.ts",
+  "packages/cli/src/devtools/Secret.ts",
   "packages/cli/src/mcp/Untrusted.ts",
   "packages/cli/island/Session.ts",
 ];
@@ -28,10 +30,11 @@ export const perFileFloor = [
  * state lines: which cell goes where, what is capped, what is coloured) and `ExplainLayout.ts` (the layout of a `qadi explain`: which section
  * is printed for which reading, and which glyph and word each node gets), and the served page's session read
  * (`island/Session.ts`: which fragments are a secret, that the address is cleaned and that one header is sent;
- * `IslandConfig.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin). Each later plan adds the pure
+ * `IslandContract.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin), the proxy's request guards
+ * (`devtools/Guards.ts`: which Host, Origin and method are refused, with which status) and the per-run secret
+ * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
- * together: the tool-grant table, the mode computation and the
- * proxy's route table with its Host and Origin checks.
+ * together: the tool-grant table and the mode computation.
  *
  * Left out on purpose: `bin/qadi.ts`, which only composes the Node layers and hands the teardown to the runtime,
  * `src/Program.ts`, the command tree that each command's own module joins, and the stdio server, which is
@@ -80,7 +83,8 @@ export default {
     "packages/cli/src/TerminalText.ts",
     "packages/cli/src/TailLine.ts",
     "packages/cli/src/ExplainLayout.ts",
-  "packages/cli/src/ExplainLayout.ts",
+    "packages/cli/src/devtools/Guards.ts",
+    "packages/cli/src/devtools/Secret.ts",
     "packages/cli/src/mcp/Untrusted.ts",
     "packages/cli/island/Session.ts",
   ],
