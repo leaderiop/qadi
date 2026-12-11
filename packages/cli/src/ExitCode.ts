@@ -5,7 +5,17 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as CliError from "effect/cli/CliError";
-import type { CredentialOnArgv, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
+import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
+import type {
+  CredentialInUrl,
+  InsecureUpstream,
+  NoDiagnosticsRoute,
+  UpstreamMalformed,
+  UpstreamRedirected,
+  UpstreamRefused,
+  UpstreamUnreachable,
+  UsageRefused,
+} from "./Upstream.ts";
 
 /**
  * Every outcome a `qadi` run ends with, as a closed set a script can branch on.
@@ -46,21 +56,51 @@ export const EXIT_NUMBERS: Record<ExitCode["_tag"], number> = {
  *
  * A new refusal joins this union, `exitCodeOf` and `REFUSAL_TAGS` together; each is a compile error until it does.
  */
-export type CliRefusal = CredentialOnArgv | HeaderFlagMalformed | HeadersMalformed;
+export type CliRefusal =
+  | CredentialInUrl
+  | CredentialOnArgv
+  | DuplicateCredential
+  | HeaderFlagMalformed
+  | HeadersMalformed
+  | InsecureUpstream
+  | NoDiagnosticsRoute
+  | UpstreamMalformed
+  | UpstreamRedirected
+  | UpstreamRefused
+  | UpstreamUnreachable
+  | UsageRefused;
 
 /** The exit code a refusal ends the run with. */
 export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefusal>().pipe(
   Match.tagsExhaustive({
+    CredentialInUrl: () => ExitCode.Usage(),
     CredentialOnArgv: () => ExitCode.Usage(),
+    DuplicateCredential: () => ExitCode.Usage(),
     HeaderFlagMalformed: () => ExitCode.Usage(),
     HeadersMalformed: () => ExitCode.Usage(),
+    InsecureUpstream: () => ExitCode.Usage(),
+    NoDiagnosticsRoute: () => ExitCode.Refused(),
+    UpstreamMalformed: () => ExitCode.Malformed(),
+    UpstreamRedirected: () => ExitCode.Refused(),
+    UpstreamRefused: () => ExitCode.Refused(),
+    UpstreamUnreachable: () => ExitCode.Unreachable(),
+    UsageRefused: () => ExitCode.Usage(),
   }),
 );
 
 const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
+  CredentialInUrl: true,
   CredentialOnArgv: true,
+  DuplicateCredential: true,
   HeaderFlagMalformed: true,
   HeadersMalformed: true,
+  InsecureUpstream: true,
+  NoDiagnosticsRoute: true,
+  UpstreamMalformed: true,
+  UpstreamRedirected: true,
+  UpstreamRefused: true,
+  UpstreamUnreachable: true,
+  UsageRefused: true,
 };
 
 /** Whether a failure is one of the CLI's own refusals, by its tag. */

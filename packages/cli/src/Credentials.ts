@@ -48,14 +48,29 @@ export class HeadersMalformed extends Data.TaggedError("HeadersMalformed")<{
 /**
  * A `--header` value is not `Name: value`; `position` is its place among the `--header` flags, from 1, never its text.
  *
- * A person who mistypes a secret into this flag would otherwise see it echoed in the refusal. The sentence is written
- * here because `cliText.startup` has no row for the flag; it moves there with the next edit to that table.
+ * A person who mistypes a secret into this flag would otherwise see it echoed in the refusal. The sentence is
+ * `cliText.startup.headerFlag`.
  */
 export class HeaderFlagMalformed extends Data.TaggedError("HeaderFlagMalformed")<{
   readonly position: number;
 }> {
   override get [CliError.userMessage](): string {
-    return `--header ${this.position}: not "Name: value"`;
+    return cliText.startup.headerFlag(this.position);
+  }
+}
+
+/**
+ * A credential header is set more than once, whether by `QADI_TOKEN` beside an `Authorization` line or by a repeated line;
+ * `name` is the header's name, lowercased, never a value.
+ *
+ * Two values for one credential header would be sent as one comma-joined value, or one would win in silence, so the run
+ * refuses before a request is made. The sentence is `cliText.startup.duplicateCredential`.
+ */
+export class DuplicateCredential extends Data.TaggedError("DuplicateCredential")<{
+  readonly name: string;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.duplicateCredential(this.name);
   }
 }
 
@@ -103,6 +118,17 @@ const parseHeaderLines = (text: string): Effect.Effect<HeaderList, HeadersMalfor
     },
   );
 
+/** The first credential header that appears twice in `list`, or `undefined`. */
+const firstDuplicateCredential = (list: HeaderList): string | undefined => {
+  const seen = new Set<string>();
+  for (const { name } of list) {
+    if (!isCredentialHeader(name)) continue;
+    if (seen.has(name)) return name;
+    seen.add(name);
+  }
+  return undefined;
+};
+
 /**
  * The credential headers from the environment, every value held `Redacted` from the moment it is read.
  *
@@ -110,8 +136,11 @@ const parseHeaderLines = (text: string): Effect.Effect<HeaderList, HeadersMalfor
  * Both are redacted config reads, so no Qadi source reads the environment itself and the ambient `ConfigProvider` is the
  * only door; neither set gives an empty list. The plain text of `QADI_HEADERS` lives only inside this function. A
  * failure of the provider itself is a defect, not an outcome: the environment cannot fail to read.
+ *
+ * A credential header that appears twice (`QADI_TOKEN` and an `Authorization` line, or one name in two lines) is refused
+ * as `DuplicateCredential`, so no value silently wins; a header that is no credential may repeat.
  */
-export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed> = Effect.gen(function* () {
+export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed | DuplicateCredential> = Effect.gen(function* () {
   const token = yield* Config.option(Config.Redacted("QADI_TOKEN"));
   const headers = yield* Config.option(Config.Redacted("QADI_HEADERS"));
   const bearer: HeaderList = Option.match(token, {
@@ -122,5 +151,8 @@ export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed> = Effe
     onNone: () => Effect.succeed<HeaderList>([]),
     onSome: (secret) => parseHeaderLines(Redacted.value(secret)),
   });
-  return [...bearer, ...lines];
+  const list: HeaderList = [...bearer, ...lines];
+  const duplicate = firstDuplicateCredential(list);
+  if (duplicate !== undefined) return yield* new DuplicateCredential({ name: duplicate });
+  return list;
 }).pipe(Effect.catchTag("ConfigError", Effect.die));

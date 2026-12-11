@@ -1,18 +1,19 @@
 import { devtoolsPath } from "@qadi/http";
 import type { DevtoolsRoute } from "@qadi/http";
 import type { UntrustedRefusal } from "@qadi/core";
-import { fetchDiagnostics } from "@qadi/devtools";
-import type { Deployment, DiagnosticsReading, RemoteDiagnostics } from "@qadi/devtools";
+import { cliText, fetchDiagnostics, fetchGrant } from "@qadi/devtools";
+import type { Deployment, DevtoolsCapability, DiagnosticsReading, Grant, RemoteDiagnostics } from "@qadi/devtools";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import type * as Headers from "effect/http/Headers";
+import * as CliError from "effect/cli/CliError";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import type * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
-import type { HeaderList } from "./Credentials.ts";
+import { isCredentialHeader, type HeaderList } from "./Credentials.ts";
 
 /**
  * The upstream a command talks to: an origin, an optional path prefix and the label every sentence names it by.
@@ -121,3 +122,170 @@ export const probeRead = (upstream: Upstream): Effect.Effect<UpstreamRead> =>
     httpClient: upstream.clientLayer,
     headers: upstream.headers,
   }).pipe(Effect.map(upstreamReadOf));
+
+/**
+ * Asks whether the upstream grants this viewer a capability, on every call and never from a kept answer (T-127-61): a
+ * revocation takes effect at the next ask.
+ *
+ * Nothing here keeps an answer, and `fetchGrant` makes the one request each time, so a server that revokes a grant is
+ * believed at the next call and a CLI-side table of grants cannot exist. It never fails: a refusal, a redirect and a
+ * transport failure are all `NotGranted`.
+ */
+export const grantOf = (upstream: Upstream, capability: DevtoolsCapability): Effect.Effect<Grant> =>
+  fetchGrant(capability, {
+    url: routeUrl(upstream.url, capability),
+    httpClient: upstream.clientLayer,
+    headers: upstream.headers,
+  });
+
+/** The hosts `http:` may name: the loopback addresses, as `URL.hostname` spells them. */
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(["127.0.0.1", "[::1]", "localhost"]);
+
+const isPrefix = (path: string): path is `/${string}` => path.startsWith("/");
+
+/**
+ * The URL had userinfo. `scheme` and `host` are the URL's, and nothing of the userinfo is kept.
+ *
+ * The sentence is `cliText.startup.credentialInUrl`.
+ */
+export class CredentialInUrl extends Data.TaggedError("CredentialInUrl")<{
+  readonly scheme: string;
+  readonly host: string;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.credentialInUrl(this.scheme, this.host);
+  }
+}
+
+/**
+ * The URL is `http:` to a host that is not loopback while a credential is configured; `label` is the URL's scheme, host
+ * and prefix.
+ *
+ * There is no flag that overrides it. The sentence is `cliText.startup.insecureUpstream`.
+ */
+export class InsecureUpstream extends Data.TaggedError("InsecureUpstream")<{
+  readonly label: string;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.insecureUpstream(this.label);
+  }
+}
+
+/**
+ * The upstream text is no URL, or its scheme is neither `https:` nor `http:`.
+ *
+ * `reason` is closed and the text is never kept: it may be `user:secret@host`, which parses as a URL of scheme `user`.
+ */
+export class UsageRefused extends Data.TaggedError("UsageRefused")<{
+  readonly reason: "NotAUrl" | "Scheme";
+}> {
+  override get [CliError.userMessage](): string {
+    return this.reason === "NotAUrl" ? cliText.startup.upstreamNotUrl : cliText.startup.upstreamScheme;
+  }
+}
+
+/**
+ * The upstream's diagnostics route answered a status that is no grant, a redirect or an absent route; `status` is the status.
+ *
+ * Exit `Refused`. A 401 and a 403 read as a token that cannot read; any other status as a refusal of the stream.
+ */
+export class UpstreamRefused extends Data.TaggedError("UpstreamRefused")<{
+  readonly status: number;
+}> {
+  override get [CliError.userMessage](): string {
+    return this.status === 401 || this.status === 403
+      ? cliText.refusals.unreadable(this.status)
+      : cliText.refusals.refusedStream(this.status);
+  }
+}
+
+/** The upstream redirected, and the CLI does not follow redirects with credentials. Exit `Refused`. */
+export class UpstreamRedirected extends Data.TaggedError("UpstreamRedirected")<{
+  readonly status: number;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.refusals.redirected(this.status);
+  }
+}
+
+/** The upstream mounts no diagnostics route. Exit `Refused`. */
+export class NoDiagnosticsRoute extends Data.TaggedError("NoDiagnosticsRoute")<{}> {
+  override get [CliError.userMessage](): string {
+    return cliText.refusals.noDiagnostics;
+  }
+}
+
+/** The upstream could not be reached; `label` is the upstream's, `cause` a tag. Exit `Unreachable`. */
+export class UpstreamUnreachable extends Data.TaggedError("UpstreamUnreachable")<{
+  readonly label: string;
+  readonly cause: string;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.refusals.unreachable(this.label, this.cause);
+  }
+}
+
+/** The upstream answered a body that does not decode; `stage` is the stage that refused it, never the body. Exit `Malformed`. */
+export class UpstreamMalformed extends Data.TaggedError("UpstreamMalformed")<{
+  readonly stage: UntrustedRefusal["_tag"];
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.refusals.malformed(this.stage);
+  }
+}
+
+/** The refusals an upstream's answer to the read probe comes to, one per answer that is no grant. */
+export type UpstreamRefusal =
+  | NoDiagnosticsRoute
+  | UpstreamMalformed
+  | UpstreamRedirected
+  | UpstreamRefused
+  | UpstreamUnreachable;
+
+/**
+ * The refusal an {@link UpstreamRead} comes to, or `undefined` for a grant.
+ *
+ * `label` is the upstream's, which only an unreachable upstream's sentence names. Every refusal carries the sentence and
+ * the exit code of its own answer, so a command that fails with it needs no mapping of its own.
+ */
+export const refusalOf = (read: UpstreamRead, label: string): UpstreamRefusal | undefined =>
+  Match.value(read).pipe(
+    Match.tagsExhaustive({
+      Granted: () => undefined,
+      Refused: ({ status }) => new UpstreamRefused({ status }),
+      Redirected: ({ status }) => new UpstreamRedirected({ status }),
+      NoDiagnostics: () => new NoDiagnosticsRoute(),
+      Unreachable: ({ cause }) => new UpstreamUnreachable({ label, cause }),
+      Malformed: ({ stage }) => new UpstreamMalformed({ stage }),
+    }),
+  );
+
+/**
+ * Parses the upstream URL a command was given, under the one rule every command shares (DVCLI-01, T-127-60).
+ *
+ * Only `https:`, or `http:`, is admitted; `http:` to a host that is not loopback is refused when `headers` holds a
+ * credential, because a credential never travels in clear to another host, and there is no flag to allow it. Userinfo
+ * is refused before the scheme is read. Every refusal names the scheme, host and prefix at most: the text, the query
+ * and the fragment are never echoed. A query or fragment is dropped, since no request carries it.
+ */
+export const parseUpstream = (
+  text: string,
+  headers: HeaderList,
+): Effect.Effect<UpstreamUrl, CredentialInUrl | InsecureUpstream | UsageRefused> =>
+  Effect.gen(function* () {
+    const url = yield* Effect.try({
+      try: () => new URL(text),
+      catch: () => new UsageRefused({ reason: "NotAUrl" }),
+    });
+    if (url.username !== "" || url.password !== "") {
+      return yield* new CredentialInUrl({ scheme: url.protocol.slice(0, -1), host: url.host });
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return yield* new UsageRefused({ reason: "Scheme" });
+    const path = url.pathname.replace(/\/+$/, "");
+    const prefix = isPrefix(path) ? path : undefined;
+    const label = url.origin + (prefix ?? "");
+    if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname) && headers.some((one) => isCredentialHeader(one.name))) {
+      return yield* new InsecureUpstream({ label });
+    }
+    return { origin: url.origin, prefix, label };
+  });

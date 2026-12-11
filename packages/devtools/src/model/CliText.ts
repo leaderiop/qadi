@@ -68,6 +68,14 @@ export interface CliText {
     readonly insecureUpstream: (label: string) => string;
     /** A malformed `QADI_HEADERS` line: its number, never its text. */
     readonly headersLine: (line: number) => string;
+    /** A malformed `--header`: its place among the flags, never its text. */
+    readonly headerFlag: (position: number) => string;
+    /** A credential header set more than once: the header's name, never a value. */
+    readonly duplicateCredential: (name: string) => string;
+    /** The upstream is no URL. It quotes none of what was typed, which may carry a credential. */
+    readonly upstreamNotUrl: string;
+    /** The upstream is a URL of another scheme. It quotes none of what was typed. */
+    readonly upstreamScheme: string;
     readonly catalogue: (path: string, stage: DecodeStage) => string;
   };
   /** The stderr sentence before `explain` verifies remedies: how many evaluations run, all in this process. */
@@ -78,6 +86,8 @@ export interface CliText {
 const upstreams = (count: number): string => `${count} ${count === 1 ? "upstream" : "upstreams"}`;
 
 const CREDENTIAL_SOURCES = "set QADI_TOKEN or QADI_HEADERS";
+
+const UPSTREAM_EXAMPLE = "pass its address, for example https://api.example.test/__qadi";
 
 const NO_DIAGNOSTICS = "the server has no diagnostics route: the dock needs it";
 
@@ -131,6 +141,11 @@ export const cliText: CliText = {
       `${scheme}://${host}: a credential cannot be passed in the URL: ${CREDENTIAL_SOURCES}`,
     insecureUpstream: (label) => `${label}: a credential is configured, so the upstream must be https or loopback`,
     headersLine: (line) => `QADI_HEADERS: line ${line} is not "Name: value"`,
+    headerFlag: (position) => `--header ${position}: not "Name: value"`,
+    duplicateCredential: (name) =>
+      `${name}: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line`,
+    upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
+    upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
     catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
   },
   remediesPlan: (evaluations) => whyNotText.remediesPlan({ runs: evaluations, causesIO: false }),

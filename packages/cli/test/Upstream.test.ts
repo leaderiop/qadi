@@ -223,15 +223,14 @@ describe("parseUpstream", () => {
   it.effect("refuses userinfo as CredentialInUrl with the scheme and host, and no rendering holds it", () =>
     Effect.gen(function* () {
       for (const text of [
-        "https://user:pass@api.example.test",
-        "https://user@api.example.test",
-        "https://:pass@api.example.test",
+        "https://sekret-user:sekret-pw@api.example.test",
+        "https://sekret-user@api.example.test",
+        "https://:sekret-pw@api.example.test",
       ]) {
         const failure = yield* Effect.flip(parseUpstream(text, bearer("t")));
         expect(failure).toEqual(new CredentialInUrl({ scheme: "https", host: "api.example.test" }));
         for (const output of renderings(failure)) {
-          expect(output).not.toContain("user");
-          expect(output).not.toContain("pass");
+          expect(output).not.toContain("sekret");
         }
       }
     }),
@@ -239,8 +238,8 @@ describe("parseUpstream", () => {
 
   it.effect("refuses userinfo before the scheme, so a credential in an ftp URL is still named a credential", () =>
     Effect.gen(function* () {
-      const failure = yield* Effect.flip(parseUpstream("ftp://user:pass@files.example.test:21", []));
-      expect(failure).toEqual(new CredentialInUrl({ scheme: "ftp", host: "files.example.test:21" }));
+      const failure = yield* Effect.flip(parseUpstream("ftp://user:pass@files.example.test:2121", []));
+      expect(failure).toEqual(new CredentialInUrl({ scheme: "ftp", host: "files.example.test:2121" }));
     }),
   );
 

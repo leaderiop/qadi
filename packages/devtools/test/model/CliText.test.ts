@@ -199,8 +199,8 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
   });
 
   it("refuses an upstream that is no URL or has the wrong scheme, quoting none of what was typed", () => {
-    expect(startup.upstreamNotUrl).toBe("the upstream is not a URL: pass its address, such as https://api.example.test/__qadi");
-    expect(startup.upstreamScheme).toBe("the upstream URL must start with https:// or http://: pass its address, such as https://api.example.test/__qadi");
+    expect(startup.upstreamNotUrl).toBe("the upstream is not a URL: pass its address, for example https://api.example.test/__qadi");
+    expect(startup.upstreamScheme).toBe("the upstream URL must start with https:// or http://: pass its address, for example https://api.example.test/__qadi");
   });
 
   it("names the catalogue path and the stage, never its content", () => {
