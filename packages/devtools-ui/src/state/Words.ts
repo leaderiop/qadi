@@ -5,7 +5,8 @@
  * and an abbreviation's length are here, under the mutation run that holds `state/`, and a second
  * renderer reads the same ones. Every count is fixed to en-US, so a host's locale never moves it.
  */
-import type { EvaluationClock, EvaluationOutcome, Resource } from "@qadi/core";
+import type { EvaluationClock, EvaluationOutcome } from "@qadi/core";
+import { dockText } from "@qadi/devtools";
 
 /** `one` for exactly one, else `many`. */
 export const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
@@ -32,11 +33,8 @@ export const EVALUATION_ID_SHORT = 8;
 /** The start of an evaluation id, as the popover's decision button names it. */
 export const shortEvaluationId = (evaluationId: string): string => evaluationId.slice(0, EVALUATION_ID_SHORT);
 
-/** A resource as the panels name it: its string id, else the names of its fields. */
-export const resourceText = (resource: Resource): string => {
-  const id = resource["id"];
-  return typeof id === "string" ? id : Object.keys(resource).join(", ");
-};
+/** A resource as the panels name it: the model's rule, which the terminal reads too. */
+export const resourceText = dockText.resourceText;
 
 /** A policy rail item's count line. */
 export const decisionCountText = (count: number): string =>

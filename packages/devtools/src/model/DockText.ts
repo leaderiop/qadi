@@ -10,7 +10,9 @@
  * Only what the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
  * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Why not, Simulator and shell labels stay with the island's views of them.
  */
+import type { Resource } from "@qadi/core";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
+import type { Verdict } from "./Verdict.ts";
 
 /** The point a Changes explanation is taken at. */
 type Point = "A" | "B";
@@ -23,6 +25,18 @@ interface CopySentences {
 }
 
 export interface DockText {
+  /** The word a row's verdict is shown as, one per verdict; an outcome with no decision is `NO DECISION`, never `UNKNOWN`. */
+  readonly verdicts: { readonly [K in Verdict]: string };
+  /** A resource as the panels and the terminal name it: its string id, else the names of its fields. */
+  readonly resourceText: (resource: Resource) => string;
+  /** The words of a row's ids line, `evaluation {id} · trace {traceId} · span {spanId}`, and the prefix of what its redaction erased. */
+  readonly ids: {
+    readonly evaluation: string;
+    readonly trace: string;
+    readonly span: string;
+    readonly separator: string;
+    readonly erased: string;
+  };
   readonly changes: {
     /** The card shown with no point A marked. */
     readonly noComparison: TimelineDiffCard;
@@ -369,6 +383,18 @@ const fallback = (unshown: number): string =>
   `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
 
 export const dockText: DockText = {
+  verdicts: {
+    Allow: "ALLOW",
+    Deny: "DENY",
+    Error: "ERROR",
+    // Not "UNKNOWN": the row is an obligation outcome whose decision never arrived, and naming what it is beats naming what is missing.
+    Unknown: "NO DECISION",
+  },
+  resourceText: (resource) => {
+    const id = resource["id"];
+    return typeof id === "string" ? id : Object.keys(resource).join(", ");
+  },
+  ids: { evaluation: "evaluation", trace: "trace", span: "span", separator: " · ", erased: "erased:" },
   changes: {
     noComparison: {
       title: "No comparison yet.",

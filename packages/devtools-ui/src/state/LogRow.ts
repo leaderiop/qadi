@@ -10,11 +10,11 @@
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import { displayOfVerdict, entryKey, erasedInputOf, erasedText, explanationFix, explanationText, verdictOf } from "@qadi/devtools";
-import type { Counts, DockExplanation, PairedEntry, TimelineEntry, Verdict } from "@qadi/devtools";
+import { displayOfVerdict, dockText, explanationFix, explanationText, logLine } from "@qadi/devtools";
+import type { Counts, DockExplanation, LogLine, PairedEntry, Verdict } from "@qadi/devtools";
 import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
-import { inOrder, resourceText } from "./Words.ts";
+import { inOrder } from "./Words.ts";
 import type { Treatment } from "./VerdictTreatment.ts";
 
 /** A verdict's tag: the word, and the tone it takes (ALLOW tinted, DENY solid, ERROR outlined), as `VerdictTreatment` decides. */
@@ -46,84 +46,40 @@ export const countsLine = (counts: Counts): string =>
     counts.orphans === 0 ? "" : ` · ${counts.orphans} unattached`
   }`;
 
-/** One row's cells. */
-export interface LogRowView {
-  readonly key: string;
-  readonly environment: string;
-  readonly subject: string;
-  readonly action: string;
-  readonly resource: string;
-  /** What the sink's redaction took out of the record, or `undefined` when nothing was. */
-  readonly erased: string | undefined;
+/**
+ * One row's cells: `logLine`'s, read once in the model, with the verdict as the word and tone it is drawn in and what only the island adds.
+ *
+ * Every other cell is `logLine`'s, so a cell the terminal prints is a cell the dock has.
+ */
+export interface LogRowView extends Omit<LogLine, "verdict"> {
   readonly verdict: VerdictTag;
-  readonly duration: string;
   /** `undefined` for a row with no partner: a column of "alone" costs a glance per row. */
   readonly pair: string | undefined;
   /** The pair cell's description: the key that moves to the partner; `undefined` with no pair. */
   readonly pairHint: string | undefined;
-  readonly evaluationId: string;
-  /** The record's trace id, or blank when it carries none. */
-  readonly traceId: string;
-  /** The record's span id, or blank when it carries none. */
-  readonly spanId: string;
-  /** The policy cell: the record's `policyRef`, `inline` for a decision with none, blank for an unattached outcome. */
-  readonly policy: string;
-  /** What the record's redaction erased, as `erasedText` says it; `undefined` when nothing was erased (or the row is an unattached outcome). */
-  readonly erasedDetail: string | undefined;
   readonly differs: boolean;
   readonly continues: boolean;
 }
 
-// `subjectId` is top-level on a decision record for both outcomes, so a failed row names its subject.
-const subjectOf = (entry: TimelineEntry): string => (entry._tag === "TimelineDecision" ? entry.decision.subjectId : "");
-
-const resourceOf = (entry: TimelineEntry): string => {
-  if (entry._tag !== "TimelineDecision") return "";
-  const resource = entry.decision.resource;
-  if (resource === undefined) return "";
-  // The id is the field a reader recognises; anything else falls back to the key list, which at least says what the resource was.
-  return resourceText(resource);
-};
-
-/** Blank where there is no duration: a failed evaluation never finished, and zero would read as instantaneous. */
-const durationOf = (entry: TimelineEntry): string => {
-  if (entry._tag !== "TimelineDecision") return "";
-  const outcome = entry.decision.outcome;
-  if (outcome._tag === "Withheld") return "withheld";
-  return outcome._tag === "Decided" ? String(outcome.decision.durationMillis) : "";
-};
-
 /** The `id` cell's description: `trace {traceId} · span {spanId}`, a part left out when the record has none, `undefined` with neither. */
 export const idDescription = (view: Pick<LogRowView, "traceId" | "spanId">): string | undefined => {
+  const { trace, span, separator } = dockText.ids;
   const parts = [
-    ...(view.traceId === "" ? [] : [`trace ${view.traceId}`]),
-    ...(view.spanId === "" ? [] : [`span ${view.spanId}`]),
+    ...(view.traceId === "" ? [] : [`${trace} ${view.traceId}`]),
+    ...(view.spanId === "" ? [] : [`${span} ${view.spanId}`]),
   ];
-  return parts.length === 0 ? undefined : parts.join(" · ");
+  return parts.length === 0 ? undefined : parts.join(separator);
 };
 
 /** The cells of `row`. */
 export const logRowView = (row: PairedEntry): LogRowView => {
-  const { entry } = row;
-  const decision = entry._tag === "TimelineDecision" ? entry.decision : undefined;
+  const line = logLine(row.entry);
   const pair = pairCue(row);
-  const record = entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
   return {
-    key: entryKey(entry),
-    environment: entry.environment,
-    subject: subjectOf(entry),
-    action: decision?.action ?? "",
-    resource: resourceOf(entry),
-    erased: decision === undefined ? undefined : erasedInputOf(decision.erased),
-    verdict: treatmentOf(displayOfVerdict(verdictOf(entry))),
-    duration: durationOf(entry),
+    ...line,
+    verdict: treatmentOf(displayOfVerdict(line.verdict)),
     pair,
     pairHint: pairHint(pair),
-    evaluationId: entry.evaluationId,
-    traceId: record.traceId ?? "",
-    spanId: record.spanId ?? "",
-    policy: decision === undefined ? "" : (decision.policyRef ?? "inline"),
-    erasedDetail: decision === undefined ? undefined : erasedText(decision.erased),
     differs: row.disagrees,
     continues: row.role === "Continuation",
   };

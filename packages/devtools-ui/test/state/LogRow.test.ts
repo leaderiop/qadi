@@ -2,8 +2,9 @@ import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEn
 import { describe, expect, it } from "vitest";
 import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
 import { stored, timelineOf } from "../support/timelines.ts";
-import { emptyTimeline, erasedText, ingestAll } from "@qadi/devtools";
-import { decisionRecord, obligationRecord } from "../support/records.ts";
+import { dockText, emptyTimeline, erasedText, ingestAll, logLine } from "@qadi/devtools";
+import { decisionRecord, failedRecord, obligationRecord } from "../support/records.ts";
+import { resourceText } from "../../src/state/Words.ts";
 
 const rowsOf = (...records: ReadonlyArray<ReturnType<typeof stored>>) =>
   pairedEntries(ingestAll(emptyTimeline({ capacity: 20 }), records));
@@ -76,6 +77,37 @@ describe("a log row's ids, policy and erasures (BEH-QD-986)", () => {
     expect(erasedText(erased)).toBe(
       "erased by this record's redaction: the whole record, the resource id, 2 resource fields, 1 text value at a.b, c",
     );
+  });
+});
+
+describe("a log row's cells are the model's, read once (DVCLI-01, ADR-QD-246)", () => {
+  it("equals `logLine`'s cells for every row the fixtures above build, adding only the pair, the tone and the pair flags", () => {
+    const rows = [
+      ...rowsOf(stored("a", 1, "allow", "alice", { action: "read", resource: { id: "doc-1" } })),
+      ...rowsOf(stored("b", 1, "fail", "bob")),
+      ...rowsOf(stored("c", 1, "allow", "alice", { resource: { owner: "x", tenant: 3 } })),
+      ...rowsOf(decisionRecord({ traceId: "t-1", spanId: "s-1", policyRef: "docs#abc" })),
+      ...rowsOf(decisionRecord({ erased: { total: true as const, resourceId: 1, resourceFields: 2, text: 1, paths: ["a.b", "c"] } })),
+      ...rowsOf(failedRecord({ evaluationId: "f" })),
+      ...rowsOf(obligationRecord({ evaluationId: "orphan" })),
+    ];
+
+    expect(rows).toHaveLength(7);
+    for (const row of rows) {
+      const { verdict, pair, pairHint: hint, differs, continues, ...cells } = logRowView(row);
+      const { verdict: shown, ...expected } = logLine(row.entry);
+      expect(cells).toEqual(expected);
+      expect(verdict.label).toBe(dockText.verdicts[shown]);
+      expect([pair, hint, differs, continues]).toEqual([undefined, undefined, false, false]);
+    }
+  });
+
+  it("names a resource as the panels do, by the model's rule", () => {
+    for (const resource of [{ id: "doc-1" }, { owner: "x", tenant: 3 }, { id: 7, owner: "x" }]) {
+      const [row] = rowsOf(stored("r", 1, "allow", "alice", { resource }));
+
+      expect(row && logLine(row.entry).resource).toBe(resourceText(resource));
+    }
   });
 });
 

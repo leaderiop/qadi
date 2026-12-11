@@ -188,6 +188,8 @@ export type {
 export { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "./model/IntervalBound.ts";
 export { LensSnapshot, isPicking, pickedOf } from "./model/LensSession.ts";
 export type { LensSession } from "./model/LensSession.ts";
+export { logLine } from "./model/LogLine.ts";
+export type { LogLine } from "./model/LogLine.ts";
 export {
   FieldCell,
   MATRIX_CELL_BOUND,
