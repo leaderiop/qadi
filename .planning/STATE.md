@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Phase 126 complete, ready to execute Phase 127
-last_updated: "2026-12-11T00:02:13.856Z"
+stopped_at: Completed QD-127-04-PLAN.md
+last_updated: "2026-12-11T00:08:33.628Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: b05400cdad96794a083bef3e0bd8fc7e511b409e
+state_head: 6bdb322f02519645ac243b74fe9643b275e9c0e4
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 197
+  completed_plans: 198
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1257,6 +1257,7 @@ Progress: [████████░░] 78%
 | Phase 127 P01 | 19 min | 3 tasks | 8 files |
 | Phase 127 P02 | 35 min | 3 tasks | 9 files |
 | Phase 127 P03 | 20 min | 3 tasks | 29 files |
+| Phase QD-127 P04 | 5 min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2414,6 +2415,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: CCR ledger: ccr-adrs 572, ccr-behaviors 573, ccr-server 574, ccr-surface 575, ccr-claims 576, ccr-joins 577; only 572 is registered in spec/README.md
 - [Phase 127]: Plan 02: the proxy forwards the upstream's Cache-Control and then sets its own private, no-store, which wins (ADR-QD-249 section d); the surface lists carry simulate and SimulationOptions as a planner addition
 - [Phase 127]: 127-03: the why-not grant is a guarded GET /__why-not behind the read and why-not permissions together; devtoolsRoutes and devtoolsServer both take a whyNot option, and the island and dock are untouched (the dock never reads the grant)
+- [Phase QD-127]: 127-04: Deployment is carried on RemoteDiagnostics.Read beside reading, not inside DiagnosticsReading (a type import from RemoteDiagnostics.ts into Diagnostics.ts would close a madge cycle); an absent deployment key reads Undeclared in deploymentOfWire, never Development
 
 ### Pending Todos
 
@@ -2546,8 +2548,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-10T23:57:45.982Z
-Stopped at: Phase 126 complete, ready to execute Phase 127
+Last session: 2026-12-11T00:08:31.754Z
+Stopped at: Completed QD-127-04-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
