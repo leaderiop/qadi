@@ -41,23 +41,37 @@ const textOf = (parameter: unknown): string => (typeof parameter === "string" ? 
  * The effect never fails here: how it ended is `exit`, so a refusal a command ends with is read, and searched, like a
  * success. A chunk written as bytes is decoded as UTF-8.
  */
+/**
+ * Standard output and error captured as they are written, for a test that reads them while a command is still running.
+ *
+ * `layer` is the `Stdio` a command writes through, and `out` and `err` hold each chunk as text in order.
+ */
+export const stdioCapture = (): {
+  readonly out: Array<string>;
+  readonly err: Array<string>;
+  readonly layer: ReturnType<typeof Stdio.layerTest>;
+} => {
+  const decoder = new TextDecoder();
+  const out: Array<string> = [];
+  const err: Array<string> = [];
+  const sinkInto = (into: Array<string>) => () =>
+    Sink.forEach((chunk: string | Uint8Array) =>
+      Effect.sync(() => {
+        into.push(typeof chunk === "string" ? chunk : decoder.decode(chunk));
+      }),
+    );
+  return { out, err, layer: Stdio.layerTest({ stdout: sinkInto(out), stderr: sinkInto(err) }) };
+};
+
 export const withCapturedOutput = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
   fixture?: { readonly bodies: ReadonlyArray<string> },
 ): Effect.Effect<CapturedRun<A, E>, never, Exclude<R, Stdio.Stdio>> =>
   Effect.gen(function* () {
-    const decoder = new TextDecoder();
-    const out: Array<string> = [];
-    const err: Array<string> = [];
-    const sinkInto = (into: Array<string>) => () =>
-      Sink.forEach((chunk: string | Uint8Array) =>
-        Effect.sync(() => {
-          into.push(typeof chunk === "string" ? chunk : decoder.decode(chunk));
-        }),
-      );
+    const { out, err, layer } = stdioCapture();
     const console = yield* TestConsole.make;
     const exit = yield* Effect.exit(effect).pipe(
-      Effect.provide(Stdio.layerTest({ stdout: sinkInto(out), stderr: sinkInto(err) })),
+      Effect.provide(layer),
       Effect.provideService(Console.Console, console),
     );
     const lines = yield* Effect.all({

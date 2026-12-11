@@ -2,8 +2,10 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Command from "effect/cli/Command";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { exitTeardown } from "../src/ExitCode.ts";
@@ -31,7 +33,8 @@ const readVersion = Effect.gen(function* () {
 NodeRuntime.runMain(
   readVersion.pipe(
     Effect.flatMap((version) => Command.run(qadiCommand, { version })),
-    Effect.provide(NodeServices.layer),
+    // The local zone is what a `tail` line's time is read in; tests provide a zone of their own.
+    Effect.provide(Layer.mergeAll(NodeServices.layer, DateTime.layerCurrentZoneLocal)),
   ),
   { teardown: exitTeardown },
 );

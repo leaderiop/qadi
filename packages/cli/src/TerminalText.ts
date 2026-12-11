@@ -17,3 +17,33 @@ export const terminalSafe = (text: string, cap: number): string => {
   const whole = capCodePoints(escaped, cap);
   return whole.truncated ? `${capCodePoints(escaped, cap - 1).text}…` : whole.text;
 };
+
+/**
+ * The tones a line is styled in: the four of UI-SPEC's Color table `tail` uses, each by the colour it is drawn in.
+ *
+ * `green` is an allow, `boldRed` a denial (the strongest mark), `yellow` an error or a state that is no answer, and
+ * `dim` metadata and a non-answer. A failure is never red (INV-QD-006).
+ */
+export type Tone = "green" | "boldRed" | "yellow" | "dim";
+
+/**
+ * The SGR parameters of each tone: the 16 base foregrounds and the two emphases the UI-SPEC names, so the user's theme
+ * decides contrast. Indexed by the tone, so a new tone without a row is a compile error (AGENTS.md section 5a's third
+ * form). Never a background, a 256-colour or truecolor code, or an OSC sequence.
+ */
+const SGR: Record<Tone, string> = {
+  green: "32",
+  boldRed: "1;31",
+  yellow: "33",
+  dim: "2",
+};
+
+/**
+ * The text in `tone`, ending in a reset, when the terminal can render colour and the text as it is otherwise.
+ *
+ * `canColor` is `TerminalCapabilities.canColor` read once per run, so one answer governs stdout and stderr and `NO_COLOR`
+ * and `TERM=dumb` are honoured as effect's detection defines them. The text is never escaped here: a record's text goes
+ * through {@link terminalSafe} first, and what this adds is the CLI's own bytes.
+ */
+export const styled = (tone: Tone, text: string, canColor: boolean): string =>
+  canColor ? `\u001b[${SGR[tone]}m${text}\u001b[0m` : text;

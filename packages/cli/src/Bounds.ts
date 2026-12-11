@@ -17,3 +17,6 @@ export const UNTRUSTED_REASON_BOUND = 1024;
 
 /** A policy label, a role name or an environment label in an `Untrusted` field: a name, as short as an id. */
 export const UNTRUSTED_LABEL_BOUND = 256;
+
+/** The most `qadi tail --backlog` may ask for: the largest log a `devtoolsServer` retains, since a server holds no more to print. */
+export const MAX_BACKLOG = 10_000;

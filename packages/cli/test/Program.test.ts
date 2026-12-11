@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -19,6 +20,7 @@ const ROOT_DESCRIPTION =
 const CliTest = Layer.mergeAll(
   FileSystem.layerNoop({}),
   Path.layer,
+  DateTime.layerCurrentZoneOffset(0),
   Stdio.layerTest({}),
   TestConsole.layer,
   Layer.succeed(

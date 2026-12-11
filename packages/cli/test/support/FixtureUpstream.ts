@@ -8,10 +8,20 @@
  *
  * Every later command test uses this, and `SecretSearch.ts` searches the bodies it served.
  */
-import { anonymous, EvaluationServicesNone, makeSubject, NO_REDACTION, permission, permissionKey } from "@qadi/core";
-import type { Permission } from "@qadi/core";
+import {
+  anonymous,
+  currentSubjectLayer,
+  evaluate,
+  EvaluationServicesNone,
+  hasPermission,
+  makeSubject,
+  NO_REDACTION,
+  permission,
+  permissionKey,
+} from "@qadi/core";
+import type { Decision, Permission } from "@qadi/core";
 import { devtoolsServer } from "@qadi/devtools/server";
-import type { DevtoolsServerOptions } from "@qadi/devtools/server";
+import type { DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
 import type { DevtoolsRoute } from "@qadi/http";
 import type * as Arr from "effect/Array";
@@ -21,6 +31,7 @@ import type * as Scope from "effect/Scope";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
+import * as TestClock from "effect/testing/TestClock";
 
 /** The permission the diagnostics, stream and backlog routes are guarded by. */
 export const READ = permission("devtools", "read");
@@ -56,6 +67,8 @@ export interface FixtureUpstreamOptions {
   readonly production?: Arr.NonEmptyReadonlyArray<DevtoolsRoute>;
   /** Mounts the why-not grant route behind {@link WHY_NOT}. */
   readonly whyNot?: boolean;
+  /** How many records the served log retains. Absent, the log's own default. */
+  readonly capacity?: number;
   /** Answers a request in place of the server: `undefined` lets the server answer. */
   readonly respond?: (request: Request) => ScriptedReply | undefined;
 }
@@ -72,11 +85,37 @@ export interface FixtureUpstream {
   readonly bodies: ReadonlyArray<string>;
   /** Replaces the permissions the viewer holds from now on, so a grant is revoked between two requests. */
   readonly setPermissions: (held: ReadonlyArray<Permission>) => void;
+  /**
+   * Makes one decision with core's `evaluate` into the served log: `subject` asks for `docs:delete` and holds
+   * nothing, so a decision made here is a denial, and `allowed` gives the subject the permission for an allow.
+   */
+  readonly decide: (options: DecideOptions) => Effect.Effect<Decision>;
+  /** Ends every event-stream body now, as a connection the network cut: the reader sees its body end. */
+  readonly cutStreams: () => void;
 }
+
+/** What {@link FixtureUpstream.decide} asks. */
+export interface DecideOptions {
+  readonly subject: string;
+  readonly action?: string;
+  readonly resource?: Record<string, unknown>;
+  readonly evaluationId?: string;
+  /** The epoch millisecond the record is stamped with. Absent, the clock the test runs under. */
+  readonly at?: number;
+  /** Gives the subject the permission the policy asks for, so the decision is an allow. */
+  readonly allowed?: boolean;
+}
+
+/** The permission the fixture's decisions ask for. */
+export const DOCS_DELETE = permission("docs", "delete");
+
+const isEventStream = (response: Response): boolean =>
+  (response.headers.get("content-type") ?? "").startsWith("text/event-stream");
 
 const serverOptions = (options: FixtureUpstreamOptions): DevtoolsServerOptions => {
   const base = {
     environment: options.environment ?? "Server",
+    capacity: options.capacity,
     redact: NO_REDACTION,
     permission: READ,
     prefix: options.prefix,
@@ -94,15 +133,17 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
     const requests: Array<RecordedRequest> = [];
     const bodies: Array<string> = [];
 
+    const streams: Array<TransformStreamDefaultController<Uint8Array>> = [];
     const viewer = subjectExtractorBearer((token) =>
       Effect.sync(() =>
         token === FIXTURE_TOKEN ? makeSubject({ id: "viewer", permissions: held.map(permissionKey) }) : anonymous,
       ),
     );
+    const server: DevtoolsServer = devtoolsServer(serverOptions(options));
     const { handler } = yield* Effect.acquireRelease(
       Effect.sync(() =>
         HttpRouter.toWebHandler(
-          devtoolsServer(serverOptions(options)).routes.pipe(
+          server.routes.pipe(
             Layer.provideMerge(PermissionRegistryLive),
             Layer.provideMerge(viewer),
             Layer.provideMerge(EvaluationServicesNone),
@@ -126,8 +167,23 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
         const scripted = options.respond?.(request);
         if (scripted instanceof Error) return yield* Effect.die(scripted);
         const response = scripted ?? (yield* Effect.promise(() => handler(request)));
-        bodies.push(yield* Effect.promise(() => response.clone().text()));
-        return response;
+        if (!isEventStream(response) || response.body === null) {
+          bodies.push(yield* Effect.promise(() => response.clone().text()));
+          return response;
+        }
+        // An event stream does not end, so its body is recorded as it is read and never awaited.
+        const index = bodies.push("") - 1;
+        const decoder = new TextDecoder();
+        const recording = new TransformStream<Uint8Array, Uint8Array>({
+          start: (controller) => {
+            streams.push(controller);
+          },
+          transform: (chunk, controller) => {
+            bodies[index] += decoder.decode(chunk, { stream: true });
+            controller.enqueue(chunk);
+          },
+        });
+        return new Response(response.body.pipeThrough(recording), { status: response.status, headers: response.headers });
       });
 
     return {
@@ -137,6 +193,32 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
       bodies,
       setPermissions: (next) => {
         held = next;
+      },
+      decide: (decision) => {
+        const asked = evaluate(hasPermission(DOCS_DELETE), {
+          action: decision.action ?? "docs.delete",
+          ...(decision.resource === undefined ? {} : { resource: decision.resource }),
+          ...(decision.evaluationId === undefined ? {} : { evaluationId: decision.evaluationId }),
+        });
+        const at = decision.at;
+        return (at === undefined ? asked : Effect.andThen(TestClock.setTime(at), asked).pipe(Effect.provide(TestClock.layer()))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              server.layer,
+              EvaluationServicesNone,
+              currentSubjectLayer(
+                makeSubject({
+                  id: decision.subject,
+                  permissions: decision.allowed === true ? [permissionKey(DOCS_DELETE)] : [],
+                }),
+              ),
+            ),
+          ),
+          Effect.orDie,
+        );
+      },
+      cutStreams: () => {
+        for (const controller of streams.splice(0)) controller.terminate();
       },
     };
   });

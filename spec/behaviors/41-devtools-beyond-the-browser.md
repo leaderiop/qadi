@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -261,7 +261,7 @@ REQUIREMENT: Standard error carries the states, in order of appearance, each one
              records were held; live records follow.`, or `The server holds no records yet; live records follow.`); `live: following
              {label}`; `disconnected: retrying in {d}, from record {lastEventId}` (without an id, `disconnected: retrying in {d}`);
              `reconnected: following {label}`; and the refusals of BEH-QD-1046. `{d}` reads `{n} ms` below one second and `{n} s` from
-             one second. A retry uses the source's own capped backoff and `Last-Event-ID`. A `Refused` is terminal (401, 403 and every
+             one second. A retry uses the source's own capped backoff and `Last-Event-ID`, which `sourceFromStream`'s `onRetry` states before the wait begins (BEH-QD-916). A `Refused` is terminal (401, 403 and every
              other 4xx except 408 and 429) and exits 3.
 
 REQUIREMENT: Drops MUST print on standard error from the drop ledger, in `describeDrops`'s words, when the ledger changes, for example `at least 12 records
@@ -303,7 +303,7 @@ REQUIREMENT: Each record MUST print as one line built from `logLine(entry)`: the
 REQUIREMENT: `--verdict allow|deny|error`, `--environment <label>` and `--text <s>` MUST build the model's `Filters` and apply them with `applyFilters`, the
              dock's own filter fields, and MUST hide lines and print nothing of their own.
 
-REQUIREMENT: `--json` MUST write one projected record per standard-output line (NDJSON, the sink wire at version 4) with no colour, no cap and no escaping beyond
+REQUIREMENT: `--json` MUST write one projected record per standard-output line (NDJSON, the stored-record envelope `encodeStoredRecordString` writes at the sink wire's current version) with no colour, no cap and no escaping beyond
              `JSON.stringify`'s, and the state lines stay on standard error. A line of `--json` MUST decode through the sink codec.
 ```
 
