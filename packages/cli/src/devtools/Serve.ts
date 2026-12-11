@@ -23,9 +23,11 @@ import { write } from "../Output.ts";
 import { styled, terminalSafe } from "../TerminalText.ts";
 import { TERMINAL_CELL_BOUND } from "../Bounds.ts";
 import { makeUpstream, parseUpstream, probeRead, refusalOf } from "../Upstream.ts";
+import type { Upstream } from "../Upstream.ts";
 import { configRoute } from "./ConfigRoute.ts";
 import { guardRequest } from "./Guards.ts";
 import { islandRoot, pageRoutes } from "./Page.ts";
+import { proxyRoutes } from "./Proxy.ts";
 import { mintSecret, secretCheck } from "./Secret.ts";
 import type { SecretCheck } from "./Secret.ts";
 
@@ -50,6 +52,8 @@ export interface DevtoolsAppOptions {
   readonly root: string;
   /** What `/qadi-cli/config` answers. */
   readonly config: IslandConfig;
+  /** The upstreams `/u/<index>/…` forwards to, in the order `config` lists their labels. */
+  readonly upstreams: ReadonlyArray<Upstream>;
   /** Whether a request holds the run's secret. */
   readonly holdsSecret: SecretCheck;
 }
@@ -57,13 +61,15 @@ export interface DevtoolsAppOptions {
 /**
  * The whole app of `qadi devtools`, as one router layer: the guards, the page and the secret-guarded config route (DVCLI-03).
  *
- * The guards are global middleware, so they judge every request before routing. A later part adds the proxy routes here.
+ * The guards are global middleware, so they judge every request before routing. The proxy routes answer `/u/<index>/…` before the
+ * page's catch-all route, with the same secret as the config route.
  */
 export const devtoolsApp = (options: DevtoolsAppOptions) =>
   Layer.mergeAll(
     guardRequest(options.port),
     pageRoutes(options.root),
     configRoute(options.config, options.holdsSecret),
+    proxyRoutes(options.upstreams, options.holdsSecret),
   );
 
 /** Whether a listen failure's cause is the system's "address in use". */
@@ -126,7 +132,13 @@ export const devtoolsCommand = Command.make(
             const port = NetAddress.isInetAddress(address) ? address.port : yield* Effect.die("the listener is not a TCP socket");
             const root = yield* islandRoot;
             const app = yield* HttpRouter.toHttpEffect(
-              devtoolsApp({ port, root, config: { upstreams: urls.map(({ label }) => ({ label })) }, holdsSecret }),
+              devtoolsApp({
+                port,
+                root,
+                config: { upstreams: urls.map(({ label }) => ({ label })) },
+                upstreams: urls.map((url) => makeUpstream(url, headers)),
+                holdsSecret,
+              }),
             ).pipe(Effect.provideContext(listening));
             yield* HttpServer.serveEffect(app).pipe(Effect.provideContext(listening));
             yield* write("stdout", cliText.servingLine(urls.length, `http://${listener.host}:${port}/#s=${secret}`));
