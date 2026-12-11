@@ -656,9 +656,9 @@ reviewed edit to the budget and this table together.
 
 **A policy or trace walk in the devtools packages is counted: `POLICY_WALK_BUDGET`**
 (ADR-QD-246). Devtools explains and simulates, and a verdict comes only from core's
-`evaluate` through `simulate`, so a module of `@qadi/devtools` or `@qadi/devtools-ui` that
+`evaluate` through `simulate`, so a module of `@qadi/devtools`, `@qadi/devtools-ui` or `@qadi/cli` that
 walks policy tags or trace tags could become a second evaluator (ADR-QD-004). In
-`packages/devtools/src` and `packages/devtools-ui/src`, every identifier `foldPolicyCases`,
+`packages/devtools/src`, `packages/devtools-ui/src` and `packages/cli/src` (which has no row, §13c), every identifier `foldPolicyCases`,
 `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` and `childrenOf` is counted per
 file, and so is a string-literal element index that spells one (`core["childrenOf"]`), read from
 the syntax tree (`scripts/lib/policy-walk-scan.mjs`, through `typescript`'s own parse), so a
@@ -666,8 +666,8 @@ comment, a doc comment or any other string names nothing, and allowed only in th
 files below, checked in both directions (`[policy-walk]`): a name in any other file fails,
 and so does a count silently moving. The declarations each count belongs to are checked to
 exist (`[policy-walk-names]`), this table is checked against the budget
-(`[policy-walk-table]`), and every run plants one violation per name, and one in a `.tsx`
-file under the dock, into a scratch copy and requires the reading to count each
+(`[policy-walk-table]`), and every run plants one violation per name, one in a `.tsx`
+file under the dock and one under `packages/cli/src`, into a scratch copy and requires the reading to count each
 (`[policy-walk-self-check]`). Not read: a `Match.tags*` over a policy-typed value, and a
 comparison of a `_tag` with a policy tag written as a string (`policy._tag === "AllOf"` with
 `policy.policies`), which both need type information the scan does not have, because a trace or
@@ -1215,10 +1215,39 @@ like §13a, so no later section renumbers.
 
 ## 13c. The CLI
 
-**`@qadi/cli` is an application with one runtime file, `bin/qadi.ts`; its `node:*` reaches are counted in `CLI_BIN_BUDGET`.**
+**`@qadi/cli` is an application whose source is runtime-neutral; the one bin is its one runtime file, and it decides nothing an evaluator decides.**
+It reads a Qadi server's decisions from a terminal, a local dock or an agent (ADR-QD-249, ADR-QD-250, BEH-QD-1043 to BEH-QD-1072,
+INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no later section renumbers.
+
+- **An application, not a library.** One bin, `qadi`, and an `exports` map of `./package.json` only, so there is no import surface to
+  keep stable. `effect` is a `~4.2.0` regular dependency here and not the `catalog:peer` range every public library of this repository
+  declares (§16): a global `npx` install has no host to supply it, and `effect/cli` is `@stability unstable`, so the version
+  the CLI was built against is the version it runs (ADR-QD-250). `@effect/platform-node` is a dependency imported by subpath only.
+- **Imports are a closed set, enforced, one row per directory.** In `packages/cli`: `src/` reaches `effect/<Module>` namespaces (never
+  `effect/ui*`), `@qadi/core`, `@qadi/http` and `@qadi/devtools` by their roots, and relative `.ts` paths inside `src/`, and nothing
+  else, so no Node built-in and no platform runtime can enter the code a test drives without a process. `bin/` reaches
+  `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`
+  and `../package.json`, and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `test/` reaches what `src/` and `bin/`
+  do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin. A specifier that is not a string literal is refused in every
+  row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
+  for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
+  and every other rule's allowlist are not widened to admit the CLI: its `src/` is inside their scope, and the bin is outside it.
+- **The bin's `node:*` reaches are counted: `CLI_BIN_BUDGET`.** A reach is counted per file, exactly, and checked in both
+  directions (`[cli-bin-budget]`), the name each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and this table is
+  checked against the budget (`[cli-bin-budget-table]`). The table is empty until the dock's loopback listener lands: its one row is
+  `packages/cli/bin/qadi.ts` for `createServer` from `node:http`, because every `NodeHttpServer` layer takes a server factory (ADR-QD-250).
+  A new row is a reviewed edit to the budget and this table together.
 
 | Bin runtime reach | Count | Why |
 | ----------------- | ----- | --- |
+
+- **The CLI decides nothing an evaluator decides.** Every verdict is the server's, or `simulate`'s in the sealed environment over fixtures or a
+  record's snapshot. `POLICY_WALK_PREFIXES` (§6's policy-walk rule) names `packages/cli/src/` and the policy-walk table has no row for it, so a
+  module there that names `foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` or `childrenOf` fails the gate
+  (`[policy-walk]`), as a second evaluator would be (ADR-QD-004, ADR-QD-246).
+- **In `qadi mcp`, stdout carries only JSON-RPC.** Every log line and every console write goes to stderr, and `packages/cli/src` calls no
+  `console.*` (`no-ambient-console`, §6). The holder is INV-QD-511: the stdio server's `Stdout.ts` supplies the stderr console and logger, and
+  `packages/cli/test/mcp/Stdout.test.ts` asserts that nothing reaches stdout after any console or log method.
 
 ## 14. `@qadi/promise`
 
