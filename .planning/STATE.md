@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 127-06-PLAN.md
-last_updated: "2026-12-11T00:33:53.077Z"
+stopped_at: Completed QD-127-07-PLAN.md
+last_updated: "2026-12-11T00:47:01.708Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 7f6e8b00f47c011fd84fba7067440a97b98df395
+state_head: f2ee88aa1778cc111f175636ae418621f082734c
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 200
+  completed_plans: 201
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1260,6 +1260,7 @@ Progress: [████████░░] 78%
 | Phase QD-127 P04 | 5 min | 2 tasks | 11 files |
 | Phase QD-127 P05 | 11 min | 3 tasks | 15 files |
 | Phase QD-127 P06 | 12 min | 3 tasks | 13 files |
+| Phase QD-127 P07 | 25 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2420,6 +2421,7 @@ Progress: [████████░░] 78%
 - [Phase QD-127]: 127-04: Deployment is carried on RemoteDiagnostics.Read beside reading, not inside DiagnosticsReading (a type import from RemoteDiagnostics.ts into Diagnostics.ts would close a madge cycle); an absent deployment key reads Undeclared in deploymentOfWire, never Development
 - [Phase QD-127]: 05: the resource rule is dockText.resourceText (seven island views read it), logLine.verdict is the closed Verdict, and Inspector.tsx is unchanged
 - [Phase QD-127]: 127-06: the decode stage in cliText is core's UntrustedRefusal tag; backlogShown keeps the singular for one record; remediesPlan reuses whyNotText.remediesPlan
+- [Phase QD-127]: 127-07: CATALOGUE_TEXT_BOUND is a constant beside CatalogueWire, not a ModelBounds row; the dock model holds no store of the file's text (deviation from D-15, ADR-QD-249 Rev 1.3, CCR-QD-575)
 
 ### Pending Todos
 
@@ -2552,8 +2554,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-11T00:33:41.068Z
-Stopped at: Completed 127-06-PLAN.md
+Last session: 2026-12-11T00:47:00.253Z
+Stopped at: Completed QD-127-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
