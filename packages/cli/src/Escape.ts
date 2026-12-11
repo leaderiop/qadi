@@ -3,7 +3,7 @@
  * characters (`Cf`, which holds the bidi controls U+202A to U+202E and U+2066 to U+2069) and the line and paragraph
  * separators (`Zl`, `Zp`).
  *
- * U+2028 and U+2029 are beyond D-13's list because they end a line in some terminals and in an agent's text; the
+ * U+2028 and U+2029 are beyond the list the requirement names (DVCLI-01) because they end a line in some terminals and in an agent's text; the
  * set only grows.
  */
 const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
@@ -15,7 +15,7 @@ const UNITS = /\\u\{[0-9a-f]+\}|[\s\S]/gu;
  * The text with every control, format and separator character replaced by a visible `\u{hex}` escape.
  *
  * Nothing is stripped silently, so a hostile record shows what it carried. Both exits of the CLI, `terminalSafe`
- * and `untrusted`, escape through this one function, so they escape one way (D-13, D-28).
+ * and `untrusted`, escape through this one function, so they escape one way (DVCLI-01, DVMCP-02).
  */
 export const escapeControls = (text: string): string =>
   text.replace(UNSAFE, (char) => `\\u{${Number(char.codePointAt(0)).toString(16)}}`);

@@ -10,7 +10,7 @@ export const UNTRUSTED_FENCE = { open: "⟦untrusted⟧", close: "⟦/untrusted�
  * Text written by whoever made a request, fenced so an agent reads it as data.
  *
  * `text` is the escaped, capped content between {@link UNTRUSTED_FENCE}; `truncated` says it was cut and `length` is
- * the original's exact count of code points (D-28).
+ * the original's exact count of code points (DVMCP-02).
  */
 export const Untrusted = Schema.TaggedStruct("Untrusted", {
   text: Schema.String,
@@ -79,7 +79,7 @@ const ID_FORMATS: Record<IdKind, (value: string) => boolean> = {
  * An id as it is when it matches its kind's format, an {@link Untrusted} otherwise.
  *
  * A pattern-checked string is safe to show as it is, because its characters need no escape. A value that fails its
- * pattern is record text like any other and takes the id field's fence (D-28).
+ * pattern is record text like any other and takes the id field's fence (DVMCP-02).
  */
 export const checkedId = (kind: IdKind, value: string): string | Untrusted =>
   ID_FORMATS[kind](value) ? value : untrusted(value, "id");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { TERMINAL_CELL_BOUND } from "../src/Bounds.ts";
 import { terminalSafe } from "../src/TerminalText.ts";
 import { untrusted } from "../src/mcp/Untrusted.ts";
+import { HOSTILE_STRINGS } from "./support/HostileCorpus.ts";
 
 describe("one hostile subject id, end to end", () => {
   const hostile = "\x1b]0;pwned\x07alice";
@@ -17,5 +18,14 @@ describe("one hostile subject id, end to end", () => {
       truncated: false,
       length: 15,
     });
+  });
+});
+
+describe("the hostile corpus through terminalSafe", () => {
+  it.each(HOSTILE_STRINGS)("prints $name with no control character and within the cell cap", ({ text }) => {
+    const cell = terminalSafe(text, TERMINAL_CELL_BOUND);
+    expect(cell).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
+    expect(cell).not.toContain("\u001b");
+    expect(Array.from(cell).length).toBeLessThanOrEqual(TERMINAL_CELL_BOUND + 1);
   });
 });

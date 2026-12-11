@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { UNTRUSTED_ID_BOUND, UNTRUSTED_LABEL_BOUND, UNTRUSTED_REASON_BOUND } from "../../src/Bounds.ts";
 import { checkedId, UNTRUSTED_FENCE, untrusted } from "../../src/mcp/Untrusted.ts";
+import { HOSTILE_STRINGS } from "../support/HostileCorpus.ts";
 
 const { open, close } = UNTRUSTED_FENCE;
 const fenced = (content: string): string => `${open}${content}${close}`;
@@ -127,5 +128,28 @@ describe("checkedId", () => {
     ["policyRef", "#1a2b3c4d"],
   ] as const)("answers an invalid %s id as an Untrusted: %j", (kind, value) => {
     expect(checkedId(kind, value)).toEqual(untrusted(value, "id"));
+  });
+
+  it("caps an invalid id at the id field's bound", () => {
+    expect(checkedId("trace", "a".repeat(300))).toEqual({
+      _tag: "Untrusted",
+      text: fenced("a".repeat(256)),
+      truncated: true,
+      length: 300,
+    });
+  });
+});
+
+describe("the hostile corpus through untrusted", () => {
+  it.each(HOSTILE_STRINGS)("fences $name once, escaped and capped", ({ text }) => {
+    const field = untrusted(text, "reason");
+    expect(field.text.startsWith(open)).toBe(true);
+    expect(field.text.endsWith(close)).toBe(true);
+    expect(field.text.split(open)).toHaveLength(2);
+    expect(field.text.split(close)).toHaveLength(2);
+    const content = field.text.slice(open.length, field.text.length - close.length);
+    expect(content).not.toMatch(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
+    expect(Array.from(content).length).toBeLessThanOrEqual(UNTRUSTED_REASON_BOUND);
+    expect(field.length).toBe(Array.from(text).length);
   });
 });
