@@ -21,7 +21,7 @@ import { inspect, inspectEntry } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
-import { baselineDiff, matchesBaseline, unseededByReplay } from "./Replay.ts";
+import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
 import { simulate } from "./Simulation.ts";
 import { composeEdits } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
@@ -248,6 +248,21 @@ const verifiedFirst: Order.Order<VerifiedRemedy> = Order.combineAll([
   Order.mapInput(Order.Number, (remedy: VerifiedRemedy) => remedy.branchRank ?? 0),
 ]);
 
+/**
+ * What a remedy verification of one recorded denial comes to, said before it runs: refused with the reason no run can
+ * be had, or planned with how many evaluations it makes and the verification itself.
+ *
+ * `verify` is the one run a host makes after it has the remedies grant (INV-QD-513): it never reaches a resolver
+ * (`runs` counts evaluations over the record's own replay, over fixtures, all in this process) and it answers a
+ * `RemedyReport`, so a caller that has the plan has said how much it will do before it does it.
+ */
+export type RemedyRun = Data.TaggedEnum<{
+  Refused: { readonly reason: string };
+  Planned: { readonly runs: number; readonly verify: Effect.Effect<RemedyReport> };
+}>;
+
+export const RemedyRun = Data.taggedEnum<RemedyRun>();
+
 /** The sweep that supplies every single remedy: only what the policy asks for, never a weakening. */
 const singleRemedies = (source: SimulationSource) => ({ weakenings: false, remedies: true, source });
 
@@ -384,3 +399,20 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
     ),
   });
 });
+
+/**
+ * The remedy verification a host with no Simulator can make of one recorded denial: a replay of the record over fixtures,
+ * the dock's own `verifyRemedies`, and nothing else (ADR-QD-249).
+ *
+ * The dock verifies against the Simulator's input and source; a terminal or an agent has neither, so the input is
+ * `replayInput`'s and the source is `fixtures`, which cannot reach a host's resolver. A row that is no replayable decision
+ * is `Refused` with `replayInput`'s reason. A replay that does not reproduce the record is the report's `NotCalibrated`,
+ * as in the dock, so a remedy is never measured against a run that disagrees with what happened.
+ */
+export const remedyRunOf = (entry: TimelineEntry, denied: Denied): RemedyRun => {
+  const replay = replayInput(entry);
+  if (replay._tag !== "Replayable") return RemedyRun.Refused({ reason: replay.reason });
+  const { runs } = planRemedies(entry, denied, replay.input, fixtures);
+  const source: PreparedSource = { _tag: "Ready", source: fixtures, captured: undefined };
+  return RemedyRun.Planned({ runs, verify: verifyRemedies(entry, denied, replay.input, source) });
+};

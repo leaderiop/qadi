@@ -408,7 +408,7 @@ export { whoCanText } from "./model/WhoCanText.ts";
 export type { WhoCanText } from "./model/WhoCanText.ts";
 export { WhyNot, WhyNotBlocker, whyNot, whyNotOf } from "./model/WhyNot.ts";
 export type { WhyNotBranch } from "./model/WhyNot.ts";
-export { EvaluateAllOutcome, RemedyReport, RemedyResult } from "./model/WhyNotRun.ts";
+export { EvaluateAllOutcome, RemedyReport, RemedyResult, RemedyRun, remedyRunOf } from "./model/WhyNotRun.ts";
 export type { CalibrationRefusal, VerifiedRemedy } from "./model/WhyNotRun.ts";
 export { WhyNotState } from "./model/WhyNotSession.ts";
 export type { WhyNotSession } from "./model/WhyNotSession.ts";

@@ -1,5 +1,5 @@
 import { allOf, hasRelationship, hasRole } from "@qadi/core";
-import { cliText, dockText, traceText, whyNotText } from "@qadi/devtools";
+import { cliText, dockText, whyNotText } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -148,14 +148,14 @@ describe("qadi explain: trace, why not and remedies", () => {
     ),
   );
 
-  it.live("prints the not-retained sentence for a decision whose port calls were not collected", () =>
+  it.live("prints the evaluate row alone, and no call row, for a decision that asked no port", () =>
     withFixture({}, (fixture) =>
       Effect.gen(function* () {
         yield* fixture.decide({ subject: "alice", evaluationId: EVALUATION_ID, at: AT });
         const run = yield* explain(fixture, [EVALUATION_ID]);
         expect(run.out).toContain(dockText.subViews.trace);
-        expect(run.out).toContain(`  ${traceText.notRetained("NotCollected")}`);
-        expect(run.out.some((text) => /^ {2}step\s+starts/.test(text))).toBe(false);
+        expect(run.out.some((text) => text.startsWith("  evaluate ") && text.endsWith("0 port calls"))).toBe(true);
+        expect(run.out.some((text) => /^ {2}evaluate\s+\+0 ms\s+0 ms\s+decided$/.test(text))).toBe(true);
       }),
     ),
   );
@@ -266,10 +266,13 @@ describe("qadi explain: hostile record text", () => {
         });
         const run = yield* explain(fixture, [EVALUATION_ID]);
         expect(run.code).toBe(0);
+        const over = [...text].slice(0, 257).join("");
         for (const line of run.out) {
           expect(line).not.toMatch(/[\p{Cc}\p{Cf}]/u);
-          for (const cell of line.split(/ {2,}/)) expect([...cell].length).toBeLessThanOrEqual(256 + 16);
+          // Record text is capped at the bound with an ellipsis, so its 257th code point is never written.
+          if ([...text].length > 256) expect(line).not.toContain(over);
         }
+        if ([...text].length > 256) expect(run.out.some((line) => line.includes("…"))).toBe(true);
       }),
     ),
   );

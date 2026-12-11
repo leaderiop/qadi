@@ -299,6 +299,13 @@ describe("whyNotText, remedies", () => {
     );
   });
 
+  it("a requirement no remedy could be built for is its name, a dash and its reason, in one line (DVCLI-02)", () => {
+    assert.strictEqual(
+      whyNotText.skippedRemedy({ requirement: "a custom check", reason: "no edit can supply it" }),
+      "a custom check — no edit can supply it",
+    );
+  });
+
   it("the announcement counts each class and leaves a zero part out", () => {
     const verified = (...results: ReadonlyArray<RemedyResult>) =>
       RemedyReport.Verified({ remedies: results.map(remedy), skipped: [] });

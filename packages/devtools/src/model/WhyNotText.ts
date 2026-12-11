@@ -7,6 +7,7 @@
  * question, answered by the value (`omitted` is `undefined` when nothing was left out).
  */
 import type { InspectNode } from "./Inspect.ts";
+import type { SkippedRemedy } from "./Remedies.ts";
 import { WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
@@ -66,6 +67,8 @@ export interface WhyNotText {
   readonly combinedLead: (rank: number) => string;
   /** The sentence where a verification found nothing to verify. */
   readonly noRemedy: () => string;
+  /** The footnote line for a requirement no remedy could be built for: the requirement, then why. */
+  readonly skippedRemedy: (one: SkippedRemedy) => string;
   /** The polite announcement when a verification finished. */
   readonly remediesAnnouncement: (report: RemedyReport) => string;
 }
@@ -191,5 +194,6 @@ export const whyNotText: WhyNotText = {
   remedyResult,
   combinedLead: (rank) => `fix for branch ${rank}:`,
   noRemedy: () => "No remedy was found: no edit built from this policy makes it allow.",
+  skippedRemedy: ({ requirement, reason }) => `${requirement} — ${reason}`,
   remediesAnnouncement,
 };

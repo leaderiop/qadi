@@ -1,18 +1,25 @@
 import {
-  DEFAULT_TIMELINE_CAPACITY,
   cliText,
+  DEFAULT_TIMELINE_CAPACITY,
   emptyTimeline,
+  Grant,
   ingestAll,
   logLine,
   readOutcome,
+  RemedyReport,
+  RemedyRun,
+  remedyRunOf,
   sourceFromStream,
   SourceState,
+  traceView,
+  whyNot,
 } from "@qadi/devtools";
-import type { TimelineEntry } from "@qadi/devtools";
+import type { PortCallLog, TimelineEntry } from "@qadi/devtools";
 import * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import type * as Stdio from "effect/Stdio";
 import * as Argument from "effect/cli/Argument";
 import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
@@ -20,12 +27,13 @@ import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { EXPLAIN_TEXT_BOUND } from "./Bounds.ts";
 import { readCredentials } from "./Credentials.ts";
 import { explainLines } from "./ExplainLayout.ts";
-import type { ExplainReading } from "./ExplainLayout.ts";
+import type { ExplainReading, RemediesReading } from "./ExplainLayout.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
 import { timeOf, write } from "./Output.ts";
 import { stateLineOf, TailState } from "./TailLine.ts";
-import { terminalSafe } from "./TerminalText.ts";
+import { styled, terminalSafe } from "./TerminalText.ts";
 import {
+  grantOf,
   makeUpstream,
   parseUpstream,
   probeRead,
@@ -34,6 +42,7 @@ import {
   UpstreamRefused,
   UpstreamUnreachable,
 } from "./Upstream.ts";
+import type { Upstream } from "./Upstream.ts";
 
 /**
  * The server does not hold the decision asked for: its evaluation id is in no record of the backlog. Exit `Refused`.
@@ -53,15 +62,27 @@ export class DecisionNotRetained extends Data.TaggedError("DecisionNotRetained")
 
 type DecisionEntry = Extract<TimelineEntry, { readonly _tag: "TimelineDecision" }>;
 
+/** What a log that was never handed over says: it vouches for no evaluation, so a record reads as not collected. */
+const NO_PORT_CALLS: PortCallLog = { calls: [], dropped: 0, capacity: 0 };
+
 /**
- * One held decision read once, by the dock's models: the cells of its row and what it came to.
+ * One held decision read once: the cells, the outcome, the trace, the why-not and the remedies, all by the dock's models.
  *
- * Nothing is evaluated here: every reading is a model's read of the record (`logLine`, `readOutcome`).
+ * Nothing is evaluated here: every reading is a model's read of the record (`readOutcome`, `traceView`, `whyNot`), and the
+ * remedies were verified by the caller, which asked for the grant.
  */
-export const readingOf = (entry: DecisionEntry, time: string): ExplainReading => ({
+export const readingOf = (
+  entry: DecisionEntry,
+  time: string,
+  log: PortCallLog | undefined,
+  remedies: RemediesReading,
+): ExplainReading => ({
   line: logLine(entry),
   time,
   outcome: readOutcome(entry.decision.policy, entry.decision.outcome, undefined),
+  trace: traceView(entry, log ?? NO_PORT_CALLS),
+  whyNot: whyNot(entry),
+  remedies,
 });
 
 /**
@@ -76,12 +97,31 @@ const findDecision = (entries: ReadonlyArray<TimelineEntry>, id: string): Decisi
   );
 
 /**
+ * The remedies section of one run: asked only for a denial, and shown only under the remedies grant's exact 204, probed now.
+ *
+ * Without the grant nothing about remedies is run or said (INV-QD-513, T-127-68). With it, the plan sentence goes to stderr
+ * first, then the run verifies each remedy by re-evaluation in the sealed environment, through `@qadi/devtools`' own
+ * verification: there is no evaluator in this command.
+ */
+const remediesOf = (upstream: Upstream, entry: DecisionEntry, canColor: boolean) =>
+  Effect.gen(function* (): Effect.fn.Return<RemediesReading, never, Stdio.Stdio> {
+    const reading = whyNot(entry);
+    if (reading._tag !== "Denied") return { _tag: "NotApplicable" };
+    if (!Grant.$is("Granted")(yield* grantOf(upstream, "remedies"))) return { _tag: "NotGranted" };
+    const run = remedyRunOf(entry, reading);
+    if (RemedyRun.$is("Refused")(run)) return { _tag: "Reported", report: RemedyReport.Refused({ reason: run.reason }) };
+    yield* write("stderr", styled("dim", cliText.remediesPlan(run.runs), canColor));
+    return { _tag: "Reported", report: yield* run.verify };
+  });
+
+/**
  * `qadi explain <url> <decision>`: one held decision explained in the dock's words (DVCLI-02).
  *
  * The read is probed first, as `tail`'s is, then the server's held records are read once through the dock's own source
  * (the stream's prelude, which is the backlog) and the entry whose evaluation id is `<decision>` is explained from the
- * dock's models. Nothing is evaluated on the server and nothing here evaluates. An id the server does not hold is the
- * typed refusal `DecisionNotRetained`, with stdout empty.
+ * dock's models: `readOutcome`, `traceView`, `whyNot`. Nothing is evaluated on the server and
+ * nothing here evaluates: the one thing that runs policies is `@qadi/devtools`' remedy verification, behind the remedies
+ * grant. An id the server does not hold is the typed refusal `DecisionNotRetained`, with stdout empty.
  */
 export const explainCommand = Command.make(
   "explain",
@@ -125,7 +165,9 @@ export const explainCommand = Command.make(
           const entry = findDecision(timeline.entries, config.decision);
           if (entry === undefined) return yield* new DecisionNotRetained({ id: config.decision, held: read.backlog.length });
 
-          const reading = readingOf(entry, yield* timeOf(entry.at));
+          const remedies = yield* remediesOf(upstream, entry, canColor);
+          const time = yield* timeOf(entry.at);
+          const reading = readingOf(entry, time, probed._tag === "Granted" ? probed.reading.portCalls : undefined, remedies);
           yield* Effect.forEach(explainLines(reading, canColor), (text) => write("stdout", text), { discard: true });
         }),
       );

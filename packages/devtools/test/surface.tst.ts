@@ -137,6 +137,7 @@ import {
   type Grant,
   type Grants,
   type RemedyResult,
+  type RemedyRun,
   type RemoteDiagnostics,
   type ReplayResult,
   type ReplaySeed,
@@ -383,6 +384,7 @@ export type {
   Grants,
   RemedyReport,
   RemedyResult,
+  RemedyRun,
   RemoteDiagnostics,
   ReplayBase,
   ReplayEnvironment,
@@ -1185,6 +1187,11 @@ test("a why-not reading is not a denial, undisclosed, or a denial with its branc
 
 test("a remedy's result is a verified allow, a verdict that does not suffice, or a run that failed (DVEXP-01, ADR-QD-246)", () => {
   expect<RemedyResult["_tag"]>().type.toBe<"VerifiedAllow" | "DoesNotSuffice" | "CouldNotVerify">();
+});
+
+test("a remedy run is refused with its reason, or planned with its count and its verification (DVCLI-02, ADR-QD-249)", () => {
+  expect<RemedyRun["_tag"]>().type.toBe<"Refused" | "Planned">();
+  expect<Extract<RemedyRun, { readonly _tag: "Planned" }>["runs"]>().type.toBe<number>();
 });
 
 test("a trace is timed, not retained, or has no evaluation (DVEXP-03, ADR-QD-246)", () => {
