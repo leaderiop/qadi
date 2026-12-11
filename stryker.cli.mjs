@@ -12,6 +12,7 @@ export const perFileFloor = [
   "packages/cli/src/Upstream.ts",
   "packages/cli/src/Escape.ts",
   "packages/cli/src/TerminalText.ts",
+  "packages/cli/src/TailLine.ts",
   "packages/cli/src/mcp/Untrusted.ts",
 ];
 
@@ -21,7 +22,8 @@ export const perFileFloor = [
  * with), the credential list and its header parse (`Credentials.ts`, which headers are sent and which are refused),
  * the `--header` flag (`Flags.ts`, which credential names argv may not carry), the upstream client (`Upstream.ts`, which URLs
  * are admitted, which answer each status is, and that a grant is asked for on every call), and the text-safety trio
- * (`Escape.ts`, `TerminalText.ts` and `mcp/Untrusted.ts`, which characters reach a terminal or an agent and as what). Each later plan adds the pure
+ * (`Escape.ts`, `TerminalText.ts` and `mcp/Untrusted.ts`, which characters reach a terminal or an agent and as what), and `TailLine.ts` (the layout of a `qadi tail` line and its
+ * state lines: which cell goes where, what is capped, what is coloured). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the tool-grant table, the mode computation and the
  * proxy's route table with its Host and Origin checks.
@@ -71,6 +73,7 @@ export default {
     "packages/cli/src/Upstream.ts",
     "packages/cli/src/Escape.ts",
     "packages/cli/src/TerminalText.ts",
+    "packages/cli/src/TailLine.ts",
     "packages/cli/src/mcp/Untrusted.ts",
   ],
 

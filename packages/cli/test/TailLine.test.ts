@@ -71,7 +71,7 @@ describe("tailLine", () => {
   it("escapes record text and never prints a control byte, a bidi override or a newline", () => {
     const text = tailLine(lineOf({ subject: "a\u001b[2Jb\nc‮evil" }), TIME, true);
     // The only escape bytes of a coloured line are the CLI's own colour spans.
-    expect(text.replace(/\u001b\[[0-9;]*m/g, "")).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+    expect(text.replace(new RegExp(`${ESC}\\[[0-9;]*m`, "g"), "")).not.toMatch(/[\p{Cc}\p{Cf}]/u);
     expect(text).toContain("a\\u{1b}[2Jb\\u{a}c\\u{202e}evil");
   });
 
@@ -104,11 +104,11 @@ describe("tailLine", () => {
 
   describe("colour", () => {
     it.each([
-      ["Allow", "ALLOW", "32"],
-      ["Deny", "DENY", "1;31"],
-      ["Error", "ERROR", "33"],
-      ["Unknown", "NO DECISION", "2"],
-    ] as const)("draws %s's label in SGR %s and the time dim, each span ending in a reset", (verdict, label, code) => {
+      { verdict: "Allow", label: "ALLOW", code: "32" },
+      { verdict: "Deny", label: "DENY", code: "1;31" },
+      { verdict: "Error", label: "ERROR", code: "33" },
+      { verdict: "Unknown", label: "NO DECISION", code: "2" },
+    ] as const)("draws a $verdict row's label in SGR $code and the time dim, each span ending in a reset", ({ verdict, label, code }) => {
       const text = tailLine(lineOf({ verdict, verdictLabel: label }), TIME, true);
       expect(text.startsWith(`${ESC}[2m${TIME}${ESC}[0m  ${ESC}[${code}m${label}${ESC}[0m`)).toBe(true);
       expect(text.split(ESC).length - 1).toBe(4);

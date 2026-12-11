@@ -57,7 +57,7 @@ interface RunningTail {
   readonly until: (check: () => boolean) => Effect.Effect<void>;
   /** Interrupts the command, as a SIGINT does, and waits for its finalizers. */
   readonly stop: Effect.Effect<void>;
-  readonly exit: Effect.Effect<unknown>;
+  readonly exit: Effect.Effect<Exit.Exit<unknown, unknown>>;
 }
 
 const linesOf = (chunks: ReadonlyArray<string>): ReadonlyArray<string> =>
@@ -198,11 +198,11 @@ describe("qadi tail", () => {
       return code;
     };
 
-    const refused = (respond: FixtureUpstreamOptions["respond"]) =>
+    const refused = (respond: NonNullable<FixtureUpstreamOptions["respond"]>) =>
       withFixture({ respond }, (fixture) =>
         Effect.gen(function* () {
           const tail = yield* startTail(fixture, []);
-          const exit = (yield* tail.exit) as Exit.Exit<unknown, unknown>;
+          const exit = yield* tail.exit;
           return { code: codeOf(exit), out: tail.out(), err: tail.err() };
         }),
       );
@@ -252,7 +252,7 @@ describe("qadi tail", () => {
           yield* tail.until(() => tail.err().some((text) => text.startsWith("live: following")));
           fixture.setPermissions([]);
           fixture.cutStreams();
-          const exit = (yield* tail.exit) as Exit.Exit<unknown, unknown>;
+          const exit = yield* tail.exit;
           expect(codeOf(exit)).toBe(3);
           expect(tail.out()).toEqual([]);
         }),
@@ -265,7 +265,7 @@ describe("qadi tail", () => {
       withFixture({}, (fixture) =>
         Effect.gen(function* () {
           const tail = yield* startTail(fixture, ["--backlog", value]);
-          const exit = (yield* tail.exit) as Exit.Exit<unknown, unknown>;
+          const exit = yield* tail.exit;
           let code = -1;
           exitTeardown(exit, (number) => {
             code = number;
@@ -399,8 +399,7 @@ describe("qadi tail", () => {
           yield* tail.until(() => tail.err().some((entry) => entry.startsWith("live: following")));
           yield* tail.stop;
           expect(tail.out()).toHaveLength(1);
-          // eslint-disable-next-line no-control-regex
-          expect(tail.out()[0]).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/);
+          expect(tail.out()[0]).not.toMatch(/[\p{Cc}\p{Cf}]/u);
           for (const cell of (tail.out()[0] ?? "").split(/ {2,}/)) expect([...cell].length).toBeLessThanOrEqual(64);
         }),
       ),
@@ -413,7 +412,7 @@ describe("qadi tail", () => {
           const tail = yield* startTail(fixture, [], { canColor: true });
           yield* tail.until(() => tail.err().some((entry) => entry.includes("live: following")));
           yield* tail.stop;
-          const own = tail.out().join("\n").replace(/\u001b\[[0-9;]*m/g, "");
+          const own = tail.out().join("\n").replace(new RegExp(`${"\u001b"}\\[[0-9;]*m`, "g"), "");
           expect(own).not.toContain("\u001b");
           expect(tail.out().join("\n")).toContain("\\u{1b}");
         }),
