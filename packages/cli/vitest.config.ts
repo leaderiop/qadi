@@ -7,6 +7,8 @@ export default defineConfig({
       // Resolve workspace packages to source, matching tsconfig `paths`.
       "@qadi/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)),
       "@qadi/http": fileURLToPath(new URL("../http/src/index.ts", import.meta.url)),
+      // The subpath first: an alias key also matches the paths below it, so the root alias would claim it.
+      "@qadi/devtools/server": fileURLToPath(new URL("../devtools/src/server/index.ts", import.meta.url)),
       "@qadi/devtools": fileURLToPath(new URL("../devtools/src/index.ts", import.meta.url)),
     },
   },

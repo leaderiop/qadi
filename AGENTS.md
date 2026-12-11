@@ -1228,7 +1228,8 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   else, so no Node built-in and no platform runtime can enter the code a test drives without a process. `bin/` reaches
   `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`
   and `../package.json`, and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `test/` reaches what `src/` and `bin/`
-  do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin. A specifier that is not a string literal is refused in every
+  do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
+  fixture upstream serves a real `devtoolsServer` (`CLI_TEST_QADI_SUBPATHS`). A specifier that is not a string literal is refused in every
   row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
   for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
   and every other rule's allowlist are not widened to admit the CLI: its `src/` is inside their scope, and the bin is outside it.

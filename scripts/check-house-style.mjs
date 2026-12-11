@@ -107,8 +107,8 @@
  * `@qadi/core`, `@qadi/http`, `@qadi/devtools` and relative `.ts` paths inside `src/` and nothing else, so no Node
  * built-in and no platform runtime enters it; `bin/`, the one runtime file, reaches `@effect/platform-node`
  * subpaths (never the root barrel), `effect/*` namespaces, relative paths into `src/` and `../package.json`, and
- * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`
- * and the platform subpaths. A specifier that is not a string literal is refused in every row. It fails when its
+ * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`,
+ * the platform subpaths and `@qadi/devtools/server`, which the fixture upstream serves a real `devtoolsServer` from. A specifier that is not a string literal is refused in every row. It fails when its
  * walk of `src` finds no file or its scan cannot run, and it carries planted self-tests in both directions
  * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c). `CLI_BIN_BUDGET` counts the bin's `node:*` reaches per
  * file, checked in both directions with a names guard and a check against section 13c's table, and
@@ -5256,6 +5256,11 @@ const CLI_TEST = "packages/cli/test/";
 const CLI_MANIFEST = "packages/cli/package.json";
 /** The Qadi packages the CLI's `src` and tests reach, each by its root and no path under it. */
 const CLI_QADI_ROOTS = new Set(["@qadi/core", "@qadi/http", "@qadi/devtools"]);
+/**
+ * The one Qadi subpath a CLI test reaches: the fixture upstream serves a real `devtoolsServer` (`test/support/FixtureUpstream.ts`),
+ * which only `@qadi/devtools/server` exports. `src/` stays on the roots, so the CLI itself never links the server preset.
+ */
+const CLI_TEST_QADI_SUBPATHS = new Set(["@qadi/devtools/server"]);
 /** Whether a specifier is a namespace of `effect/` that is not `effect/ui` or a path under it. */
 const cliEffectNamespace = (specifier) => specifier.startsWith("effect/") && !underEffectUi(specifier);
 /** Whether a specifier is a `@effect/platform-node` subpath: the root barrel loads every runtime, so it is no subpath. */
@@ -5294,7 +5299,7 @@ const CLI_ROWS = [
   {
     prefix: CLI_TEST,
     description:
-      "@effect/vitest, vitest, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools and relative .ts paths inside the package",
+      "@effect/vitest, vitest, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
     allows: (rel, specifier) =>
       specifier === "@effect/vitest" ||
       specifier === "vitest" ||
@@ -5302,6 +5307,7 @@ const CLI_ROWS = [
       cliPlatformSubpath(specifier) ||
       cliEffectNamespace(specifier) ||
       CLI_QADI_ROOTS.has(specifier) ||
+      CLI_TEST_QADI_SUBPATHS.has(specifier) ||
       cliRelativeWithin(rel, specifier, [CLI_SRC, CLI_BIN, CLI_TEST], true),
   },
 ];
@@ -5378,6 +5384,9 @@ const cliImportPlants = [
   { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },
   { what: "`@effect/platform-node` root barrel import in a test", rel: CLI_PLANT_TEST, text: 'import * as NodeContext from "@effect/platform-node";\n', refused: true },
   { what: "`@qadi/devtools-ui` import in a test", rel: CLI_PLANT_TEST, text: 'import { mountDevtools } from "@qadi/devtools-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in a test, the fixture upstream's one subpath", rel: CLI_PLANT_TEST, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: false },
+  { what: "`@qadi/devtools/server/DevtoolsServer` deep import in a test, where only the one subpath stands", rel: CLI_PLANT_TEST, text: 'import { devtoolsServer } from "@qadi/devtools/server/DevtoolsServer";\n', refused: true },
+  { what: "`@qadi/devtools/react` import in a test, a subpath the CLI has no use for", rel: CLI_PLANT_TEST, text: 'import { useDevtoolsFeed } from "@qadi/devtools/react";\n', refused: true },
   { what: "a non-literal `import(name)` in a test", rel: CLI_PLANT_TEST, text: "const m = import(name);\n", refused: true },
   { what: "`@effect/vitest`, `node:child_process`, platform-node subpath, `effect/*` and relative imports in a test", rel: CLI_PLANT_TEST, text: 'import { it } from "@effect/vitest";\nimport { spawnSync } from "node:child_process";\nimport * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";\nimport * as Effect from "effect/Effect";\nimport { qadiCommand } from "../src/Program.ts";\nimport { belowNodeFloor } from "./NodeFloor.ts";\n', refused: false },
 ];
