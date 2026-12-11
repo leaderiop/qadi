@@ -8,6 +8,7 @@ import * as CliError from "effect/cli/CliError";
 import {
   CREDENTIAL_HEADERS,
   CredentialOnArgv,
+  DuplicateCredential,
   HeaderFlagMalformed,
   HeadersMalformed,
   isCredentialHeader,
@@ -68,6 +69,33 @@ describe("readCredentials", () => {
     }),
   );
 
+  it.effect("refuses QADI_TOKEN beside an Authorization line, naming the header and no value", () =>
+    Effect.gen(function* () {
+      const failure = yield* Effect.flip(readWith({ QADI_TOKEN: TOKEN, QADI_HEADERS: `Authorization: Bearer ${KEY}` }));
+      expect(failure).toEqual(new DuplicateCredential({ name: "authorization" }));
+      for (const output of renderings(failure)) {
+        for (const secret of [TOKEN, KEY]) expect(output).not.toContain(secret);
+      }
+    }),
+  );
+
+  it.effect("refuses the same credential header twice in QADI_HEADERS, whatever its case", () =>
+    Effect.gen(function* () {
+      const failure = yield* Effect.flip(readWith({ QADI_HEADERS: `Cookie: ${COOKIE}\nX-Api-Key: ${KEY}\nCOOKIE: other` }));
+      expect(failure).toEqual(new DuplicateCredential({ name: "cookie" }));
+    }),
+  );
+
+  it.effect("admits two different credential headers, and a header that is no credential given twice", () =>
+    Effect.gen(function* () {
+      const list = yield* readWith({
+        QADI_TOKEN: TOKEN,
+        QADI_HEADERS: `Cookie: ${COOKIE}\nX-Trace: a\nX-Trace: b`,
+      });
+      expect(reveal(list).map(([name]) => name)).toEqual(["authorization", "cookie", "x-trace", "x-trace"]);
+    }),
+  );
+
   it.effect("answers an empty list with neither set", () =>
     Effect.gen(function* () {
       expect(yield* readWith({})).toEqual([]);
@@ -123,6 +151,9 @@ describe("the refusals", () => {
     );
     expect(new HeadersMalformed({ line: 3 })[CliError.userMessage]).toBe('QADI_HEADERS: line 3 is not "Name: value"');
     expect(new HeaderFlagMalformed({ position: 2 })[CliError.userMessage]).toBe('--header 2: not "Name: value"');
+    expect(new DuplicateCredential({ name: "authorization" })[CliError.userMessage]).toBe(
+      "authorization: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line",
+    );
   });
 });
 

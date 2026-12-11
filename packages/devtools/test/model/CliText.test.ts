@@ -186,6 +186,23 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.headersLine(3)).toBe('QADI_HEADERS: line 3 is not "Name: value"');
   });
 
+  it("names only the position of a malformed --header, never its text", () => {
+    expect(startup.headerFlag(2)).toBe('--header 2: not "Name: value"');
+    expect(startup.headerFlag.length).toBe(1);
+  });
+
+  it("refuses a credential header set twice, naming the header and the one place to set it", () => {
+    expect(startup.duplicateCredential("authorization")).toBe(
+      "authorization: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line",
+    );
+    expect(startup.duplicateCredential.length).toBe(1);
+  });
+
+  it("refuses an upstream that is no URL or has the wrong scheme, quoting none of what was typed", () => {
+    expect(startup.upstreamNotUrl).toBe("the upstream is not a URL: pass its address, such as https://api.example.test/__qadi");
+    expect(startup.upstreamScheme).toBe("the upstream URL must start with https:// or http://: pass its address, such as https://api.example.test/__qadi");
+  });
+
   it("names the catalogue path and the stage, never its content", () => {
     expect(startup.catalogue("./catalogue.json", "TooDeep")).toBe("--catalogue ./catalogue.json: TooDeep");
   });

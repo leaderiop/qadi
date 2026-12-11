@@ -1048,6 +1048,10 @@ test("the CLI's words are one closed record of sentences, each a function of the
   expect<CliText["startup"]["credentialOnArgv"]>().type.toBe<(name: string) => string>();
   expect<CliText["startup"]["credentialInUrl"]>().type.toBe<(scheme: string, host: string) => string>();
   expect<CliText["startup"]["headersLine"]>().type.toBe<(line: number) => string>();
+  expect<CliText["startup"]["headerFlag"]>().type.toBe<(position: number) => string>();
+  expect<CliText["startup"]["duplicateCredential"]>().type.toBe<(name: string) => string>();
+  expect<CliText["startup"]["upstreamNotUrl"]>().type.toBe<string>();
+  expect<CliText["startup"]["upstreamScheme"]>().type.toBe<string>();
   expect<CliText["refusals"]["malformed"]>().type.toBe<(stage: "NotJson" | "TooDeep" | "Malformed") => string>();
 });
 

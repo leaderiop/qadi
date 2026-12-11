@@ -6,9 +6,19 @@ import * as Exit from "effect/Exit";
 import * as Runtime from "effect/Runtime";
 import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
-import { CredentialOnArgv, HeaderFlagMalformed, HeadersMalformed } from "../src/Credentials.ts";
+import { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "../src/Credentials.ts";
 import { EXIT_NUMBERS, ExitCode, exitCodeOf, exitTeardown, type CliRefusal } from "../src/ExitCode.ts";
 import { qadiCommand } from "../src/Program.ts";
+import {
+  CredentialInUrl,
+  InsecureUpstream,
+  NoDiagnosticsRoute,
+  UpstreamMalformed,
+  UpstreamRedirected,
+  UpstreamRefused,
+  UpstreamUnreachable,
+  UsageRefused,
+} from "../src/Upstream.ts";
 import { CliTestLayer } from "./CliTestLayer.ts";
 
 /** The code `exitTeardown` gives an exit. */
@@ -46,6 +56,17 @@ describe("exitCodeOf", () => {
     [new CredentialOnArgv({ name: "cookie" }), "Usage"],
     [new HeaderFlagMalformed({ position: 1 }), "Usage"],
     [new HeadersMalformed({ line: 2 }), "Usage"],
+    [new DuplicateCredential({ name: "authorization" }), "Usage"],
+    [new CredentialInUrl({ scheme: "https", host: "api.example.test" }), "Usage"],
+    [new InsecureUpstream({ label: "http://api.example.test" }), "Usage"],
+    [new UsageRefused({ reason: "Scheme" }), "Usage"],
+    [new UsageRefused({ reason: "NotAUrl" }), "Usage"],
+    [new UpstreamRefused({ status: 401 }), "Refused"],
+    [new UpstreamRefused({ status: 403 }), "Refused"],
+    [new UpstreamRedirected({ status: 302 }), "Refused"],
+    [new NoDiagnosticsRoute(), "Refused"],
+    [new UpstreamUnreachable({ label: "https://api.example.test", cause: "TransportError" }), "Unreachable"],
+    [new UpstreamMalformed({ stage: "Malformed" }), "Malformed"],
   ];
 
   it("maps each refusal to its code", () => {
