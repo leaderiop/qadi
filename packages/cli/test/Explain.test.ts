@@ -1,17 +1,22 @@
 import { allOf, hasRelationship, hasRole } from "@qadi/core";
+import { cliText, dockText, traceText, whyNotText } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { exitTeardown } from "../src/ExitCode.ts";
 import { qadiCommand } from "../src/Program.ts";
 import { CliTestServices } from "./CliTestLayer.ts";
-import { FIXTURE_TOKEN, fixtureUpstream } from "./support/FixtureUpstream.ts";
+import { FIXTURE_TOKEN, fixtureUpstream, READ } from "./support/FixtureUpstream.ts";
 import type { FixtureUpstream, FixtureUpstreamOptions } from "./support/FixtureUpstream.ts";
-import { stdioCapture } from "./support/SecretSearch.ts";
+import { HOSTILE_STRINGS } from "./support/HostileCorpus.ts";
+import { assertNoSecret, stdioCapture } from "./support/SecretSearch.ts";
 
 /** 2026-12-10 10:02:14.311 UTC, the stamp the example of the UI-SPEC shows. */
 const AT = Date.UTC(2026, 11, 10, 10, 2, 14, 311);
@@ -23,6 +28,8 @@ interface ExplainRun {
   readonly out: ReadonlyArray<string>;
   readonly err: ReadonlyArray<string>;
   readonly code: number;
+  /** The refusal's own sentence, which the program's exit writes to stderr; empty for a run that ended well. */
+  readonly message: string;
 }
 
 const linesOf = (chunks: ReadonlyArray<string>): ReadonlyArray<string> => chunks.join("").split("\n").slice(0, -1);
@@ -52,8 +59,14 @@ const explain = (
         ),
       ),
     );
-    return { out: linesOf(capture.out), err: linesOf(capture.err), code: codeOf(exit) };
+    return { out: linesOf(capture.out), err: linesOf(capture.err), code: codeOf(exit), message: messageOf(exit) };
   });
+
+const messageOf = (exit: Exit.Exit<unknown, unknown>): string => {
+  if (Exit.isSuccess(exit)) return "";
+  const failure = Cause.squash(exit.cause);
+  return Predicate.hasProperty(failure, CliError.userMessage) ? String(failure[CliError.userMessage]) : "";
+};
 
 const codeOf = (exit: Exit.Exit<unknown, unknown>): number => {
   let code = -1;
@@ -106,6 +119,176 @@ describe("qadi explain", () => {
         expect(run.out[0]).toContain("ALLOW");
         expect(run.out).toContain("Explanation");
         expect(run.out.some((text) => text.startsWith("  ✓ ") && text.endsWith("  ALLOW"))).toBe(true);
+      }),
+    ),
+  );
+});
+
+const DENIAL = {
+  subject: "alice",
+  resource: { id: "doc-1" },
+  evaluationId: EVALUATION_ID,
+  at: AT,
+  policy: allOf([hasRole("member"), hasRelationship("author-of")]),
+  roles: ["member"],
+} as const;
+
+const REMEDY_WORD = /remed/i;
+
+describe("qadi explain: trace, why not and remedies", () => {
+  it.live("prints the Trace as a four-column table when the evaluation made port calls", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.out).toContain(dockText.subViews.trace);
+        expect(run.out.some((text) => /^ {2}step\s+starts\s+takes\s+outcome$/.test(text))).toBe(true);
+        expect(run.out.some((text) => text.startsWith("  RelationshipResolver · relation=author-of"))).toBe(true);
+      }),
+    ),
+  );
+
+  it.live("prints the not-retained sentence for a decision whose port calls were not collected", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide({ subject: "alice", evaluationId: EVALUATION_ID, at: AT });
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.out).toContain(dockText.subViews.trace);
+        expect(run.out).toContain(`  ${traceText.notRetained("NotCollected")}`);
+        expect(run.out.some((text) => /^ {2}step\s+starts/.test(text))).toBe(false);
+      }),
+    ),
+  );
+
+  it.live("prints Why not for a denial and none for an allow", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        yield* fixture.decide({ subject: "bob", allowed: true, evaluationId: "ev_0000000000000002", at: AT + 1000 });
+        const denied = yield* explain(fixture, [EVALUATION_ID]);
+        const allowed = yield* explain(fixture, ["ev_0000000000000002"]);
+        expect(denied.out).toContain(dockText.subViews.whyNot);
+        expect(allowed.out).not.toContain(dockText.subViews.whyNot);
+      }),
+    ),
+  );
+
+  it.live("prints remedies only on the remedies grant's 204, and the plan sentence on stderr first", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.code).toBe(0);
+        expect(run.out).toContain(whyNotText.headings.remedies);
+        expect(run.err.some((text) => /^Verifying remedies runs \d+ evaluations?, all in this process\.$/.test(text))).toBe(true);
+        expect(cliText.remediesPlan(5)).toContain("Verifying remedies runs 5");
+      }),
+    ),
+  );
+
+  it.live("prints no remedies and says no remedy word under a 403 grant", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        fixture.setPermissions([READ]);
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.code).toBe(0);
+        expect([...run.out, ...run.err].join("\n")).not.toMatch(REMEDY_WORD);
+      }),
+    ),
+  );
+
+  it.live("prints no remedies and says no remedy word when the server mounts no remedies route", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect([...run.out, ...run.err].join("\n")).not.toMatch(REMEDY_WORD);
+      }),
+    ),
+  );
+
+  it.live("asks for remedies on a denial only, so an allow makes no grant request for them", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide({ subject: "bob", allowed: true, evaluationId: EVALUATION_ID, at: AT });
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.err.join("\n")).not.toMatch(REMEDY_WORD);
+        expect(fixture.requests.some((request) => request.url.includes("remedies"))).toBe(false);
+      }),
+    ),
+  );
+});
+
+describe("qadi explain: refusals", () => {
+  it.live("refuses an id the server does not hold with its sentence, stdout empty, and exits 3", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, ["ev_00000000deadbeef"]);
+        expect(run.code).toBe(3);
+        expect(run.out).toEqual([]);
+        expect(run.message).toBe(cliText.refusals.notRetained("ev_00000000deadbeef", 1));
+      }),
+    ),
+  );
+
+  it.live("exits 3 for a 403, 4 for a closed socket and 5 for a body that is not the wire", () =>
+    Effect.gen(function* () {
+      const codes: Array<number> = [];
+      for (const respond of [
+        () => new Response("no", { status: 403 }),
+        () => new TypeError("fetch failed"),
+        () => new Response("<html>sign in</html>", { status: 200 }),
+      ]) {
+        const run = yield* withFixture({ respond }, (fixture) => explain(fixture, [EVALUATION_ID]));
+        expect(run.out).toEqual([]);
+        codes.push(run.code);
+      }
+      expect(codes).toEqual([3, 4, 5]);
+    }),
+  );
+});
+
+describe("qadi explain: hostile record text", () => {
+  it.live.each(HOSTILE_STRINGS)("prints $name with no control byte and no cell over the bound", ({ text }) =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        // Core refuses a colon in a relation name on the wire, so only that character differs in the policy's label.
+        yield* fixture.decide({
+          subject: text,
+          action: text,
+          resource: { id: text },
+          evaluationId: EVALUATION_ID,
+          at: AT,
+          policy: allOf([hasRole("member"), hasRelationship(text.replaceAll(":", ";"))]),
+          roles: ["member"],
+        });
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        expect(run.code).toBe(0);
+        for (const line of run.out) {
+          expect(line).not.toMatch(/[\p{Cc}\p{Cf}]/u);
+          for (const cell of line.split(/ {2,}/)) expect([...cell].length).toBeLessThanOrEqual(256 + 16);
+        }
+      }),
+    ),
+  );
+});
+
+describe("qadi explain: secrets", () => {
+  it.live("a run with a token writes it nowhere, served bodies included", () =>
+    withFixture({ remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const run = yield* explain(fixture, [EVALUATION_ID]);
+        assertNoSecret(
+          [
+            { stream: "stdout", text: run.out.join("\n") },
+            { stream: "stderr", text: run.err.join("\n") },
+            { stream: "served", text: fixture.bodies.join("\n") },
+          ],
+          [FIXTURE_TOKEN, `Bearer ${FIXTURE_TOKEN}`],
+        );
       }),
     ),
   );
