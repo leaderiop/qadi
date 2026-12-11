@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 14
+current_plan: 15
 status: executing
-stopped_at: Completed 127-13-PLAN.md
-last_updated: "2026-12-11T02:05:07.073Z"
+stopped_at: Completed 127-14-PLAN.md
+last_updated: "2026-12-11T02:35:51.805Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: ec1f4010dd774b02c8b0e37d464324623c8149bf
+state_head: 0a189fc614ef1ddfcf669f288998daaf70aa08f4
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 207
+  completed_plans: 208
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 14
+Current Plan: 15
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1267,6 +1267,7 @@ Progress: [████████░░] 78%
 | Phase 127 P11 | 13 min | 3 tasks | 21 files |
 | Phase 127 P12 | 20 min | 3 tasks | 18 files |
 | Phase 127 P13 | 22 min | 3 tasks | 10 files |
+| Phase 127 P14 | 85min | 3 tasks | 22 files |
 
 ## Accumulated Context
 
@@ -2439,6 +2440,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-12: a CLI test may reach the one subpath @qadi/devtools/server (CLI_TEST_QADI_SUBPATHS); src stays on the three roots
 - [Phase 127]: 127-12: a credential header set twice, or QADI_TOKEN beside an Authorization line, is refused at startup as DuplicateCredential naming the header and no value
 - [Phase 127]: 127-13: a capped cell is cap code points plus an ellipsis; an escape counts as its length and is dropped whole at a cut; id formats other than the policy ref tail are stated in mcp/Untrusted.ts
+- [Phase 127]: tail runs source.read itself and folds records into its own timeline; sourceFromStream's onRetry states the wait and resume id; the drop ledger is built in Tail.ts
 
 ### Pending Todos
 
@@ -2571,8 +2573,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-11T02:05:05.842Z
-Stopped at: Completed 127-13-PLAN.md
+Last session: 2026-12-11T02:35:50.853Z
+Stopped at: Completed 127-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
