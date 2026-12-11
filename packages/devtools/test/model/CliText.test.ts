@@ -227,6 +227,18 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.catalogue("./catalogue.json", "TooDeep")).toBe("--catalogue ./catalogue.json: TooDeep");
   });
 
+  it("names how many upstreams were given, the most the dock reads and the fix", () => {
+    expect(startup.tooManyUpstreams(17, 16)).toBe("17 upstreams given: the dock reads at most 16; pass 16 upstreams or fewer");
+    expect(startup.tooManyUpstreams(2, 1)).toBe("2 upstreams given: the dock reads at most 1; pass 1 upstream or fewer");
+  });
+
+  it("names the port and the system's code for a listen failure that is no port in use, and the fix", () => {
+    expect(startup.listenFailed(80, "EACCES")).toBe(
+      "cannot listen on 127.0.0.1:80: EACCES; pass another --port, or omit it for a random one",
+    );
+    expect(startup.listenFailed.length).toBe(2);
+  });
+
   it("takes no value a credential could travel in: each sentence's arity is its names, scheme and host or line number", () => {
     expect([
       startup.credentialOnArgv.length,

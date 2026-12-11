@@ -3,6 +3,10 @@
  * four headers, and the config route that answers the secret's holder only.
  */
 import { createServer, get } from "node:http";
+import * as Layer from "effect/Layer";
+import * as HttpServerError from "effect/http/HttpServerError";
+import { Listener } from "../../src/Listener.ts";
+import { MAX_UPSTREAMS } from "../../src/Bounds.ts";
 import { cliText } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -13,7 +17,7 @@ import * as Result from "effect/Result";
 import * as CliError from "effect/cli/CliError";
 import { decodeIslandConfig, SESSION_HEADER } from "../../src/IslandContract.ts";
 import { PAGE_HEADERS } from "../../src/devtools/Page.ts";
-import { PortInUse } from "../../src/devtools/Serve.ts";
+import { ListenFailed, PortInUse, TooManyUpstreams } from "../../src/devtools/Serve.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import { codeOf, startDevtools } from "../support/RunningDevtools.ts";
 import { CONFIG, request, runningApp } from "../support/ServedApp.ts";
@@ -194,6 +198,71 @@ describe("qadi devtools: the command", () => {
         const run = yield* startDevtools(fixture, [], {});
         expect(codeOf(yield* run.exit)).toBe(3);
         expect(run.out()).toEqual([]);
+      }),
+    ),
+  );
+
+  it.live("refuses more upstreams than the dock reads with exit 2, before it probes or listens", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* fixtureUpstream();
+        const urls = Array.from({ length: MAX_UPSTREAMS + 1 }, () => fixture.text);
+        const run = yield* startDevtools(fixture, urls.slice(1));
+        const exit = yield* run.exit;
+        expect(codeOf(exit)).toBe(2);
+        expect(run.out()).toEqual([]);
+        expect(run.err()).toEqual([]);
+        expect(fixture.requests).toHaveLength(0);
+        const failure = Option.getOrUndefined(Exit.findErrorOption(exit));
+        expect(failure).toBeInstanceOf(TooManyUpstreams);
+        expect(failure).toMatchObject({ given: MAX_UPSTREAMS + 1, max: MAX_UPSTREAMS });
+        expect(Predicate.hasProperty(failure, CliError.userMessage) ? failure[CliError.userMessage] : "").toBe(
+          cliText.startup.tooManyUpstreams(MAX_UPSTREAMS + 1, MAX_UPSTREAMS),
+        );
+      }),
+    ),
+  );
+
+  it.live("serves as many upstreams as the dock reads, each listed in the page's configuration", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* fixtureUpstream();
+        const run = yield* startDevtools(fixture, Array.from({ length: MAX_UPSTREAMS - 1 }, () => fixture.text));
+        yield* run.until(() => run.out().length === 1);
+        const served = new RegExp(`^Devtools for ${MAX_UPSTREAMS} upstreams at (http://127\\.0\\.0\\.1:\\d+)/#s=([A-Za-z0-9_-]{43}) `).exec(run.out()[0] ?? "");
+        expect(served).not.toBeNull();
+        const config = yield* Effect.promise(() =>
+          fetch(`${served?.[1]}/qadi-cli/config`, { headers: { [SESSION_HEADER]: served?.[2] ?? "" } }).then((response) => response.json()),
+        );
+        expect(config).toEqual({ upstreams: Array.from({ length: MAX_UPSTREAMS }, () => ({ label: fixture.text })) });
+        yield* run.stop;
+      }),
+    ),
+  );
+
+  it.live.each([
+    { cause: "EACCES", error: { code: "EACCES" } },
+    { cause: "EADDRNOTAVAIL", error: { code: "EADDRNOTAVAIL" } },
+    { cause: "ServeError", error: {} },
+    { cause: "ServeError", error: "refused" },
+  ])("exits 4 with the cause $cause named when the listener fails for another reason than a port in use", ({ cause, error }) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* fixtureUpstream();
+        const failing = Layer.succeed(Listener, {
+          host: "127.0.0.1",
+          layer: () => Layer.effectContext(Effect.fail(new HttpServerError.ServeError({ cause: error }))),
+        });
+        const run = yield* startDevtools(fixture, ["--port", "80"], undefined, failing);
+        const exit = yield* run.exit;
+        expect(codeOf(exit)).toBe(4);
+        expect(run.out()).toEqual([]);
+        const failure = Option.getOrUndefined(Exit.findErrorOption(exit));
+        expect(failure).toBeInstanceOf(ListenFailed);
+        expect(failure).toMatchObject({ port: 80, cause });
+        expect(Predicate.hasProperty(failure, CliError.userMessage) ? failure[CliError.userMessage] : "").toBe(
+          cliText.startup.listenFailed(80, cause),
+        );
       }),
     ),
   );

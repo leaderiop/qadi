@@ -21,7 +21,7 @@ import type { IslandConfig } from "../IslandContract.ts";
 import { Listener } from "../Listener.ts";
 import { write } from "../Output.ts";
 import { styled, terminalSafe } from "../TerminalText.ts";
-import { TERMINAL_CELL_BOUND } from "../Bounds.ts";
+import { MAX_UPSTREAMS, TERMINAL_CELL_BOUND } from "../Bounds.ts";
 import { makeUpstream, parseUpstream, probeRead, refusalOf } from "../Upstream.ts";
 import type { Upstream } from "../Upstream.ts";
 import { configRoute } from "./ConfigRoute.ts";
@@ -41,6 +41,36 @@ export class PortInUse extends Data.TaggedError("PortInUse")<{
 }> {
   override get [CliError.userMessage](): string {
     return cliText.portInUse(this.port);
+  }
+}
+
+/**
+ * `--port` names a port the listener cannot open for a reason other than "in use": no right to it, or no such address.
+ *
+ * `port` is the number the run was given and `cause` is the system's code for the failure (`EACCES`, `EADDRNOTAVAIL`), or
+ * the server error's own tag when it carries none, never a message. Exit `Unreachable`, like {@link PortInUse}. The sentence
+ * is `cliText.startup.listenFailed`.
+ */
+export class ListenFailed extends Data.TaggedError("ListenFailed")<{
+  readonly port: number;
+  readonly cause: string;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.listenFailed(this.port, this.cause);
+  }
+}
+
+/**
+ * More upstreams than the dock reads: `given` urls were passed and `max` is the most it accepts.
+ *
+ * Exit `Usage`. The sentence is `cliText.startup.tooManyUpstreams`.
+ */
+export class TooManyUpstreams extends Data.TaggedError("TooManyUpstreams")<{
+  readonly given: number;
+  readonly max: number;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.tooManyUpstreams(this.given, this.max);
   }
 }
 
@@ -72,8 +102,9 @@ export const devtoolsApp = (options: DevtoolsAppOptions) =>
     proxyRoutes(options.upstreams, options.holdsSecret),
   );
 
-/** Whether a listen failure's cause is the system's "address in use". */
-const isAddressInUse = (cause: unknown): boolean => Predicate.hasProperty(cause, "code") && cause.code === "EADDRINUSE";
+/** The system's code for a listen failure's cause, or `undefined` when the cause carries none. */
+const codeOf = (cause: unknown): string | undefined =>
+  Predicate.hasProperty(cause, "code") && typeof cause.code === "string" ? cause.code : undefined;
 
 /**
  * `qadi devtools <url…>`: the dock on loopback, reading one or more servers (DVCLI-03).
@@ -105,6 +136,9 @@ export const devtoolsCommand = Command.make(
       const canColor = (yield* TerminalCapabilities.TerminalCapabilities).canColor;
       const stopped = write("stderr", styled("dim", cliText.stateLines.stopped, canColor));
       const run = Effect.gen(function* () {
+        if (config.urls.length > MAX_UPSTREAMS) {
+          return yield* new TooManyUpstreams({ given: config.urls.length, max: MAX_UPSTREAMS });
+        }
         const listener = yield* Listener;
         const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
         const [head, ...rest] = config.urls;
@@ -124,9 +158,14 @@ export const devtoolsCommand = Command.make(
         return yield* Effect.scoped(
           Effect.gen(function* () {
             const listening = yield* Layer.build(listener.layer(config.port)).pipe(
-              Effect.catchTag("ServeError", (error) =>
-                isAddressInUse(error.cause) ? Effect.fail(new PortInUse({ port: config.port })) : Effect.die(error),
-              ),
+              Effect.catchTag("ServeError", (error) => {
+                const code = codeOf(error.cause);
+                return Effect.fail(
+                  code === "EADDRINUSE"
+                    ? new PortInUse({ port: config.port })
+                    : new ListenFailed({ port: config.port, cause: code ?? error._tag }),
+                );
+              }),
             );
             const address = Context.get(listening, HttpServer.HttpServer).address;
             const port = NetAddress.isInetAddress(address) ? address.port : yield* Effect.die("the listener is not a TCP socket");

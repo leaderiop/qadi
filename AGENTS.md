@@ -1258,6 +1258,14 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
 | ----------------- | ----- | --- |
 | `packages/cli/bin/qadi.ts` | 1 | `createServer` from `node:http`: every `NodeHttpServer` layer takes a server factory, and the loopback listener is the one runtime reach (ADR-QD-250). |
 
+- **The served dock reaches an upstream only through the proxy's closed table.** `packages/cli/src/devtools/Proxy.ts` answers `GET /u/<index>/<route>`
+  for exactly the `DevtoolsRoute` set, its `PROXY_ROUTES` indexed by that union (a new route is a compile error) with every path read from
+  `devtoolsPath`; `<index>` is a canonical decimal below the upstream count and the path as written must be the route's own, whole, so no
+  request names a URL, a path suffix or a redirect target. It forwards the page's `accept` and `last-event-id` and the configured headers
+  and returns `content-type` and `vary` under its own `cache-control: private, no-store` (`FORWARDED_REQUEST_HEADERS`,
+  `FORWARDED_RESPONSE_HEADERS`), follows nothing and never reads a body. The dock accepts at most `MAX_UPSTREAMS` labels (`mountDevtools` throws
+  past it), so `qadi devtools` refuses more urls at startup with `TooManyUpstreams`; the CLI cannot import `@qadi/devtools-ui`, so
+  `packages/cli/test/Bounds.test.ts` reads the dock's constant from its source and asserts `src/Bounds.ts` equals it.
 - **The CLI decides nothing an evaluator decides.** Every verdict is the server's, or `simulate`'s in the sealed environment over fixtures or a
   record's snapshot. `POLICY_WALK_PREFIXES` (§6's policy-walk rule) names `packages/cli/src/` and the policy-walk table has no row for it, so a
   module there that names `foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` or `childrenOf` fails the gate

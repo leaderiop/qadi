@@ -52,6 +52,7 @@ export const startDevtools = (
   fixture: FixtureUpstream,
   args: ReadonlyArray<string>,
   env: Record<string, string> = { QADI_TOKEN: FIXTURE_TOKEN },
+  listener: Layer.Layer<Listener> = LoopbackListener,
 ): Effect.Effect<RunningDevtools> =>
   Effect.gen(function* () {
     const capture = stdioCapture();
@@ -64,7 +65,7 @@ export const startDevtools = (
           cliTestServicesWith(NodeFileSystem.layer),
           capture.layer,
           fixture.fetchLayer,
-          LoopbackListener,
+          listener,
           Crypto,
           ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)),
           Layer.succeed(TerminalCapabilities.TerminalCapabilities, { canColor: false, canAnimate: false, canPrompt: false }),

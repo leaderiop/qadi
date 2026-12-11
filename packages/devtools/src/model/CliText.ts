@@ -77,6 +77,10 @@ export interface CliText {
     /** The upstream is a URL of another scheme. It quotes none of what was typed. */
     readonly upstreamScheme: string;
     readonly catalogue: (path: string, stage: DecodeStage) => string;
+    /** `qadi devtools` was given more upstreams than the dock accepts: how many were given and the most it reads. */
+    readonly tooManyUpstreams: (given: number, max: number) => string;
+    /** A listen failure that is no port in use: the port asked for and the system's own code for the cause, never its message. */
+    readonly listenFailed: (port: number, cause: string) => string;
   };
   /** What the served page says in place of the dock when it cannot start: each a cause and one fix. */
   readonly page: {
@@ -155,6 +159,10 @@ export const cliText: CliText = {
     upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
     upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
     catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
+    tooManyUpstreams: (given, max) =>
+      `${upstreams(given)} given: the dock reads at most ${max}; pass ${upstreams(max)} or fewer`,
+    listenFailed: (port, cause) =>
+      `cannot listen on 127.0.0.1:${port}: ${cause}; pass another --port, or omit it for a random one`,
   },
   page: {
     noSession: "this page holds no session key: open the whole link that qadi devtools printed",

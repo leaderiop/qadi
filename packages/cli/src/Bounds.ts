@@ -20,3 +20,11 @@ export const UNTRUSTED_LABEL_BOUND = 256;
 
 /** The most `qadi tail --backlog` may ask for: the largest log a `devtoolsServer` retains, since a server holds no more to print. */
 export const MAX_BACKLOG = 10_000;
+
+/**
+ * The most upstreams `qadi devtools` reads: the most labels the dock's status strip accepts.
+ *
+ * `mountDevtools` throws past it, and the page would then paint nothing, so the command refuses more at startup instead. The CLI
+ * cannot import `@qadi/devtools-ui` (AGENTS.md section 13c), so `test/Bounds.test.ts` reads the dock's own constant and asserts the two are equal.
+ */
+export const MAX_UPSTREAMS = 16;
