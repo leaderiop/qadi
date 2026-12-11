@@ -1,4 +1,5 @@
 import * as Command from "effect/cli/Command";
+import { explainCommand } from "./Explain.ts";
 import { tailCommand } from "./Tail.ts";
 
 /**
@@ -11,5 +12,5 @@ export const qadiCommand = Command.make("qadi").pipe(
   Command.withDescription(
     "Read a Qadi server's decisions from a terminal, a local dock or an agent. Credentials come from QADI_TOKEN and QADI_HEADERS, never from flags.",
   ),
-  Command.withSubcommands([tailCommand]),
+  Command.withSubcommands([tailCommand, explainCommand]),
 );

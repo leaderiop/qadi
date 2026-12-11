@@ -8,6 +8,7 @@ import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
 import { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "../src/Credentials.ts";
 import { EXIT_NUMBERS, ExitCode, exitCodeOf, exitTeardown, type CliRefusal } from "../src/ExitCode.ts";
+import { DecisionNotRetained } from "../src/Explain.ts";
 import { qadiCommand } from "../src/Program.ts";
 import {
   CredentialInUrl,
@@ -65,6 +66,7 @@ describe("exitCodeOf", () => {
     [new UpstreamRefused({ status: 403 }), "Refused"],
     [new UpstreamRedirected({ status: 302 }), "Refused"],
     [new NoDiagnosticsRoute(), "Refused"],
+    [new DecisionNotRetained({ id: "ev_0000000000000001", held: 3 }), "Refused"],
     [new UpstreamUnreachable({ label: "https://api.example.test", cause: "TransportError" }), "Unreachable"],
     [new UpstreamMalformed({ stage: "Malformed" }), "Malformed"],
   ];

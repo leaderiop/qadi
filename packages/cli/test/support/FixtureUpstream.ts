@@ -19,7 +19,7 @@ import {
   permission,
   permissionKey,
 } from "@qadi/core";
-import type { Decision, Permission } from "@qadi/core";
+import type { Decision, Permission, Policy } from "@qadi/core";
 import { devtoolsServer } from "@qadi/devtools/server";
 import type { DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
@@ -38,6 +38,9 @@ export const READ = permission("devtools", "read");
 
 /** The permission the why-not grant route is guarded by. */
 export const WHY_NOT = permission("devtools", "whyNot");
+
+/** The permission the remedies grant route is guarded by. */
+export const REMEDIES = permission("devtools", "remedies");
 
 /** The host every fixture upstream answers for. It is never resolved: the `fetch` stub is the only network. */
 export const FIXTURE_ORIGIN = "https://fixture.test";
@@ -67,6 +70,8 @@ export interface FixtureUpstreamOptions {
   readonly production?: Arr.NonEmptyReadonlyArray<DevtoolsRoute>;
   /** Mounts the why-not grant route behind {@link WHY_NOT}. */
   readonly whyNot?: boolean;
+  /** Mounts the remedies grant route behind {@link REMEDIES}, which the viewer holds unless a case revokes it. */
+  readonly remedies?: boolean;
   /** How many records the served log retains. Absent, the log's own default. */
   readonly capacity?: number;
   /** Answers a request in place of the server: `undefined` lets the server answer. */
@@ -104,6 +109,10 @@ export interface DecideOptions {
   readonly at?: number;
   /** Gives the subject the permission the policy asks for, so the decision is an allow. */
   readonly allowed?: boolean;
+  /** The policy asked, in place of `hasPermission(DOCS_DELETE)`. */
+  readonly policy?: Policy;
+  /** The roles the subject holds, for a policy that asks for one. */
+  readonly roles?: ReadonlyArray<string>;
 }
 
 /** The permission the fixture's decisions ask for. */
@@ -120,6 +129,7 @@ const serverOptions = (options: FixtureUpstreamOptions): DevtoolsServerOptions =
     permission: READ,
     prefix: options.prefix,
     whyNot: options.whyNot === true ? { permission: WHY_NOT } : undefined,
+    remedies: options.remedies === true ? { permission: REMEDIES } : undefined,
   };
   return options.production === undefined
     ? { ...base, deployment: "development" }
@@ -129,7 +139,11 @@ const serverOptions = (options: FixtureUpstreamOptions): DevtoolsServerOptions =
 /** Builds a fixture upstream whose web handler lives as long as the scope. */
 export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Effect<FixtureUpstream, never, Scope.Scope> =>
   Effect.gen(function* () {
-    let held: ReadonlyArray<Permission> = options.whyNot === true ? [READ, WHY_NOT] : [READ];
+    let held: ReadonlyArray<Permission> = [
+      READ,
+      ...(options.whyNot === true ? [WHY_NOT] : []),
+      ...(options.remedies === true ? [REMEDIES] : []),
+    ];
     const requests: Array<RecordedRequest> = [];
     const bodies: Array<string> = [];
 
@@ -195,7 +209,7 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
         held = next;
       },
       decide: (decision) => {
-        const asked = evaluate(hasPermission(DOCS_DELETE), {
+        const asked = evaluate(decision.policy ?? hasPermission(DOCS_DELETE), {
           action: decision.action ?? "docs.delete",
           ...(decision.resource === undefined ? {} : { resource: decision.resource }),
           ...(decision.evaluationId === undefined ? {} : { evaluationId: decision.evaluationId }),
@@ -210,6 +224,7 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
                 makeSubject({
                   id: decision.subject,
                   permissions: decision.allowed === true ? [permissionKey(DOCS_DELETE)] : [],
+                  ...(decision.roles === undefined ? {} : { roles: decision.roles }),
                 }),
               ),
             ),

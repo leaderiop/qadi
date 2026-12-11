@@ -15,12 +15,10 @@ import {
 } from "@qadi/devtools";
 import type { DropLedger, Filters, Timeline, TimelineEntry, Verdict } from "@qadi/devtools";
 import * as Arr from "effect/Array";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
-import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
@@ -29,7 +27,8 @@ import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { MAX_BACKLOG } from "./Bounds.ts";
 import { readCredentials } from "./Credentials.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
-import { clockText, stateLineOf, tailLine, TailState } from "./TailLine.ts";
+import { write, timeOf } from "./Output.ts";
+import { stateLineOf, tailLine, TailState } from "./TailLine.ts";
 import { makeUpstream, parseUpstream, probeRead, refusalOf, routeUrl, UpstreamRefused } from "./Upstream.ts";
 
 /** The `--verdict` values and the dock's verdict each filters to. An orphan row has no verdict word to ask for. */
@@ -38,22 +37,6 @@ const VERDICT_FLAGS: Record<"allow" | "deny" | "error", Verdict> = {
   deny: "Deny",
   error: "Error",
 };
-
-/**
- * One line on a standard stream. A failed write (a closed pipe) is a defect and not an outcome, whatever the run was
- * doing: none of the CLI's designed outcomes (`ExitCode`) says "the reader went away".
- */
-const write = (stream: "stdout" | "stderr", text: string): Effect.Effect<void, never, Stdio.Stdio> =>
-  Effect.flatMap(Stdio.Stdio, (stdio) => Stream.run(Stream.make(`${text}\n`), stdio[stream]())).pipe(
-    Effect.catch(Effect.die),
-  );
-
-/** The record's time as `HH:MM:SS.mmm` in the current zone, which the bin provides as the local one. */
-const timeOf = (at: number): Effect.Effect<string, never, DateTime.CurrentTimeZone> =>
-  Option.match(DateTime.make(at), {
-    onNone: () => Effect.succeed(clockText(undefined)),
-    onSome: (instant) => Effect.map(DateTime.setZoneCurrent(instant), (zoned) => clockText(DateTime.toParts(zoned))),
-  });
 
 /**
  * The ledger of a source's own reading, as the dock's feed builds it from the same reading (`fromSource`, `ledgerOf`).

@@ -12,6 +12,7 @@
  */
 import type { Resource } from "@qadi/core";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
+import type { NodeStatus } from "./Inspect.ts";
 import type { Verdict } from "./Verdict.ts";
 
 /** The point a Changes explanation is taken at. */
@@ -27,6 +28,11 @@ interface CopySentences {
 export interface DockText {
   /** The word a row's verdict is shown as, one per verdict; an outcome with no decision is `NO DECISION`, never `UNKNOWN`. */
   readonly verdicts: { readonly [K in Verdict]: string };
+  /**
+   * The word a policy node's status is shown as: a node the evaluation never resolved is `NOT REACHED`, never a denial
+   * (INV-QD-005). The dock's verdict tags and the terminal's `explain` print these, so a node reads one way in both.
+   */
+  readonly nodeStates: { readonly [S in NodeStatus]: string };
   /** A resource as the panels and the terminal name it: its string id, else the names of its fields. */
   readonly resourceText: (resource: Resource) => string;
   /** The words of a row's ids line, `evaluation {id} · trace {traceId} · span {spanId}`, and the prefix of what its redaction erased. */
@@ -395,6 +401,7 @@ export const dockText: DockText = {
     // Not "UNKNOWN": the row is an obligation outcome whose decision never arrived, and naming what it is beats naming what is missing.
     Unknown: "NO DECISION",
   },
+  nodeStates: { Allowed: "ALLOW", Denied: "DENY", NeverResolved: "NOT REACHED" },
   resourceText: (resource) => {
     const id = resource["id"];
     return typeof id === "string" ? id : Object.keys(resource).join(", ");

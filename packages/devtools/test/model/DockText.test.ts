@@ -301,6 +301,12 @@ describe("a row's verdict labels and ids words (DVCLI-01, ADR-QD-246)", () => {
     expect(dockText.verdicts).toEqual({ Allow: "ALLOW", Deny: "DENY", Error: "ERROR", Unknown: "NO DECISION" });
   });
 
+  it("shows a policy node's status as the verdict word it shares, and a node never reached as NOT REACHED, not a denial (DVCLI-02, INV-QD-005)", () => {
+    expect(dockText.nodeStates).toEqual({ Allowed: "ALLOW", Denied: "DENY", NeverResolved: "NOT REACHED" });
+    expect(dockText.nodeStates.Allowed).toBe(dockText.verdicts.Allow);
+    expect(dockText.nodeStates.Denied).toBe(dockText.verdicts.Deny);
+  });
+
   it("names a resource by its string id, else by its field names", () => {
     expect([{ id: "doc-1", owner: "x" }, { owner: "x", tenant: 3 }, { id: 7 }].map(dockText.resourceText)).toEqual([
       "doc-1",

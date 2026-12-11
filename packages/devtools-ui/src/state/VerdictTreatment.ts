@@ -39,7 +39,7 @@ const TREATMENTS: { readonly [K in DisplayState]: Treatment } = {
   Pending: nonAnswer("PENDING"),
   Rechecking: nonAnswer("RECHECKING"),
   // Not reached is not refused: the evaluation did not need this branch.
-  NotReached: nonAnswer("NOT REACHED"),
+  NotReached: nonAnswer(dockText.nodeStates.NeverResolved),
   // A guard state this build does not know; the panel shows its own name.
   Unrecognised: nonAnswer("UNRECOGNISED"),
 };

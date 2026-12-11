@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as CliError from "effect/cli/CliError";
+import type { DecisionNotRetained } from "./Explain.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
   CredentialInUrl,
@@ -59,6 +60,7 @@ export const EXIT_NUMBERS: Record<ExitCode["_tag"], number> = {
 export type CliRefusal =
   | CredentialInUrl
   | CredentialOnArgv
+  | DecisionNotRetained
   | DuplicateCredential
   | HeaderFlagMalformed
   | HeadersMalformed
@@ -75,6 +77,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
   Match.tagsExhaustive({
     CredentialInUrl: () => ExitCode.Usage(),
     CredentialOnArgv: () => ExitCode.Usage(),
+    DecisionNotRetained: () => ExitCode.Refused(),
     DuplicateCredential: () => ExitCode.Usage(),
     HeaderFlagMalformed: () => ExitCode.Usage(),
     HeadersMalformed: () => ExitCode.Usage(),
@@ -91,6 +94,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
 const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   CredentialInUrl: true,
   CredentialOnArgv: true,
+  DecisionNotRetained: true,
   DuplicateCredential: true,
   HeaderFlagMalformed: true,
   HeadersMalformed: true,
