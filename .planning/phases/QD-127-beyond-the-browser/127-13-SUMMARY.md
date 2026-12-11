@@ -44,7 +44,7 @@ key-files:
     - scripts/check-mutation-files.mjs
 
 key-decisions:
-  - "A capped cell is the first `cap` code points of the escaped text plus `…`, so at most cap + 1 code points, as the plan's corpus rule states."
+  - "A capped cell is the first `cap` code points of the escaped text plus `…`, so at most cap + 1 code points, as the plan's corpus rule states. Superseded by a833364e1 (orchestrator, decided autonomously): a capped cell holds at most cap code points with the … included, as the UI-SPEC's 64 characters and BEH-QD-1050 Rev 1.2 state."
   - "Escape counts as its own length (`\\u{1b}` is 6) in the cap, and an escape that would straddle the cut is dropped whole."
   - "checkedId formats: trace 32 and span 16 lower-case hex (W3C), evaluation id the characters of a UUID or `eval-1` up to 128, policy ref a safe-character name plus core's PolicyRefWire hash tail. Core states only the ref's tail, so the rest are stated in Untrusted.ts; a host id outside them becomes an Untrusted, never a raw string."
   - "length of an Untrusted is the original text's code-point count, fences and controls included."
