@@ -38,6 +38,9 @@ test("sourceFromStream's options and result: onMalformed receives core's DecodeR
       readonly syncTimeout?: Duration.Input | undefined;
       readonly capacity?: number | undefined;
       readonly onMalformed?: ((frame: string, refusal: DecodeRefusal) => void) | undefined;
+      readonly onRetry?:
+        | ((retry: { readonly delay: Duration.Duration; readonly lastEventId: string | undefined }) => void)
+        | undefined;
     }) => Source
   >();
 });

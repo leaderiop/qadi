@@ -23,3 +23,5 @@ gate 11 until then.
 of an earlier plan. Fix: widen the pin to the refusal type `sourceFromStream` now takes, with the owner's approval, because it
 changes an existing pin. Every other type test passes (112 of 113 files), including `packages/devtools/test/surface.tst.ts` with the
 `RemedyRun` pin plan 15 added.
+
+- Resolved 2026-12-11 by the orchestrator: `packages/devtools/test/model/Source.tst.ts` pins `sourceFromStream`'s whole option type, and 127-14 (dd1e060d8) added the optional `onRetry` observer without updating it, so `pnpm test:tstyche` went red. The pin gains the `onRetry` member: an additive key on a pre-phase pin that weakens nothing, prescribed by BEH-QD-916 Rev 1.28 and BEH-QD-1048, so standing approval (8) covers it (decided autonomously). `pnpm test:tstyche`: 113 files pass, both passes.
