@@ -9,7 +9,7 @@
  * sentence that carries a secret is `servingLine`, whose `url` is the loopback link the operator is meant to open.
  */
 import type { UntrustedRefusal } from "@qadi/core";
-import type * as Duration from "effect/Duration";
+import * as Duration from "effect/Duration";
 import { durationText } from "./PortFaults.ts";
 import { whyNotText } from "./WhyNotText.ts";
 
@@ -116,8 +116,9 @@ export const cliText: CliText = {
           ? `${shown} of ${requested} requested records were held; live records follow.`
           : `${shown} held ${shown === 1 ? "record" : "records"} shown; live records follow.`,
     live: (label) => `live: following ${label}`,
+    // The source's jittered delay is a fraction of a millisecond; a line states whole milliseconds.
     disconnected: (delay, lastEventId) =>
-      `disconnected: retrying in ${durationText(delay)}${lastEventId === undefined ? "" : `, from record ${lastEventId}`}`,
+      `disconnected: retrying in ${durationText(Duration.millis(Math.round(Duration.toMillis(delay))))}${lastEventId === undefined ? "" : `, from record ${lastEventId}`}`,
     reconnected: (label) => `reconnected: following ${label}`,
     stopped: "stopped",
   },
