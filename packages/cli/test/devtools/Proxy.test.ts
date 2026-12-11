@@ -236,7 +236,7 @@ describe("qadi devtools: the proxy's request headers", () => {
       forwardedRequestHeaders({ accept: "text/event-stream", "last-event-id": "7", cookie: "a=b", authorization: "x", origin: "o" }),
     ).toEqual({ accept: "text/event-stream", "last-event-id": "7" });
     expect(forwardedRequestHeaders({ cookie: "a=b" })).toEqual({});
-    expect(forwardedRequestHeaders({ accept: undefined, "last-event-id": "3" })).toEqual({ "last-event-id": "3" });
+    expect(forwardedRequestHeaders({ accept: undefined, "last-event-id": "3" })).toStrictEqual({ "last-event-id": "3" });
   });
 
   it.live("sends the upstream the CLI's credentials and the two allowed headers, and nothing else the page held", () =>
@@ -302,8 +302,9 @@ describe("qadi devtools: the proxy's response headers", () => {
       "content-type": "a/b",
       vary: "Cookie",
     });
-    expect(forwardedResponseHeaders({ vary: "Cookie" })).toEqual({ vary: "Cookie" });
-    expect(forwardedResponseHeaders({})).toEqual({});
+    expect(forwardedResponseHeaders({ vary: "Cookie" })).toStrictEqual({ vary: "Cookie" });
+    expect(forwardedResponseHeaders({ "content-type": undefined })).toStrictEqual({});
+    expect(forwardedResponseHeaders({})).toStrictEqual({});
   });
 
   it.live("returns content-type and vary, replaces the cache header with its own and drops every other", () =>
@@ -487,6 +488,31 @@ describe("qadi devtools: the proxy's stream", () => {
         const first = yield* Effect.promise(() => reader.read());
         expect(decoder.decode(first.value)).toContain("alice");
         abort.abort();
+      }),
+    ),
+  );
+});
+
+describe("qadi devtools: a body that fails", () => {
+  it.live("fails for the page too, and is not ended as if it were whole", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const encoder = new TextEncoder();
+        const broken = new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(encoder.encode("id: 1\n\n"));
+            controller.error(new Error("the upstream's connection broke"));
+          },
+        });
+        const { get } = yield* proxiedApp({ respond: () => new Response(broken, { headers: { "content-type": "text/event-stream" } }) });
+        const response = yield* get(via(0, "decisions"));
+        const reader = yield* readerOf(response);
+        const read = Effect.tryPromise({ try: () => reader.read(), catch: () => "failed" as const });
+        const drain: Effect.Effect<"ended", "failed"> = Effect.flatMap(read, (chunk) =>
+          chunk.done ? Effect.succeed("ended" as const) : drain,
+        );
+        const outcome = yield* Effect.match(drain, { onFailure: (how) => how, onSuccess: (how) => how });
+        expect(outcome).toBe("failed");
       }),
     ),
   );

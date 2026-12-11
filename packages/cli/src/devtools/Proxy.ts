@@ -74,7 +74,10 @@ export const upstreamIndexOf = (text: string | undefined, count: number): number
 };
 
 /** The path of a request target, as it was written: no query and no fragment, and no decoding. */
-export const rawPathOf = (target: string): string => target.split(/[?#]/, 1)[0] ?? "";
+export const rawPathOf = (target: string): string => {
+  const end = target.search(/[?#]/);
+  return end === -1 ? target : target.slice(0, end);
+};
 
 /** An upstream answer with no body at all (a 404, a 200 of length 0): `stream` reports it as a failure, and it is an empty body. */
 const isEmptyBody = (error: HttpClientError.HttpClientError): boolean => error.reason._tag === "EmptyBodyError";
