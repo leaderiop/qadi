@@ -53,7 +53,7 @@ test("MountDevtoolsOptions takes the shell, and a handle reconfigures with it", 
   expect<DevtoolsHandle["unmount"]>().type.toBe<() => void>();
 });
 
-test("MountDevtoolsOptions is exactly the seventeen options of the preset, each typed from its source (ADR-QD-245, ADR-QD-247, ADR-QD-248)", () => {
+test("MountDevtoolsOptions is exactly the eighteen options of the preset, each typed from its source (ADR-QD-245, ADR-QD-247, ADR-QD-248, ADR-QD-249)", () => {
   expect<keyof MountDevtoolsOptions>().type.toBe<
     | "url"
     | "headers"
@@ -72,6 +72,7 @@ test("MountDevtoolsOptions is exactly the seventeen options of the preset, each 
     | "onLoad"
     | "testExport"
     | "subjects"
+    | "upstreams"
   >();
   expect<MountDevtoolsOptions["url"]>().type.toBe<string | undefined>();
   expect<MountDevtoolsOptions["headers"]>().type.toBe<Effect.Effect<Headers.Input> | undefined>();
@@ -90,6 +91,7 @@ test("MountDevtoolsOptions is exactly the seventeen options of the preset, each 
   expect<MountDevtoolsOptions["onLoad"]>().type.toBe<((outcome: DevtoolsLoad) => void) | undefined>();
   expect<MountDevtoolsOptions["testExport"]>().type.toBe<{ readonly catalog: TestExportCatalog } | undefined>();
   expect<MountDevtoolsOptions["subjects"]>().type.toBe<DockModelInputs["subjects"]>();
+  expect<MountDevtoolsOptions["upstreams"]>().type.toBe<ReadonlyArray<string> | undefined>();
 });
 
 test("DevtoolsLoad is exactly Loaded, Refused with a status and Failed with a stage (ADR-QD-245, DVPRE-03)", () => {
@@ -126,7 +128,7 @@ test("QadiDevtoolsProps are the island's own options, and the component takes th
 /** The one struct `devtoolsMount` is called with, whatever it is named by the framework's factory type. */
 type MountArgs = NonNullable<Parameters<typeof devtoolsMount>[0]>;
 
-test("devtoolsMount's args are exactly the seventeen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02, ADR-QD-247, ADR-QD-248)", () => {
+test("devtoolsMount's args are exactly the eighteen options flat plus catalog, each optional (ADR-QD-245, DVPRE-02, ADR-QD-247, ADR-QD-248, ADR-QD-249)", () => {
   expect<keyof MountArgs>().type.toBe<keyof MountDevtoolsOptions | "catalog">();
   expect<keyof MountArgs>().type.toBe<
     | "url"
@@ -146,6 +148,7 @@ test("devtoolsMount's args are exactly the seventeen options flat plus catalog, 
     | "onLoad"
     | "testExport"
     | "subjects"
+    | "upstreams"
     | "catalog"
   >();
   expect<MountArgs["url"]>().type.toBe<string | undefined>();
@@ -153,6 +156,7 @@ test("devtoolsMount's args are exactly the seventeen options flat plus catalog, 
   expect<MountArgs["subjectKey"]>().type.toBe<string | undefined>();
   expect<MountArgs["testExport"]>().type.toBe<NonNullable<MountDevtoolsOptions["testExport"]> | undefined>();
   expect<MountArgs["subjects"]>().type.toBe<NonNullable<MountDevtoolsOptions["subjects"]> | undefined>();
+  expect<MountArgs["upstreams"]>().type.toBe<NonNullable<MountDevtoolsOptions["upstreams"]> | undefined>();
   expect<MountArgs["gates"]>().type.toBe<NonNullable<MountDevtoolsOptions["gates"]> | undefined>();
   expect<MountArgs["questions"]>().type.toBe<NonNullable<MountDevtoolsOptions["questions"]> | undefined>();
   expect<MountArgs["catalog"]>().type.toBe<Pick<PolicyCatalog<Readonly<Record<string, Policy>>>, "resolve"> | undefined>();

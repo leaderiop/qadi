@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -623,6 +623,10 @@ owner before it is made. The base is the commit recorded in `127-01-base.sha`.
   in the existing `#timeTravel` recorder as `MessageLog.fanoutAll([memory, index])`, one recorder. `sandbox-dev-only` extends its
   refused module list with `JoinsLive` rather than a new rule being added.
 - **The strip's upstream labels arrive as `MountDevtoolsOptions.upstreams`,** a changed type and not a new name.
+  The mount accepts at most `MAX_UPSTREAMS` of them, 16: the CLI sets no bound of its own on how many upstreams it proxies, so the
+  island states one, and `validateMountOptions` refuses a longer list, a non-array and a non-string label, naming the field. The
+  strip item (`upstreams`, after `source`, `Muted`) draws only from two labels; its words and the description of the labels are
+  `cliText`'s.
 - **The explain answer's grant-gated sections are typed `NotGranted { capability }` in both the MCP and `qadi explain --json`,** while
   the human output prints nothing for them, so a script can tell "not granted" from "no remedies" and a person is not told a
   capability exists.

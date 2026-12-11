@@ -125,7 +125,7 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is seventeen options, all optional:
+`MountDevtoolsOptions` is eighteen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
@@ -143,6 +143,7 @@ loads the other.
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
 | `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export. `module` is written into the exported text as given, so it resolves from wherever the developer saves that text: give the path from the folder your exported tests live in (for example `test/`) to the catalogue module, or a package specifier |
 | `subjects` | The host's list of subjects, `{ list(limit) }`, which the Access tab names as candidates once the viewer presses `Load directory subjects` and the who-can grant is held. Host code: the dock never calls it at mount or on a `configure`, reads at most the bound it is told, and shows a failed read as a failure, never as an empty list. Absent, the Access tab evaluates the catalogue's roles and the subjects the viewer types |
+| `upstreams` | The labels of the upstreams a CLI-served dock reads, each a scheme, host and prefix and never a credential; the `qadi devtools` page sets it. With two or more, the status strip adds `{n} upstreams · grants from upstream 1 of {n}` after the source item. At most 16 labels |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |

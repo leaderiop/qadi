@@ -3084,6 +3084,8 @@ const islandOptions: MountDevtoolsOptions = { shell: islandShell };
 const islandExport: MountDevtoolsOptions = { shell: islandShell, testExport: { catalog: { module: "./catalog.ts", exportName: "newsroomCatalog" } } };
 // The seventeenth option, ADR-QD-248's subject directory: a dropped or renamed \`subjects\` is a compile error here.
 const islandSubjects: MountDevtoolsOptions = { shell: islandShell, subjects: { list: () => Effect.succeed([]) } };
+// The eighteenth option, ADR-QD-249's upstream labels: a dropped or renamed \`upstreams\` is a compile error here.
+const islandUpstreams: MountDevtoolsOptions = { shell: islandShell, upstreams: ["https://a.example.test"] };
 const islandHandle: DevtoolsHandle = {
   configure: (options) => {
     expect("an island handle is configured with the shell it was given", options.shell, islandShell);
@@ -3095,6 +3097,9 @@ const islandHandle: DevtoolsHandle = {
     if (options.subjects !== undefined) {
       expect("an island handle is configured with the directory it was given", typeof options.subjects.list, "function");
     }
+    if (options.upstreams !== undefined) {
+      expect("an island handle is configured with the upstream labels it was given", options.upstreams[0], "https://a.example.test");
+    }
   },
   open: () => {},
   unmount: () => {},
@@ -3102,6 +3107,7 @@ const islandHandle: DevtoolsHandle = {
 islandHandle.configure(islandOptions);
 islandHandle.configure(islandExport);
 islandHandle.configure(islandSubjects);
+islandHandle.configure(islandUpstreams);
 // The one runtime value of the island's root is run by the mount probe (check 3d); its declared signature is held here.
 const islandMount: typeof mountDevtools = (_element, options) => {
   islandHandle.configure(options);
