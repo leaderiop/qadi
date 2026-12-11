@@ -39,6 +39,8 @@ export type { CandidateSet, SubjectDirectory } from "./model/Candidates.ts";
 export type { Answer, CapturedAnswers } from "./model/Capture.ts";
 export { catalogueOf, policyLabel } from "./model/Catalogue.ts";
 export type { Catalogue, PolicySighting } from "./model/Catalogue.ts";
+export { CATALOGUE_TEXT_BOUND, CatalogueWire, decodeCatalogue } from "./model/CatalogueWire.ts";
+export type { CatalogueWireRead } from "./model/CatalogueWire.ts";
 export { cliText } from "./model/CliText.ts";
 export type { CliText } from "./model/CliText.ts";
 export { ConnectionView } from "./model/Connection.ts";

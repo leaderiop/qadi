@@ -120,6 +120,7 @@ import {
   type PinSession,
   type PinStorage,
   type PinStorageMode,
+  type CatalogueWireRead,
   type PinStorageRead,
   type PinStorageRefusal,
   type PinUnresolvedReason,
@@ -216,6 +217,7 @@ export type {
   CapturedAnswers,
   CardTone,
   Catalogue,
+  CatalogueWireRead,
   CliText,
   ChangeKind,
   ChangedQuestion,
@@ -1210,6 +1212,13 @@ test("a pin's badge, policy, origin and unresolved reason are closed tagged unio
   expect<PinPolicy["_tag"]>().type.toBe<"Named" | "Inline">();
   expect<PinOrigin["_tag"]>().type.toBe<"Simulator" | "Decision" | "Lens">();
   expect<PinUnresolvedReason["_tag"]>().type.toBe<"UnknownName" | "Undecodable" | "CannotRun">();
+});
+
+test("reading catalogue text answers a catalogue or the stage that refused it, and never the text (DVCLI-03, ADR-QD-249)", () => {
+  expect<CatalogueWireRead["_tag"]>().type.toBe<"Decoded" | "Refused">();
+  expect<Extract<CatalogueWireRead, { readonly _tag: "Refused" }>["stage"]>().type.toBe<
+    "TooLong" | "NotJson" | "TooDeep" | "Malformed"
+  >();
 });
 
 test("stored pins are read as nothing, pins, a refusal or an unavailable store, and a refusal is one of six (DVPOL-01, ADR-QD-247)", () => {

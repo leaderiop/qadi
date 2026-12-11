@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -605,6 +605,12 @@ owner before it is made. The base is the commit recorded in `127-01-base.sha`.
 - **`CATALOGUE_TEXT_BOUND` is 1,000,000 and `COMMAND_INDEX_BOUND` is 500, both in `@qadi/devtools`.** The catalogue's reason is the
   pins text bound's (a file of policies is the same kind of input as a file of pins); the index's reason is that a page holds recent
   commands only, and 500 outlasts the log's own default backlog.
+  **As built (plan 07, CCR-QD-575):** `CATALOGUE_TEXT_BOUND` is a constant beside its codec, `model/CatalogueWire.ts`, and is not a
+  `ModelBounds` row, which the context's D-15 named. A row is a store the dock model holds or an accumulator inside it, with an
+  occupancy the model reads, and `ModelBounds`' test checks the rows against the model's store members in both directions. The model
+  never holds the file's text: the CLI reads it once at startup and hands the model the decoded `Catalogue`, so a row would need a
+  store the dock does not have and an occupancy of zero for ever. The bound is still checked before any parse, as the pins text
+  bound is.
 - **The per-run secret is compared by `Mac.timingSafeEqual` over HMAC-SHA256 digests of both sides under a per-run key.** Both inputs
   then have one length and nothing exits early on a length difference, which `timingSafeEqual` alone would do on unequal inputs.
 - **The redis probe is gate 14's `registerHooks({ resolve })` recorder of check 3g's form.** A resolve hook records every specifier a
