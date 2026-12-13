@@ -6,16 +6,16 @@ current_phase: 127
 current_phase_name: Beyond the browser
 current_plan: 34
 status: executing
-stopped_at: Completed 127-35-PLAN.md
-last_updated: "2026-12-13T12:00:20.994Z"
+stopped_at: Completed 127-36-PLAN.md
+last_updated: "2026-12-13T12:18:43.545Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 98547074c5c34e891391dca10cbfdad7442afa5d
+state_head: 25dbf814631e4bdf581b05dcd67cb844920e31bd
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 229
+  completed_plans: 230
   percent: 78
 ---
 
@@ -1289,6 +1289,7 @@ Progress: [████████░░] 78%
 | Phase 127 P33 | 14 min | 3 tasks | 18 files |
 | Phase 127 P34 | 15 min | 3 tasks | 5 files |
 | Phase 127 P35 | 80 min | 3 tasks | 17 files |
+| Phase 127 P36 | 16 min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -2491,6 +2492,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-33: EffectDevtools.ts is DevTools.layer() under a development deployment and empty under production, read from the exported deploymentOf; only the Effect UI newsroom is wired
 - [Phase 127]: 127-34: the joins' browser proof reads the trace id off the publish request's traceparent header and finds the decision row by it; the newsroom's server binds 127.0.0.1 only via Config.succeed
 - [Phase 127]: 127-35: spec sentences written before the code were corrected to the built code (never the reverse); the qadi mcp description stays read-only as built, left to plan 36 or the phase review
+- [Phase 127]: 127-36: qadi mcp's description is true in both modes (read-only unless --dev-writes adds the in-memory draft tools against a development server); eight breaking paragraphs across the four changesets, each with its own 0.13 guide section
 
 ### Pending Todos
 
@@ -2623,8 +2625,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T12:00:19.284Z
-Stopped at: Completed 127-35-PLAN.md
+Last session: 2026-12-13T12:18:42.502Z
+Stopped at: Completed 127-36-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
