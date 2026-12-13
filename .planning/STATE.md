@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 23
+current_plan: 24
 status: executing
-stopped_at: Completed 127-22-PLAN.md
-last_updated: "2026-12-13T01:17:12.001Z"
+stopped_at: Completed 127-23-PLAN.md
+last_updated: "2026-12-13T01:31:08.174Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 2fe18da199859882ffeb6ede491c35f19cccf062
+state_head: d84fab78403ba3477ddd72ac11b40e3a2f295ca4
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 216
+  completed_plans: 217
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 23
+Current Plan: 24
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1276,6 +1276,7 @@ Progress: [████████░░] 78%
 | Phase 127 P20 | 6 min | 3 tasks | 15 files |
 | Phase 127 P21 | 70min | 3 tasks | 24 files |
 | Phase 127 P22 | 14 min | 3 tasks | 21 files |
+| Phase 127 P23 | 17 min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2460,6 +2461,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: Plan 20: an upstream with no log reports a blank environment and collides with none; stderr upstream lines print only once every upstream is admitted; an upstream refusal is wrapped as UpstreamAt (own exit code) rather than indexing the shared refusal classes
 - [Phase 127]: list_decisions redacts then filters, and an upstream refusal is the tool's declared failure (NotGranted read for 401/403, UpstreamUnavailable otherwise)
 - [Phase 127]: 127-22: readAnnotations lives in mcp/Untrusted.ts beside MCP_PREAMBLE (a Server.ts home would be a madge cycle); InputRefused is declared in Inputs.ts and joins ToolRefusal; --redact loosens only the resource form, subject attributes always dropped; fast-check admitted to the CLI test row of cli-imports and AGENTS.md 13c; every tool plan adds a toolArguments row in test/support/SentinelRecords.ts
+- [Phase 127]: 127-23: explain's whyNot and remedies are sections that answer NotGranted in place (toolSections), asked per call and only for a denial; the trace is projected by the MCP's own redaction; an unheld id is ToolRefusal NotRetained
 
 ### Pending Todos
 
@@ -2592,8 +2594,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T01:17:11.067Z
-Stopped at: Completed 127-22-PLAN.md
+Last session: 2026-12-13T01:31:07.237Z
+Stopped at: Completed 127-23-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
