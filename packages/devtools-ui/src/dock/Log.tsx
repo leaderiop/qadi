@@ -329,8 +329,10 @@ function DecisionGrid(
 ): ReactElement {
   const { root, model, grid, points, announce, titleId, rows, lane, joins } = props;
   const dock = useStore(model.dock);
+  // Subscribed, so a Command the interval read picks up redraws the rows its trace joins without another record.
+  const commands = useStore(model.commands);
   // A lane row is never page traffic, so it is never joined to a Command (INV-QD-502); a page row is, when both halves of the join exist.
-  const join: JoinRead | undefined = lane ? undefined : joinRead(joins, model);
+  const join: JoinRead | undefined = lane ? undefined : joinRead(joins, commands);
   const marked: Points = useStore(points.points);
   const keys = useStore(grid.keys);
   const window = useStore(grid.window);

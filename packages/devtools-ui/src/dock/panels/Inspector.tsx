@@ -202,8 +202,10 @@ function Detail(props: {
   readonly joins: Joins;
 }): ReactElement {
   const { model, entry, origin, idBase, announce, onReplay, focusPanel, page, exporter, joins } = props;
+  // Subscribed, so the caused-by line follows the index as the Log's cells do.
+  const commands = useStore(model.commands);
   // A lane entry was decided in the sandbox, never by a page Command, so it is never joined (INV-QD-502).
-  const lines = headerLines(entry, origin === undefined ? joinRead(joins, model) : undefined);
+  const lines = headerLines(entry, origin === undefined ? joinRead(joins, commands) : undefined);
   const first = (): SubView => (origin === undefined ? defaultSubView(entry) : defaultLaneSubView());
   const [chosen, setChosen] = useState<SubView>(first);
   const available = useMemo(() => (origin === undefined ? subViewsOf(entry) : laneSubViews()), [entry, origin]);

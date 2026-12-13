@@ -23,12 +23,12 @@ const entryOf = (record: ReturnType<typeof decisionRecord>): TimelineEntry => {
 
 describe("the caused-by join as state (BEH-QD-1074, INV-QD-516)", () => {
   it("is made only where the build has a join and the model holds an index", () => {
-    const read = joinRead(live, { commands: () => index });
+    const read = joinRead(live, index);
     expect(read?.causeOf).toBe(live.causeOf);
     expect(read?.index).toBe(index);
-    expect(joinRead(live, { commands: () => undefined })).toBeUndefined();
-    expect(joinRead(off, { commands: () => index })).toBeUndefined();
-    expect(joinRead(off, { commands: () => undefined })).toBeUndefined();
+    expect(joinRead(live, undefined)).toBeUndefined();
+    expect(joinRead(off, index)).toBeUndefined();
+    expect(joinRead(off, undefined)).toBeUndefined();
   });
 
   it("words a cell and its description from dockText.joins, and no state is blank or says `no cause`", () => {

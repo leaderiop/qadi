@@ -9,7 +9,7 @@
  * changes no verdict, row or inspector field.
  */
 import { CausedBy, dockText } from "@qadi/devtools";
-import type { CommandIndex, DockModel } from "@qadi/devtools";
+import type { CommandIndex } from "@qadi/devtools";
 import type { Joins } from "../joins/Joins.ts";
 
 /** The two halves of a join a grid or an Inspector reads together. */
@@ -19,14 +19,13 @@ export interface JoinRead {
 }
 
 /**
- * The join `joins` and the model's index make now, or `undefined` when either half is missing.
+ * The join `joins` and the model's index make, or `undefined` when either half is missing.
  *
- * Read when drawn, because the model holds its index as a function: a record arriving is what moves the rows.
+ * `index` is the snapshot of the model's `commands` store, which a renderer subscribes to, so the rows redraw when the
+ * index moves and not only when a record arrives.
  */
-export const joinRead = (joins: Joins, model: Pick<DockModel, "commands">): JoinRead | undefined => {
-  const index = model.commands();
-  return joins.causeOf === undefined || index === undefined ? undefined : { causeOf: joins.causeOf, index };
-};
+export const joinRead = (joins: Joins, index: CommandIndex | undefined): JoinRead | undefined =>
+  joins.causeOf === undefined || index === undefined ? undefined : { causeOf: joins.causeOf, index };
 
 /** A row's `cause` cell: what it shows and what describes it. */
 export interface CauseCell {
