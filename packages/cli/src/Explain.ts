@@ -36,6 +36,7 @@ import { explainLines, glyphOf, nodesWithDepth } from "./ExplainLayout.ts";
 import type { ExplainReading, RemediesReading } from "./ExplainLayout.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
 import { ExplainAnswer } from "./mcp/Answers.ts";
+import type { ExplanationNode } from "./mcp/Answers.ts";
 import { checkedId, untrusted } from "./mcp/Untrusted.ts";
 import { timeOf, write } from "./Output.ts";
 import { stateLineOf, TailState } from "./TailLine.ts";
@@ -221,13 +222,16 @@ const whyNotAnswer = (reading: WhyNot): ExplainAnswer["whyNot"] =>
     }),
   });
 
-const treeNodes = (tree: InspectNode): Extract<ExplainAnswer["explanation"], { readonly _tag: "Tree" }>["nodes"] =>
-  nodesWithDepth(tree).map(({ depth, node }) => ({
-    depth,
-    glyph: glyphOf(node),
-    label: label(node.label),
-    state: dockText.nodeStates[node.status],
-  }));
+/** One node of a requirement tree as an answer states it: its depth, its glyph, its fenced label and the dock's word for its status. */
+export const explanationNodeOf = (depth: number, node: InspectNode): ExplanationNode => ({
+  depth,
+  glyph: glyphOf(node),
+  label: label(node.label),
+  state: dockText.nodeStates[node.status],
+});
+
+const treeNodes = (tree: InspectNode): ReadonlyArray<ExplanationNode> =>
+  nodesWithDepth(tree).map(({ depth, node }) => explanationNodeOf(depth, node));
 
 /**
  * What `explain` finds in the held backlog: the entry whose evaluation id is `id`, newest first when several records share it.

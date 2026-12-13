@@ -240,6 +240,8 @@ describe("the sentinel test, over every registered tool", () => {
         );
       }
     }),
+    // Each of the twelve samples is a server, a client per form and a call per row of every tool.
+    60_000,
   );
 
   it.effect("shows each row the resource names its form admits, and the erasure when the form took something out", () =>

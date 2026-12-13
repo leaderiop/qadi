@@ -204,6 +204,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "searchTextOf",
   "selectionOf",
   "sequenceOf",
+  "simulate",
   "sourceFromRecords",
   "sourceFromStream",
   "staleReasonsOf",

@@ -8,7 +8,7 @@ import type { Upstream, UpstreamRefusal } from "../Upstream.ts";
 import type { NotGranted, ToolRefusal } from "./Answers.ts";
 
 /** The tools the MCP server registers, a closed union: a tool plan widens it, and `toolGrant` is a compile error until it names the new tool. */
-export type ToolName = "list_decisions" | "explain";
+export type ToolName = "list_decisions" | "explain" | "check";
 
 /** What a tool may need of the upstream's token: `read`, the diagnostics 200 every read route shares, or one of the devtools grants. */
 export type Capability = "read" | DevtoolsCapability;
@@ -22,6 +22,8 @@ export type Capability = "read" | DevtoolsCapability;
 export const toolGrant: { readonly [T in ToolName]: ReadonlyArray<Capability> } = {
   list_decisions: ["read"],
   explain: ["read", "whyNot", "remedies"],
+  // It evaluates over no stored data and reads no port route of the upstream, so `read` is all it asks.
+  check: ["read"],
 };
 
 /**
@@ -34,6 +36,7 @@ export const toolGrant: { readonly [T in ToolName]: ReadonlyArray<Capability> } 
 export const toolSections: { readonly [T in ToolName]: ReadonlyArray<DevtoolsCapability> } = {
   list_decisions: [],
   explain: ["whyNot", "remedies"],
+  check: [],
 };
 
 /** The typed refusal for a capability the token lacks; typed by the table's `Capability`, so a capability the answer cannot name is a compile error here. */

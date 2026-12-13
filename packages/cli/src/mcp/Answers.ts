@@ -45,13 +45,15 @@ const ExplainedDecision = Schema.Struct({
   erased: Schema.optionalKey(Schema.String),
 });
 
-const ExplanationNode = Schema.Struct({
+/** One node of a requirement tree: how deep it sits, its glyph, its fenced label and the dock's word for its status. */
+export const ExplanationNode = Schema.Struct({
   depth: Schema.Int,
   glyph: Schema.Literals(["✓", "✕", "○", "!"]),
   label: Untrusted,
   /** The dock's word for the node's status (`dockText.nodeStates`), so an agent reads what the dock shows. */
   state: Schema.String,
 });
+export type ExplanationNode = typeof ExplanationNode.Type;
 
 /** The requirement tree with a verdict on every node, or why there is none: a failure is never a denial (INV-QD-006). */
 const Explanation = Schema.Union([
@@ -172,10 +174,17 @@ export const NotRetained = Schema.TaggedStruct("NotRetained", { held: Schema.Int
 export type NotRetained = typeof NotRetained.Type;
 
 /**
- * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
- * upstream that could not answer, or a structured input that did not decode.
+ * The policy a call named is neither in the catalogue nor among the policies the server's records name: `ref` is what the
+ * agent wrote, fenced, since it is the agent's own text and is shown back to it and to no one else (T-127-90).
  */
-export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused]);
+export const UnknownPolicy = Schema.TaggedStruct("UnknownPolicy", { ref: Untrusted });
+export type UnknownPolicy = typeof UnknownPolicy.Type;
+
+/**
+ * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
+ * upstream that could not answer, a structured input that did not decode, or a policy that is not known.
+ */
+export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused, UnknownPolicy]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
 /**
@@ -211,3 +220,38 @@ export const DecisionList = Schema.TaggedStruct("DecisionList", {
   dropped: Schema.Int,
 });
 export type DecisionList = typeof DecisionList.Type;
+
+/**
+ * What an allow lets the caller see of the resource: every field (a policy with no field restriction), or exactly these, and
+ * nothing to say for a denial, which exposes nothing (INV-QD-004).
+ */
+const VisibleFieldsAnswer = Schema.Union([
+  Schema.TaggedStruct("EveryField", {}),
+  Schema.TaggedStruct("Fields", { names: Schema.Array(Untrusted) }),
+  NotApplicable,
+]);
+
+/** One duty an allow owes: its id, whether it only advises, and its attributes as the JSON text the policy's author wrote. */
+const ObligationRow = Schema.Struct({
+  id: Untrusted,
+  advisory: Schema.Boolean,
+  attributes: Untrusted,
+});
+
+/** An evaluation that failed: a failure is never a denial (INV-QD-006), so it names the error's tag and nothing else. */
+const FailedAnswer = Schema.TaggedStruct("Failed", { error: Untrusted });
+
+const evaluatedFields = {
+  verdict: Schema.Literals(["Allow", "Deny"]),
+  fields: VisibleFieldsAnswer,
+  obligations: Schema.Array(ObligationRow),
+  /** The root of the requirement tree: the whole policy's verdict in the dock's words. */
+  top: ExplanationNode,
+};
+
+/**
+ * What `check` answers: one evaluation over empty fixtures, the verdict with what an allow permits and owes and the top of the
+ * explanation, or `Failed` (DVMCP-01).
+ */
+export const CheckAnswer = Schema.Union([Schema.TaggedStruct("Evaluated", evaluatedFields), FailedAnswer]);
+export type CheckAnswer = typeof CheckAnswer.Type;

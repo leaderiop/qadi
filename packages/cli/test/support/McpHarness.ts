@@ -7,6 +7,7 @@
  */
 import type { Header } from "../../src/Credentials.ts";
 import type { Redaction } from "@qadi/core";
+import type { CatalogueWire } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpTest from "effect/ai/McpTest";
@@ -31,16 +32,17 @@ export const fixtureBearer = (token: string = FIXTURE_TOKEN): Header => ({
  * A connected client of the read toolkit over `fixture`, with the fixture's `fetch` behind every request a handler makes.
  *
  * `token` is the bearer the upstream is asked with: the fixture's own by default, so the viewer holds whatever the fixture's
- * permissions say. `redaction` is the MCP's own unless a case loosens it, as `--redact` does.
+ * permissions say. `redaction` is the MCP's own unless a case loosens it, as `--redact` does, and `catalogue` is what
+ * `--catalogue` read, absent without it.
  */
 export const mcpClient = (
   fixture: FixtureUpstream,
-  options: { readonly token?: string; readonly redaction?: Redaction } = {},
+  options: { readonly token?: string; readonly redaction?: Redaction; readonly catalogue?: CatalogueWire } = {},
 ): Effect.Effect<McpTest.Client, never, Scope.Scope> =>
   Effect.gen(function* () {
     const headers = [fixtureBearer(options.token)];
     const url = yield* parseUpstream(fixture.text, headers).pipe(Effect.orDie);
-    return yield* McpTest.makeClient(readToolkitLayer(makeUpstream(url, headers), options.redaction ?? mcpRedaction), { protocols: MCP_PROTOCOLS }).pipe(
+    return yield* McpTest.makeClient(readToolkitLayer(makeUpstream(url, headers), options.redaction ?? mcpRedaction, options.catalogue), { protocols: MCP_PROTOCOLS }).pipe(
       Effect.orDie,
     );
   }).pipe(Effect.provide(fixture.fetchLayer));

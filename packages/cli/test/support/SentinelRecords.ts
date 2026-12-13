@@ -163,6 +163,9 @@ export const erasesUnder = (form: ResourceRedaction, record: SentinelRecord): bo
 export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   list_decisions: false,
   explain: true,
+  // The answer of `check` is a verdict, what an allow permits and owes, and the root of the tree, which is the policy's own
+  // label, so the policy's words are shown by design.
+  check: true,
 };
 
 /**
@@ -209,6 +212,15 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
     ...records.map((record) => ({ decision: record.evaluationId })),
     ...records.flatMap((record) => record.planted.map((p) => ({ decision: p.text }))),
   ],
+  // The policy is named by no planted word, so the call reads the backlog for a ref and finds none: the resource it is asked about
+  // is a held record's whole resource, and the answer must hold no word of the server's records that the form erases.
+  check: (records) =>
+    records.map((record) => ({
+      policy: "no-such-policy",
+      subject: JSON.stringify({ id: "nobody" }),
+      action: "docs.read",
+      resource: JSON.stringify(record.resource),
+    })),
 };
 
 /** The forms the sentinel test tries, as `--redact` writes them, for a set of records: each admits something different of it. */

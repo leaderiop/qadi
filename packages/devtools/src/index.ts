@@ -322,6 +322,8 @@ export type { SandboxText } from "./model/SandboxText.ts";
 export type { PolicyChoice, PolicyMenu, PolicyMenuOption } from "./model/SeededChoice.ts";
 export { Evicted, NoSelection, Selected, selectionOf } from "./model/Selection.ts";
 export type { Selection } from "./model/Selection.ts";
+export { simulate } from "./model/Simulation.ts";
+export type { SimulationOptions } from "./model/Simulation.ts";
 export type { EditDirection, EditKind, SimulationEdit } from "./model/SimulationEdit.ts";
 export type { ChipAdded, ChipView, FieldView, SimulationField } from "./model/SimulationFields.ts";
 export type {

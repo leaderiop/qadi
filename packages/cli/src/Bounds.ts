@@ -54,3 +54,9 @@ export const INPUT_TEXT_BOUND = 100_000;
 
 /** The longest decision id the MCP `explain` tool accepts: as long as the id an `Untrusted` field keeps, since it is matched against evaluation ids. */
 export const DECISION_ID_BOUND = 256;
+
+/** The longest policy reference `check` and `simulate` accept: a catalogue name or a `name#hash` ref, as long as the id an `Untrusted` field keeps. */
+export const POLICY_REF_BOUND = 256;
+
+/** The longest action `check` and `simulate` accept: an action is a dotted name, as long as the id an `Untrusted` field keeps. */
+export const ACTION_BOUND = 256;

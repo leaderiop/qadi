@@ -18,6 +18,7 @@ import { expect, test } from "tstyche";
 import type * as Arr from "effect/Array";
 import type {
   DecisionSink,
+  EvaluationOutcome,
   GapCount,
   GateInstance,
   GateRegistry,
@@ -57,6 +58,7 @@ import {
   pickedOf,
   rawRecordJson,
   redecidedGates,
+  simulate,
   staleReasonsOf,
   wayIn,
   whoCan,
@@ -174,6 +176,8 @@ import {
   type MatrixState,
   type MeasuredSource,
   type MeasuredUnder,
+  type SimulationInput,
+  type SimulationOptions,
   type StaleReason,
   type SubjectDirectory,
   type InjectedFault,
@@ -416,6 +420,7 @@ export type {
   SimulationEdit,
   SimulationField,
   SimulationInput,
+  SimulationOptions,
   SimulationQuestion,
   SimulationSession,
   SimulationSessionInit,
@@ -533,9 +538,6 @@ export { gateGroups } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { joinQuestions } from "../src/index.ts";
-
-// @ts-expect-error no exported member
-export { simulate } from "../src/index.ts";
 
 // @ts-expect-error no exported member
 export { makePinSession } from "../src/index.ts";
@@ -835,6 +837,12 @@ test("RemoteDiagnostics is exactly a reading, a refusal with its status, or unre
   expect<Extract<RemoteDiagnostics, { readonly _tag: "Refused" }>["status"]>().type.toBe<number>();
   expect<RemoteDiagnostics["_tag"]>().type.toBe<"Read" | "Refused" | "Unreachable">();
   expect<ReturnType<typeof fetchDiagnostics>>().type.toBe<Effect.Effect<RemoteDiagnostics>>();
+});
+
+test("simulate runs one policy against one input in the sealed environment and never fails (ADR-QD-004, INV-QD-042)", () => {
+  expect(simulate).type.toBe<
+    (policy: Policy, input: SimulationInput, options?: SimulationOptions) => Effect.Effect<EvaluationOutcome>
+  >();
 });
 
 test("Deployment is exactly development, production or undeclared, and a Read carries one", () => {
