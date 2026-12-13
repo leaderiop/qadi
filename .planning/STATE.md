@@ -6,16 +6,16 @@ current_phase: 127
 current_phase_name: Beyond the browser
 current_plan: 34
 status: executing
-stopped_at: Completed 127-36-PLAN.md
-last_updated: "2026-12-13T12:18:43.545Z"
+stopped_at: Completed 127-37-PLAN.md
+last_updated: "2026-12-13T14:35:47.539Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 25dbf814631e4bdf581b05dcd67cb844920e31bd
+state_head: 1ff179a0b23c0f23b8aab24ae3cb2330ba7adb89
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 230
+  completed_plans: 231
   percent: 78
 ---
 
@@ -1290,6 +1290,7 @@ Progress: [████████░░] 78%
 | Phase 127 P34 | 15 min | 3 tasks | 5 files |
 | Phase 127 P35 | 80 min | 3 tasks | 17 files |
 | Phase 127 P36 | 16 min | 3 tasks | 16 files |
+| Phase 127 P37 | 2h 15m | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2493,6 +2494,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-34: the joins' browser proof reads the trace id off the publish request's traceparent header and finds the decision row by it; the newsroom's server binds 127.0.0.1 only via Config.succeed
 - [Phase 127]: 127-35: spec sentences written before the code were corrected to the built code (never the reverse); the qadi mcp description stays read-only as built, left to plan 36 or the phase review
 - [Phase 127]: 127-36: qadi mcp's description is true in both modes (read-only unless --dev-writes adds the in-memory draft tools against a development server); eight breaking paragraphs across the four changesets, each with its own 0.13 guide section
+- [Phase 127]: 127-37: equivalent and unreachable mutants are recorded with reasons in the SUMMARY, never suppressed; no source changed, no floor or threshold lowered; the measured commit is 0df1dac44 (127-37-mutation.sha)
 
 ### Pending Todos
 
@@ -2625,8 +2627,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T12:18:42.502Z
-Stopped at: Completed 127-36-PLAN.md
+Last session: 2026-12-13T14:35:46.601Z
+Stopped at: Completed 127-37-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
