@@ -42,7 +42,8 @@
  *   3l. bin     — a bin-only package (a `bin` and no `"."` export, D-07) is packed, installed and run as a user
  *                 runs it: the bin file exists and starts `#!/usr/bin/env node`, a mode-755 link to it runs, every
  *                 command of `spec/overview.md`'s Commands table answers `--help` with exit 0 and its description,
- *                 offline and with no `redis` specifier resolved, the tarball holds one `package.json` and no
+ *                 offline and with no Redis client package resolved (a `redis`-named package, bare or reached through
+ *                 `node_modules`; effect's own `./Redis.js` inside a package of another name is not one), the tarball holds one `package.json` and no
  *                 `workspace:` or `catalog:` in it (T-127-31, T-127-33). Such a package has no root to import, so
  *                 checks 3 and 3b leave its `"."` and `./package.json` out. A package that ships `island-dist` (the
  *                 page `qadi devtools` serves) also holds `island-dist/index.html` in the tarball, with every file
@@ -1780,7 +1781,10 @@ for (const status of [403, 200]) {
 // and starts with the `node` shebang, a link made to it with mode 755 (what an installer makes) runs, and every
 // command of `spec/overview.md`'s Commands table answers `--help` through `node <installed>/<bin>` with exit 0 and
 // its table description on stdout, with no proxy variable in the environment and, behind a `registerHooks({ resolve })`
-// recorder of check 3g's form, no `redis` specifier resolved. Module loading is static (the bin imports `Program.ts`,
+// recorder of check 3g's form, no Redis client package resolved. The hook judges package names and not file names:
+// it refuses a bare specifier whose package (`redis`, `ioredis`, `@redis/client`, any name matching /redis/i) is a
+// Redis client, and a resolved URL whose package, the first one or two path segments after the last `/node_modules/`,
+// is one, so effect's own `persistence/Redis.js` (its service abstraction, no client) inside `effect` is accepted. Module loading is static (the bin imports `Program.ts`,
 // which imports every command, and `cli-imports` refuses a non-literal specifier), so `--help` covers every module the
 // commands load; a command that later adds a literal dynamic `import()` must extend this check with a start-up probe.
 //
@@ -1791,19 +1795,22 @@ for (const status of [403, 200]) {
 // `engines.node` states, and on win32, where a link is not run directly.
 // ---------------------------------------------------------------------------
 
-/** The hook every `--help` run is started under: it fails on any `redis` specifier, naming it on stderr first. */
+/** The hook every `--help` run is started under: it fails on a Redis client package, naming it on stderr first. */
 const REDIS_HOOK = `import { registerHooks } from "node:module";
 const refuse = (what) => {
   process.stderr.write("qadi-probe: redis resolved: " + what + "\\n");
   throw new Error("qadi-probe: redis resolved: " + what);
 };
+const isRedis = (name) => /redis/i.test(name);
+const packageOf = (path) => path.split("/").slice(0, path.startsWith("@") ? 2 : 1).join("/");
 registerHooks({
   resolve(specifier, context, next) {
-    // The specifier is judged before it resolves, since a \`redis\` that is not installed throws inside \`next\`.
-    if (/redis/i.test(specifier)) refuse(specifier);
+    // A bare specifier names its package outright, and is judged before it resolves, since a \`redis\` that is not installed throws inside \`next\`.
+    if (!/^([.\\/#]|[a-z]+:)/i.test(specifier) && isRedis(packageOf(specifier))) refuse(specifier);
     const resolved = next(specifier, context);
-    // A pnpm store directory names its peers (\`...@4.2.0_redis@6.2.1/node_modules/@effect/...\`), so only the path inside the last node_modules counts.
-    if (/redis/i.test(resolved.url.split("/node_modules/").at(-1))) refuse(specifier + " -> " + resolved.url);
+    // A pnpm store directory names its peers (\`...@4.2.0_redis@6.2.1/node_modules/@effect/...\`), so only the package inside the last node_modules counts.
+    const parts = resolved.url.split("/node_modules/");
+    if (parts.length > 1 && isRedis(packageOf(parts.at(-1)))) refuse(specifier + " -> " + resolved.url);
     return resolved;
   },
 });
@@ -1892,14 +1899,25 @@ const overviewText = readFileSync(join(ROOT, "spec", "overview.md"), "utf8");
 const hookFile = join(SANDBOX, "probe-no-redis.mjs");
 if (binOnlyInstalled.length > 0) {
   writeFileSync(hookFile, REDIS_HOOK);
-  // The hook must refuse a `redis` specifier before it may be trusted to pass the commands.
-  mkdirSync(join(SANDBOX, "redis"), { recursive: true });
-  writeFileSync(join(SANDBOX, "redis", "stub.mjs"), "export {};\n");
-  for (const [label, text] of [["an import of redis", 'import "redis";\n'], ["an import of a module under a redis directory", 'import "./redis/stub.mjs";\n']]) {
+  // The hook must refuse a Redis client package before it may be trusted to pass the commands, and must accept effect's own `./Redis.js`.
+  const plantPackage = (name, files) => {
+    mkdirSync(join(SANDBOX, "node_modules", name), { recursive: true });
+    writeFileSync(join(SANDBOX, "node_modules", name, "package.json"), JSON.stringify({ name, type: "module", exports: "./index.js" }));
+    for (const [file, text] of Object.entries(files)) writeFileSync(join(SANDBOX, "node_modules", name, file), text);
+  };
+  plantPackage("redis", { "index.js": "export {};\n" });
+  plantPackage("plant-effect", { "index.js": 'import "./Redis.js";\n', "Redis.js": "export {};\n" });
+  for (const [label, text, refused] of [
+    ["an import of redis", 'import "redis";\n', true],
+    ["an import of a package that is not installed", 'import "ioredis";\n', true],
+    ["a relative import of a file inside an installed redis package", 'import "./node_modules/redis/index.js";\n', true],
+    ["a relative Redis.js inside a package of another name (accepted)", 'import "plant-effect";\n', false],
+  ]) {
     writeFileSync(join(SANDBOX, "plant-entry.mjs"), text);
     const planted = spawnSync("node", ["--import", hookFile, "plant-entry.mjs"], { cwd: SANDBOX, encoding: "utf8", timeout: CHILD_TIMEOUT_MS });
-    if (planted.status === 0 || !String(planted.stderr).includes("qadi-probe: redis resolved")) {
-      fail(`[bin-self-check] the redis hook did not refuse a planted ${label} (exit ${planted.status}, stderr ${String(planted.stderr).slice(0, 200)})`);
+    const judged = planted.status !== 0 && String(planted.stderr).includes("qadi-probe: redis resolved");
+    if (judged !== refused) {
+      fail(`[bin-self-check] the redis hook ${refused ? "did not refuse" : "refused"} a planted ${label} (exit ${planted.status}, stderr ${String(planted.stderr).slice(0, 200)})`);
     }
   }
   writeFileSync(join(SANDBOX, "plant-entry.mjs"), "export {};\n");
