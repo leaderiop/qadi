@@ -81,6 +81,11 @@ export interface CliText {
       path: string,
       stage: "TooLong" | "NotJson" | "TooDeep" | "Malformed" | "Unreadable",
     ) => string;
+    /** `--pins` was refused: the path and the stage that refused it, the codec's own or `Unreadable` (never the file's text). */
+    readonly pins: (
+      path: string,
+      stage: "TooLong" | "NotJson" | "TooDeep" | "TooMany" | "OtherVersion" | "Malformed" | "Unreadable",
+    ) => string;
     /** `qadi devtools` was given more upstreams than the dock accepts: how many were given and the most it reads. */
     readonly tooManyUpstreams: (given: number, max: number) => string;
     /** A listen failure that is no port in use: the port asked for and the system's own code for the cause, never its message. */
@@ -163,6 +168,7 @@ export const cliText: CliText = {
     upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
     upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
     catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
+    pins: (path, stage) => `--pins ${path}: ${stage}`,
     tooManyUpstreams: (given, max) =>
       `${upstreams(given)} given: the dock reads at most ${max}; pass ${upstreams(max)} or fewer`,
     listenFailed: (port, cause) =>

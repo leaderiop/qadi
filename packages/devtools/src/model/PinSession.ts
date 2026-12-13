@@ -30,7 +30,8 @@
  * decodes replaces the session's, each pin the session already held, unchanged, keeping its badge; a value this
  * build cannot read (a newer build's) leaves the list as it is and stops writing, as at the mount.
  *
- * `makePinSession` and `PinDeps` are package-private (ADR-QD-099); the dock model builds the session.
+ * `makePinSession` and `PinDeps` are package-private (ADR-QD-099); the dock model builds the session. `runPins` is the one name
+ * of this module a host with no dock reads: every pin run once through the same run, badge, assertion and tally (ADR-QD-249).
  */
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -355,6 +356,60 @@ const expecting = (pin: Pin, expectation: PinExpectation | undefined): Pin => {
   return expectation === undefined ? rest : { ...rest, expectation };
 };
 
+const bodies = new WeakMap<Policy, boolean>();
+
+/** Whether a held body reads as a policy, remembered per body: the answer is a function of the body alone. */
+const bodyReads = (policy: Policy): boolean => {
+  const known = bodies.get(policy);
+  if (known !== undefined) return known;
+  const reads = readable(policy);
+  bodies.set(policy, reads);
+  return reads;
+};
+
+/** The pin run against `found`, or why it cannot be: a body that no longer reads, or no action. */
+const runnable = (pin: Pin, found: Policy): Want => {
+  if (!bodyReads(found)) {
+    return { _tag: "Unresolved", reason: PinUnresolvedReason.Undecodable({ detail: "the stored policy no longer reads as a policy" }) };
+  }
+  if (pin.input.action === undefined) {
+    return { _tag: "Unresolved", reason: PinUnresolvedReason.CannotRun({ detail: "the question has no action" }) };
+  }
+  return { _tag: "Run", stamp: stampOf(found), input: pin.input, expectation: pin.expectation };
+};
+
+/** What the pin runs against: the policy `declared` names it by, else its held body, or why it cannot run. */
+const wantOf = (pin: Pin, declared: Readonly<Record<string, Policy>> | undefined): Want => {
+  const { policy } = pin;
+  if (policy._tag === "Inline") return runnable(pin, policy.policy);
+  const found = policyNamed(declared, policy.name);
+  return found === undefined
+    ? { _tag: "Unresolved", reason: PinUnresolvedReason.UnknownName({ name: policy.name }) }
+    : runnable(pin, found);
+};
+
+/**
+ * Every pin run once, in the list's order, and what each made of its expectation: the pins model with no session behind it.
+ *
+ * A host with no dock (the CLI's MCP server, ADR-QD-249) runs a pins file by this call. A pin resolves through
+ * `wantOf` as the session's does and runs through `runPin` under fixtures and the deterministic clock (INV-QD-491), so its
+ * badge and its assertion are the ones the dock shows, and the tally is the session's `tallyOf` over the same rows. Nothing is
+ * stored, nothing is drafted and no row carries the trace of its run; `declared` is the catalogue's policies by name, and without
+ * it a named pin is unresolved.
+ */
+export const runPins = Effect.fn("qadi.devtools.pins.runAll")(function* (
+  pins: ReadonlyArray<Pin>,
+  declared?: Readonly<Record<string, Policy>> | undefined,
+): Effect.fn.Return<Pick<PinsSnapshot, "rows" | "tally">> {
+  const rows = yield* Effect.forEach(pins, (pin): Effect.Effect<PinRow> => {
+    const want = wantOf(pin, declared);
+    return want._tag === "Unresolved"
+      ? Effect.succeed({ pin, ...partOf(PinBadge.Unresolved({ reason: want.reason }), pin.expectation) })
+      : Effect.map(runPin(want.stamp.policy, want.input), (outcome) => ({ pin, ...partOf(badgeOf(outcome), pin.expectation) }));
+  });
+  return { rows, tally: tallyOf(rows) };
+});
+
 /** Builds the session in the caller's scope; closing the scope interrupts the run in flight. */
 export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function* (
   deps: PinDeps,
@@ -364,35 +419,8 @@ export const makePinSession = Effect.fn("qadi.devtools.makePinSession")(function
     storage._tag === "Stored" ? storage.pins : storage._tag === "Empty" ? [] : deps.storage.held();
   let nextId = started.reduce((top, { id }) => Math.max(top, id), 0) + 1;
 
-  const bodies = new WeakMap<Policy, boolean>();
-  const bodyReads = (policy: Policy): boolean => {
-    const known = bodies.get(policy);
-    if (known !== undefined) return known;
-    const reads = readable(policy);
-    bodies.set(policy, reads);
-    return reads;
-  };
-
-  /** The pin run against `found`, or why it cannot be: a body that no longer reads, or no action. */
-  const runnable = (pin: Pin, found: Policy): Want => {
-    if (!bodyReads(found)) {
-      return { _tag: "Unresolved", reason: PinUnresolvedReason.Undecodable({ detail: "the stored policy no longer reads as a policy" }) };
-    }
-    if (pin.input.action === undefined) {
-      return { _tag: "Unresolved", reason: PinUnresolvedReason.CannotRun({ detail: "the question has no action" }) };
-    }
-    return { _tag: "Run", stamp: stampOf(found), input: pin.input, expectation: pin.expectation };
-  };
-
   /** What the pin runs against now: the policy the host's catalogue declares under its name, else its held body. */
-  const wantFor = (pin: Pin): Want => {
-    const { policy } = pin;
-    if (policy._tag === "Inline") return runnable(pin, policy.policy);
-    const found = policyNamed(deps.declared?.(), policy.name);
-    return found === undefined
-      ? { _tag: "Unresolved", reason: PinUnresolvedReason.UnknownName({ name: policy.name }) }
-      : runnable(pin, found);
-  };
+  const wantFor = (pin: Pin): Want => wantOf(pin, deps.declared?.());
 
   const freshSlot = (pin: Pin): Slot => {
     const want = wantFor(pin);

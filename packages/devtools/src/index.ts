@@ -224,8 +224,10 @@ export { StoreBound } from "./model/ModelBounds.ts";
 export type { ModelBounds } from "./model/ModelBounds.ts";
 export { pairedEntries, pairsOf } from "./model/Pairing.ts";
 export type { PairRole, PairedEntry } from "./model/Pairing.ts";
+export { runPins } from "./model/PinSession.ts";
 export type { PinRow, PinSession, PinsSnapshot } from "./model/PinSession.ts";
 export {
+  PIN_TEXT_BOUND,
   PinBadge,
   PinOrigin,
   PinPolicy,

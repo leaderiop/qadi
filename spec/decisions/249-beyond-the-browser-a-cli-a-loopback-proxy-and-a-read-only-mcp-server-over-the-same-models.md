@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -640,11 +640,11 @@ owner before it is made. The base is the commit recorded in `127-01-base.sha`.
 
 Stated by plan 02, before any barrel is edited, from the roles in "Where each new public name lives". Two files in the phase directory
 hold the lists, one `ADDED` line per name in `scripts/surface-diff.mjs`'s own form (`ADDED <entry> <name> (<kind>)`, sorted by UTF-16
-code unit within an entry), and plan 38 compares the barrels against them: `127-surface-expected.txt` (17 lines) and
-`127-surface-expected-deferred.txt` (13 lines). A name that is already in the base surface is not an `ADDED` line, so a changed type
+code unit within an entry), and plan 38 compares the barrels against them: `127-surface-expected.txt` (19 lines) and
+`127-surface-expected-deferred.txt` (15 lines). A name that is already in the base surface is not an `ADDED` line, so a changed type
 appears only in the second list below.
 
-**New names, `127-surface-expected.txt` (17).**
+**New names, `127-surface-expected.txt` (19).**
 
 ```
 ADDED @qadi/devtools CATALOGUE_TEXT_BOUND (value)
@@ -656,11 +656,13 @@ ADDED @qadi/devtools CliText (type)
 ADDED @qadi/devtools CommandIndex (type)
 ADDED @qadi/devtools Deployment (both)
 ADDED @qadi/devtools LogLine (type)
+ADDED @qadi/devtools PIN_TEXT_BOUND (value)
 ADDED @qadi/devtools SimulationOptions (type)
 ADDED @qadi/devtools causedBy (value)
 ADDED @qadi/devtools cliText (value)
 ADDED @qadi/devtools decodeCatalogue (value)
 ADDED @qadi/devtools logLine (value)
+ADDED @qadi/devtools runPins (value)
 ADDED @qadi/devtools simulate (value)
 ADDED @qadi/http WhyNotRouteOptions (type)
 ADDED @qadi/http whyNotRoute (value)
@@ -668,7 +670,12 @@ ADDED @qadi/http whyNotRoute (value)
 
 `@qadi/core` and `@qadi/devtools-ui` add no name, and `@qadi/cli` has no JavaScript surface. `simulate` and `SimulationOptions` are a
 planner addition to the context's list of names: the public `simulate` is how the CLI and the MCP reach the Simulator's one evaluation
-without importing a module outside the barrel, and its options are the second type that signature needs.
+without importing a module outside the barrel, and its options are the second type that signature needs. `runPins` is a second planner
+addition, made by plan 25 under the rule below: `run_assertions` runs a pins file through the pins model, and `makePinSession` needs a
+dock's explorer, sightings and Simulator that the CLI does not have, so the pin run the session makes of each pin (resolve, run under
+fixtures with the deterministic clock, badge, assertion, tally) is published as one call with no session behind it, and the CLI
+reimplements none of it. `PIN_TEXT_BOUND`, which `decodeStoredPins` already enforces, is published with it, so the CLI refuses a pins file
+too large to decode before it reads one byte, as it does for the catalogue (T-127-97).
 
 **The deferral rule.** The joins are the phase's last plans and the first to defer. When `127-joins-deferred.md` exists in the phase
 directory, plan 38 compares the barrels against `127-surface-expected-deferred.txt`, which is the list above without the four names only

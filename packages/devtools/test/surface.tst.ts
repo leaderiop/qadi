@@ -58,6 +58,7 @@ import {
   pickedOf,
   rawRecordJson,
   redecidedGates,
+  runPins,
   simulate,
   staleReasonsOf,
   wayIn,
@@ -843,6 +844,12 @@ test("simulate runs one policy against one input in the sealed environment and n
   expect(simulate).type.toBe<
     (policy: Policy, input: SimulationInput, options?: SimulationOptions) => Effect.Effect<EvaluationOutcome>
   >();
+});
+
+test("runPins runs each pin once and answers the rows and the tally the session would show, and never fails (INV-QD-491)", () => {
+  expect<Parameters<typeof runPins>[0]>().type.toBe<ReadonlyArray<Pin>>();
+  expect<Parameters<typeof runPins>[1]>().type.toBe<Readonly<Record<string, Policy>> | undefined>();
+  expect<ReturnType<typeof runPins>>().type.toBe<Effect.Effect<Pick<PinsSnapshot, "rows" | "tally">>>();
 });
 
 test("Deployment is exactly development, production or undeclared, and a Read carries one", () => {

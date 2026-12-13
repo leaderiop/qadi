@@ -229,6 +229,13 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.catalogue("./catalogue.json", "Unreadable")).toBe("--catalogue ./catalogue.json: Unreadable");
   });
 
+  it("names the pins path and the stage, the codec's own or Unreadable, never its content", () => {
+    expect(startup.pins("./pins.json", "TooMany")).toBe("--pins ./pins.json: TooMany");
+    expect(startup.pins("./pins.json", "OtherVersion")).toBe("--pins ./pins.json: OtherVersion");
+    expect(startup.pins("./pins.json", "Unreadable")).toBe("--pins ./pins.json: Unreadable");
+    expect(startup.pins.length).toBe(2);
+  });
+
   it("names how many upstreams were given, the most the dock reads and the fix", () => {
     expect(startup.tooManyUpstreams(17, 16)).toBe("17 upstreams given: the dock reads at most 16; pass 16 upstreams or fewer");
     expect(startup.tooManyUpstreams(2, 1)).toBe("2 upstreams given: the dock reads at most 1; pass 1 upstream or fewer");
