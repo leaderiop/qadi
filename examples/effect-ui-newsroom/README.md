@@ -15,7 +15,8 @@ pnpm --filter @qadi/example-effect-ui check         # step 16 of `pnpm check`
 `dev` is a development-mode build (`NODE_ENV=development`, so the bundler resolves the `development` import
 condition and the dock is the eager one) followed by the server started with `NODE_ENV=development`
 (`PORT` overrides 3221; the Next.js newsroom uses 3211), so the dock is the eager one with the
-gate registry, and the server mounts all five devtools routes. `pnpm build` and `start` are the
+gate registry, and the server mounts all five devtools routes. The server listens on `127.0.0.1` only, so those
+routes are not served on the machine's other interfaces. `pnpm build` and `start` are the
 production pair. The example consumes `@qadi/*` through their `exports`
 maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
 first.

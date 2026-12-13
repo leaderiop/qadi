@@ -6,7 +6,9 @@
  * `NodeRuntime.runMain`'s signal and exit handling, and the platform's `FileSystem` that reads the build.
  * `createServer` is the one built-in it needs, because `NodeHttpServer` takes the server to listen with.
  *
- * - The port is `PORT`, 3221 when unset (the Next.js newsroom uses 3211).
+ * - The port is `PORT`, 3221 when unset (the Next.js newsroom uses 3211). The server listens on the loopback address
+ *   `127.0.0.1` only, so a developer running the example does not serve it, with its development-only routes, on every
+ *   interface of the machine; a browser's `localhost` reaches it.
  * - The HMAC key is `appLayer`'s: `QADI_SUBJECT_SECRET` when set, otherwise random bytes held for the life of
  *   the process. It is read there as `Redacted`, and this file never sees it, so it cannot log it.
  * - Under a development deployment (`NODE_ENV` other than `production`) the server also provides `DevTools.layer()`
@@ -63,7 +65,7 @@ const Main = Layer.unwrap(
   }),
 ).pipe(
   Layer.provide(
-    NodeHttpServer.layerConfig(createServer, { port: Config.withDefault(Config.Port("PORT"), 3221) }),
+    NodeHttpServer.layerConfig(createServer, { host: Config.succeed("127.0.0.1"), port: Config.withDefault(Config.Port("PORT"), 3221) }),
   ),
 );
 
