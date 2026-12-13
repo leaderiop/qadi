@@ -151,6 +151,39 @@ describe("who_can through the MCP machinery", () => {
   );
 });
 
+describe("who_can bounds every field a policy, a catalogue or the agent wrote", () => {
+  const LONG = "x".repeat(400);
+  const RESOURCE = "r".repeat(250);
+  const BIG = permission(RESOURCE, "edit");
+
+  it.live("caps each candidate phrase, field name and duty at its bound, says so, and names a denial's closest branch", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        const policy = obliged(obligation(LONG, { note: LONG }), hasPermission(BIG, { fields: [LONG] }));
+        const client = yield* mcpClient(fixture, { catalogue: { version: 1, policies: { big: policy }, roles: [] } });
+
+        const { answer } = yield* called(
+          client,
+          asked({
+            policy: "big",
+            action: `${RESOURCE}.edit`,
+            candidates: JSON.stringify([{ id: `a${LONG}`, permissions: [`${RESOURCE}:edit`] }, { id: `b${LONG}` }]),
+          }),
+        );
+
+        const allowed = answer?.rows.find((row) => row._tag === "Allowed");
+        const denied = answer?.rows.find((row) => row._tag === "Denied" && row.candidate.text.includes("b"));
+        expect(allowed?._tag === "Allowed" && allowed.candidate.truncated).toBe(true);
+        expect(allowed?._tag === "Allowed" && allowed.fields._tag === "Fields" && allowed.fields.names.map((name) => name.truncated)).toEqual([true]);
+        expect(allowed?._tag === "Allowed" && allowed.obligations.map((duty) => [duty.id.truncated, duty.attributes.truncated])).toEqual([[true, true]]);
+        expect(denied?._tag === "Denied" && denied.candidate.truncated).toBe(true);
+        // The dock's own labels are short, so a node's label is fenced and never cut; the closest branch is named at all.
+        expect(denied?._tag === "Denied" && denied.closest?.text.startsWith(UNTRUSTED_FENCE.open)).toBe(true);
+      }),
+    ),
+  );
+});
+
 describe("who_can's grants", () => {
   it.live("answers NotGranted whoCan and runs nothing when the whoCan route answers 403", () =>
     withFixture({}, (fixture) =>
@@ -297,5 +330,13 @@ describe("a row of the model as a row of the answer", () => {
       reason: untrusted(" — not captured: the snapshot holds no answer from AttributeResolver.", "reason"),
     });
     expect(rowOf(failed)._tag).toBe("Failed");
+  });
+
+  it("caps the phrase of a candidate that could not be answered at the label bound", () => {
+    const long = CandidateSubject.Role({ role: role({ name: "e".repeat(400) }) });
+
+    const row = rowOf(WhoCan.Failed({ candidate: long, error: { _tag: "AttributeResolveError" } }));
+
+    expect(row.candidate.truncated).toBe(true);
   });
 });

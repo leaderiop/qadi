@@ -1,4 +1,6 @@
-import { DecisionRecord, ResourceRedaction } from "@qadi/core";
+import { DecisionRecord, hasPermission, permission, ResourceRedaction } from "@qadi/core";
+import { PinOrigin, PinPolicy } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
 import type { StoredRecord } from "@qadi/core";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -267,5 +269,38 @@ describe("the sentinel test, over every registered tool", () => {
         );
       }
     }),
+  );
+
+  it("registers who_can and run_assertions, each with an argument row, and shows no policy text for the second", () => {
+    for (const name of ["who_can", "run_assertions"]) expect([name, name in ReadToolkit.tools, name in toolArguments]).toEqual([name, true, true]);
+    expect(showsPolicyText.who_can).toBe(true);
+    expect(showsPolicyText.run_assertions).toBe(false);
+  });
+
+  it.effect("answers run_assertions with a pin's label and verdict words and no word of the record its resource names", () =>
+    Effect.gen(function* () {
+      for (const records of samples) {
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const fixture = yield* fixtureOf(records);
+            const planted = records.flatMap((record) => record.planted.map((p) => p.text));
+            // Each pin's fixtures carry the sentinels as resource fields, as a record's would: only the label may reach the answer.
+            const pins = records.map((record, index): Pin => ({
+              id: index + 1,
+              label: `pin ${String(index + 1)}`,
+              policy: PinPolicy.Inline({ policy: hasPermission(permission("doc", "read")) }),
+              input: { subject: { id: "alice", permissions: ["doc:read"] }, action: "read", resource: { id: "doc-1", ...Object.fromEntries(Object.entries(record.resource).map(([name, value]) => [name, String(value)])) } },
+              expectation: "Deny",
+              origin: PinOrigin.Simulator(),
+            }));
+            const client = yield* mcpClient(fixture, { pins });
+            const answer = yield* callTool(client, "run_assertions", {});
+            expect(planted.filter((text) => answer.raw.includes(text))).toEqual([]);
+            expect(answer.raw).toContain("pin 1");
+          }),
+        );
+      }
+    }),
+    60_000,
   );
 });

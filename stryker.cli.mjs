@@ -26,6 +26,8 @@ export const perFileFloor = [
   "packages/cli/src/mcp/ExplainTool.ts",
   "packages/cli/src/mcp/PolicyRef.ts",
   "packages/cli/src/mcp/CheckTools.ts",
+  "packages/cli/src/mcp/WhoCanTool.ts",
+  "packages/cli/src/mcp/Assertions.ts",
   "packages/cli/src/mcp/Inputs.ts",
   "packages/cli/island/Session.ts",
 ];
@@ -43,7 +45,7 @@ export const perFileFloor = [
  * `IslandContract.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin), the proxy's request guards
  * (`devtools/Guards.ts`: which Host, Origin and method are refused, with which status) and the per-run secret
  * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches) and the proxy (`devtools/Proxy.ts`: which
- * index and path are forwarded, which headers cross each way), the catalogue read (`Files.ts`: which stage each refused file is, and that no byte of it is kept) and the upstream admission (`devtools/Upstreams.ts`: which upstream is refused first, with which place, and which two collide on an environment), and the MCP's tool-grant table (`mcp/ToolGrant.ts`: which capability each tool asks for, in which order, and which refusal each failure is), its redaction (`mcp/McpRedaction.ts`: what of a record an agent may see), `list_decisions` (`mcp/ListDecisions.ts`: the filters, the limit, and which count is held, shown and dropped), `explain` (`mcp/ExplainTool.ts`: which record is explained, what is projected before it is read, and which section each grant shows), `check` and `simulate` (`mcp/CheckTools.ts`: which inputs are refused before a policy is read, the answer an evaluation makes, and which instant `at` names) with the policy lookup (`mcp/PolicyRef.ts`: a catalogue name before an observed ref, an exact match, and an inherited member never a name) and the structured-input decoder (`mcp/Inputs.ts`: which refusal each way core's decoder refuses text is, and that no part of the input is named). `--redact` is parsed in `mcp/McpRedaction.ts`, which is in the same floor. Each later plan adds the pure
+ * index and path are forwarded, which headers cross each way), the catalogue read (`Files.ts`: which stage each refused file is, and that no byte of it is kept) and the upstream admission (`devtools/Upstreams.ts`: which upstream is refused first, with which place, and which two collide on an environment), and the MCP's tool-grant table (`mcp/ToolGrant.ts`: which capability each tool asks for, in which order, and which refusal each failure is), its redaction (`mcp/McpRedaction.ts`: what of a record an agent may see), `list_decisions` (`mcp/ListDecisions.ts`: the filters, the limit, and which count is held, shown and dropped), `explain` (`mcp/ExplainTool.ts`: which record is explained, what is projected before it is read, and which section each grant shows), `check` and `simulate` (`mcp/CheckTools.ts`: which inputs are refused before a policy is read, the answer an evaluation makes, and which instant `at` names) `who_can` (`mcp/WhoCanTool.ts`: which candidates are asked, which row each answer is and which limits are named) and `run_assertions` (`mcp/Assertions.ts`: which pin is a failure, which is unresolved and that no pins file is a refusal) with the policy lookup (`mcp/PolicyRef.ts`: a catalogue name before an observed ref, an exact match, and an inherited member never a name) and the structured-input decoder (`mcp/Inputs.ts`: which refusal each way core's decoder refuses text is, and that no part of the input is named). `--redact` is parsed in `mcp/McpRedaction.ts`, which is in the same floor. Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the mode computation.
  *
@@ -108,6 +110,8 @@ export default {
     "packages/cli/src/mcp/CheckTools.ts",
   "packages/cli/src/mcp/PolicyRef.ts",
   "packages/cli/src/mcp/CheckTools.ts",
+    "packages/cli/src/mcp/WhoCanTool.ts",
+    "packages/cli/src/mcp/Assertions.ts",
     "packages/cli/src/mcp/Inputs.ts",
     "packages/cli/island/Session.ts",
   ],
