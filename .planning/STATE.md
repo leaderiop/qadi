@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 29
+current_plan: 30
 status: executing
-stopped_at: Completed 127-28-PLAN.md
-last_updated: "2026-12-13T03:51:29.580Z"
+stopped_at: Completed 127-29-PLAN.md
+last_updated: "2026-12-13T04:04:17.272Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 466ca6fae8dfd592da01308707f700b88159e77d
+state_head: 8a34eedfe6ffe3bd6a803e701c0ab1804a72f888
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 222
+  completed_plans: 223
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 29
+Current Plan: 30
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1282,6 +1282,7 @@ Progress: [████████░░] 78%
 | Phase QD-127 P26 | 75min | 3 tasks | 19 files |
 | Phase 127 P27 | 2h | 3 tasks | 29 files |
 | Phase 127 P28 | 15 min | 3 tasks | 10 files |
+| Phase 127 P29 | 12min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2474,6 +2475,8 @@ Progress: [████████░░] 78%
 - [Phase 127]: 27: the MCP mode is decided once from --dev-writes and the upstream's own diagnostics deployment; Production and Undeclared exit 2 and never fall back to read-only
 - [Phase 127]: 27: a draft shadows a same-named catalogue policy only for a call that names it, and the answer states measured.draft; the draft bounds are Bounds.ts constants, not ModelBounds rows
 - [Phase 127]: Plan 28: boundedCall is curried over the bounds, takes a rate token before a permit and puts only the handler under the 10 s deadline; fixed window of 60 a minute, fail closed when the limiter cannot count; deadline, rate and cap are CLI constants in Bounds.ts, not a ModelBounds row
+- [Phase 127]: 127-29: the loopback-only bind is proved by connect refusals on every other host address and by lsof naming 127.0.0.1:<port> as the child's only listening address, since a sandbox that reaches only loopback refuses every other address whatever the bind
+- [Phase 127]: 127-29: the MCP preamble is asserted at the start of the initialize result's instructions on stdout; stderr carries the mode line and the call log (the plan's wording put the preamble on stderr)
 
 ### Pending Todos
 
@@ -2606,8 +2609,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T03:51:28.659Z
-Stopped at: Completed 127-28-PLAN.md
+Last session: 2026-12-13T04:04:16.385Z
+Stopped at: Completed 127-29-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
