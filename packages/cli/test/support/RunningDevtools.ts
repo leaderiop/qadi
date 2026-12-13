@@ -7,6 +7,7 @@
 import { createServer } from "node:http";
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import * as ByteSize from "effect/ByteSize";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -14,6 +15,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Command from "effect/cli/Command";
@@ -35,12 +37,31 @@ export const LoopbackListener = Layer.succeed(Listener, {
 
 export const Crypto = Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
 
+/** What `stat` answers for a path of that type and byte size: every other field is blank. */
+export const fileInfo = (type: FileSystem.File.Type, size: number): FileSystem.File.Info => ({
+  type,
+  mtime: Option.none(),
+  atime: Option.none(),
+  birthtime: Option.none(),
+  dev: 0n,
+  ino: Option.none(),
+  mode: 0,
+  nlink: Option.none(),
+  uid: Option.none(),
+  gid: Option.none(),
+  rdev: Option.none(),
+  size: ByteSize.bytes(size),
+  blksize: Option.none(),
+  blocks: Option.none(),
+});
+
 /** The platform's file system with one path answering `text`: a catalogue file with no file on disk. */
 export const fileOver = (path: string, text: string): Layer.Layer<FileSystem.FileSystem> =>
   Layer.effect(
     FileSystem.FileSystem,
     Effect.map(FileSystem.FileSystem, (files) => ({
       ...files,
+      stat: (asked) => (asked === path ? Effect.succeed(fileInfo("File", new TextEncoder().encode(text).length)) : files.stat(asked)),
       readFileString: (asked, encoding) => (asked === path ? Effect.succeed(text) : files.readFileString(asked, encoding)),
     })),
   ).pipe(Layer.provide(NodeFileSystem.layer));

@@ -57,7 +57,7 @@ export type CatalogueWire = typeof CatalogueWire.Type;
  * `Refused` carries the stage and nothing of the text (T-127-27).
  */
 export type CatalogueWireRead = Data.TaggedEnum<{
-  Decoded: { readonly catalogue: Catalogue };
+  Decoded: { readonly catalogue: Required<Catalogue> };
   Refused: { readonly stage: "TooLong" | "NotJson" | "TooDeep" | "Malformed" };
 }>;
 export const CatalogueWireRead = Data.taggedEnum<CatalogueWireRead>();
