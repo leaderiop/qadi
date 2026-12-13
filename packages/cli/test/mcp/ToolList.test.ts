@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Queue from "effect/Queue";
+import { McpMode } from "../../src/mcp/Mode.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import { mcpClient } from "../support/McpHarness.ts";
 
@@ -38,5 +40,22 @@ describe("the read-only tool list", () => {
       }
       expect(yield* names()).toEqual(SEVEN);
     }),
+  );
+
+  it.live("sends no tools/list_changed notification over a session in either mode, drafts made and cleared included", () =>
+    Effect.gen(function* () {
+      for (const mode of [McpMode.ReadOnly(), McpMode.DevWrites()]) {
+        const client = yield* mcpClient(yield* fixtureUpstream(), { mode });
+        yield* client.listTools();
+        for (const name of ["list_decisions", "explain", "draft_policy", "draft_clear", "draft_policy"]) {
+          yield* Effect.result(client.callTool({ name, arguments: name === "draft_policy" ? { name: "d", policy: "{}" } : {} }));
+        }
+        yield* client.listTools();
+        // A list change is delivered by a scheduled task, so the queue is read after the scheduler has had its turn.
+        yield* Effect.sleep("50 millis");
+        const sent = yield* Queue.clear(client.notifications);
+        expect(sent.filter((one) => one.method === "notifications/tools/list_changed")).toEqual([]);
+      }
+    }).pipe(Effect.scoped),
   );
 });

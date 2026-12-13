@@ -262,6 +262,13 @@ describe.skipIf(belowNodeFloor)(`qadi mcp as a process (${NODE_FLOOR_REASON})`, 
         expect(lines.length).toBeGreaterThan(SESSION_CALLS.length);
         expect(bin.stdout().endsWith("\n")).toBe(true);
         for (const line of lines) expect(() => decodeMessage(line)).not.toThrow();
+        // The tool list never changes: no list-changed notification is sent over a whole session. The capability bit is effect's
+        // own, advertised whenever a tool is registered and with no option for stdio, and is pinned so a library change shows.
+        expect(lines.filter((line) => line.includes("notifications/tools/list_changed"))).toEqual([]);
+        expect(
+          Schema.decodeUnknownSync(Schema.Struct({ capabilities: Schema.Struct({ tools: Schema.Struct({ listChanged: Schema.Boolean }) }) }))(initialized)
+            .capabilities.tools.listChanged,
+        ).toBe(true);
         expect(bin.stdout()).not.toContain(cliText.startup.mcpMode(false));
         expect(bin.stderr()).toContain(cliText.startup.mcpMode(false));
         expect(bin.stderr()).toContain("mcp call");
