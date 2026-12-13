@@ -124,9 +124,10 @@ sandbox (the binding's own entries read a sandbox-first value of their own, `qad
 
 - **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `production`, so it fails
   closed): anything but `development` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and `development` mounts all
-  six routes (the fifth and sixth, `remedies` and `whoCan`, because the newsroom passes those options). Each mounted
-  route still re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and
-  remedies for `/__remedies`, read and who-can for `/__who-can`; the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
+  seven routes (the fifth to seventh, `remedies`, `whoCan` and `whyNot`, because the newsroom passes those options). Each
+  mounted route still re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and
+  remedies for `/__remedies`, read and who-can for `/__who-can`, read and why-not for `/__why-not` (the grant `qadi
+  explain` and the MCP `explain` tool ask before they show a denial's closest branches or its remedies); the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
   and `/__decisions` and `/__diagnostics` answer `200` to the editor persona and `403` to the reporter, the
   reader and a request with no session (`test/devtools-routes.test.ts`). The guard is only as strong as the
   session: the personas are an unsigned selector, so the demo grants `devtools:read` to any visitor who
@@ -277,7 +278,7 @@ under `DevTools.layerSocket`, and finds a received `qadi.evaluate` span whose tr
 | `src/client/start.ts` | `readPageState`, then `Adopt` hydrates and `Fresh` empties the container and mounts. |
 | `src/ui/` | The components: `Desk`, `Article`, `Toolbar`, and `App`, whose subscriptions re-read the cookie on `pageshow`, `visibilitychange` and `focus`. |
 | `src/ui/Devtools.ts`, `src/client/devtools.ts` | The dock's host element and the args the browser hands `devtoolsMount`: the base url, the gate registry (development only) and the catalog. |
-| `src/domain/` | The catalog, the `devtools:read`, `devtools:remedies` and `devtools:whoCan` permissions, the 200 deterministic articles and the four demo users. |
+| `src/domain/` | The catalog, the `devtools:read`, `devtools:remedies`, `devtools:whoCan` and `devtools:whyNot` permissions, the 200 deterministic articles and the four demo users. |
 
 ---
 

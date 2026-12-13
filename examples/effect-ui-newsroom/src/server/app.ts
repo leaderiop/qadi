@@ -23,7 +23,16 @@ import * as HttpStaticServer from "effect/http/HttpStaticServer";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { canReadDevtools, canReadRemedies, canReadWhoCan, readDevtools, readRemedies, readWhoCan } from "../domain/devtools.ts";
+import {
+  canReadDevtools,
+  canReadRemedies,
+  canReadWhoCan,
+  canReadWhyNot,
+  readDevtools,
+  readRemedies,
+  readWhoCan,
+  readWhyNot,
+} from "../domain/devtools.ts";
 import { catalog } from "../domain/policies.ts";
 import { publishArticleRoute, readArticleRoute } from "./api.ts";
 import { pageRoute, withPrivateHeaders } from "./page.ts";
@@ -109,6 +118,7 @@ export const appLayer = (options: AppOptions = {}) =>
         policy: canReadDevtools,
         remedies: { permission: readRemedies, policy: canReadRemedies },
         whoCan: { permission: readWhoCan, policy: canReadWhoCan },
+        whyNot: { permission: readWhyNot, policy: canReadWhyNot },
         ...(yield* deploymentOf),
       });
       const sessions = sessionHandlers(key);

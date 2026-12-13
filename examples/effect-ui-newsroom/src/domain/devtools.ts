@@ -13,6 +13,10 @@
  * `devtools:whoCan` is the third: the Access tab's Who can view enumerates which candidates a policy lets through, an
  * enumeration of the deployment's own access rules, so it is shown only to a viewer who holds it, which only the editor
  * does (ADR-QD-248).
+ *
+ * `devtools:whyNot` is the fourth, read outside the page: `qadi explain` and the MCP `explain` tool show a denial's closest
+ * branches only to a token that holds it, which only the editor does, and the MCP tool's remedies need it too, since each
+ * remedy names a why-not branch (ADR-QD-249). The dock's own Why not view is gated by `devtools:read`, as before.
  */
 import { allOf, hasPermission, labeled, permission } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -41,4 +45,12 @@ export const readWhoCan = permission("devtools", "whoCan");
 export const canReadWhoCan: Policy = labeled(
   "may list who is let through by this deployment's policies",
   allOf([hasPermission(readDevtools), hasPermission(readWhoCan)]),
+);
+
+export const readWhyNot = permission("devtools", "whyNot");
+
+/** What guards `/__why-not`: a viewer who may read devtools at all and holds the why-not grant. */
+export const canReadWhyNot: Policy = labeled(
+  "may see the closest branches of this deployment's denials",
+  allOf([hasPermission(readDevtools), hasPermission(readWhyNot)]),
 );
