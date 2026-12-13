@@ -108,6 +108,12 @@ export interface PolicyDiffText {
    * phrase, so a row never names a subject its question did not ask about.
    */
   readonly subject: (question: DiffQuestion) => string;
+  /** The question a row's witness or a failure names, as the three parts the sentences take: its subject phrase, action and resource. */
+  readonly questionParts: (question: DiffQuestion) => QuestionParts;
+  /** What an outcome's allow lets a caller see, in words; every field when the allow names none. */
+  readonly fieldsWords: (outcome: EvaluationOutcome) => string;
+  /** The ids of the duties `from` owes that `to` does not owe as often; every id of `from` when only their details differ. */
+  readonly obligationWords: (from: EvaluationOutcome, to: EvaluationOutcome) => string;
   /** Who a row reaches, eight names and `and {n} more` unless `expanded`. */
   readonly affected: (subjects: ReadonlyArray<AffectedSubject>, expanded?: boolean) => string;
   readonly witness: (question: QuestionParts, loaded: EvaluationOutcome, draft: EvaluationOutcome) => string;
@@ -225,6 +231,32 @@ const subjectWords: (subject: AffectedSubject) => string = Match.type<AffectedSu
   Match.orElse(phraseOf),
 );
 
+const questionParts: PolicyDiffText["questionParts"] = (question) => ({
+  subject: subject(question),
+  action: question.input.action ?? "no action",
+  resource: question.input.resource === undefined ? "no resource" : dockText.resourceText(question.input.resource),
+});
+
+const fieldsWords: PolicyDiffText["fieldsWords"] = (outcome) => {
+  if (outcome._tag !== "Decided" || !isAllowed(outcome.decision)) return "no fields";
+  const fields = outcome.decision.visibleFields;
+  return fields === undefined ? "all fields" : fields.length === 0 ? "no fields" : fields.join(", ");
+};
+
+const obligationWords: PolicyDiffText["obligationWords"] = (from, to) => {
+  const ids = (outcome: EvaluationOutcome): ReadonlyArray<string> =>
+    outcome._tag === "Decided" && isAllowed(outcome.decision) ? outcome.decision.obligations.map(({ id }) => id) : [];
+  const remaining = [...ids(to)];
+  const extra = ids(from).filter((id) => {
+    const at = remaining.indexOf(id);
+    if (at === -1) return true;
+    remaining.splice(at, 1);
+    return false;
+  });
+  const listed = extra.length === 0 ? ids(from) : extra;
+  return listed.length === 0 ? "a duty" : listed.join(", ");
+};
+
 const affected: PolicyDiffText["affected"] = (subjects, expanded = false) => {
   // Known subjects first, each group in the model's order: a synthesised one is a recipe, not a name.
   const words = [
@@ -315,6 +347,9 @@ export const policyDiffText: PolicyDiffText = {
   lead: (direction, kind, parts) => LEADS[direction][kind](parts),
   incomparable: "The field sets differ both ways, so this is listed as a widening and a narrowing.",
   subject,
+  questionParts,
+  fieldsWords,
+  obligationWords,
   affected,
   witness,
   failure,

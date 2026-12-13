@@ -15,7 +15,6 @@
  * synthesised. A witness line or a failure lead prints its question's phrase as the result holds it (T-125-61).
  */
 import * as Match from "effect/Match";
-import { isAllowed } from "@qadi/core";
 import type { EvaluationOutcome, Policy } from "@qadi/core";
 import { FAILURE_IS_NOT_A_DENIAL, dockText, inspect, policyDiffText } from "@qadi/devtools";
 import type {
@@ -23,17 +22,14 @@ import type {
   DiffBase,
   DiffFailure,
   DiffLimit,
-  DiffQuestion,
   DiffResult,
   DiffRow,
   InspectNode,
   LeadParts,
   NodeLabels,
   PolicyDiffState,
-  QuestionParts,
 } from "@qadi/devtools";
 import { Explanation } from "./ChangesSession.ts";
-import { resourceText } from "./Words.ts";
 
 /** Which disclosures are open: the panel's own state, which runs nothing. */
 export interface DiffViewState {
@@ -174,34 +170,6 @@ const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
   return node;
 };
 
-const questionOf = (question: DiffQuestion): QuestionParts => ({
-  subject: policyDiffText.subject(question),
-  action: question.input.action ?? "no action",
-  resource: question.input.resource === undefined ? "no resource" : resourceText(question.input.resource),
-});
-
-/** What an outcome's allow lets a caller see, in words; every field when the allow names none. */
-const fieldsWords = (outcome: EvaluationOutcome): string => {
-  if (outcome._tag !== "Decided" || !isAllowed(outcome.decision)) return "no fields";
-  const fields = outcome.decision.visibleFields;
-  return fields === undefined ? "all fields" : fields.length === 0 ? "no fields" : fields.join(", ");
-};
-
-/** The ids of the duties `from` owes that `to` does not owe as often; every id of `from` when only their details differ. */
-const obligationWords = (from: EvaluationOutcome, to: EvaluationOutcome): string => {
-  const ids = (outcome: EvaluationOutcome): ReadonlyArray<string> =>
-    outcome._tag === "Decided" && isAllowed(outcome.decision) ? outcome.decision.obligations.map(({ id }) => id) : [];
-  const remaining = [...ids(to)];
-  const extra = ids(from).filter((id) => {
-    const at = remaining.indexOf(id);
-    if (at === -1) return true;
-    remaining.splice(at, 1);
-    return false;
-  });
-  const listed = extra.length === 0 ? ids(from) : extra;
-  return listed.length === 0 ? "a duty" : listed.join(", ");
-};
-
 /** One side's explanation: the policy zipped against its trace, or the sentence a failure has in place of a tree. */
 const sideOf = (policy: Policy, outcome: EvaluationOutcome): Explanation =>
   outcome._tag === "Decided"
@@ -258,7 +226,7 @@ const rowView = (
 ): RowView => {
   const key = `${direction}:${row.kind}:${row.path}`;
   const { compared } = context;
-  const question = questionOf(row.witness);
+  const question = policyDiffText.questionParts(row.witness);
   // The branch an allow came in through lives in the draft's tree, and one that went out in the loaded policy's.
   const branchOf = (): string => {
     if (compared === undefined) return row.path;
@@ -271,8 +239,8 @@ const rowView = (
     action: question.action,
     resource: question.resource,
     branch: row.kind === "verdict" ? branchOf() : row.path,
-    fields: fieldsWords(row.draft),
-    obligation: direction === "Widening" ? obligationWords(row.loaded, row.draft) : obligationWords(row.draft, row.loaded),
+    fields: policyDiffText.fieldsWords(row.draft),
+    obligation: direction === "Widening" ? policyDiffText.obligationWords(row.loaded, row.draft) : policyDiffText.obligationWords(row.draft, row.loaded),
   };
   return {
     key,
@@ -289,7 +257,7 @@ const failureView = (failure: DiffFailure, index: number, base: DiffBase, view: 
   const key = `Failure:${String(index)}`;
   return {
     key,
-    lead: policyDiffText.failure(questionOf(failure.question), failure),
+    lead: policyDiffText.failure(policyDiffText.questionParts(failure.question), failure),
     warn: true,
     note: undefined,
     affected: undefined,

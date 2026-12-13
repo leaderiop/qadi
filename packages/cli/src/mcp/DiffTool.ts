@@ -1,8 +1,6 @@
-import { isAllowed } from "@qadi/core";
-import type { EvaluationOutcome, Policy, Redaction } from "@qadi/core";
+import type { Policy, Redaction } from "@qadi/core";
 import {
   DEFAULT_TIMELINE_CAPACITY,
-  dockText,
   emptyTimeline,
   ingestAll,
   inspect,
@@ -20,7 +18,6 @@ import type {
   InspectNode,
   LeadParts,
   PolicyDiff,
-  QuestionParts,
   TimelineEntry,
 } from "@qadi/devtools";
 import * as Arr from "effect/Array";
@@ -112,39 +109,9 @@ const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
   return node;
 };
 
-// shortcut: `questionOf`, `fieldsWords` and `obligationWords` repeat `@qadi/devtools-ui`'s Diff view (`state/DiffView.ts`), which
-// the CLI may not import; upgrade by moving the three into `@qadi/devtools` beside `policyDiffText` and reading them from both.
-const questionOf = (question: DiffQuestion): QuestionParts => ({
-  subject: policyDiffText.subject(question),
-  action: question.input.action ?? "no action",
-  resource: question.input.resource === undefined ? "no resource" : dockText.resourceText(question.input.resource),
-});
-
-/** What an outcome's allow lets a caller see, in words; every field when the allow names none. */
-const fieldsWords = (outcome: EvaluationOutcome): string => {
-  if (outcome._tag !== "Decided" || !isAllowed(outcome.decision)) return "no fields";
-  const fields = outcome.decision.visibleFields;
-  return fields === undefined ? "all fields" : fields.length === 0 ? "no fields" : fields.join(", ");
-};
-
-/** The ids of the duties `from` owes that `to` does not owe as often; every id of `from` when only their details differ. */
-const obligationWords = (from: EvaluationOutcome, to: EvaluationOutcome): string => {
-  const ids = (outcome: EvaluationOutcome): ReadonlyArray<string> =>
-    outcome._tag === "Decided" && isAllowed(outcome.decision) ? outcome.decision.obligations.map(({ id }) => id) : [];
-  const remaining = [...ids(to)];
-  const extra = ids(from).filter((id) => {
-    const at = remaining.indexOf(id);
-    if (at === -1) return true;
-    remaining.splice(at, 1);
-    return false;
-  });
-  const listed = extra.length === 0 ? ids(from) : extra;
-  return listed.length === 0 ? "a duty" : listed.join(", ");
-};
-
 /** One row of a list, in the dock's words: the branch an allow came in through lives in the newer policy's tree, and one that went out in the older's. */
 const rowOf = (direction: "Widening" | "Narrowing", row: DiffRow, older: Policy, newer: Policy): DiffRowAnswer => {
-  const question = questionOf(row.witness);
+  const question = policyDiffText.questionParts(row.witness);
   const side = direction === "Widening" ? { policy: newer, outcome: row.draft } : { policy: older, outcome: row.loaded };
   const branch =
     side.outcome._tag === "Decided"
@@ -154,8 +121,8 @@ const rowOf = (direction: "Widening" | "Narrowing", row: DiffRow, older: Policy,
     action: question.action,
     resource: question.resource,
     branch: row.kind === "verdict" ? branch : row.path,
-    fields: fieldsWords(row.draft),
-    obligation: direction === "Widening" ? obligationWords(row.loaded, row.draft) : obligationWords(row.draft, row.loaded),
+    fields: policyDiffText.fieldsWords(row.draft),
+    obligation: direction === "Widening" ? policyDiffText.obligationWords(row.loaded, row.draft) : policyDiffText.obligationWords(row.draft, row.loaded),
   };
   return {
     kind: row.kind,
@@ -166,7 +133,7 @@ const rowOf = (direction: "Widening" | "Narrowing", row: DiffRow, older: Policy,
   };
 };
 
-const failureOf = (failure: DiffFailure) => untrusted(policyDiffText.failure(questionOf(failure.question), failure), "reason");
+const failureOf = (failure: DiffFailure) => untrusted(policyDiffText.failure(policyDiffText.questionParts(failure.question), failure), "reason");
 
 const limitOf = (limit: DiffLimit) => ({ kind: limit._tag, line: untrusted(policyDiffText.limit(limit), "reason") });
 

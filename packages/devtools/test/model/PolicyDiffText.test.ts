@@ -3,7 +3,7 @@
  * representative values in the singular and the plural, and none of them says `no new access`.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { Decided, Failed, MissingResource, PolicyTooDeep } from "@qadi/core";
+import { Decided, Failed, MissingResource, PolicyTooDeep, obligation } from "@qadi/core";
 import type { Decision } from "@qadi/core";
 import { dockText } from "../../src/model/DockText.ts";
 import { DIFF_QUESTION_BOUND, DiffLimit } from "../../src/model/PolicyDiff.ts";
@@ -260,6 +260,42 @@ describe("who a question is, in one phrase", () => {
       ]),
       "Reaches omar without role editor (pin) and omar with role reader.",
     );
+  });
+});
+
+describe("the words a row's lead is built from", () => {
+  const input = { subject: { id: "omar" }, action: "read", resource: { id: "doc-1" } };
+
+  it("a question's parts are its subject phrase, its action and its resource, with a word for each that is absent", () => {
+    assert.deepStrictEqual(text.questionParts({ from: "Pin", subjectId: "omar", input }), {
+      subject: "omar",
+      action: "read",
+      resource: "doc-1",
+    });
+    assert.deepStrictEqual(text.questionParts({ from: "Pin", subjectId: "omar", input: { subject: { id: "omar" } } }), {
+      subject: "omar",
+      action: "no action",
+      resource: "no resource",
+    });
+  });
+
+  it("an allow's fields are listed, every field when it names none, and none for a denial or a failure", () => {
+    assert.strictEqual(text.fieldsWords(decided(allow({ visibleFields: ["title", "body"] }))), "title, body");
+    assert.strictEqual(text.fieldsWords(decided(allow({ visibleFields: undefined }))), "all fields");
+    assert.strictEqual(text.fieldsWords(decided(allow({ visibleFields: [] }))), "no fields");
+    assert.strictEqual(text.fieldsWords(decided(deny())), "no fields");
+    assert.strictEqual(text.fieldsWords(missing), "no fields");
+  });
+
+  it("the duties are those `from` owes more often than `to`, every one of `from` when only their details differ, else `a duty`", () => {
+    const owing = (...ids: ReadonlyArray<string>) => decided(allow({ obligations: ids.map((id) => obligation(id)) }));
+    assert.strictEqual(text.obligationWords(owing("audit", "notify"), owing("notify")), "audit");
+    assert.strictEqual(text.obligationWords(owing("audit", "audit"), owing("audit")), "audit");
+    assert.strictEqual(text.obligationWords(owing("audit", "notify"), owing("notify", "audit")), "audit, notify");
+    assert.strictEqual(text.obligationWords(owing(), owing("audit")), "a duty");
+    assert.strictEqual(text.obligationWords(decided(deny()), owing("audit")), "a duty");
+    assert.strictEqual(text.obligationWords(missing, owing("audit")), "a duty");
+    assert.strictEqual(text.obligationWords(owing("audit"), missing), "audit");
   });
 });
 
