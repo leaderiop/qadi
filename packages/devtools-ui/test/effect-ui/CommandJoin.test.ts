@@ -94,6 +94,23 @@ describe("the Log joins a decision to the Command that caused it (DVJOIN-02, BEH
         // The Command's registered name and the path it ran at, as the recorder saw them.
         assert.strictEqual(cells.at(-1)?.textContent?.startsWith("test/Publish (/Article)"), true);
         assert.strictEqual(cells.at(-1)?.getAttribute("title"), "caused by Command test/Publish (/Article)");
+
+        // A paused page keeps its join: the index is the recorder's, and pausing paints the page and runs no Command.
+        const rows = () => queries.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1");
+        yield* Effect.sync(() => rows()[0]?.click());
+        yield* settle;
+        yield* Effect.sync(() => queries.getByRole("button", "Pause page here").click());
+        yield* until(() => queries.queryByRole("button", "Resume page") !== null);
+        assert.strictEqual(
+          root.querySelector("[data-testid=qadi-inspector-cause]")?.textContent,
+          "caused by Command test/Publish (/Article)",
+        );
+        yield* Effect.sync(() => root.querySelector<HTMLElement>("[data-testid=qadi-strip-resume]")?.click());
+        yield* until(() => queries.queryByRole("button", "Resume page") === null);
+        assert.strictEqual(
+          root.querySelector("[data-testid=qadi-inspector-cause]")?.textContent,
+          "caused by Command test/Publish (/Article)",
+        );
       }).pipe(Effect.provide(Layer.mergeAll(UiHtml.BrowserHost.layer(), devtoolsTimeTravel(), publish)));
     }),
   );
