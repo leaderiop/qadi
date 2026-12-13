@@ -73,3 +73,20 @@ export const DRAFT_COUNT_BOUND = 16;
 
 /** The most characters of one draft policy's JSON text, or of the fixture rows' text: the structured-input bound, which no draft needs to exceed. */
 export const DRAFT_TEXT_BOUND = 100_000;
+
+/**
+ * The longest one MCP tool call may run: long enough for the slowest honest read (a probe, a backlog and an evaluation over a
+ * network), short enough that a call hung on an upstream frees its permit before an agent gives up. A call over it is interrupted and
+ * answered `TimedOut` (DVMCP-02, T-127-104).
+ */
+export const CALL_DEADLINE_MILLIS = 10_000;
+
+/**
+ * The most MCP tool calls one server admits in a minute, reads and drafts together: a person's agent asks a handful a minute, so a
+ * loop fanning reads at the upstream meets this long before it costs the upstream anything. A call over it is answered
+ * `RateLimited` without being run (DVMCP-02, T-127-104).
+ */
+export const CALL_RATE_PER_MINUTE = 60;
+
+/** The most MCP tool calls running at once: the upstream is one development server, and four reads in flight keep it responsive while the rest wait (T-127-104). */
+export const CALL_CONCURRENCY = 4;

@@ -12,6 +12,8 @@ import { DRAFT_COUNT_BOUND, DRAFT_TEXT_BOUND, POLICY_REF_BOUND } from "../Bounds
 import type { Upstream } from "../Upstream.ts";
 import { DraftsHeld, ToolRefusal } from "./Answers.ts";
 import type { DraftsFull, MeasuredAnswer } from "./Answers.ts";
+import { boundedCall } from "./CallBounds.ts";
+import type { CallBoundsShape } from "./CallBounds.ts";
 import { decodeInput, FixturesText } from "./Inputs.ts";
 import { requireGrants } from "./ToolGrant.ts";
 import { MCP_PREAMBLE, untrusted } from "./Untrusted.ts";
@@ -147,29 +149,38 @@ export const DraftToolkit = Toolkit.make(draftPolicy, draftFixtures, draftClear)
 
 /**
  * The handlers of the draft tools over `overlay`: each asks the upstream for `read` first, as every tool does, then edits the
- * overlay and answers what it holds.
+ * overlay and answers what it holds, all under the server's call bounds (DVMCP-02).
  *
  * `policy` and `rows` are decoded through core's `untrustedDecoder` (`decodeInput`) before anything is held, so a text that is not
  * JSON, is too deep or is no policy is the typed `InputRefused` naming the parameter and none of the text.
  */
-export const draftHandlers = (upstream: Upstream, overlay: DraftOverlayShape) => ({
-  draft_policy: ({ name, policy }: { readonly name: string; readonly policy: string }) =>
-    Effect.gen(function* () {
-      yield* requireGrants(upstream, "draft_policy");
-      const decoded = yield* decodeInput("policy", policy, Policy);
-      return yield* overlay.putPolicy(name, decoded);
-    }),
-  draft_fixtures: ({ rows }: { readonly rows: string }) =>
-    Effect.gen(function* () {
-      yield* requireGrants(upstream, "draft_fixtures");
-      return yield* overlay.putFixtures(yield* decodeInput("rows", rows, FixturesText));
-    }),
-  draft_clear: () =>
-    Effect.gen(function* () {
-      yield* requireGrants(upstream, "draft_clear");
-      return yield* overlay.clear;
-    }),
-});
+export const draftHandlers = (bounds: CallBoundsShape, upstream: Upstream, overlay: DraftOverlayShape) => {
+  const bounded = boundedCall(bounds);
+  return {
+    draft_policy: (args: Tool.Parameters<typeof draftPolicy>) =>
+      bounded("draft_policy", args, ({ name, policy }) =>
+        Effect.gen(function* () {
+          yield* requireGrants(upstream, "draft_policy");
+          const decoded = yield* decodeInput("policy", policy, Policy);
+          return yield* overlay.putPolicy(name, decoded);
+        }),
+      ),
+    draft_fixtures: (args: Tool.Parameters<typeof draftFixtures>) =>
+      bounded("draft_fixtures", args, ({ rows }) =>
+        Effect.gen(function* () {
+          yield* requireGrants(upstream, "draft_fixtures");
+          return yield* overlay.putFixtures(yield* decodeInput("rows", rows, FixturesText));
+        }),
+      ),
+    draft_clear: (args: Tool.Parameters<typeof draftClear>) =>
+      bounded("draft_clear", args, () =>
+        Effect.gen(function* () {
+          yield* requireGrants(upstream, "draft_clear");
+          return yield* overlay.clear;
+        }),
+      ),
+  };
+};
 
 /**
  * What an answer states when it was measured under drafts: `@qadi/devtools`' `MeasuredUnder.draft` as an answer carries it, the

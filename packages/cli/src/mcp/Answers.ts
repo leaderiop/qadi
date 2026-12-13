@@ -192,9 +192,20 @@ export const DraftsFull = Schema.TaggedStruct("DraftsFull", { bound: Schema.Int 
 export type DraftsFull = typeof DraftsFull.Type;
 
 /**
+ * A call ran past its deadline and was interrupted (`CALL_DEADLINE_MILLIS`), so whatever it would have answered was never read.
+ * Nothing it did before the interruption is undone, which is nothing for a read tool and one overlay edit at most for a draft tool.
+ */
+export const TimedOut = Schema.TaggedStruct("TimedOut", { afterMillis: Schema.Int });
+export type TimedOut = typeof TimedOut.Type;
+
+/** A call was not run: the server had already admitted `perMinute` calls in the minute (`CALL_RATE_PER_MINUTE`). */
+export const RateLimited = Schema.TaggedStruct("RateLimited", { perMinute: Schema.Int });
+export type RateLimited = typeof RateLimited.Type;
+
+/**
  * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
  * upstream that could not answer, a structured input that did not decode, a policy that is not known, a pins file that was
- * never given, or an overlay that holds as many drafts as it may.
+ * never given, an overlay that holds as many drafts as it may, or a call the server bounded: too slow or too frequent.
  */
 export const ToolRefusal = Schema.Union([
   NotGranted,
@@ -204,6 +215,8 @@ export const ToolRefusal = Schema.Union([
   UnknownPolicy,
   NoPinsFile,
   DraftsFull,
+  TimedOut,
+  RateLimited,
 ]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
