@@ -58,17 +58,18 @@ export const startEdgeUpstream = (): Promise<EdgeUpstream> =>
         // The suite reads the page, not the access log: the request lines would be the only output of the edge upstream.
         { disableLogger: true },
       );
-      const listening = yield* Layer.buildWithScope(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }), scope);
-      const address = Context.get(listening, HttpServer.HttpServer).address;
-      const port = NetAddress.isInetAddress(address) ? address.port : yield* Effect.die("the edge listener is not a TCP socket");
-      const app = Effect.gen(function* () {
-        const request = yield* Effect.flatMap(HttpServerRequest.HttpServerRequest, HttpServerRequest.toWeb);
-        return HttpServerResponse.fromWeb(yield* Effect.promise(() => handler(request)));
-      }).pipe(Effect.orDie, HttpMiddleware.withLoggerDisabled);
-      yield* HttpServer.serveEffect(app).pipe(Effect.provideContext(listening), Scope.provide(scope));
-      return {
-        url: `http://127.0.0.1:${port}`,
-        stop: () => Effect.runPromise(Scope.close(scope, Exit.void).pipe(Effect.andThen(Effect.promise(dispose)))),
-      };
+      // Closes the socket and the web handler: the caller's `stop`, and the start's own cleanup when a later step fails.
+      const close = Scope.close(scope, Exit.void).pipe(Effect.andThen(Effect.promise(dispose)));
+      return yield* Effect.gen(function* () {
+        const listening = yield* Layer.buildWithScope(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }), scope);
+        const address = Context.get(listening, HttpServer.HttpServer).address;
+        const port = NetAddress.isInetAddress(address) ? address.port : yield* Effect.die("the edge listener is not a TCP socket");
+        const app = Effect.gen(function* () {
+          const request = yield* Effect.flatMap(HttpServerRequest.HttpServerRequest, HttpServerRequest.toWeb);
+          return HttpServerResponse.fromWeb(yield* Effect.promise(() => handler(request)));
+        }).pipe(Effect.orDie, HttpMiddleware.withLoggerDisabled);
+        yield* HttpServer.serveEffect(app).pipe(Effect.provideContext(listening), Scope.provide(scope));
+        return { url: `http://127.0.0.1:${port}`, stop: () => Effect.runPromise(close) };
+      }).pipe(Effect.onError(() => close));
     }),
   );

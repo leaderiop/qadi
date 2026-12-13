@@ -126,6 +126,10 @@ test.describe("the caused-by join in the development build (DVJOIN-02, BEH-QD-10
     const named = (await readRows(page)).filter((row) => row.cause.startsWith(COMMAND_NAME));
     expect(named.length).toBeGreaterThan(0);
     expect(named.filter((row) => row.trace !== trace).map((row) => row.index)).toEqual([]);
+    // And the converse, so "exactly" holds both ways: every row under the request's trace names the Command, none reads `none recorded`.
+    const traced = (await readRows(page)).filter((row) => row.trace === trace);
+    expect(traced.length).toBeGreaterThan(0);
+    expect(traced.filter((row) => row.cause !== dockText.joins.cell(command(FIRST_DRAFT))).map((row) => row.index)).toEqual([]);
 
     // The Inspector's line, on the row the cause column named.
     await rowAt(page, decision.index).click();

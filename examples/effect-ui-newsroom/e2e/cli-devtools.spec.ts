@@ -38,6 +38,13 @@ const SESSION_HEADER = "x-qadi-session";
 const SANDBOX_LIVE = "qadi-sandbox-live";
 const RENDERER = "qadi-dock-renderer";
 
+/**
+ * The policy the served page goes out with, written out here because `@qadi/cli` exports no module: it is `PAGE_HEADERS` of
+ * `packages/cli/src/devtools/Page.ts`, which `packages/cli/test/devtools/Serve.test.ts` pins whole over the real router.
+ */
+const PAGE_CSP =
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+
 /** The test ids of the port-fault controls, which a production dock draws none of (DVEXR-04). */
 const FAULT_CONTROLS = ["qadi-faults-toggle", "qadi-faults-summary", "qadi-faults", "qadi-fault-row", "qadi-strip-reset-faults"] as const;
 
@@ -137,7 +144,14 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     const qadi = await startDevtools([UPSTREAM], await editorHeaders(request));
     started.push(qadi);
     const streams = watchStreams(page);
-    await page.goto(qadi.link);
+    // Every violation of the page's policy, from the first script on: a blocked script, style or connection would be one.
+    await page.addInitScript(() => {
+      const seen: Array<string> = [];
+      Reflect.set(globalThis, "__qadiCspViolations", seen);
+      document.addEventListener("securitypolicyviolation", (event) => seen.push(`${event.effectiveDirective} ${event.blockedURI}`));
+    });
+    const served = await page.goto(qadi.link);
+    expect(served?.headers()["content-security-policy"], "the served page's policy, whole").toBe(PAGE_CSP);
 
     const dock = dockOf(page);
     await expect(dock).toBeVisible({ timeout: 20_000 });
@@ -158,6 +172,8 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     await expect(rowsOf(dock).last().locator(".qd-col-subject")).toHaveText("yasmine");
     // One event stream was opened for the one upstream.
     expect(streams()).toEqual(["/u/0/__decisions"]);
+    // The dock rendered, styled and streamed under that policy and broke none of it.
+    expect(await page.evaluate(() => Reflect.get(globalThis, "__qadiCspViolations"))).toEqual([]);
   });
 
   test("the secret leaves the address bar, a reload shows the no-session sentence and reads nothing, and a route without the header is refused", async ({
@@ -174,22 +190,24 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     expect(new URL(page.url()).hash).toBe("");
 
     // A reload has no fragment, so there is no session: the page says so, draws no dock and asks the proxy for nothing.
-    // Only what the new document asked counts: a request is kept once the main frame has committed the reload's document (`framenavigated`),
-    // because until then the old document is still running and its in-flight probes (`/u/0/__why-not`) are its own.
-    const asked: Array<{ readonly path: string; readonly type: string }> = [];
-    let committedAt = -1;
-    page.on("request", (made) => asked.push({ path: new URL(made.url()).pathname, type: made.resourceType() }));
-    page.on("framenavigated", (frame) => {
-      if (frame === page.mainFrame() && committedAt < 0) committedAt = asked.length;
-    });
+    // Only what the new document asked counts. Each request is attributed to its document by Chromium's loader id (the project runs
+    // Chromium only): until the reload commits, the old document still runs and its in-flight probes (`/u/0/__why-not`) are its own.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    const sent: Array<{ readonly loaderId: string; readonly type: string; readonly path: string }> = [];
+    cdp.on("Network.requestWillBeSent", (event) =>
+      sent.push({ loaderId: event.loaderId, type: event.type ?? "", path: new URL(event.request.url).pathname }),
+    );
     await page.reload();
     await expect(page.getByText(cliText.page.noSession)).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect(dockOf(page)).toHaveCount(0);
-    expect(committedAt, "the control: the reload's own document was committed").toBeGreaterThanOrEqual(0);
-    expect(asked.slice(0, committedAt).some((made) => made.type === "document"), "the control: the reload's document request was seen").toBe(true);
-    const fromReload = asked.slice(committedAt).map((made) => made.path);
-    expect(fromReload.filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
+    const reloaded = sent.find((made) => made.type === "Document" && made.path === "/");
+    expect(reloaded, "the control: the reload's document request was seen").toBeDefined();
+    const fromReload = sent.filter((made) => made.loaderId === reloaded?.loaderId);
+    expect(fromReload.length, "the control: the reload's document loaded its own files").toBeGreaterThan(1);
+    expect(fromReload.map((made) => made.path).filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
+    await cdp.detach();
 
     // A request that carries no session header is refused with no body, a request that carries it is served: the refusal is the header's.
     const route = `${qadi.origin}/u/0/__diagnostics`;
