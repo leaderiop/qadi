@@ -356,8 +356,8 @@ Rows already name each record's own environment in the `env` column (D-20), so n
 | Disconnected (the source's capped backoff and `Last-Event-ID`) | `disconnected: retrying in {d}, from record {lastEventId}` (yellow). Without an id: `disconnected: retrying in {d}` | |
 | Reconnected | `reconnected: following {label}` (dim) | |
 | Drops (printed when the ledger changes) | `describeDrops(ledger)`, the dock's words, e.g. `at least 12 records lost, and a gap of unknown size (server ring 12, client ring unknown)` (yellow). It is never `0 dropped` after a gap (DVDATA-07, T-127-26). | |
-| Refused 401 or 403 | `refused {status}: this token cannot read decisions` (yellow) | 3 |
-| Refused, another terminal 4xx | `refused {status}: the server refused the stream` (yellow) | 3 |
+| Refused 401 or 403 | `refused {status}: this token cannot read decisions; use a token granted the decisions read` (yellow) | 3 |
+| Refused, another terminal 4xx | `refused {status}: the server refused the stream; check that the URL points at the server's devtools prefix` (yellow) | 3 |
 | Redirect | `refused {status}: the server redirected; the CLI does not follow redirects with credentials` (yellow) | 3 |
 | No diagnostics route | `the server has no diagnostics route: the dock needs it` (yellow) | 3 |
 | Unreachable | `cannot reach {label}: {cause tag}` (yellow) | 4 |
@@ -409,7 +409,7 @@ Why not
 
 | State (stderr) | Line | Exit |
 |----------------|------|------|
-| Not retained | `decision {id} is not in the server's last {n} records` (yellow), and stdout stays empty | 3 |
+| Not retained | `decision {id} is not in the server's last {n} records; explain a newer decision, or raise the server's log capacity` (yellow), and stdout stays empty | 3 |
 | Every upstream refusal | as `tail`'s table | 3, 4 or 5 |
 
 - **Caps.** Record-derived text in `explain` (labels, ids that fail their format, reasons) is capped at 256 characters
@@ -433,7 +433,7 @@ Devtools for 2 upstreams at http://127.0.0.1:53817/#s=Qm9vdHN0cmFwU2VjcmV0MzJieX
 | An upstream refused | `upstream {i}: refused {status}: this token cannot read decisions` (or `tail`'s other refusal words) | stderr | 3 |
 | An upstream without diagnostics | `upstream {i}: the server has no diagnostics route: the dock needs it` | stderr | 3 |
 | Duplicate environment | `upstreams {i} and {j} both report environment {environment}: each upstream must report its own environment` | stderr | 2 |
-| Port in use (`--port n`) | `cannot listen on 127.0.0.1:{port}: the port is in use` | stderr | 4 |
+| Port in use (`--port n`) | `cannot listen on 127.0.0.1:{port}: the port is in use; pass another --port, or omit it for a random one` | stderr | 4 |
 | SIGINT | `stopped` (dim) | stderr | 130 |
 
 The proxy writes no request log, so no path, header or secret ever reaches the terminal (decided autonomously: T-127-19's
@@ -447,7 +447,7 @@ The proxy writes no request log, so no path, header or secret ever reaches the t
 | Credentials in the URL's userinfo (`https://user:pass@host`) | `{scheme}://{host}: a credential cannot be passed in the URL: set QADI_TOKEN or QADI_HEADERS`. The userinfo is never echoed. (decided autonomously: userinfo is argv, so D-08 refuses it) | 2 |
 | Insecure upstream with a credential | `{label}: a credential is configured, so the upstream must be https or loopback` | 2 |
 | `QADI_HEADERS` malformed | `QADI_HEADERS: line {n} is not "Name: value"`. The value is never echoed. | 2 |
-| Catalogue refused (D-15) | `--catalogue {path}: {stage}`, where the stage is `NotJson`, `TooDeep` or `Malformed`. The content is never echoed. | 2 |
+| Catalogue refused (D-15) | `--catalogue {path}: {cause}; {fix}`, the stage (`TooLong`, `NotJson`, `TooDeep`, `Malformed` or `Unreadable`) worded as a sentence by `cliText.startup.catalogue`, never as its bare tag. The content is never echoed. | 2 |
 
 **Help** (`effect/cli`'s own format, written to stdout, exit 0, offline): one sentence per command, which gate 14's 3l
 reads against `spec/overview.md`'s Commands table.

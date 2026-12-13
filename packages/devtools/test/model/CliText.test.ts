@@ -56,7 +56,7 @@ describe("`qadi devtools` startup lines (DVCLI-03)", () => {
 
   it("refuses a port in use and names the fix (amendment 1)", () => {
     expect(cliText.portInUse(8080)).toBe(
-      "cannot listen on 127.0.0.1:8080: the port is in use: pass another --port, or omit it for a random one",
+      "cannot listen on 127.0.0.1:8080: the port is in use; pass another --port, or omit it for a random one",
     );
   });
 });
@@ -125,8 +125,16 @@ describe("a refusal answers its cause and one fix (amendment 1)", () => {
   const { refusals } = cliText;
 
   it("refuses a token that cannot read, a stream the server refused and a redirect", () => {
-    expect(refusals.unreadable(403)).toBe("refused 403: this token cannot read decisions");
-    expect(refusals.refusedStream(404)).toBe("refused 404: the server refused the stream");
+    expect(refusals.unreadable(403)).toBe("refused 403: this token cannot read decisions; use a token granted the decisions read");
+    expect(refusals.refusedStream(404)).toBe(
+      "refused 404: the server refused the stream; check that the URL points at the server's devtools prefix",
+    );
+    expect(refusals.unavailable(503)).toBe(
+      "unavailable 503: the server failed, timed out or is limiting requests; retry later, or check that the server is running",
+    );
+    expect(refusals.unavailable(429)).toBe(
+      "unavailable 429: the server failed, timed out or is limiting requests; retry later, or check that the server is running",
+    );
     expect(refusals.redirected(302)).toBe(
       "refused 302: the server redirected; the CLI does not follow redirects with credentials",
     );
@@ -157,12 +165,14 @@ describe("a refusal answers its cause and one fix (amendment 1)", () => {
 
   it("says a decision the server no longer holds, with the bound", () => {
     expect(refusals.notRetained("ev_7c1d2e9a40f84b1c", 1000)).toBe(
-      "decision ev_7c1d2e9a40f84b1c is not in the server's last 1000 records",
+      "decision ev_7c1d2e9a40f84b1c is not in the server's last 1000 records; explain a newer decision, or raise the server's log capacity",
     );
   });
 
   it("prefixes a refusal with its upstream", () => {
-    expect(refusals.prefixed(2, refusals.unreadable(401))).toBe("upstream 2: refused 401: this token cannot read decisions");
+    expect(refusals.prefixed(2, refusals.unreadable(401))).toBe(
+      "upstream 2: refused 401: this token cannot read decisions; use a token granted the decisions read",
+    );
     expect(refusals.prefixed(1, refusals.noDiagnostics)).toBe(`upstream 1: ${refusals.noDiagnostics}`);
   });
 
@@ -223,16 +233,50 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.upstreamScheme).toBe("the upstream URL must start with https:// or http://: pass its address, for example https://api.example.test/__qadi");
   });
 
-  it("names the catalogue path and the stage, never its content", () => {
-    expect(startup.catalogue("./catalogue.json", "TooDeep")).toBe("--catalogue ./catalogue.json: TooDeep");
-    expect(startup.catalogue("./catalogue.json", "TooLong")).toBe("--catalogue ./catalogue.json: TooLong");
-    expect(startup.catalogue("./catalogue.json", "Unreadable")).toBe("--catalogue ./catalogue.json: Unreadable");
+  const catalogueStages = ["TooLong", "NotJson", "TooDeep", "Malformed", "Unreadable"] as const;
+  const pinsStages = ["TooLong", "NotJson", "TooDeep", "TooMany", "OtherVersion", "Malformed", "Unreadable"] as const;
+  const stageTags = [...new Set<string>([...catalogueStages, ...pinsStages])];
+
+  it("names the catalogue path and each stage as a sentence and its fix, never a bare tag or its content", () => {
+    expect(startup.catalogue("./catalogue.json", "NotJson")).toBe(
+      "--catalogue ./catalogue.json: the file is not JSON; pass the catalogue as a JSON file",
+    );
+    expect(startup.catalogue("./catalogue.json", "TooDeep")).toBe(
+      "--catalogue ./catalogue.json: the file nests deeper than any catalogue the CLI reads; check that it is a catalogue file",
+    );
+    expect(startup.catalogue("./catalogue.json", "TooLong")).toBe(
+      "--catalogue ./catalogue.json: the file is longer than the CLI reads; pass a smaller catalogue",
+    );
+    expect(startup.catalogue("./catalogue.json", "Malformed")).toBe(
+      "--catalogue ./catalogue.json: the file is not a catalogue; write it as { version: 1, policies, roles } with no other key",
+    );
+    expect(startup.catalogue("./catalogue.json", "Unreadable")).toBe(
+      "--catalogue ./catalogue.json: the file cannot be read; check the path and that this process may read it",
+    );
+    for (const stage of catalogueStages) {
+      const line = startup.catalogue("./c.json", stage);
+      expect(line.split("; ")).toHaveLength(2);
+      for (const tag of stageTags) expect(line).not.toContain(tag);
+    }
   });
 
-  it("names the pins path and the stage, the codec's own or Unreadable, never its content", () => {
-    expect(startup.pins("./pins.json", "TooMany")).toBe("--pins ./pins.json: TooMany");
-    expect(startup.pins("./pins.json", "OtherVersion")).toBe("--pins ./pins.json: OtherVersion");
-    expect(startup.pins("./pins.json", "Unreadable")).toBe("--pins ./pins.json: Unreadable");
+  it("names the pins path and each stage, the codec's own or Unreadable, as a sentence and its fix, never a bare tag or its content", () => {
+    expect(startup.pins("./pins.json", "TooMany")).toBe("--pins ./pins.json: the file holds more pins than the CLI reads; remove some pins");
+    expect(startup.pins("./pins.json", "OtherVersion")).toBe(
+      "--pins ./pins.json: the file was written in another version of the pins format; write it again in this version's format",
+    );
+    expect(startup.pins("./pins.json", "Malformed")).toBe(
+      "--pins ./pins.json: the file is not a pins file; check that it holds the pins the dock keeps",
+    );
+    expect(startup.pins("./pins.json", "Unreadable")).toBe(
+      "--pins ./pins.json: the file cannot be read; check the path and that this process may read it",
+    );
+    for (const stage of pinsStages) {
+      const line = startup.pins("./p.json", stage);
+      expect(line.split("; ")).toHaveLength(2);
+      for (const tag of stageTags) expect(line).not.toContain(tag);
+    }
+    expect(new Set(pinsStages.map((stage) => startup.pins("./p.json", stage))).size).toBe(pinsStages.length);
     expect(startup.pins.length).toBe(2);
   });
 

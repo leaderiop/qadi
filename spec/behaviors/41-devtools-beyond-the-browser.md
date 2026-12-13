@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.10 (2026-12-13): BEH-QD-1046, BEH-QD-1047, BEH-QD-1051, BEH-QD-1053, BEH-QD-1054 and BEH-QD-1069: every refusal sentence ends with its fix, the file stages are sentences and the port refusal takes one colon (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -213,8 +213,8 @@ REQUIREMENT: `packages/cli/src/Upstream.ts` (private) MUST build the one `HttpCl
              other status, a 200 where a 204 is meant included, is not granted.
 
 REQUIREMENT: Each command MUST state the upstream's answer on standard error before its work: `read: granted · environment {environment}`;
-             `refused {status}: this token cannot read decisions` for 401 and 403; `refused {status}: the server refused the stream`
-             for every other status that is not 200, 404 or a redirect, a 5xx included (exit 3); and `the server has no diagnostics route: the
+             `refused {status}: this token cannot read decisions; use a token granted the decisions read` for 401 and 403;
+             `refused {status}: the server refused the stream; check that the URL points at the server's devtools prefix` for every other status that is not 200, 404 or a redirect, a 5xx included (exit 3); and `the server has no diagnostics route: the
              dock needs it; mount devtoolsServer's diagnostics route` for a 404. A 200 whose body does not decode is `Malformed` (exit 5). A
              transport failure of this one-shot probe is `Unreachable` with the cause tag `TransportError`, `cannot reach {label}:
              TransportError; check that the URL is right and the server is running` (exit 4).
@@ -258,8 +258,8 @@ REQUIREMENT: Every command MUST end with one `ExitCode`, chosen by `Match.tagsEx
              included. A defect has no row: `exitTeardown` leaves it, and anything else it does not design, to `Runtime.defaultTeardown`,
              which gives an interrupt 130 and a defect 1 with its report on standard error.
 
-REQUIREMENT: Every terminal refusal MUST state its cause and then name one fix, in that order, on standard error (`refused 403: this token cannot read decisions` is followed by what to
-             change), and MUST end the command with the code of its row above.
+REQUIREMENT: Every terminal refusal MUST state its cause and then name one fix, in that order, on standard error (`refused 403: this token cannot read decisions` is followed by
+             `; use a token granted the decisions read`, and a file's stage is a sentence, never a bare tag), and MUST end the command with the code of its row above.
 
 REQUIREMENT: SIGINT MUST interrupt the program through `NodeRuntime.runMain`, and the interrupt MUST close the stream's scope, so no upstream connection is
              left open.
@@ -416,7 +416,8 @@ REQUIREMENT: `qadi explain <url> <decision>` MUST read the backlog once, through
              cell, `starts` and `takes` right-aligned), or `traceText`'s not-retained or no-evaluation sentence. The waterfall bar and the
              sequence view are not drawn.
 
-REQUIREMENT: When the server does not hold `<decision>`, `explain` MUST write `decision {id} is not in the server's last {n} records` to standard error, leave
+REQUIREMENT: When the server does not hold `<decision>`, `explain` MUST write `decision {id} is not in the server's last {n} records; explain a newer decision, or raise
+             the server's log capacity` to standard error, leave
              standard output empty and exit 3, where `{n}` is the number of held records the server answered with (the diagnostics reading
              carries no capacity). This is the typed answer `DecisionNotRetained`, never a failure of the server. The id is printed through
              `terminalSafe`, capped at 256.
@@ -494,8 +495,9 @@ REQUIREMENT: `--catalogue <path>` MUST be read once at startup through the `File
              argv at startup only, never from a tool argument or a request. A path that is not a regular file (a directory, a missing path, a
              path whose `stat` fails) is `Unreadable`, and a file over `3 * CATALOGUE_TEXT_BOUND + 3` bytes is `TooLong` before any byte is
              read, because no file larger can decode within the bound whatever its bytes are; a file at that limit is read and left to the
-             codec's length check. A refusal MUST be a typed startup error (`CatalogueRefused`), exit 2, `--catalogue {path}: {stage}` with
-             the stage `TooLong`, `NotJson`, `TooDeep`, `Malformed` or `Unreadable`, and neither the file's content nor the system's message
+             codec's length check. A refusal MUST be a typed startup error (`CatalogueRefused`), exit 2, `--catalogue {path}: {cause}; {fix}` where
+             the cause words the stage `TooLong`, `NotJson`, `TooDeep`, `Malformed` or `Unreadable` (`cliText.startup.catalogue`, never the bare
+             tag), and neither the file's content nor the system's message
              MUST be printed. The path is printed through `terminalSafe`.
 
 REQUIREMENT: The catalogue gives the MCP its named policies and the candidate roles for `who_can`, and the served dock its `catalogue` option through the proxy's
@@ -543,7 +545,7 @@ REQUIREMENT: The page's entry (`island/main.ts`, `island/Session.ts`) MUST read 
              opened. A link opened without its fragment paints `cliText.page.noSession` and reads nothing; a configuration that does not
              answer 200 paints `cliText.page.configUnavailable`.
 
-REQUIREMENT: `--port <n>` already in use MUST write `cannot listen on 127.0.0.1:{port}: the port is in use: pass another --port, or omit it for a random
+REQUIREMENT: `--port <n>` already in use MUST write `cannot listen on 127.0.0.1:{port}: the port is in use; pass another --port, or omit it for a random
              one` and exit 4 (`PortInUse`, `EADDRINUSE` only). Any other listen failure (`EACCES` on a privileged port, `EADDRNOTAVAIL`) MUST be
              `ListenFailed`, `cannot listen on 127.0.0.1:{port}: {cause}; pass another --port, or omit it for a random one`, exit 4, never a
              stack trace. More than 16 upstreams (`MAX_UPSTREAMS` in `src/Bounds.ts`, equal to the dock's mount bound) MUST be refused before any
@@ -1086,7 +1088,7 @@ REQUIREMENT: The policy of `check`, `simulate`, `who_can` and `diff_policy` is a
              `WhoCanLimit` list always, `CandidatesOnly` first, under the dock's heading, "Allowed among N candidates (k)", so a two-role catalogue
              counts three candidates. `run_assertions` takes no parameter and MUST run the pins file `--pins <path>` gave, read once at startup
              (as the catalogue is, refused as `PinsRefused`, exit 2, with the stage `TooLong`, `NotJson`, `TooDeep`, `TooMany`, `OtherVersion`,
-             `Malformed` or `Unreadable` and no content), through the published `runPins` and answer the tally and the failures, or `NoPinsFile`
+             `Malformed` or `Unreadable`, each worded as a cause and its fix by `cliText.startup.pins`, and no content), through the published `runPins` and answer the tally and the failures, or `NoPinsFile`
              without the flag; an evaluation that failed is a failure, never a denial. `diff_policy` MUST run `policyDiff` over the questions of the
              held records of the two revisions (each seeded by `replaySeed` and kept only when it calibrates) and list widenings and narrowings
              separately with the failures and the limits, `QuestionsOnly` among them; by default it compares the newest revision with the one before

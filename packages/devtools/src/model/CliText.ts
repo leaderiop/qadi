@@ -16,6 +16,12 @@ import { whyNotText } from "./WhyNotText.ts";
 /** Why a body did not decode: the closed stages of core's `UntrustedRefusal`, named and never printed. */
 type DecodeStage = UntrustedRefusal["_tag"];
 
+/** The stages that refuse a `--catalogue` file. */
+type CatalogueStage = "TooLong" | "NotJson" | "TooDeep" | "Malformed" | "Unreadable";
+
+/** The stages that refuse a `--pins` file: the pins codec's own, and `Unreadable`. */
+type PinsStage = "TooLong" | "NotJson" | "TooDeep" | "TooMany" | "OtherVersion" | "Malformed" | "Unreadable";
+
 export interface CliText {
   /** What a blank cell prints, so the fields of a line keep their positions. */
   readonly blankCell: string;
@@ -51,6 +57,8 @@ export interface CliText {
     readonly unreadable: (status: number) => string;
     /** Another terminal 4xx. */
     readonly refusedStream: (status: number) => string;
+    /** A 5xx, a 408 or a 429: the server failed, timed out or is limiting requests, which a later try may not meet. */
+    readonly unavailable: (status: number) => string;
     readonly redirected: (status: number) => string;
     readonly noDiagnostics: string;
     readonly unreachable: (label: string, tag: string) => string;
@@ -76,16 +84,10 @@ export interface CliText {
     readonly upstreamNotUrl: string;
     /** The upstream is a URL of another scheme. It quotes none of what was typed. */
     readonly upstreamScheme: string;
-    /** `--catalogue` was refused: the path and the stage that refused it (never the file's text). */
-    readonly catalogue: (
-      path: string,
-      stage: "TooLong" | "NotJson" | "TooDeep" | "Malformed" | "Unreadable",
-    ) => string;
-    /** `--pins` was refused: the path and the stage that refused it, the codec's own or `Unreadable` (never the file's text). */
-    readonly pins: (
-      path: string,
-      stage: "TooLong" | "NotJson" | "TooDeep" | "TooMany" | "OtherVersion" | "Malformed" | "Unreadable",
-    ) => string;
+    /** `--catalogue` was refused: the path, the stage that refused it in words, and the fix (never the file's text). */
+    readonly catalogue: (path: string, stage: CatalogueStage) => string;
+    /** `--pins` was refused: the path, the stage that refused it in words (the codec's own or `Unreadable`), and the fix. */
+    readonly pins: (path: string, stage: PinsStage) => string;
     /** `qadi devtools` was given more upstreams than the dock accepts: how many were given and the most it reads. */
     readonly tooManyUpstreams: (given: number, max: number) => string;
     /** A listen failure that is no port in use: the port asked for and the system's own code for the cause, never its message. */
@@ -115,7 +117,30 @@ const UPSTREAM_EXAMPLE = "pass its address, for example https://api.example.test
 
 const NO_DIAGNOSTICS = "the server has no diagnostics route: the dock needs it";
 
-const unreadable = (status: number): string => `refused ${status}: this token cannot read decisions`;
+const unreadable = (status: number): string =>
+  `refused ${status}: this token cannot read decisions; use a token granted the decisions read`;
+
+const UNREADABLE_FILE = "the file cannot be read; check the path and that this process may read it";
+
+/** Each catalogue stage as its cause and one fix. A closed table: a new stage is a compile error here. */
+const CATALOGUE_STAGES: Readonly<Record<CatalogueStage, string>> = {
+  TooLong: "the file is longer than the CLI reads; pass a smaller catalogue",
+  NotJson: "the file is not JSON; pass the catalogue as a JSON file",
+  TooDeep: "the file nests deeper than any catalogue the CLI reads; check that it is a catalogue file",
+  Malformed: "the file is not a catalogue; write it as { version: 1, policies, roles } with no other key",
+  Unreadable: UNREADABLE_FILE,
+};
+
+/** Each pins stage as its cause and one fix. A closed table: a new stage is a compile error here. */
+const PINS_STAGES: Readonly<Record<PinsStage, string>> = {
+  TooLong: "the file is longer than the CLI reads; pass a smaller pins file",
+  NotJson: "the file is not JSON; pass the pins as a JSON file",
+  TooDeep: "the file nests deeper than any pins file the CLI reads; check that it is a pins file",
+  TooMany: "the file holds more pins than the CLI reads; remove some pins",
+  OtherVersion: "the file was written in another version of the pins format; write it again in this version's format",
+  Malformed: "the file is not a pins file; check that it holds the pins the dock keeps",
+  Unreadable: UNREADABLE_FILE,
+};
 
 export const cliText: CliText = {
   blankCell: "-",
@@ -129,7 +154,7 @@ export const cliText: CliText = {
   duplicateEnvironment: (first, second, environment) =>
     `upstreams ${first} and ${second} both report environment ${environment}: each upstream must report its own environment`,
   portInUse: (port) =>
-    `cannot listen on 127.0.0.1:${port}: the port is in use: pass another --port, or omit it for a random one`,
+    `cannot listen on 127.0.0.1:${port}: the port is in use; pass another --port, or omit it for a random one`,
   stateLines: {
     connecting: (label) => `connecting to ${label}`,
     readGranted: (environment) => `read: granted · environment ${environment}`,
@@ -148,7 +173,10 @@ export const cliText: CliText = {
   },
   refusals: {
     unreadable,
-    refusedStream: (status) => `refused ${status}: the server refused the stream`,
+    refusedStream: (status) =>
+      `refused ${status}: the server refused the stream; check that the URL points at the server's devtools prefix`,
+    unavailable: (status) =>
+      `unavailable ${status}: the server failed, timed out or is limiting requests; retry later, or check that the server is running`,
     redirected: (status) =>
       `refused ${status}: the server redirected; the CLI does not follow redirects with credentials`,
     noDiagnostics: `${NO_DIAGNOSTICS}; mount devtoolsServer's diagnostics route`,
@@ -156,7 +184,8 @@ export const cliText: CliText = {
       `cannot reach ${label}: ${tag}; check that the URL is right and the server is running`,
     malformed: (stage) =>
       `the server sent a body that does not decode: ${stage}; the CLI and the server versions must match`,
-    notRetained: (id, capacity) => `decision ${id} is not in the server's last ${capacity} records`,
+    notRetained: (id, capacity) =>
+      `decision ${id} is not in the server's last ${capacity} records; explain a newer decision, or raise the server's log capacity`,
     prefixed: (index, line) => `upstream ${index}: ${line}`,
   },
   startup: {
@@ -171,8 +200,8 @@ export const cliText: CliText = {
       `${name}: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line`,
     upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
     upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
-    catalogue: (path, stage) => `--catalogue ${path}: ${stage}`,
-    pins: (path, stage) => `--pins ${path}: ${stage}`,
+    catalogue: (path, stage) => `--catalogue ${path}: ${CATALOGUE_STAGES[stage]}`,
+    pins: (path, stage) => `--pins ${path}: ${PINS_STAGES[stage]}`,
     tooManyUpstreams: (given, max) =>
       `${upstreams(given)} given: the dock reads at most ${max}; pass ${upstreams(max)} or fewer`,
     listenFailed: (port, cause) =>

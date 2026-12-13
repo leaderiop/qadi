@@ -330,9 +330,9 @@ describe("refusalOf", () => {
 
   it("maps each answer to one refusal whose sentence is the UI-SPEC row and whose exit is its code", () => {
     const cases: ReadonlyArray<readonly [UpstreamRead, string, string]> = [
-      [UpstreamRead.Refused({ status: 401 }), "refused 401: this token cannot read decisions", "Refused"],
-      [UpstreamRead.Refused({ status: 403 }), "refused 403: this token cannot read decisions", "Refused"],
-      [UpstreamRead.Refused({ status: 418 }), "refused 418: the server refused the stream", "Refused"],
+      [UpstreamRead.Refused({ status: 401 }), "refused 401: this token cannot read decisions; use a token granted the decisions read", "Refused"],
+      [UpstreamRead.Refused({ status: 403 }), "refused 403: this token cannot read decisions; use a token granted the decisions read", "Refused"],
+      [UpstreamRead.Refused({ status: 418 }), "refused 418: the server refused the stream; check that the URL points at the server's devtools prefix", "Refused"],
       [
         UpstreamRead.Redirected({ status: 302 }),
         "refused 302: the server redirected; the CLI does not follow redirects with credentials",

@@ -197,14 +197,14 @@ describe("qadi devtools: an upstream that is no grant is named by its place", ()
       reply: () => new Response(null, { status: 403 }),
       code: 3,
       refusal: new UpstreamRefused({ status: 403 }),
-      line: "upstream 2: refused 403: this token cannot read decisions",
+      line: "upstream 2: refused 403: this token cannot read decisions; use a token granted the decisions read",
     },
     {
       name: "a 401",
       reply: () => new Response(null, { status: 401 }),
       code: 3,
       refusal: new UpstreamRefused({ status: 401 }),
-      line: "upstream 2: refused 401: this token cannot read decisions",
+      line: "upstream 2: refused 401: this token cannot read decisions; use a token granted the decisions read",
     },
     {
       name: "no diagnostics route",
@@ -267,7 +267,7 @@ describe("qadi devtools: an upstream that is no grant is named by its place", ()
         const first = yield* fixtureUpstream({ prefix: "/a", respond: () => new Response(null, { status: 403 }) });
         const run = yield* startDevtools(first, [], undefined, LoopbackListener, fixtureFetch([first]));
         expect(yield* outcomeOf(run)).toBe(3);
-        expect(messageOf(yield* failureOf(run))).toBe("upstream 1: refused 403: this token cannot read decisions");
+        expect(messageOf(yield* failureOf(run))).toBe("upstream 1: refused 403: this token cannot read decisions; use a token granted the decisions read");
       }),
     ),
   );

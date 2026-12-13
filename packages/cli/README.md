@@ -151,7 +151,7 @@ record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capp
 | --- | --- |
 | 0 | Done. |
 | 2 | A flag or an argument was refused. |
-| 3 | The server refused the read, or does not hold `<decision>` (`decision ev_… is not in the server's last n records`, where `n` is how many records it answered with). Standard output is empty. |
+| 3 | The server refused the read, or does not hold `<decision>` (`decision ev_… is not in the server's last n records; explain a newer decision, or raise the server's log capacity`, where `n` is how many records it answered with). Standard output is empty. |
 | 4 | The server could not be reached. |
 | 5 | The server answered with something that is not the devtools wire. |
 | 130 | Interrupted. |
@@ -199,7 +199,7 @@ and answers an unreachable server with an empty 502.
 record and stamps none, and the dock's grants (what you may ask beyond reading) are upstream 1's alone, never a union of
 the servers'. An upstream that reports no environment (a server with no log) is shown as `-` and collides with none.
 
-A refused upstream is named by its place, `upstream 2: refused 403: this token cannot read decisions`, and the command
+A refused upstream is named by its place, `upstream 2: refused 403: this token cannot read decisions; use a token granted the decisions read`, and the command
 exits with that refusal's own code.
 
 | Flag | Meaning |
@@ -208,8 +208,9 @@ exits with that refusal's own code.
 | `--catalogue <path>` | A JSON file of named policies and candidate roles (`{ "version": 1, "policies": { … }, "roles": [ … ] }`). It is read once at startup through the file system and decoded strictly: it is data, and nothing in it is imported or run. The page gets it in its configuration. |
 | `--header` | An extra request header, as `Name: value`. Never a credential: those come from the environment. |
 
-A refused catalogue prints `--catalogue <path>: <stage>`, where the stage is `Unreadable`, `TooLong`, `NotJson`, `TooDeep` or
-`Malformed`, and never any of the file. A path that is not a regular file (a directory, a FIFO) is `Unreadable`, and a file too
+A refused catalogue prints `--catalogue <path>:` and then the stage that refused it as a sentence and its fix, for example
+`--catalogue ./catalogue.json: the file is not JSON; pass the catalogue as a JSON file`, and never any of the file. The stages
+are `Unreadable`, `TooLong`, `NotJson`, `TooDeep` and `Malformed`. A path that is not a regular file (a directory, a FIFO) is `Unreadable`, and a file too
 large to decode within the catalogue's bound (1,000,000 characters) is `TooLong` before any byte of it is read.
 
 | Exit code | Meaning |
@@ -297,8 +298,9 @@ change it.
 | `--pins <path>` | A pins file (the text the dock's pin store writes) that `run_assertions` runs. Without it, `run_assertions` answers `NoPinsFile`. |
 | `--dev-writes` | Register the draft tools. Needs a development deployment; exit 2 otherwise. |
 
-A refused pins file prints `--pins <path>: <stage>`, where the stage is `Unreadable`, `TooLong`, `NotJson`, `TooDeep`, `TooMany`,
-`OtherVersion` or `Malformed`, and never any of the file.
+A refused pins file prints `--pins <path>:` and then the stage that refused it as a sentence and its fix, for example
+`--pins ./pins.json: the file holds more pins than the CLI reads; remove some pins`, and never any of the file. The stages are
+`Unreadable`, `TooLong`, `NotJson`, `TooDeep`, `TooMany`, `OtherVersion` and `Malformed`.
 
 | Exit code | Meaning |
 | --- | --- |

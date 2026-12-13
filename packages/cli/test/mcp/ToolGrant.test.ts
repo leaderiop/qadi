@@ -34,7 +34,7 @@ describe("toolRefusal", () => {
     expect(toolRefusal(new UpstreamRefused({ status: 404 }))).toEqual({
       _tag: "UpstreamUnavailable",
       reason: "UpstreamRefused",
-      message: "refused 404: the server refused the stream",
+      message: "refused 404: the server refused the stream; check that the URL points at the server's devtools prefix",
     });
   });
 
