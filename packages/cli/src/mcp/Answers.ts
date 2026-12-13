@@ -10,9 +10,13 @@ import { Untrusted } from "./Untrusted.ts";
  * to the decision is {@link NotApplicable}, so a reader never mistakes a withheld section for an empty one.
  */
 
-/** The capabilities a grant gates: the three `@qadi/devtools` names (`DevtoolsCapability`). */
+/**
+ * The capabilities a grant gates: `read`, the permission every tool needs, and the three `@qadi/devtools` names
+ * (`DevtoolsCapability`). Whether it is one of `ToolGrant.ts`'s `Capability` is pinned by a test, since this file may not
+ * import the table that names them.
+ */
 export const NotGranted = Schema.TaggedStruct("NotGranted", {
-  capability: Schema.Literals(["remedies", "whoCan", "whyNot"]),
+  capability: Schema.Literals(["read", "remedies", "whoCan", "whyNot"]),
 });
 export type NotGranted = typeof NotGranted.Type;
 
@@ -139,3 +143,58 @@ export const ExplainAnswer = Schema.TaggedStruct("ExplainAnswer", {
   remedies: RemediesAnswer,
 });
 export type ExplainAnswer = typeof ExplainAnswer.Type;
+
+/**
+ * The upstream could not answer a tool: it refused, redirected, mounts no diagnostics route, was unreachable or answered a
+ * body that does not decode. `reason` is the refusal's tag and `message` the CLI's own sentence for it, which names the
+ * upstream's label, a status or a cause tag and never a body or a credential.
+ */
+export const UpstreamUnavailable = Schema.TaggedStruct("UpstreamUnavailable", {
+  reason: Schema.Literals([
+    "NoDiagnosticsRoute",
+    "UpstreamMalformed",
+    "UpstreamRedirected",
+    "UpstreamRefused",
+    "UpstreamUnreachable",
+  ]),
+  message: Schema.String,
+});
+export type UpstreamUnavailable = typeof UpstreamUnavailable.Type;
+
+/** What a tool answers instead of its success: a missing grant, never an empty answer, or an upstream that could not answer. */
+export const ToolRefusal = Schema.Union([NotGranted, UpstreamUnavailable]);
+export type ToolRefusal = typeof ToolRefusal.Type;
+
+/**
+ * One row of `list_decisions`: a decision as the server's log holds it, after the MCP's own redaction (T-127-87, ADR-QD-249).
+ *
+ * `at` is the record's stamp as an ISO 8601 instant in UTC, absent when the record's clock was unknown. `policyRef` is absent
+ * for an inline policy and for an obligation outcome whose decision never arrived (verdict `Unknown`). `erased` says what the
+ * record's redaction took out, in the model's words, so an agent is not told an erased value is absent.
+ */
+export const DecisionRow = Schema.Struct({
+  evaluationId: CheckedId,
+  at: Schema.optionalKey(Schema.String),
+  verdict: VerdictWord,
+  subject: Untrusted,
+  action: Untrusted,
+  resource: Untrusted,
+  policyRef: Schema.optionalKey(CheckedId),
+  environment: Untrusted,
+  erased: Schema.optionalKey(Schema.String),
+});
+export type DecisionRow = typeof DecisionRow.Type;
+
+/**
+ * What `list_decisions` answers: the newest rows that match, oldest first, and how many were held, shown and left out.
+ *
+ * `held` is the entries the server's log held, `shown` is `rows.length` and `dropped` is the entries that matched the
+ * filters and that `limit` left out, so a cut answer says how much it cut.
+ */
+export const DecisionList = Schema.TaggedStruct("DecisionList", {
+  rows: Schema.Array(DecisionRow),
+  held: Schema.Int,
+  shown: Schema.Int,
+  dropped: Schema.Int,
+});
+export type DecisionList = typeof DecisionList.Type;

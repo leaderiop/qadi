@@ -28,3 +28,12 @@ export const MAX_BACKLOG = 10_000;
  * cannot import `@qadi/devtools-ui` (AGENTS.md section 13c), so `test/Bounds.test.ts` reads the dock's own constant and asserts the two are equal.
  */
 export const MAX_UPSTREAMS = 16;
+
+/** What `list_decisions` answers when `limit` is absent: enough recent rows to read the log's shape, few enough to fit an agent's context. */
+export const LIST_DECISIONS_DEFAULT_LIMIT = 50;
+
+/** The most rows one `list_decisions` call may ask for: well under the 500 records a default log holds, so one call stays bounded however full the log is. */
+export const LIST_DECISIONS_MAX_LIMIT = 200;
+
+/** The longest `environment` or `text` filter an MCP tool accepts: as long as an id, since it is matched against ids and labels. */
+export const TOOL_FILTER_BOUND = 256;

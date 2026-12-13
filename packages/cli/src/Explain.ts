@@ -9,8 +9,6 @@ import {
   RemedyReport,
   RemedyRun,
   remedyRunOf,
-  sourceFromStream,
-  SourceState,
   TraceView,
   traceText,
   traceView,
@@ -31,6 +29,7 @@ import * as CliError from "effect/cli/CliError";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
+import { readBacklog } from "./Backlog.ts";
 import { EXPLAIN_TEXT_BOUND } from "./Bounds.ts";
 import { readCredentials } from "./Credentials.ts";
 import { explainLines, glyphOf, nodesWithDepth } from "./ExplainLayout.ts";
@@ -47,9 +46,6 @@ import {
   parseUpstream,
   probeRead,
   refusalOf,
-  routeUrl,
-  UpstreamRefused,
-  UpstreamUnreachable,
 } from "./Upstream.ts";
 import type { Upstream } from "./Upstream.ts";
 
@@ -270,23 +266,14 @@ export const explainCommand = Command.make(
             yield* state(TailState.ReadGranted({ environment: probed.reading.log?.environment ?? "" }));
           }
 
-          const read = yield* sourceFromStream({
-            url: routeUrl(url, "decisions"),
-            httpClient: upstream.clientLayer,
-            headers: upstream.headers,
-          }).read;
-          const states = yield* Effect.forEach(read.connections ?? [], (connection) => connection.current);
-          const refused = Arr.findFirst(states, SourceState.$is("Refused"));
-          if (Option.isSome(refused)) return yield* new UpstreamRefused({ status: refused.value.status });
-          // A prelude that never arrived says nothing of the past, which is not the same as holding nothing.
-          if (read.backlog === undefined) return yield* new UpstreamUnreachable({ label: url.label, cause: "NoBacklog" });
+          const backlog = yield* readBacklog(upstream);
 
           const timeline = ingestAll(
-            emptyTimeline({ capacity: Math.max(DEFAULT_TIMELINE_CAPACITY, read.backlog.length) }),
-            read.backlog,
+            emptyTimeline({ capacity: Math.max(DEFAULT_TIMELINE_CAPACITY, backlog.length) }),
+            backlog,
           );
           const entry = findDecision(timeline.entries, config.decision);
-          if (entry === undefined) return yield* new DecisionNotRetained({ id: config.decision, held: read.backlog.length });
+          if (entry === undefined) return yield* new DecisionNotRetained({ id: config.decision, held: backlog.length });
 
           const remedies = yield* remediesOf(upstream, entry, canColor);
           const time = yield* timeOf(entry.at);

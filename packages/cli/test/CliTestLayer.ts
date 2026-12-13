@@ -10,6 +10,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as TestConsole from "effect/testing/TestConsole";
 import { Listener } from "../src/Listener.ts";
+import { CliVersion } from "../src/Version.ts";
 
 /**
  * The services {@link CliTestServices} holds, with `files` as the file system: a test that serves or reads a real file
@@ -35,6 +36,8 @@ export const cliTestServicesWith = (files: Layer.Layer<FileSystem.FileSystem>) =
     // `qadi devtools` is part of the command tree, so a run of any command needs the services it would listen with: no
     // test listens unless it provides its own `Listener`, which wins over this one that refuses.
     Layer.succeed(Listener, { host: "127.0.0.1", layer: () => Layer.effectContext(Effect.die("unused")) }),
+    // `qadi mcp` announces the version to its client; a test that reads it provides its own.
+    Layer.succeed(CliVersion, { version: "0.0.0" }),
     Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto)),
   );
 

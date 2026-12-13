@@ -1,0 +1,64 @@
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as McpProtocol from "effect/ai/McpProtocol";
+import * as McpServer from "effect/ai/McpServer";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
+import { readCredentials } from "../Credentials.ts";
+import { argvHeaders, headerFlag } from "../Flags.ts";
+import { write } from "../Output.ts";
+import { stateLineOf, TailState } from "../TailLine.ts";
+import { makeUpstream, parseUpstream } from "../Upstream.ts";
+import type { Upstream } from "../Upstream.ts";
+import { CliVersion } from "../Version.ts";
+import { mcpStderr } from "./Stdout.ts";
+import { readToolkitLayer } from "./Toolkits.ts";
+import { MCP_PREAMBLE } from "./Untrusted.ts";
+
+export { MCP_PREAMBLE };
+
+/**
+ * What the server tells a client about itself at the handshake: the preamble every tool's description begins with too, then what
+ * the server is (ADR-QD-249, DVMCP-02).
+ */
+export const MCP_INSTRUCTIONS = `${MCP_PREAMBLE} This server only reads a Qadi server's records, with exactly the rights of the token it was started with. A tool's readOnlyHint and destructiveHint describe that, and clients treat tool annotations as untrusted: no write tool is registered.`;
+
+/**
+ * The MCP server over standard input and output, reading one upstream (DVMCP-01).
+ *
+ * It speaks the two stateful protocol revisions the stdio transport admits, registers the read toolkit at construction and
+ * stops with its client (`onStdinEnd: "interrupt"`, so a handler that hangs cannot outlive the client). `mcpStderr` is provided
+ * with it, so stdout carries only JSON-RPC: every log line and console write goes to stderr.
+ */
+export const mcpLayer = (options: { readonly upstream: Upstream; readonly version: string }) =>
+  McpServer.layerStdio({
+    name: "qadi",
+    version: options.version,
+    protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18],
+    onStdinEnd: "interrupt",
+    instructions: MCP_INSTRUCTIONS,
+    registrations: readToolkitLayer(options.upstream),
+  }).pipe(Layer.provideMerge(mcpStderr));
+
+/**
+ * `qadi mcp <url>`: serve the upstream's decisions to an agent over MCP, until the client closes standard input (DVMCP-01).
+ *
+ * The URL and the credentials are read as every command reads them. Nothing is asked of the upstream here: each tool call asks
+ * for its own grants, so a server that is down at start is an answer to the first call and not a reason the agent never connects.
+ */
+export const mcpCommand = Command.make(
+  "mcp",
+  { url: Argument.String("url"), header: headerFlag },
+  (config) =>
+    Effect.gen(function* () {
+      const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
+      const url = yield* parseUpstream(config.url, headers);
+      const { version } = yield* CliVersion;
+      yield* write("stderr", stateLineOf(TailState.Connecting({ label: url.label }), false));
+      return yield* Layer.launch(mcpLayer({ upstream: makeUpstream(url, headers), version }));
+    }),
+).pipe(
+  Command.withDescription(
+    "Serve a Qadi server's decisions to an agent over MCP, read-only, on standard input and output.",
+  ),
+);

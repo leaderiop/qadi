@@ -15,6 +15,7 @@ import * as SecureRandom from "effect/crypto/SecureRandom";
 import { exitTeardown } from "../src/ExitCode.ts";
 import { Listener } from "../src/Listener.ts";
 import { qadiCommand } from "../src/Program.ts";
+import { CliVersion } from "../src/Version.ts";
 
 const Manifest = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
@@ -48,7 +49,9 @@ const ListenerLive = Layer.succeed(Listener, {
 // the one closed code table.
 NodeRuntime.runMain(
   readVersion.pipe(
-    Effect.flatMap((version) => Command.run(qadiCommand, { version })),
+    Effect.flatMap((version) =>
+      Command.run(qadiCommand, { version }).pipe(Effect.provideService(CliVersion, { version })),
+    ),
     // The local zone is what a `tail` line's time is read in; tests provide a zone of their own.
     Effect.provide(
       Layer.mergeAll(
