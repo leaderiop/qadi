@@ -174,16 +174,21 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     expect(new URL(page.url()).hash).toBe("");
 
     // A reload has no fragment, so there is no session: the page says so, draws no dock and asks the proxy for nothing.
-    // The old document's last in-flight probes may still be recorded: only what follows the reload's own document request counts.
+    // Only what the new document asked counts: a request is kept once the main frame has committed the reload's document (`framenavigated`),
+    // because until then the old document is still running and its in-flight probes (`/u/0/__why-not`) are its own.
     const asked: Array<{ readonly path: string; readonly type: string }> = [];
+    let committedAt = -1;
     page.on("request", (made) => asked.push({ path: new URL(made.url()).pathname, type: made.resourceType() }));
+    page.on("framenavigated", (frame) => {
+      if (frame === page.mainFrame() && committedAt < 0) committedAt = asked.length;
+    });
     await page.reload();
     await expect(page.getByText(cliText.page.noSession)).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect(dockOf(page)).toHaveCount(0);
-    const reloaded = asked.findIndex((made) => made.type === "document");
-    expect(reloaded, "the control: the reload's own document request was seen").toBeGreaterThanOrEqual(0);
-    const fromReload = asked.slice(reloaded).map((made) => made.path);
+    expect(committedAt, "the control: the reload's own document was committed").toBeGreaterThanOrEqual(0);
+    expect(asked.slice(0, committedAt).some((made) => made.type === "document"), "the control: the reload's document request was seen").toBe(true);
+    const fromReload = asked.slice(committedAt).map((made) => made.path);
     expect(fromReload.filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
 
     // A request that carries no session header is refused with no body, a request that carries it is served: the refusal is the header's.
