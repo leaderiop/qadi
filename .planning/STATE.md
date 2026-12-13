@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 31
+current_plan: 32
 status: executing
-stopped_at: Completed 127-30-PLAN.md
-last_updated: "2026-12-13T04:21:02.913Z"
+stopped_at: Completed 127-31-PLAN.md
+last_updated: "2026-12-13T04:40:19.248Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 2728ad76a10d54da88fe8601e1afa420547629fa
+state_head: 6f742eee46600857be76060f77656470a69d6342
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 224
+  completed_plans: 225
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 31
+Current Plan: 32
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1284,6 +1284,7 @@ Progress: [████████░░] 78%
 | Phase 127 P28 | 15 min | 3 tasks | 10 files |
 | Phase 127 P29 | 12min | 3 tasks | 6 files |
 | Phase 127 P30 | 25 min | 3 tasks | 7 files |
+| Phase 127 P31 | 1h | 3 tasks | 20 files |
 
 ## Accumulated Context
 
@@ -2480,6 +2481,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-29: the MCP preamble is asserted at the start of the initialize result's instructions on stdout; stderr carries the mode line and the call log (the plan's wording put the preamble on stderr)
 - [Phase 127]: 127-30: the served page calls handle.open() once after mounting, because the on-demand mount is dormant until the chord or open() and a served page has no chord
 - [Phase 127]: 127-30: the browser proofs filter the dock's virtualised log to one subject and compare evaluation ids before and after, never row counts
+- [Phase 127]: Plan 31: the caused-by join reads an exact trace id against a plain-data CommandIndex held at COMMAND_INDEX_BOUND 500; a cut index moves coversFrom out of reach so a dropped Command reads NotRecording; the premise held with no tracer added
 
 ### Pending Todos
 
@@ -2612,8 +2614,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T04:21:02.020Z
-Stopped at: Completed 127-30-PLAN.md
+Last session: 2026-12-13T04:40:18.304Z
+Stopped at: Completed 127-31-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
