@@ -12,6 +12,7 @@ import { makeExplorerSession } from "../../src/model/ExplorerSession.ts";
 import { makeExternalStore } from "../../src/model/ExternalStore.ts";
 import { makePinSession, runPins } from "../../src/model/PinSession.ts";
 import { PinBadge, PinStorageRead, PinUnresolvedReason } from "../../src/model/Pins.ts";
+import type { Pin } from "../../src/model/Pins.ts";
 import type { PolicySighting } from "../../src/model/Catalogue.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { settleTurns } from "../helpers.ts";
@@ -21,11 +22,11 @@ const allowRead = { ...pinOf(1, partsOf(canRead, undefined)), expectation: "Allo
 const denyRead = { ...pinOf(2, partsOf(canRead, undefined)), expectation: "Deny" } as const;
 
 /** A pin whose run ends on a defect: its subject's permissions throw when the evaluation reads them. */
-const dying = (id: number) => {
-  const base = { ...pinOf(id, partsOf(canRead, undefined)), expectation: "Allow" } as const;
+const dying = (id: number): Pin => {
+  const base: Pin = { ...pinOf(id, partsOf(canRead, undefined)), expectation: "Allow" };
   const subject = {
     id: "alice",
-    get permissions(): ReadonlyArray<string> {
+    get permissions(): ReadonlyArray<`${string}:${string}`> {
       throw new Error("a fixture that dies");
     },
   };
