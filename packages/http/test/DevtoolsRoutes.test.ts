@@ -48,6 +48,14 @@ const erin = makeSubject({
 });
 /** Holds the who-can permission alone: a viewer who may not read the decisions. */
 const frank = makeSubject({ id: "frank", permissions: [permissionKey(whoCanPermission)] });
+const whyNotPermission = permission("devtools", "why-not");
+/** Holds both permissions, which the why-not route's default policy requires. */
+const grace = makeSubject({
+  id: "grace",
+  permissions: [permissionKey(readPermission), permissionKey(whyNotPermission)],
+});
+/** Holds the why-not permission alone: a viewer who may not read the decisions. */
+const heidi = makeSubject({ id: "heidi", permissions: [permissionKey(whyNotPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
   Effect.succeed(
     token === "alice-token"
@@ -60,7 +68,11 @@ const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
             ? erin
             : token === "frank-token"
               ? frank
-              : bob,
+              : token === "grace-token"
+                ? grace
+                : token === "heidi-token"
+                  ? heidi
+                  : bob,
   );
 
 const PREFIX = "/x/devtools";
@@ -304,6 +316,16 @@ describe("devtoolsRoutes", () => {
       const { handler } = yield* surface({ whoCan: { permission: whoCanPermission, policy: readPolicy } });
       assert.strictEqual((yield* get(handler, "/__who-can", "alice-token")).status, 204);
       assert.strictEqual((yield* get(handler, "/__who-can", "frank-token")).status, 403);
+    }));
+
+  it.effect("whyNot given: /__why-not is served behind the read and why-not permissions together, 204 to a holder of both only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, whyNot: { permission: whyNotPermission } });
+      const path = devtoolsPath("whyNot", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "grace-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "heidi-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
     }));
 
   it.effect("whoCan absent: /__who-can is 404 even when remedies is given", () =>
