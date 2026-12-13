@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { McpMode } from "../../src/mcp/Mode.ts";
 import { MCP_INSTRUCTIONS, MCP_PREAMBLE } from "../../src/mcp/Server.ts";
 import { ReadToolkit } from "../../src/mcp/Toolkits.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
@@ -63,5 +64,36 @@ describe("the read annotations", () => {
         }
       }
     }),
+  );
+
+  it.effect("advertise output schemas with no untyped node, in either mode: every node states a type, an enum, a constant or its members", () =>
+    Effect.gen(function* () {
+      /** Every schema position under `node`: properties, items, members and additional properties. */
+      const untyped = (node: unknown, at: string): ReadonlyArray<string> => {
+        if (typeof node !== "object" || node === null) return [];
+        const typed = ["type", "enum", "const", "anyOf", "oneOf", "allOf", "$ref"].some((key) => key in node);
+        const own = typed ? [] : [at];
+        const children: Array<readonly [string, unknown]> = [];
+        for (const [key, value] of Object.entries(node)) {
+          if (key === "properties" && typeof value === "object" && value !== null) {
+            for (const [name, child] of Object.entries(value)) children.push([`${at}.${name}`, child]);
+          } else if ((key === "anyOf" || key === "oneOf" || key === "allOf") && Array.isArray(value)) {
+            value.forEach((child, index) => children.push([`${at}.${key}[${index}]`, child]));
+          } else if ((key === "items" || key === "additionalProperties") && typeof value === "object" && value !== null) {
+            children.push([`${at}.${key}`, value]);
+          } else if ((key === "$defs" || key === "definitions") && typeof value === "object" && value !== null) {
+            for (const [name, child] of Object.entries(value)) children.push([`${at}.${key}.${name}`, child]);
+          }
+        }
+        return [...own, ...children.flatMap(([path, child]) => untyped(child, path))];
+      };
+      for (const mode of [McpMode.ReadOnly(), McpMode.DevWrites()]) {
+        const client = yield* mcpClient(yield* fixtureUpstream(), { mode });
+        const { tools } = yield* client.listTools();
+        const advertised = tools.filter((tool) => tool.outputSchema !== undefined);
+        expect(advertised.length).toBeGreaterThan(0);
+        for (const tool of advertised) expect([tool.name, untyped(tool.outputSchema, "$")]).toEqual([tool.name, []]);
+      }
+    }).pipe(Effect.scoped),
   );
 });

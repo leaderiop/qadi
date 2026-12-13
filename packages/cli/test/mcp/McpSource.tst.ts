@@ -1,4 +1,5 @@
 import { describe, expect, test } from "tstyche";
+import type { CapturedAnswers, WhoCanQuestion } from "@qadi/devtools";
 import type { McpSource } from "../../src/mcp/McpSource.ts";
 
 describe("McpSource", () => {
@@ -6,7 +7,8 @@ describe("McpSource", () => {
     expect<McpSource["_tag"]>().type.toBe<"Fixtures" | "Snapshot">();
   });
 
-  test("carries the instant a snapshot was captured", () => {
-    expect<Extract<McpSource, { readonly _tag: "Snapshot" }>["capturedAt"]>().type.toBe<number>();
+  test("carries a snapshot's captured answers, and is a source whoCan and simulate take as it is", () => {
+    expect<Extract<McpSource, { readonly _tag: "Snapshot" }>["answers"]>().type.toBe<CapturedAnswers>();
+    expect<McpSource>().type.toBeAssignableTo<WhoCanQuestion["source"]>();
   });
 });

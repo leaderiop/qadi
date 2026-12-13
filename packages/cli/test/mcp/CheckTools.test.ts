@@ -1,4 +1,4 @@
-import { declaredPolicies, definePolicies, hasRelationship, hasRole, obliged, obligation } from "@qadi/core";
+import { declaredPolicies, definePolicies, hasRelationship, hasRole, MAX_DECODE_DEPTH, obliged, obligation } from "@qadi/core";
 import type { CatalogueWire } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import type * as McpTest from "effect/ai/McpTest";
+import { INPUT_TEXT_BOUND } from "../../src/Bounds.ts";
 import { CheckAnswer, SimulateAnswer, ToolRefusal } from "../../src/mcp/Answers.ts";
 import { atOf, check, clockAt, simulateTool } from "../../src/mcp/CheckTools.ts";
 import { MCP_PREAMBLE, untrusted } from "../../src/mcp/Untrusted.ts";
@@ -128,6 +129,41 @@ describe("check through the MCP machinery", () => {
           expect([field, refused.refusal?._tag === "InputRefused" && refused.refusal.field]).toEqual([field, field]);
           expect(refused.raw).not.toContain("hunter2");
         }
+      }),
+    ),
+  );
+
+  it.live("admits a parameter text of exactly 100,000 characters to the decoder and refuses 100,001 before the handler runs", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture, { catalogue: CATALOGUE });
+        const question = { policy: "doc-policy", subject: MEMBER, action: "docs.read", resource: DOC };
+
+        const atBound = yield* called(client, "check", CheckAnswer, { ...question, subject: " ".repeat(INPUT_TEXT_BOUND - 2) + "{}" });
+        const before = fixture.requests.length;
+        const past = yield* client.callTool({ name: "check", arguments: { ...question, subject: " ".repeat(INPUT_TEXT_BOUND - 1) + "{}" } });
+
+        // At the bound the text reaches the decoder, which refuses its shape; one past it never reaches the handler.
+        expect(atBound.refusal).toEqual({ _tag: "InputRefused", field: "subject", reason: "Malformed" });
+        expect(past.isError).toBe(true);
+        expect(past._meta?.["website.effect/toolError"]).toEqual({ kind: "invalidInput" });
+        expect(fixture.requests.length).toBe(before);
+      }),
+    ),
+  );
+
+  it.live("refuses a resource nested one level past the decoder's bound as TooDeep, and reads the bound itself as a shape", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture, { catalogue: CATALOGUE });
+        const question = { policy: "doc-policy", subject: MEMBER, action: "docs.read", resource: DOC };
+        const nested = (depth: number): string => `${"[".repeat(depth)}${"]".repeat(depth)}`;
+
+        const past = yield* called(client, "check", CheckAnswer, { ...question, resource: nested(MAX_DECODE_DEPTH + 2) });
+        const atBound = yield* called(client, "check", CheckAnswer, { ...question, resource: nested(MAX_DECODE_DEPTH + 1) });
+
+        expect(past.refusal).toEqual({ _tag: "InputRefused", field: "resource", reason: "TooDeep" });
+        expect(atBound.refusal).toEqual({ _tag: "InputRefused", field: "resource", reason: "Malformed" });
       }),
     ),
   );

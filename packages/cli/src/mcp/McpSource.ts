@@ -1,20 +1,19 @@
-import * as Data from "effect/Data";
+import type { WhoCanQuestion } from "@qadi/devtools";
 
 /**
- * Where an MCP evaluation's answers come from: the fixture rows the call gave, or a snapshot of answers a held record captured.
+ * Where an MCP evaluation's answers come from: `@qadi/devtools`' simulation source without its `Live` member, by type
+ * (T-127-93).
  *
- * There is no `Live` member, by type (T-127-93): a source that reads the application's own resolvers would let an agent ask
- * a real store about any subject, so the one value that could name it does not exist here. `@qadi/devtools`' `MeasuredSource`
- * has a `Live` member because the dock's own sandbox may read one; this union is that one without it, and a type test pins its
- * tags (`McpSource.tst.ts`).
+ * A source that reads the application's own resolvers would let an agent ask a real store about any subject, so the type every
+ * evaluating tool passes its source as has no member that could name one: `Fixtures`, the rows the call gave, or `Snapshot`,
+ * answers a held record captured. It is derived from the source `whoCan` and `simulate` take, so a value of it is one they
+ * accept as it is, and a type test pins its tags (`McpSource.tst.ts`).
  *
- * Every evaluating tool runs sealed through `@qadi/devtools`' `simulate`, whatever its source, and calls no remote port route of
- * the upstream. `Snapshot` carries only when the answers were captured; the answers themselves stay with the tool that
- * replays a record, which is the one place that holds them.
+ * Every evaluating tool runs sealed through `@qadi/devtools`' `simulate` or `whoCanRun` with {@link MCP_FIXTURES}, and calls no
+ * remote port route of the upstream. A record's snapshot is replayed inside `@qadi/devtools`' remedy verification, which takes
+ * no source from here.
  */
-export type McpSource = Data.TaggedEnum<{
-  Fixtures: {};
-  Snapshot: { readonly capturedAt: number };
-}>;
+export type McpSource = Exclude<WhoCanQuestion["source"], { readonly _tag: "Live" }>;
 
-export const McpSource = Data.taggedEnum<McpSource>();
+/** The one source the MCP's tools evaluate over: the fixture rows each call gave, at their fail-closed defaults. */
+export const MCP_FIXTURES: McpSource = { _tag: "Fixtures" };

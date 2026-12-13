@@ -12,6 +12,7 @@ import { ToolRefusal, WhoCanToolAnswer } from "./Answers.ts";
 import type { WhoCanRow } from "./Answers.ts";
 import { actionParam, policyOf, policyParam, ResourceText, SubjectText } from "./CheckTools.ts";
 import { decodeInput, jsonTextParam } from "./Inputs.ts";
+import { MCP_FIXTURES } from "./McpSource.ts";
 import { requireGrants } from "./ToolGrant.ts";
 import { MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
 
@@ -126,7 +127,7 @@ export const whoCanHandler =
         directory: DirectoryState.NoDirectory(),
       });
       const answer = yield* whoCanRun(
-        { policy, action: query.action, resource, candidates: asked.candidates, source: { _tag: "Fixtures" }, faults: HashMap.empty() },
+        { policy, action: query.action, resource, candidates: asked.candidates, source: MCP_FIXTURES, faults: HashMap.empty() },
         { directory: DirectoryState.NoDirectory(), omitted: asked.omitted },
       );
       return answerOf(answer);

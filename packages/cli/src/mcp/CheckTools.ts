@@ -19,6 +19,7 @@ import { measuredAnswer } from "./Drafts.ts";
 import type { DraftOverlayShape } from "./Drafts.ts";
 import { decodeInput, FixturesText, jsonTextParam } from "./Inputs.ts";
 import { projected } from "./McpRedaction.ts";
+import { MCP_FIXTURES } from "./McpSource.ts";
 import { draftOf, resolvePolicy } from "./PolicyRef.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
 import { MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
@@ -209,7 +210,7 @@ export const checkHandler =
       const subject = yield* decodeInput("subject", query.subject, SubjectText);
       const resource = yield* decodeInput("resource", query.resource, ResourceText);
       const { policy, draft } = yield* draftedPolicyOf(upstream, using, catalogue, query.policy, drafts);
-      const answer = answerOf(policy, yield* simulate(policy, questionOf(subject, query.action, resource)));
+      const answer = answerOf(policy, yield* simulate(policy, questionOf(subject, query.action, resource), { source: MCP_FIXTURES }));
       return measuredAnswer(answer, draft === undefined ? [] : [draft]);
     });
 
@@ -238,7 +239,7 @@ export const simulateHandler =
       const held = draft === undefined || drafts === undefined ? undefined : yield* drafts.fixtures;
       const outcome = yield* clockAt(
         Option.getOrUndefined(at),
-        simulate(policy, questionOf(subject, query.action, resource, { ...held, ...fixtures })),
+        simulate(policy, questionOf(subject, query.action, resource, { ...held, ...fixtures }), { source: MCP_FIXTURES }),
       );
       const answer = measuredAnswer(answerOf(policy, outcome), draft === undefined ? [] : [draft]);
       return answer._tag === "Failed" || Option.isNone(at)
