@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 33
+current_plan: 34
 status: executing
-stopped_at: Completed 127-32-PLAN.md
-last_updated: "2026-12-13T05:05:34.487Z"
+stopped_at: Completed 127-33-PLAN.md
+last_updated: "2026-12-13T05:21:18.744Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: e3e3b5ebd3c574cffd05eb97fba8b25059042d12
+state_head: 23cecd72e0def7745019021598341bf85e717989
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 226
+  completed_plans: 227
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 33
+Current Plan: 34
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1286,6 +1286,7 @@ Progress: [████████░░] 78%
 | Phase 127 P30 | 25 min | 3 tasks | 7 files |
 | Phase 127 P31 | 1h | 3 tasks | 20 files |
 | Phase 127 P32 | 2h | 3 tasks | 29 files |
+| Phase 127 P33 | 14 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2484,6 +2485,8 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-30: the browser proofs filter the dock's virtualised log to one subject and compare evaluation ids before and after, never row counts
 - [Phase 127]: Plan 31: the caused-by join reads an exact trace id against a plain-data CommandIndex held at COMMAND_INDEX_BOUND 500; a cut index moves coversFrom out of reach so a dropped Command reads NotRecording; the premise held with no tracer added
 - [Phase 127]: The Command index is one more log in the existing recorder's fanout, kept the recorder a memory log for entries readers, and commands is captured once at the first mount; the dock joins only where the #joins build and the model's index both exist (plan 32)
+- [Phase 127]: 127-33: the trace chip's action row sits below the ids and cause lines, not inside the ids line, so the pinned ids text and plan 32's sibling pin hold; a lane entry has no chip
+- [Phase 127]: 127-33: EffectDevtools.ts is DevTools.layer() under a development deployment and empty under production, read from the exported deploymentOf; only the Effect UI newsroom is wired
 
 ### Pending Todos
 
@@ -2616,8 +2619,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T05:05:33.548Z
-Stopped at: Completed 127-32-PLAN.md
+Last session: 2026-12-13T05:21:17.805Z
+Stopped at: Completed 127-33-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
