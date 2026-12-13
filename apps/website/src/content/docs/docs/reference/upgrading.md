@@ -2447,6 +2447,7 @@ export const routeLabel: Record<DevtoolsRoute, string> = {
   diagnostics: "the diagnostics reading",
   remedies: "the remedies grant",
   whoCan: "the who-can grant",
+  whyNot: "the why-not grant",
 };
 
 export const tabLabel: Record<TabId, string> = {

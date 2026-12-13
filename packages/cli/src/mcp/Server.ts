@@ -147,6 +147,6 @@ export const mcpCommand = Command.make(
     }),
 ).pipe(
   Command.withDescription(
-    "Serve a Qadi server's decisions to an agent over MCP, read-only, on standard input and output.",
+    "Serve a Qadi server's decisions to an agent over MCP on standard input and output, read-only unless --dev-writes adds the in-memory draft tools against a development server.",
   ),
 );

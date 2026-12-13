@@ -128,7 +128,7 @@ loads the other.
 
 ## Options
 
-`MountDevtoolsOptions` is seventeen options, all optional:
+`MountDevtoolsOptions` is eighteen options, all optional:
 
 | Option | What it sets |
 | ------ | ------------ |
@@ -146,6 +146,7 @@ loads the other.
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
 | `testExport` | `{ catalog: { module, exportName } }`: where your policy catalogue lives, so a test exported from the dock imports a named policy from it instead of embedding its JSON. Host code, never read from the page; a `configure` with another value is used by the next export. `module` is written into the exported text as given, so it resolves from wherever the developer saves that text: give the path from the folder your exported tests live in (for example `test/`) to the catalogue module, or a package specifier |
 | `subjects` | The host's list of subjects, `{ list(limit) }`, which the Access tab names as candidates once the viewer presses `Load directory subjects` and the who-can grant is held. Host code: the dock never calls it at mount or on a `configure`, reads at most the bound it is told, and shows a failed read as a failure, never as an empty list. Absent, the Access tab evaluates the catalogue's roles and the subjects the viewer types |
+| `upstreams` | The labels of the upstreams a CLI-served dock reads, each a scheme, host and prefix and never a credential; the `qadi devtools` page sets it. With two or more, the status strip adds `{n} upstreams · grants from upstream 1 of {n}` after the source item. At most 16 labels |
 
 | `shell` field | Default | What it sets |
 | ------------- | ------- | ------------ |
@@ -480,6 +481,28 @@ The layer resolves to nothing outside the `development` condition, so a producti
 adds it only under its own development test ships no pause control either way. Mount the dock in a root of its own: pausing hides
 the paused root's container, so a dock mounted by an element inside the page it pauses would disappear on the first pause. The
 dock's root shares only the `DevtoolsTimeTravel` service, and `examples/effect-ui-newsroom` shows it. React hosts get no pause.
+
+## Joining a decision to its trace and its Command
+
+Two joins tie a decision to what made it, in development only. The package's `#joins` import condition resolves to the live
+joins under the `development` condition and to an off module under every other one, so a production bundle holds neither
+the chip nor the column, and the Log reads exactly as it did.
+
+- **The trace-id chip.** In the Inspector, a record with a trace id shows it as a chip below the ids line, with one action,
+  `Copy for Effect DevTools`. It copies the full trace id, the id Effect DevTools shows for that evaluation when the app that
+  made the decision provides Effect's DevTools layer, and says how the copy ended (`Copied`, or `Unavailable` and `Refused`
+  with `Select trace id` to select it by hand). It copies and identifies; it never opens or drives Effect DevTools, and
+  nothing on screen says it does. A record with no trace id shows no chip.
+- **The cause column.** On an Effect UI page that adds `devtoolsTimeTravel()` (see "Pausing an Effect UI page"), the recorder
+  indexes the Commands the page runs by the trace id each started, and `devtoolsMount` hands that index to the dock. The Log
+  then gains a tenth column, `cause`, after `policy`, and the Inspector a `caused by` line under the ids: `caused by Command
+  {name} ({path})` when the decision ran under a Command's trace, `none recorded` when no recorded Command started that trace
+  (a query refetched after a Command's invalidation runs under its own trace and reads so), and `not covered` for a decision
+  older than the index can speak for. The join is by trace id alone, never by a time window, and it changes no verdict, row or
+  order. A React host and a plain page hand no index, so their Log keeps nine columns and no `caused by` line.
+
+A sandbox lane entry is never joined: it was decided in the sandbox, not by the app. The model's side of the join,
+`CommandIndex` and `causedBy`, is `@qadi/devtools`'.
 
 ## Stability
 

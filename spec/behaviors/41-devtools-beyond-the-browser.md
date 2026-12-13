@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.7                                            |
+> | Revision       | 1.8                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -80,8 +80,9 @@ REQUIREMENT: `qadi --help`, `qadi mcp --help` and `qadi devtools --help` MUST ex
              a terminal, a local dock or an agent. Credentials come from QADI_TOKEN and QADI_HEADERS, never from flags.", `tail <url>`
              reads "Print the server's recent decisions, then follow new ones.", `explain <url> <decision>` reads "Explain one decision
              the server still holds, in the dock's words.", `devtools <url…>` reads "Serve the devtools dock on loopback, reading one or
-             more servers." and `mcp <url>` reads "Serve a Qadi server's decisions to an agent over MCP, read-only, on standard input and
-             output." (the `--dev-writes` flag's own description states the draft tools it adds). The help MUST name no flag that takes a
+             more servers." and `mcp <url>` reads "Serve a Qadi server's decisions to an agent over MCP on standard input and output,
+             read-only unless --dev-writes adds the in-memory draft tools against a development server." (true in both modes;
+             the `--dev-writes` flag's own description states the draft tools it adds). The help MUST name no flag that takes a
              credential. Help asked for with nothing wrong exits 0, and every other `effect/cli` error exits 2.
 
 REQUIREMENT: Everything under `packages/cli/src` MUST import no Node built-in (`node:*` or a bare built-in name), no `@effect/platform-node*`

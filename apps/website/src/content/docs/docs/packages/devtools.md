@@ -114,7 +114,7 @@ The client side is a probe: `fetchGrant` makes the one
 request the diagnostics read makes, with the host's headers, and answers `Granted` only for an exact `204`.
 Every other answer (a `200` that is some other server's page, a `403`, a `404`, a redirect, a network failure)
 is `NotGranted`, and it never fails. One concept serves every route that grants a capability: the dock model reads
-a `Grants` row, one `Grant` per `DevtoolsCapability` (`"remedies"` and `"whoCan"`), from its `grants` input, and an
+a `Grants` row, one `Grant` per `DevtoolsCapability` (`"remedies"`, `"whoCan"` and `"whyNot"`), from its `grants` input, and an
 absent input reads `NotGranted` for each. The island probes every capability once per poll.
 
 ```typescript
@@ -158,6 +158,46 @@ export const server = devtoolsServer({
   },
 });
 ```
+
+### The why-not grant
+
+Why-not says how a denied question could be allowed, which shows what a policy requires, so an agent gets it only behind a
+grant of its own. `devtoolsServer` takes `whyNot?: { permission, policy? }` and mounts `GET /__why-not`, the same exact empty
+`204` to a viewer holding both the read permission and the why-not permission, and the guard's `403` to everyone else; in
+production only when `allowInProduction` names `"whyNot"` as well. `DevtoolsCapability` is `"remedies" | "whoCan" | "whyNot"`,
+so a `Grants` row has three members and the island probes three routes per poll. The dock itself shows why-not to every reader
+as before; the grant is read by `qadi mcp`'s `explain` tool, which answers the section `NotGranted` without it.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const explainer = permission("devtools", "why-not");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "backlog", "diagnostics", "whyNot"],
+  prefix: "/api",
+  whyNot: {
+    permission: explainer,
+    policy: labeled("may ask why not", allOf([hasPermission(viewer), hasPermission(explainer)])),
+  },
+});
+```
+
+### The deployment the diagnostics route declares
+
+A server built by `devtoolsServer` now writes its `deployment` (`"development"` or `"production"`) onto every diagnostics
+answer, and a reading no preset built writes no key (`makeDiagnosticsRead` takes it as `deployment`). `fetchDiagnostics`
+answers it beside the reading, `RemoteDiagnostics.Read({ reading, deployment })`, as a `Deployment`: `Development`,
+`Production` or `Undeclared` when the key is absent. It is read from the server's own answer and from nothing else, never from
+the address the request went to, because a production server reached over a loopback tunnel is still a production server; it
+is what `qadi mcp --dev-writes` decides from. The diagnostics wire is decoded strictly, so a client of an earlier release
+refuses an answer that carries the key: upgrade the server and its clients together.
 
 ## Stability
 
@@ -720,6 +760,115 @@ export const held = listHolds(holds, ["other", "doc:edit"]);
 
 // The subject a Typed candidate stands for is the subject itself.
 export const subject = candidateSubjectOf(CandidateSubject.Typed({ subject: makeSubject({ id: "alice" }) }));
+```
+
+## Beyond the browser: what a terminal and an agent read
+
+`@qadi/cli` (`qadi tail`, `qadi explain`, `qadi devtools`, `qadi mcp`) has no models of its own: it lays out what this
+package answers, so a terminal, the served dock and an agent word one state one way.
+
+### A row's cells: `logLine`
+
+`logLine(entry)` reads one timeline entry's cells once: time, environment, subject, action, resource, verdict and its word,
+duration, the evaluation, trace and span ids, the policy and what the redaction erased. The dock's Log paints these cells and
+`qadi tail` lays the same ones out as a line. A cell a record has no value for is blank, never `undefined`, and record text
+passes through unchanged: escaping it for a terminal is the terminal's job.
+
+```typescript
+import { cliText, logLine } from "@qadi/devtools";
+import type { TimelineEntry } from "@qadi/devtools";
+
+// One record as one plain line, blank cells shown as `-`.
+export const plainLine = (entry: TimelineEntry): string => {
+  const line = logLine(entry);
+  return [line.verdictLabel, line.subject, line.action, line.resource, line.policy, line.evaluationId]
+    .map((cell) => (cell === "" ? cliText.blankCell : cell))
+    .join("  ");
+};
+```
+
+### A catalogue file: `CatalogueWire` and `decodeCatalogue`
+
+A catalogue file is named policies and candidate roles as data, `{ "version": 1, "policies": { … }, "roles": [ … ] }`, so a
+served dock or an agent gets them without a module being imported or any code in the file being run. `CatalogueWire` is its
+schema and `decodeCatalogue(text)` the one way text becomes a catalogue: text over `CATALOGUE_TEXT_BOUND` (1,000,000
+characters) is refused before any parse, and the rest goes through `@qadi/core`'s `untrustedDecoder`, strict at every level. It
+never throws and answers a `CatalogueWireRead`: `Decoded` with the catalogue the dock model takes (both members present), or
+`Refused` with its stage (`TooLong`, `NotJson`, `TooDeep`, `Malformed`) and nothing of the text.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import { decodeCatalogue } from "@qadi/devtools";
+
+// A catalogue file read once, as data: its stage when refused, never its text.
+export const readCatalogue = (path: string) =>
+  Effect.gen(function* () {
+    const files = yield* FileSystem.FileSystem;
+    const read = decodeCatalogue(yield* files.readFileString(path));
+    return read._tag === "Decoded" ? read.catalogue : yield* Effect.fail(read.stage);
+  });
+```
+
+### The words: `cliText`
+
+`cliText` is every sentence the CLI prints and the served page shows, beside `dockText` and the other `*Text` modules: the
+state lines (`connecting to`, `live: following`, the retry line), the refusals (each naming its cause and one fix), the startup
+refusals (`credentialOnArgv`, `duplicateCredential`, `insecureUpstream`, `tooManyUpstreams`, `listenFailed`,
+`devWritesRefused`, the catalogue's and the pins file's stage), the MCP mode line (`mcpMode`), and the served page's
+(`page.noSession`, `page.configUnavailable`, `pageTitle`, `upstreamsStrip`). A sentence is built from the values it is given and
+none takes a credential, a header value, a query string or a userinfo; the one that carries a secret is `servingLine`, whose
+URL is the loopback link the operator opens.
+
+### Evaluating without a dock: `simulate`, `runPins` and `remedyRunOf`
+
+Three names let a host with no dock ask what the dock asks, over fixtures and in the sealed environment, never through the
+host's resolvers:
+
+- `simulate(policy, input, options?)` runs one policy for one imagined subject and answers an `EvaluationOutcome`, never a
+  failure: a broken fixture is a `Failed` outcome. `SimulationOptions` takes the source, the clock and the port faults the
+  source admits.
+- `runPins(pins, declared?)` runs every pin of a list once, as the dock's pins model does, and answers its rows and tally;
+  `PIN_TEXT_BOUND` bounds a pins file's text before `decodeStoredPins` parses it.
+- `remedyRunOf(entry, denied)` plans the remedy verification of one recorded denial as a `RemedyRun`: `Refused` with the
+  reason no replay can be had, or `Planned` with how many evaluations it makes and the run itself, so a caller says how much
+  it will do before it does it.
+
+A result measured against a policy an agent drafted in `qadi mcp --dev-writes` says so in `MeasuredUnder.draft`, the draft's
+name, absent for a run over the host's own policies. It is not a stale reason: `staleReasonsOf` never compares it.
+
+## The caused-by join: `CommandIndex` and `causedBy`
+
+An Effect UI page that records its Commands can say which Command caused a decision, by the trace id the two share and by
+nothing else, never by a time window. The host hands the dock model a `CommandIndex` through `DockModelInputs.commands`, a thunk
+the model reads when a record arrives and on the questions interval, and holds its newest `COMMAND_INDEX_BOUND` (500) Commands;
+`ModelBounds` reports them as its `commands` row, and the model exposes what it holds as `commands()`. `devtoolsTimeTravel` from
+`@qadi/devtools-ui/effect-ui` builds the index from the page's `MessageLog` and `devtoolsMount` hands it over, so an Effect UI
+host adds nothing.
+
+`causedBy(record, index)` is pure and answers one of three states, never a blank and never "no cause": `Command { name, path }`
+for an indexed trace, `NotRecording` for a record older than the index can speak for, and `NoCommandRecorded` otherwise, a
+record with no trace id included. The join is presentation only: a model given `commands` publishes the same timeline, rows and
+verdicts as one without it. The words are `dockText.joins`.
+
+```typescript
+import { CausedBy, causedBy } from "@qadi/devtools";
+import type { CommandIndex, DockModelInputs } from "@qadi/devtools";
+
+const trace = "4bf92f3577b34da6a3ce929d0e0e4736";
+const index: CommandIndex = {
+  coversFrom: 0,
+  byTrace: new Map([[trace, { name: "PublishArticle", path: "editor/publish", seq: 1 }]]),
+};
+
+export const cause = CausedBy.$match(causedBy({ at: 1_000, traceId: trace }, index), {
+  Command: ({ name, path }) => `caused by Command ${name} (${path})`,
+  NoCommandRecorded: () => "no command recorded for this trace",
+  NotRecording: () => "not covered",
+});
+
+// Hold the thunk at module scope: the model reads it again when its identity changes.
+export const inputs: DockModelInputs = { commands: () => index };
 ```
 
 ## What it renders
