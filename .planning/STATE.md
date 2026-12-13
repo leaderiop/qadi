@@ -6,16 +6,16 @@ current_phase: 127
 current_phase_name: Beyond the browser
 current_plan: 34
 status: executing
-stopped_at: Completed 127-34-PLAN.md
-last_updated: "2026-12-13T05:39:19.559Z"
+stopped_at: Completed 127-35-PLAN.md
+last_updated: "2026-12-13T12:00:20.994Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 4c4a3729de4c5ae7ea2d49461291de550c1f978f
+state_head: 98547074c5c34e891391dca10cbfdad7442afa5d
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 228
+  completed_plans: 229
   percent: 78
 ---
 
@@ -1288,6 +1288,7 @@ Progress: [████████░░] 78%
 | Phase 127 P32 | 2h | 3 tasks | 29 files |
 | Phase 127 P33 | 14 min | 3 tasks | 18 files |
 | Phase 127 P34 | 15 min | 3 tasks | 5 files |
+| Phase 127 P35 | 80 min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -2489,6 +2490,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-33: the trace chip's action row sits below the ids and cause lines, not inside the ids line, so the pinned ids text and plan 32's sibling pin hold; a lane entry has no chip
 - [Phase 127]: 127-33: EffectDevtools.ts is DevTools.layer() under a development deployment and empty under production, read from the exported deploymentOf; only the Effect UI newsroom is wired
 - [Phase 127]: 127-34: the joins' browser proof reads the trace id off the publish request's traceparent header and finds the decision row by it; the newsroom's server binds 127.0.0.1 only via Config.succeed
+- [Phase 127]: 127-35: spec sentences written before the code were corrected to the built code (never the reverse); the qadi mcp description stays read-only as built, left to plan 36 or the phase review
 
 ### Pending Todos
 
@@ -2621,8 +2623,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T05:39:18.522Z
-Stopped at: Completed 127-34-PLAN.md
+Last session: 2026-12-13T12:00:19.284Z
+Stopped at: Completed 127-35-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
