@@ -1,4 +1,4 @@
-import { DecisionRecord } from "@qadi/core";
+import { DecisionRecord, ObligationRecord } from "@qadi/core";
 import type { StoredRecord } from "@qadi/core";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -279,9 +279,10 @@ describe("list_decisions rows", () => {
       yield* fixture.decide({ subject: "alice", at: AT });
       const [stored] = yield* backlogOf(fixture);
       if (stored === undefined || stored.record._tag !== "Decision") throw new Error("the fixture holds a decision");
+      const { policyRef: _held, ...others } = stored.record;
       const withRef = (policyRef: string | undefined): StoredRecord => ({
         ...stored,
-        record: new DecisionRecord({ ...stored.record, policyRef }),
+        record: new DecisionRecord({ ...others, ...(policyRef === undefined ? {} : { policyRef }) }),
       });
 
       const answered = (policyRef: string | undefined) => decisionListOf([withRef(policyRef)], {}).rows[0]?.policyRef;
@@ -318,6 +319,63 @@ describe("list_decisions rows", () => {
 
       expect(list?.rows[0]?.erased).toBe("2 resource fields");
       expect(list?.rows[1] !== undefined && "erased" in list.rows[1]).toBe(false);
+    }),
+  );
+});
+
+describe("list_decisions rows, more", () => {
+  it.effect("fences and caps an action and an environment as it does a subject", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ environment: "e".repeat(100_000) });
+      yield* fixture.decide({ subject: "alice", at: AT, action: "a".repeat(100_000) });
+      const client = yield* mcpClient(fixture);
+
+      const { list } = yield* listed(client);
+
+      expect([list?.rows[0]?.action.truncated, list?.rows[0]?.action.length]).toEqual([true, 100_000]);
+      expect([list?.rows[0]?.environment.truncated, list?.rows[0]?.environment.length]).toEqual([true, 100_000]);
+    }),
+  );
+
+  it.effect("holds every record of a backlog longer than the dock's default log", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      yield* fixture.decide({ subject: "alice", at: AT });
+      const [stored] = yield* backlogOf(fixture);
+      if (stored === undefined || stored.record._tag !== "Decision") throw new Error("the fixture holds a decision");
+      const { policyRef: _held, ...others } = stored.record;
+      const many = Array.from({ length: 700 }, (_, index): StoredRecord => ({
+        ...stored,
+        record: new DecisionRecord({ ...others, evaluationId: `ev-${index}`, at: AT + index }),
+      }));
+
+      const list = decisionListOf(many, { limit: 3 });
+
+      expect([list.held, list.shown, list.dropped]).toEqual([700, 3, 697]);
+      expect(list.rows.map((row) => row.evaluationId)).toEqual(["ev-697", "ev-698", "ev-699"]);
+    }),
+  );
+
+  it.effect("answers a row for an obligation record that has no decision, with no policy ref", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      yield* fixture.decide({ subject: "alice", at: AT });
+      const [stored] = yield* backlogOf(fixture);
+      if (stored === undefined) throw new Error("the fixture holds a record");
+      const orphan: StoredRecord = {
+        ...stored,
+        record: new ObligationRecord({
+          evaluationId: "ev-orphan",
+          at: AT,
+          outcome: "Discharged",
+          obligationIds: ["audit"],
+        }),
+      };
+
+      const list = decisionListOf([orphan], {});
+
+      expect(list.held).toBe(1);
+      expect(list.rows[0] !== undefined && "policyRef" in list.rows[0]).toBe(false);
     }),
   );
 });

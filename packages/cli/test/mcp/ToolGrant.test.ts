@@ -1,0 +1,111 @@
+import { describe, expect, it } from "@effect/vitest";
+import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
+import { NotGranted } from "../../src/mcp/Answers.ts";
+import type { Capability } from "../../src/mcp/ToolGrant.ts";
+import { probeCapability, requireGrants, toolGrant, toolRefusal } from "../../src/mcp/ToolGrant.ts";
+import {
+  NoDiagnosticsRoute,
+  UpstreamMalformed,
+  UpstreamRedirected,
+  UpstreamRefused,
+  UpstreamUnreachable,
+  makeUpstream,
+  parseUpstream,
+} from "../../src/Upstream.ts";
+import { FIXTURE_TOKEN, READ, REMEDIES, WHY_NOT, fixtureUpstream } from "../support/FixtureUpstream.ts";
+import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
+import { fixtureBearer } from "../support/McpHarness.ts";
+
+const upstreamOf = (fixture: FixtureUpstream) =>
+  Effect.gen(function* () {
+    const headers = [fixtureBearer(FIXTURE_TOKEN)];
+    return makeUpstream(yield* parseUpstream(fixture.text, headers).pipe(Effect.orDie), headers);
+  });
+
+describe("toolRefusal", () => {
+  it("reads a 401 and a 403 as a token that cannot read", () => {
+    for (const status of [401, 403]) {
+      expect(toolRefusal(new UpstreamRefused({ status }))).toEqual({ _tag: "NotGranted", capability: "read" });
+    }
+  });
+
+  it("reads every other refusal as an upstream that could not answer, in the CLI's own sentence", () => {
+    expect(toolRefusal(new UpstreamRefused({ status: 404 }))).toEqual({
+      _tag: "UpstreamUnavailable",
+      reason: "UpstreamRefused",
+      message: "refused 404: the server refused the stream",
+    });
+  });
+
+  it("names the refusal that was, for each class", () => {
+    const reasons = [
+      [new NoDiagnosticsRoute(), "NoDiagnosticsRoute"],
+      [new UpstreamMalformed({ stage: "NotJson" }), "UpstreamMalformed"],
+      [new UpstreamRedirected({ status: 302 }), "UpstreamRedirected"],
+      [new UpstreamRefused({ status: 500 }), "UpstreamRefused"],
+      [new UpstreamUnreachable({ label: "https://fixture.test", cause: "reset" }), "UpstreamUnreachable"],
+    ] as const;
+    for (const [refusal, reason] of reasons) {
+      const answered = toolRefusal(refusal);
+      expect(answered._tag).toBe("UpstreamUnavailable");
+      expect(answered._tag === "UpstreamUnavailable" ? answered.reason : undefined).toBe(reason);
+    }
+  });
+});
+
+describe("toolGrant", () => {
+  it("names the one capability list_decisions needs", () => {
+    expect(toolGrant).toEqual({ list_decisions: ["read"] });
+  });
+
+  it("holds a capability NotGranted can name for every capability a tool may ask", () => {
+    const named = Schema.decodeUnknownSync(Schema.Array(NotGranted.fields.capability))(
+      ["read", "remedies", "whoCan", "whyNot"] satisfies ReadonlyArray<Capability>,
+    );
+    expect(named).toEqual(["read", "remedies", "whoCan", "whyNot"]);
+  });
+});
+
+describe("requireGrants and probeCapability", () => {
+  it.effect("answers nothing when every capability is held, and asks the upstream once for each", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      const upstream = yield* upstreamOf(fixture);
+
+      const answered = yield* requireGrants(upstream, "list_decisions").pipe(Effect.provide(fixture.fetchLayer));
+
+      expect(answered).toBeUndefined();
+      expect(fixture.requests).toHaveLength(1);
+    }),
+  );
+
+  it.effect("fails with NotGranted read when the token cannot read, and with the upstream's answer otherwise", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      const upstream = yield* upstreamOf(fixture);
+      fixture.setPermissions([]);
+
+      const refused = yield* Effect.flip(requireGrants(upstream, "list_decisions")).pipe(Effect.provide(fixture.fetchLayer));
+
+      expect(refused).toEqual({ _tag: "NotGranted", capability: "read" });
+    }),
+  );
+
+  it.effect("asks the route of a capability that is not read, and names that capability when it is not held", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ remedies: true, whyNot: true });
+      const upstream = yield* upstreamOf(fixture);
+      fixture.setPermissions([READ, REMEDIES]);
+      const provided = Effect.provide(fixture.fetchLayer);
+
+      expect(yield* probeCapability(upstream, "remedies").pipe(provided)).toBeUndefined();
+      expect(yield* Effect.flip(probeCapability(upstream, "whyNot")).pipe(provided)).toEqual({
+        _tag: "NotGranted",
+        capability: "whyNot",
+      });
+      fixture.setPermissions([READ, REMEDIES, WHY_NOT]);
+      expect(yield* probeCapability(upstream, "whyNot").pipe(provided)).toBeUndefined();
+    }),
+  );
+});

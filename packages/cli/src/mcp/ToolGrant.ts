@@ -35,7 +35,7 @@ export const toolRefusal = (refusal: UpstreamRefusal): ToolRefusal =>
     : { _tag: "UpstreamUnavailable", reason: refusal._tag, message: refusal[CliError.userMessage] };
 
 /** One capability asked of the upstream now: `read` through the diagnostics probe, the others through their grant route. */
-const probeCapability = (upstream: Upstream, capability: Capability): Effect.Effect<void, ToolRefusal> =>
+export const probeCapability = (upstream: Upstream, capability: Capability): Effect.Effect<void, ToolRefusal> =>
   capability === "read"
     ? Effect.flatMap(probeRead(upstream), (read) => {
         const refusal = refusalOf(read, upstream.url.label);
