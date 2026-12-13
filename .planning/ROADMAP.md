@@ -1131,7 +1131,7 @@ Plans:
   - Write a threat model before planning: MCP is a prompt-injection and disclosure channel (`readOnlyHint` is advisory; read-only is a construction-time property), and the proxy is a credentialed open proxy without the loopback bind and per-run secret.
   - Research flags: `effect/ai/McpServer` and `effect/cli` are `@stability unstable` at 4.2.0 (write against the installed declarations; `protocols` is required on `McpServer.layerStdio`); the `redis` peer of `@effect/platform-node` and the Node floor (CLI e2e skips below it); bundling `effect/ui` for the island asset (LOW; pick esbuild or Vite 8 and ship it in `files`).
   - Take the AGENTS section 16 new-package checklist: `tsconfig.build.json` and `tsconfig.json`, vitest config and coverage threshold, a Stryker config, `exports`, `spec/overview.md`, README. `effect` is a regular `~4.2.0` dependency of the CLI (an app), a conscious exception recorded in an ADR.
-**Plans**: 31/38 plans executed
+**Plans**: 32/38 plans executed
 
 **Wave 1**
 - [x] 127-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-249 and ADR-QD-250, ADR-QD-049 rev 1.1
@@ -1227,7 +1227,7 @@ Plans:
 - [x] 127-31-PLAN.md — Joins, part one: the failing-first proof that a Command's trace reaches its decision (or the joins defer here), then `CommandIndex`, `causedBy`, `dockText.joins`, `DockModelInputs.commands` (deferrable with 32 to 34)
 
 **Wave 32** *(blocked on Wave 31 completion)*
-- [ ] 127-32-PLAN.md — Joins, part two: the recorder's index, `#joins`, the cause column and line, out of production four ways
+- [x] 127-32-PLAN.md — Joins, part two: the recorder's index, `#joins`, the cause column and line, out of production four ways
 
 **Wave 33** *(blocked on Wave 32 completion)*
 - [ ] 127-33-PLAN.md — Joins, part three: the trace chip, effect's DevTools layer in the newsroom, the same-trace proof, DVJOIN-01 amended
@@ -1276,5 +1276,5 @@ Plans:
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
 | 126. Exploring | 38/38 | Complete    | 2026-12-11 |
-| 127. Beyond the browser | 31/38 | In Progress | - |
+| 127. Beyond the browser | 32/38 | In Progress | - |
 | 128. Verification | 0/TBD | Not started | - |
