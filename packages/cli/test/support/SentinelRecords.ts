@@ -174,6 +174,10 @@ export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   // Its rows are the dock's sentences about the policies' branches and the witness questions: the policy's own words and the
   // subject, action and resource a held record asked.
   diff_policy: true,
+  // The draft tools answer how many drafts the overlay holds and whether a fixture draft is held: no record and no policy text.
+  draft_policy: false,
+  draft_fixtures: false,
+  draft_clear: false,
 };
 
 /**

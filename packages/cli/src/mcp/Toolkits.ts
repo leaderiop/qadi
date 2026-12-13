@@ -1,5 +1,6 @@
 import type { Redaction } from "@qadi/core";
 import type { CatalogueWire, Pin } from "@qadi/devtools";
+import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as McpServer from "effect/ai/McpServer";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -7,6 +8,7 @@ import type { Upstream } from "../Upstream.ts";
 import { assertionsHandler, runAssertions } from "./Assertions.ts";
 import { check, checkHandler, simulateHandler, simulateTool } from "./CheckTools.ts";
 import { diffHandler, diffPolicy } from "./DiffTool.ts";
+import { DraftOverlay, DraftOverlayLive, draftHandlers, DraftToolkit } from "./Drafts.ts";
 import { explain, explainHandler } from "./ExplainTool.ts";
 import { listDecisions, listDecisionsHandler } from "./ListDecisions.ts";
 import { whoCanHandler, whoCanTool } from "./WhoCanTool.ts";
@@ -18,6 +20,33 @@ import { whoCanHandler, whoCanTool } from "./WhoCanTool.ts";
  * Tools table, in both directions. No tool parameter, request field or upstream answer can add to it.
  */
 export const ReadToolkit = Toolkit.make(listDecisions, explain, check, simulateTool, whoCanTool, runAssertions, diffPolicy);
+
+/**
+ * The seven read tools and the three draft tools, the set `--dev-writes` registers.
+ *
+ * It is `ReadToolkit` and `DraftToolkit` merged, the read tools first, so a client's list names the seven and then the three.
+ * It is built only by {@link devWritesToolkitLayer}, which `toolkitLayer` calls only for `DevWrites`.
+ */
+export const DevWritesToolkit = Toolkit.merge(ReadToolkit, DraftToolkit);
+
+/**
+ * The handlers of the seven read tools, reading `upstream`, asking it for their grants on every call and projecting every record
+ * they read by `using`.
+ */
+const readHandlers = (
+  upstream: Upstream,
+  using: Redaction,
+  catalogue: CatalogueWire | undefined,
+  pins: ReadonlyArray<Pin> | undefined,
+) => ({
+  list_decisions: listDecisionsHandler(upstream, using),
+  explain: explainHandler(upstream, using),
+  check: checkHandler(upstream, using, catalogue),
+  simulate: simulateHandler(upstream, using, catalogue),
+  who_can: whoCanHandler(upstream, using, catalogue),
+  run_assertions: assertionsHandler(upstream, catalogue, pins),
+  diff_policy: diffHandler(upstream, using, catalogue),
+});
 
 /**
  * The read toolkit registered with the MCP server, its handlers reading `upstream`, asking it for their grants on every call and
@@ -33,15 +62,28 @@ export const readToolkitLayer = (
   pins?: ReadonlyArray<Pin>,
 ) =>
   McpServer.toolkit(ReadToolkit).pipe(
+    Layer.provide(ReadToolkit.toLayer(readHandlers(upstream, using, catalogue, pins))),
+  );
+
+/**
+ * The read and the draft toolkits registered together, over one overlay made when the layer is built and gone with it.
+ *
+ * The read handlers read a draft from that overlay when a call names one, and the three draft handlers edit it.
+ */
+export const devWritesToolkitLayer = (
+  upstream: Upstream,
+  using: Redaction,
+  catalogue?: CatalogueWire,
+  pins?: ReadonlyArray<Pin>,
+) =>
+  McpServer.toolkit(DevWritesToolkit).pipe(
     Layer.provide(
-      ReadToolkit.toLayer({
-        list_decisions: listDecisionsHandler(upstream, using),
-        explain: explainHandler(upstream, using),
-        check: checkHandler(upstream, using, catalogue),
-        simulate: simulateHandler(upstream, using, catalogue),
-        who_can: whoCanHandler(upstream, using, catalogue),
-        run_assertions: assertionsHandler(upstream, catalogue, pins),
-        diff_policy: diffHandler(upstream, using, catalogue),
-      }),
+      DevWritesToolkit.toLayer(
+        Effect.gen(function* () {
+          const overlay = yield* DraftOverlay;
+          return { ...readHandlers(upstream, using, catalogue, pins), ...draftHandlers(upstream, overlay) };
+        }),
+      ),
     ),
+    Layer.provide(DraftOverlayLive),
   );

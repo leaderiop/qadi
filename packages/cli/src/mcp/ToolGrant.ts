@@ -8,7 +8,17 @@ import type { Upstream, UpstreamRefusal } from "../Upstream.ts";
 import type { NotGranted, ToolRefusal } from "./Answers.ts";
 
 /** The tools the MCP server registers, a closed union: a tool plan widens it, and `toolGrant` is a compile error until it names the new tool. */
-export type ToolName = "list_decisions" | "explain" | "check" | "simulate" | "who_can" | "run_assertions" | "diff_policy";
+export type ToolName =
+  | "list_decisions"
+  | "explain"
+  | "check"
+  | "simulate"
+  | "who_can"
+  | "run_assertions"
+  | "diff_policy"
+  | "draft_policy"
+  | "draft_fixtures"
+  | "draft_clear";
 
 /** What a tool may need of the upstream's token: `read`, the diagnostics 200 every read route shares, or one of the devtools grants. */
 export type Capability = "read" | DevtoolsCapability;
@@ -31,6 +41,11 @@ export const toolGrant: { readonly [T in ToolName]: ReadonlyArray<Capability> } 
   run_assertions: ["read"],
   // It asks the recorded questions of two revisions and synthesises none, so it needs the backlog `read` guards and nothing else.
   diff_policy: ["read"],
+  // The draft tools edit an in-memory overlay and ask the upstream for nothing but the same `read` every tool needs: a token that
+  // cannot read the server's decisions is not one an agent drafts against (DVMCP-03).
+  draft_policy: ["read"],
+  draft_fixtures: ["read"],
+  draft_clear: ["read"],
 };
 
 /**
@@ -48,6 +63,9 @@ export const toolSections: { readonly [T in ToolName]: ReadonlyArray<DevtoolsCap
   who_can: [],
   run_assertions: [],
   diff_policy: [],
+  draft_policy: [],
+  draft_fixtures: [],
+  draft_clear: [],
 };
 
 /** The typed refusal for a capability the token lacks; typed by the table's `Capability`, so a capability the answer cannot name is a compile error here. */

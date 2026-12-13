@@ -90,6 +90,10 @@ export interface CliText {
     readonly tooManyUpstreams: (given: number, max: number) => string;
     /** A listen failure that is no port in use: the port asked for and the system's own code for the cause, never its message. */
     readonly listenFailed: (port: number, cause: string) => string;
+    /** `qadi mcp --dev-writes` against an upstream that did not declare itself development: what it declared, and why the server does not start. */
+    readonly devWritesRefused: (deployment: "Production" | "Undeclared") => string;
+    /** The stderr line `qadi mcp` prints once its mode is decided: read-only, or the draft tools too. */
+    readonly mcpMode: (devWrites: boolean) => string;
   };
   /** What the served page says in place of the dock when it cannot start: each a cause and one fix. */
   readonly page: {
@@ -173,6 +177,12 @@ export const cliText: CliText = {
       `${upstreams(given)} given: the dock reads at most ${max}; pass ${upstreams(max)} or fewer`,
     listenFailed: (port, cause) =>
       `cannot listen on 127.0.0.1:${port}: ${cause}; pass another --port, or omit it for a random one`,
+    devWritesRefused: (deployment) =>
+      `--dev-writes: the upstream declares ${deployment === "Production" ? "a production deployment" : "no deployment"}, and only a development server may be drafted against: start without --dev-writes, or point at a development server`,
+    mcpMode: (devWrites) =>
+      devWrites
+        ? "mode: dev-writes (draft tools registered; drafts live in this process's memory only)"
+        : "mode: read-only (no write tool is registered)",
   },
   page: {
     noSession: "this page holds no session key: open the whole link that qadi devtools printed",

@@ -63,3 +63,13 @@ export const ACTION_BOUND = 256;
 
 /** The longest `at` text `simulate` accepts: an ISO 8601 instant is 24 characters, so 64 admits an offset and leaves no room to hide anything else. */
 export const AT_TEXT_BOUND = 64;
+
+/**
+ * The most named policy drafts the overlay of `qadi mcp --dev-writes` holds: an agent compares a handful of variants of one policy,
+ * and the overlay is process memory, so the count is bounded, with the draft's own text bounded below. The overlay is no dock
+ * store, so this is a constant here and not a `ModelBounds` row (ADR-QD-249).
+ */
+export const DRAFT_COUNT_BOUND = 16;
+
+/** The most characters of one draft policy's JSON text, or of the fixture rows' text: the structured-input bound, which no draft needs to exceed. */
+export const DRAFT_TEXT_BOUND = 100_000;

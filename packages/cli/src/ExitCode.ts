@@ -8,6 +8,7 @@ import * as CliError from "effect/cli/CliError";
 import type { ListenFailed, PortInUse, TooManyUpstreams } from "./devtools/Serve.ts";
 import type { DuplicateEnvironment, UpstreamAt } from "./devtools/Upstreams.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
+import type { DevWritesRefused } from "./mcp/Mode.ts";
 import type { CatalogueRefused, PinsRefused } from "./Files.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
@@ -65,6 +66,7 @@ export type CliRefusal =
   | CredentialInUrl
   | CredentialOnArgv
   | DecisionNotRetained
+  | DevWritesRefused
   | DuplicateCredential
   | DuplicateEnvironment
   | HeaderFlagMalformed
@@ -89,6 +91,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     CredentialInUrl: () => ExitCode.Usage(),
     CredentialOnArgv: () => ExitCode.Usage(),
     DecisionNotRetained: () => ExitCode.Refused(),
+    DevWritesRefused: () => ExitCode.Usage(),
     DuplicateCredential: () => ExitCode.Usage(),
     DuplicateEnvironment: () => ExitCode.Usage(),
     HeaderFlagMalformed: () => ExitCode.Usage(),
@@ -113,6 +116,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   CredentialInUrl: true,
   CredentialOnArgv: true,
   DecisionNotRetained: true,
+  DevWritesRefused: true,
   DuplicateCredential: true,
   DuplicateEnvironment: true,
   HeaderFlagMalformed: true,

@@ -14,7 +14,8 @@ import * as McpTest from "effect/ai/McpTest";
 import * as Redacted from "effect/Redacted";
 import type * as Scope from "effect/Scope";
 import { mcpRedaction } from "../../src/mcp/McpRedaction.ts";
-import { readToolkitLayer } from "../../src/mcp/Toolkits.ts";
+import { McpMode } from "../../src/mcp/Mode.ts";
+import { registrationsOf } from "../../src/mcp/Server.ts";
 import { makeUpstream, parseUpstream } from "../../src/Upstream.ts";
 import { FIXTURE_TOKEN } from "./FixtureUpstream.ts";
 import type { FixtureUpstream } from "./FixtureUpstream.ts";
@@ -33,7 +34,8 @@ export const fixtureBearer = (token: string = FIXTURE_TOKEN): Header => ({
  *
  * `token` is the bearer the upstream is asked with: the fixture's own by default, so the viewer holds whatever the fixture's
  * permissions say. `redaction` is the MCP's own unless a case loosens it, as `--redact` does, and `catalogue` is what
- * `--catalogue` read, absent without it, and `pins` what `--pins` read.
+ * `--catalogue` read, absent without it, and `pins` what `--pins` read. `mode` is what `--dev-writes` and the upstream's deployment
+ * decided, `ReadOnly` unless a case registers the draft tools.
  */
 export const mcpClient = (
   fixture: FixtureUpstream,
@@ -42,12 +44,16 @@ export const mcpClient = (
     readonly redaction?: Redaction;
     readonly catalogue?: CatalogueWire;
     readonly pins?: ReadonlyArray<Pin>;
+    readonly mode?: McpMode;
   } = {},
 ): Effect.Effect<McpTest.Client, never, Scope.Scope> =>
   Effect.gen(function* () {
     const headers = [fixtureBearer(options.token)];
     const url = yield* parseUpstream(fixture.text, headers).pipe(Effect.orDie);
-    return yield* McpTest.makeClient(readToolkitLayer(makeUpstream(url, headers), options.redaction ?? mcpRedaction, options.catalogue, options.pins), { protocols: MCP_PROTOCOLS }).pipe(
+    return yield* McpTest.makeClient(
+      registrationsOf(options.mode ?? McpMode.ReadOnly(), makeUpstream(url, headers), options.redaction ?? mcpRedaction, options.catalogue, options.pins),
+      { protocols: MCP_PROTOCOLS },
+    ).pipe(
       Effect.orDie,
     );
   }).pipe(Effect.provide(fixture.fetchLayer));

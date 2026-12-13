@@ -15,7 +15,7 @@ import { ACTION_BOUND, AT_TEXT_BOUND, POLICY_REF_BOUND } from "../Bounds.ts";
 import { explanationNodeOf } from "../Explain.ts";
 import type { Upstream } from "../Upstream.ts";
 import { CheckAnswer, SimulateAnswer, ToolRefusal } from "./Answers.ts";
-import { decodeInput, jsonTextParam } from "./Inputs.ts";
+import { decodeInput, FixturesText, jsonTextParam } from "./Inputs.ts";
 import { projected } from "./McpRedaction.ts";
 import { resolvePolicy } from "./PolicyRef.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
@@ -29,14 +29,6 @@ export const SubjectText = input.subject;
 
 /** The resource an agent describes: a JSON object, which is all `evaluate` can read by path. */
 export const ResourceText = Schema.JsonObject;
-
-/** The fixture rows an agent gives: what each port would answer, and nothing else, in the pin codec's own shapes. */
-const FixturesText = Schema.Struct({
-  attributes: input.attributes,
-  relationships: input.relationships,
-  history: input.history,
-  signatures: input.signatures,
-});
 
 export const policyParam = Schema.String.check(Schema.isMaxLength(POLICY_REF_BOUND)).annotate({
   description: "A policy of the catalogue by name, or a policy a held decision names by its name#hash ref.",

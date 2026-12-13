@@ -12,6 +12,7 @@ import { ListenFailed, PortInUse, TooManyUpstreams } from "../src/devtools/Serve
 import { DuplicateEnvironment, UpstreamAt } from "../src/devtools/Upstreams.ts";
 import { DecisionNotRetained } from "../src/Explain.ts";
 import { CatalogueRefused, PinsRefused } from "../src/Files.ts";
+import { DevWritesRefused } from "../src/mcp/Mode.ts";
 import { qadiCommand } from "../src/Program.ts";
 import {
   CredentialInUrl,
@@ -77,6 +78,8 @@ describe("exitCodeOf", () => {
     [new UpstreamMalformed({ stage: "Malformed" }), "Malformed"],
     [new CatalogueRefused({ path: "./catalogue.json", stage: "Malformed" }), "Usage"],
     [new PinsRefused({ path: "./pins.json", stage: "OtherVersion" }), "Usage"],
+    [new DevWritesRefused({ deployment: "Production" }), "Usage"],
+    [new DevWritesRefused({ deployment: "Undeclared" }), "Usage"],
     [new DuplicateEnvironment({ i: 1, j: 2, environment: "server" }), "Usage"],
     [new UpstreamAt({ index: 2, refusal: new UpstreamRefused({ status: 403 }) }), "Refused"],
     [new UpstreamAt({ index: 2, refusal: new UpstreamRedirected({ status: 302 }) }), "Refused"],

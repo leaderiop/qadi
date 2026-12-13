@@ -55,12 +55,12 @@ describe("toolRefusal", () => {
 });
 
 describe("toolGrant", () => {
-  it("names the one capability list_decisions, check and simulate need, explain's read first and then the grant of each section, who_can's read and then its own grant, run_assertions' read alone and diff_policy's read alone", () => {
-    expect(toolGrant).toEqual({ list_decisions: ["read"], explain: ["read", "whyNot", "remedies"], check: ["read"], simulate: ["read"], who_can: ["read", "whoCan"], run_assertions: ["read"], diff_policy: ["read"] });
+  it("names the one capability list_decisions, check and simulate need, explain's read first and then the grant of each section, who_can's read and then its own grant, run_assertions' read alone, diff_policy's read alone and each draft tool's read alone", () => {
+    expect(toolGrant).toEqual({ list_decisions: ["read"], explain: ["read", "whyNot", "remedies"], check: ["read"], simulate: ["read"], who_can: ["read", "whoCan"], run_assertions: ["read"], diff_policy: ["read"], draft_policy: ["read"], draft_fixtures: ["read"], draft_clear: ["read"] });
   });
 
   it("names, for every tool, only capabilities of its own row as sections, and none for a tool whose answer has none", () => {
-    expect(toolSections).toEqual({ list_decisions: [], explain: ["whyNot", "remedies"], check: [], simulate: [], who_can: [], run_assertions: [], diff_policy: [] });
+    expect(toolSections).toEqual({ list_decisions: [], explain: ["whyNot", "remedies"], check: [], simulate: [], who_can: [], run_assertions: [], diff_policy: [], draft_policy: [], draft_fixtures: [], draft_clear: [] });
     for (const [tool, sections] of Object.entries(toolSections)) {
       const row = Object.entries(toolGrant).find(([name]) => name === tool)?.[1] ?? [];
       for (const section of sections) expect([tool, row]).toEqual([tool, expect.arrayContaining([section])]);

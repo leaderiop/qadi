@@ -185,11 +185,26 @@ export const NoPinsFile = Schema.TaggedStruct("NoPinsFile", {});
 export type NoPinsFile = typeof NoPinsFile.Type;
 
 /**
- * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
- * upstream that could not answer, a structured input that did not decode, a policy that is not known, or a pins file that was
- * never given.
+ * A draft was refused: the overlay already holds `bound` drafts under other names (`DRAFT_COUNT_BOUND`), so one more would be the
+ * seventeenth. A draft that replaces one of the same name is never refused for the count.
  */
-export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused, UnknownPolicy, NoPinsFile]);
+export const DraftsFull = Schema.TaggedStruct("DraftsFull", { bound: Schema.Int });
+export type DraftsFull = typeof DraftsFull.Type;
+
+/**
+ * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
+ * upstream that could not answer, a structured input that did not decode, a policy that is not known, a pins file that was
+ * never given, or an overlay that holds as many drafts as it may.
+ */
+export const ToolRefusal = Schema.Union([
+  NotGranted,
+  NotRetained,
+  UpstreamUnavailable,
+  InputRefused,
+  UnknownPolicy,
+  NoPinsFile,
+  DraftsFull,
+]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
 /**
@@ -416,3 +431,12 @@ export const DiffAnswer = Schema.Union([
   }),
 ]);
 export type DiffAnswer = typeof DiffAnswer.Type;
+
+/**
+ * What each draft tool answers: what the overlay holds after the call, so an agent never has to guess whether a draft took.
+ *
+ * `policies` is how many named drafts are held and `fixtures` whether a fixture draft is. The overlay is one process's memory and
+ * ends with it, so this is all of the state there is.
+ */
+export const DraftsHeld = Schema.TaggedStruct("DraftsHeld", { policies: Schema.Int, fixtures: Schema.Boolean });
+export type DraftsHeld = typeof DraftsHeld.Type;

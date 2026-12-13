@@ -248,6 +248,21 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.listenFailed.length).toBe(2);
   });
 
+  it("names what the upstream declared when --dev-writes is refused, and the way out", () => {
+    expect(startup.devWritesRefused("Production")).toBe(
+      "--dev-writes: the upstream declares a production deployment, and only a development server may be drafted against: start without --dev-writes, or point at a development server",
+    );
+    expect(startup.devWritesRefused("Undeclared")).toBe(
+      "--dev-writes: the upstream declares no deployment, and only a development server may be drafted against: start without --dev-writes, or point at a development server",
+    );
+    expect(startup.devWritesRefused.length).toBe(1);
+  });
+
+  it("says the mode qadi mcp starts in, read-only or with the draft tools and their in-memory limit", () => {
+    expect(startup.mcpMode(false)).toBe("mode: read-only (no write tool is registered)");
+    expect(startup.mcpMode(true)).toBe("mode: dev-writes (draft tools registered; drafts live in this process's memory only)");
+  });
+
   it("takes no value a credential could travel in: each sentence's arity is its names, scheme and host or line number", () => {
     expect([
       startup.credentialOnArgv.length,

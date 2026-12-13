@@ -1,4 +1,5 @@
 import { untrustedDecoder, UntrustedRefusal } from "@qadi/core";
+import { PinWire } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -50,3 +51,17 @@ export const decodeInput = <S extends Schema.ConstraintDecoder<unknown>>(
       (refusal): InputRefused => ({ _tag: "InputRefused", field, reason: reasonOf(refusal) }),
     ),
   );
+
+/**
+ * The fixture rows an agent gives: what each port would answer, and nothing else, in the pin codec's own shapes.
+ *
+ * `simulate` reads them from its `fixtures` text and `draft_fixtures` from its `rows` text, so the two tools take one definition of
+ * a row, shared with the dock's stored pins.
+ */
+export const FixturesText = Schema.Struct({
+  attributes: PinWire.fields.input.fields.attributes,
+  relationships: PinWire.fields.input.fields.relationships,
+  history: PinWire.fields.input.fields.history,
+  signatures: PinWire.fields.input.fields.signatures,
+});
+export type FixturesText = typeof FixturesText.Type;
