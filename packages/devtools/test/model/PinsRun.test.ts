@@ -20,6 +20,18 @@ import { canRead, canWrite, declaredFrom, memoryStorage, named, partsOf, pinOf, 
 const allowRead = { ...pinOf(1, partsOf(canRead, undefined)), expectation: "Allow" } as const;
 const denyRead = { ...pinOf(2, partsOf(canRead, undefined)), expectation: "Deny" } as const;
 
+/** A pin whose run ends on a defect: its subject's permissions throw when the evaluation reads them. */
+const dying = (id: number) => {
+  const base = { ...pinOf(id, partsOf(canRead, undefined)), expectation: "Allow" } as const;
+  const subject = {
+    id: "alice",
+    get permissions(): ReadonlyArray<string> {
+      throw new Error("a fixture that dies");
+    },
+  };
+  return { ...base, input: { ...base.input, subject } };
+};
+
 describe("runPins", () => {
   it.effect("tallies a pin that holds its expectation and one that does not, and says which", () =>
     Effect.gen(function* () {
@@ -82,7 +94,18 @@ describe("runPins", () => {
     }),
   );
 
-  it.effect("answers what the dock's session answers for the same pins, badge, assertion and tally", () =>
+  it.effect("marks a pin whose run ends on a defect Failed, as the session does, and still runs the others", () =>
+    Effect.gen(function* () {
+      const run = yield* runPins([dying(8), allowRead]);
+
+      assert.deepStrictEqual(run.rows[0]?.badge, PinBadge.Failed({ error: "Defect" }));
+      assert.strictEqual(run.rows[0]?.assertion, "Fail");
+      assert.deepStrictEqual(run.rows[1]?.badge._tag, "Allowed");
+      assert.deepStrictEqual(run.tally, { passed: 1, failed: 1, pending: 0, unresolved: 0, unasserted: 0 });
+    }),
+  );
+
+  it.effect("answers what the dock's session answers for the same pins, a pin that dies included: badge, assertion and tally", () =>
     Effect.gen(function* () {
       const sightings: ReadonlyArray<PolicySighting> = [named("canRead", canRead)];
       const rail = makeExternalStore(sightings);
@@ -90,6 +113,7 @@ describe("runPins", () => {
         pinOf(1, partsOf(canRead, "canRead")),
         { ...pinOf(2, partsOf(canRead, undefined)), expectation: "Deny" } as const,
         { ...pinOf(3, partsOf(canWrite, undefined)), expectation: "Allow" } as const,
+        dying(4),
       ];
       const session = yield* makePinSession({
         storage: memoryStorage(PinStorageRead.Stored({ pins })).storage,

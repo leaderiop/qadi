@@ -395,7 +395,8 @@ const wantOf = (pin: Pin, declared: Readonly<Record<string, Policy>> | undefined
  * `wantOf` as the session's does and runs through `runPin` under fixtures and the deterministic clock (INV-QD-491), so its
  * badge and its assertion are the ones the dock shows, and the tally is the session's `tallyOf` over the same rows. Nothing is
  * stored, nothing is drafted and no row carries the trace of its run; `declared` is the catalogue's policies by name, and without
- * it a named pin is unresolved.
+ * it a named pin is unresolved. A run that ends on a defect marks that pin `Failed { error: "Defect" }` and the others still run,
+ * as the session does, so the call never dies on one pin.
  */
 export const runPins = Effect.fn("qadi.devtools.pins.runAll")(function* (
   pins: ReadonlyArray<Pin>,
@@ -405,7 +406,12 @@ export const runPins = Effect.fn("qadi.devtools.pins.runAll")(function* (
     const want = wantOf(pin, declared);
     return want._tag === "Unresolved"
       ? Effect.succeed({ pin, ...partOf(PinBadge.Unresolved({ reason: want.reason }), pin.expectation) })
-      : Effect.map(runPin(want.stamp.policy, want.input), (outcome) => ({ pin, ...partOf(badgeOf(outcome), pin.expectation) }));
+      : runPin(want.stamp.policy, want.input).pipe(
+          Effect.map(badgeOf),
+          // The session's rule: a run that ends on a defect marks its pin `Failed` and the rest run; an interrupt is not caught.
+          Effect.catchDefect(() => Effect.succeed(PinBadge.Failed({ error: "Defect" }))),
+          Effect.map((badge) => ({ pin, ...partOf(badge, pin.expectation) })),
+        );
   });
   return { rows, tally: tallyOf(rows) };
 });
