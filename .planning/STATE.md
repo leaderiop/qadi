@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 21
+current_plan: 22
 status: executing
-stopped_at: Completed 127-20-PLAN.md
-last_updated: "2026-12-13T00:27:12.958Z"
+stopped_at: Completed 127-21-PLAN.md
+last_updated: "2026-12-13T01:02:37.246Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: fd46d2d758857754bb2ef409713b8470fa346f4e
+state_head: 1773634d0288134e86b0e130e43bbaacecf61eb2
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 214
+  completed_plans: 215
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 21
+Current Plan: 22
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1274,6 +1274,7 @@ Progress: [████████░░] 78%
 | Phase 127 P18 | 2h | 3 tasks | 22 files |
 | Phase 127 P19 | 21 min | 3 tasks | 16 files |
 | Phase 127 P20 | 6 min | 3 tasks | 15 files |
+| Phase 127 P21 | 70min | 3 tasks | 24 files |
 
 ## Accumulated Context
 
@@ -2456,6 +2457,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-19: the proxy judges the secret before the index, checks the raw path whole, turns trace propagation off and streams bodies untouched; no withScope (the interruption cases pass without it)
 - [Phase 127]: 127-19: MAX_UPSTREAMS=16 lives in cli Bounds.ts, kept equal to the dock's by a test reading its source; TooManyUpstreams exits 2, ListenFailed exits 4; cliText.startup gained tooManyUpstreams and listenFailed
 - [Phase 127]: Plan 20: an upstream with no log reports a blank environment and collides with none; stderr upstream lines print only once every upstream is admitted; an upstream refusal is wrapped as UpstreamAt (own exit code) rather than indexing the shared refusal classes
+- [Phase 127]: list_decisions redacts then filters, and an upstream refusal is the tool's declared failure (NotGranted read for 401/403, UpstreamUnavailable otherwise)
 
 ### Pending Todos
 
@@ -2588,8 +2590,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T00:27:11.973Z
-Stopped at: Completed 127-20-PLAN.md
+Last session: 2026-12-13T01:02:36.322Z
+Stopped at: Completed 127-21-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
