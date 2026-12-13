@@ -242,16 +242,18 @@ export type UpstreamRefusal =
   | UpstreamRefused
   | UpstreamUnreachable;
 
+/** An {@link UpstreamRead} that is no grant. */
+export type UpstreamNotGranted = Exclude<UpstreamRead, { readonly _tag: "Granted" }>;
+
 /**
- * The refusal an {@link UpstreamRead} comes to, or `undefined` for a grant.
+ * The refusal an answer that is no grant comes to.
  *
  * `label` is the upstream's, which only an unreachable upstream's sentence names. Every refusal carries the sentence and
  * the exit code of its own answer, so a command that fails with it needs no mapping of its own.
  */
-export const refusalOf = (read: UpstreamRead, label: string): UpstreamRefusal | undefined =>
+export const refusalOfNotGranted = (read: UpstreamNotGranted, label: string): UpstreamRefusal =>
   Match.value(read).pipe(
     Match.tagsExhaustive({
-      Granted: () => undefined,
       Refused: ({ status }) => new UpstreamRefused({ status }),
       Redirected: ({ status }) => new UpstreamRedirected({ status }),
       NoDiagnostics: () => new NoDiagnosticsRoute(),
@@ -259,6 +261,10 @@ export const refusalOf = (read: UpstreamRead, label: string): UpstreamRefusal | 
       Malformed: ({ stage }) => new UpstreamMalformed({ stage }),
     }),
   );
+
+/** The refusal an {@link UpstreamRead} comes to, or `undefined` for a grant (see {@link refusalOfNotGranted}). */
+export const refusalOf = (read: UpstreamRead, label: string): UpstreamRefusal | undefined =>
+  read._tag === "Granted" ? undefined : refusalOfNotGranted(read, label);
 
 /**
  * Parses the upstream URL a command was given, under the one rule every command shares (DVCLI-01, T-127-60).

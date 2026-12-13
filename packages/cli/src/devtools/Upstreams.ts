@@ -6,7 +6,7 @@ import * as CliError from "effect/cli/CliError";
 import { TERMINAL_CELL_BOUND } from "../Bounds.ts";
 import type { HeaderList } from "../Credentials.ts";
 import { terminalSafe } from "../TerminalText.ts";
-import { makeUpstream, parseUpstream, probeRead, refusalOf } from "../Upstream.ts";
+import { makeUpstream, parseUpstream, probeRead, refusalOfNotGranted } from "../Upstream.ts";
 import type { CredentialInUrl, InsecureUpstream, Upstream, UpstreamRefusal, UpstreamUrl, UsageRefused } from "../Upstream.ts";
 
 /**
@@ -85,9 +85,9 @@ export const startUpstreams = (
     for (const url of urls) {
       const upstream = makeUpstream(url, headers);
       const probed = yield* probeRead(upstream);
-      const refusal = refusalOf(probed, url.label);
-      if (refusal !== undefined) return yield* new UpstreamAt({ index: started.length + 1, refusal });
-      if (probed._tag !== "Granted") return yield* Effect.die("a read that is no grant has a refusal");
+      if (probed._tag !== "Granted") {
+        return yield* new UpstreamAt({ index: started.length + 1, refusal: refusalOfNotGranted(probed, url.label) });
+      }
       const environment = probed.reading.log?.environment ?? "";
       const earlier = started.findIndex((one) => environment !== "" && one.environment === environment);
       if (earlier !== -1) return yield* new DuplicateEnvironment({ i: earlier + 1, j: started.length + 1, environment });
