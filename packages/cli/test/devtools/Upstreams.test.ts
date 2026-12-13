@@ -25,7 +25,7 @@ import {
   UpstreamUnreachable,
 } from "../../src/Upstream.ts";
 import { DuplicateEnvironment, UpstreamAt } from "../../src/devtools/Upstreams.ts";
-import { fixtureFetch, fixtureUpstream } from "../support/FixtureUpstream.ts";
+import { FIXTURE_TOKEN, fixtureFetch, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import { codeOf, LoopbackListener, startDevtools } from "../support/RunningDevtools.ts";
 import type { RunningDevtools } from "../support/RunningDevtools.ts";
 
@@ -159,6 +159,30 @@ describe("qadi devtools: each upstream reports its own environment", () => {
         expect(run.err()).toEqual([
           cliText.upstreamLine(1, first.text, cliText.blankCell),
           cliText.upstreamLine(2, second.text, cliText.blankCell),
+        ]);
+        yield* run.stop;
+      }),
+    ),
+  );
+});
+
+describe("qadi devtools: an upstream that keeps no log", () => {
+  it.live("is admitted with no environment, printed as a blank cell, and collides with none", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const source = yield* fixtureUpstream({ environment: "server", prefix: "/src" });
+        const answered = yield* Effect.promise(() => source.fetch(`${source.text}${devtoolsPath("diagnostics")}`, { headers: { authorization: `Bearer ${FIXTURE_TOKEN}` } }));
+        const wire = yield* Effect.promise(() => answered.json());
+        // The wire of a server with no log: the log's identity is the `environment` and `epoch` keys, absent here.
+        const { environment: _environment, epoch: _epoch, ...noLog } = wire;
+        const reply = () => new Response(JSON.stringify(noLog), { status: 200, headers: { "content-type": "application/json" } });
+        const first = yield* fixtureUpstream({ prefix: "/a", respond: reply });
+        const second = yield* fixtureUpstream({ environment: "edge", prefix: "/b" });
+        const run = yield* startDevtools(first, [second.text], undefined, LoopbackListener, fixtureFetch([first, second]));
+        expect(yield* outcomeOf(run)).toBe("served");
+        expect(run.err()).toEqual([
+          cliText.upstreamLine(1, first.text, cliText.blankCell),
+          cliText.upstreamLine(2, second.text, "edge"),
         ]);
         yield* run.stop;
       }),
