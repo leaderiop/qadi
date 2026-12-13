@@ -284,7 +284,13 @@ describe("explainLines, colour and the ends of each section", () => {
     expect(coloured[1]).toBe(styled("dim", LINE.ids, true));
     expect(coloured).toContain(`    ${styled("green", "✓", true)} member  ${styled("green", "ALLOW", true)}`);
     expect(coloured).toContain(`    ${styled("dim", "○", true)} later  ${styled("dim", "NOT REACHED", true)}`);
-    expect(coloured).toContain(`  ${styled("boldRed", "✕", true)} all of  ${styled("boldRed", "DENY", true)}`);
+    expect(coloured).toContain(`  ${styled("red", "✕", true)} all of  ${styled("boldRed", "DENY", true)}`);
+    // An undetermined node is a failure's yellow, its glyph and its word, never a denial's red (INV-QD-006).
+    expect(coloured).toContain(`    ${styled("yellow", "!", true)} owner  ${styled("yellow", "DENY", true)}`);
+    for (const heading of [dockText.subViews.explanation, dockText.subViews.trace, dockText.subViews.whyNot, whyNotText.headings.remedies]) {
+      expect(coloured).toContain(styled("bold", heading, true));
+      expect(plain).toContain(heading);
+    }
     expect(coloured.some((text) => text.endsWith(styled("green", whyNotText.remedyResult({ _tag: "VerifiedAllow" }), true)))).toBe(true);
     expect(coloured.some((text) => text.endsWith(styled("dim", whyNotText.remedyResult({ _tag: "DoesNotSuffice", verdict: "Deny" }), true)))).toBe(true);
     expect(coloured.some((text) => text.endsWith(styled("yellow", whyNotText.remedyResult({ _tag: "CouldNotVerify", error: "Down" }), true)))).toBe(true);

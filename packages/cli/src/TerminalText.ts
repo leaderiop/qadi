@@ -19,12 +19,13 @@ export const terminalSafe = (text: string, cap: number): string => {
 };
 
 /**
- * The tones a line is styled in: the four of UI-SPEC's Color table `tail` uses, each by the colour it is drawn in.
+ * The tones a line is styled in: the six of UI-SPEC's Color and Typography tables, each by how it is drawn.
  *
- * `green` is an allow, `boldRed` a denial (the strongest mark), `yellow` an error or a state that is no answer, and
- * `dim` metadata and a non-answer. A failure is never red (INV-QD-006).
+ * `green` is an allow, `boldRed` the `DENY` verdict (the strongest mark), `red` a denied leaf of a tree, `yellow` an error,
+ * an undetermined `!` node or a state that is no answer, `dim` metadata and a non-answer, and `bold` a section heading. A
+ * failure is never red (INV-QD-006).
  */
-export type Tone = "green" | "boldRed" | "yellow" | "dim";
+export type Tone = "green" | "boldRed" | "red" | "yellow" | "dim" | "bold";
 
 /**
  * The SGR parameters of each tone: the 16 base foregrounds and the two emphases the UI-SPEC names, so the user's theme
@@ -34,8 +35,10 @@ export type Tone = "green" | "boldRed" | "yellow" | "dim";
 const SGR: Record<Tone, string> = {
   green: "32",
   boldRed: "1;31",
+  red: "31",
   yellow: "33",
   dim: "2",
+  bold: "1",
 };
 
 /**

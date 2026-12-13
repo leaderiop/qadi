@@ -46,7 +46,15 @@ export interface ExplainReading {
 export const glyphOf = (node: InspectNode): "✓" | "✕" | "○" | "!" =>
   node.status === "Allowed" ? "✓" : node.status === "NeverResolved" ? "○" : node.undetermined ? "!" : "✕";
 
-const NODE_TONES: { readonly [S in InspectNode["status"]]: Tone } = {
+/** A node's glyph's tone, by the UI-SPEC's Color table: a `✕` is plain red, so bold red stays the `DENY` word's alone. */
+const GLYPH_TONES: { readonly [G in ReturnType<typeof glyphOf>]: Tone } = {
+  "✓": "green",
+  "✕": "red",
+  "○": "dim",
+  "!": "yellow",
+};
+
+const WORD_TONES: { readonly [S in InspectNode["status"]]: Tone } = {
   Allowed: "green",
   Denied: "boldRed",
   NeverResolved: "dim",
@@ -79,9 +87,11 @@ const INDENT = "  ";
 const safe = (text: string): string => terminalSafe(text, EXPLAIN_TEXT_BOUND);
 
 const nodeLine = ({ depth, node }: DepthNode, canColor: boolean): string => {
-  const tone = NODE_TONES[node.status];
-  return `${INDENT.repeat(depth + 1)}${styled(tone, glyphOf(node), canColor)} ${safe(node.label)}  ${styled(
-    tone,
+  const glyph = glyphOf(node);
+  // An undetermined node is a failure's yellow, word and glyph, never a denial's red (INV-QD-006).
+  const word = glyph === "!" ? "yellow" : WORD_TONES[node.status];
+  return `${INDENT.repeat(depth + 1)}${styled(GLYPH_TONES[glyph], glyph, canColor)} ${safe(node.label)}  ${styled(
+    word,
     dockText.nodeStates[node.status],
     canColor,
   )}`;
@@ -205,8 +215,11 @@ const remedyLines = (report: RemedyReport, canColor: boolean): ReadonlyArray<str
     Refused: ({ reason }) => [`${INDENT}${safe(whyNotText.runRefused(reason))}`],
   });
 
-/** A heading and the lines under it. */
-const section = (heading: string, lines: ReadonlyArray<string>): ReadonlyArray<string> => [heading, ...lines];
+/** A heading, bold when colour is on, and the lines under it. */
+const section = (heading: string, lines: ReadonlyArray<string>, canColor: boolean): ReadonlyArray<string> => [
+  styled("bold", heading, canColor),
+  ...lines,
+];
 
 /**
  * `qadi explain`'s stdout, a line per element: the decision line and the ids line, then `Explanation`, `Trace`, for a
@@ -215,7 +228,7 @@ const section = (heading: string, lines: ReadonlyArray<string>): ReadonlyArray<s
  *
  * The words are the dock's: the headings are `dockText.subViews` and `whyNotText.headings`, the sentences `traceText`'s and
  * `whyNotText`'s, the node states `dockText.nodeStates`. Colour is only the tone of a verdict, a node and a remedy's
- * result, written when `canColor` is true; every line that holds record text goes through `terminalSafe`, capped at
+ * result and the bold of a heading, written when `canColor` is true; every line that holds record text goes through `terminalSafe`, capped at
  * `EXPLAIN_TEXT_BOUND`, so a hostile record cannot write a control byte (DVCLI-02, T-127-65). A section that does not apply
  * is absent, with no heading: an allow has no `Why not`, and a viewer without the remedies grant has no `remedies` and no
  * word about it.
@@ -229,10 +242,10 @@ export const explainLines = (reading: ExplainReading, canColor: boolean): Readon
   const remedies = reading.remedies._tag === "Reported" ? remedyLines(reading.remedies.report, canColor) : [];
   const sections: ReadonlyArray<ReadonlyArray<string>> = [
     [tailLine(line, reading.time, canColor), styled("dim", ids, canColor)],
-    section(dockText.subViews.explanation, explanationLines(reading.outcome, canColor)),
-    section(dockText.subViews.trace, traceLines(reading.trace)),
-    ...(whyNot.length === 0 ? [] : [section(dockText.subViews.whyNot, whyNot)]),
-    ...(remedies.length === 0 ? [] : [section(whyNotText.headings.remedies, remedies)]),
+    section(dockText.subViews.explanation, explanationLines(reading.outcome, canColor), canColor),
+    section(dockText.subViews.trace, traceLines(reading.trace), canColor),
+    ...(whyNot.length === 0 ? [] : [section(dockText.subViews.whyNot, whyNot, canColor)]),
+    ...(remedies.length === 0 ? [] : [section(whyNotText.headings.remedies, remedies, canColor)]),
   ];
   return sections.flatMap((lines, index) => (index === 0 ? lines : ["", ...lines]));
 };
