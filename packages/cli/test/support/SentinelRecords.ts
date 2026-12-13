@@ -171,6 +171,9 @@ export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   who_can: true,
   // Its failures name a pin by the label its file wrote and the dock's word for what it got, which is no word of the server's records.
   run_assertions: false,
+  // Its rows are the dock's sentences about the policies' branches and the witness questions: the policy's own words and the
+  // subject, action and resource a held record asked.
+  diff_policy: true,
 };
 
 /**
@@ -246,6 +249,8 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
     })),
   // It takes no parameter: what it runs is the pins file the client was built with, which the property's client carries.
   run_assertions: () => [{}],
+  // A name no record holds, and the same with explicit refs no catalogue names: the refusal echoes only what the agent gave, fenced.
+  diff_policy: () => [{ policy: "no-such-policy" }, { policy: "no-such-policy", from: "no-such-policy#00000000", to: "no-such-policy#11111111" }],
 };
 
 /** The forms the sentinel test tries, as `--redact` writes them, for a set of records: each admits something different of it. */

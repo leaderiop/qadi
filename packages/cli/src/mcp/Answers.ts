@@ -356,3 +356,63 @@ export const AssertionsAnswer = Schema.TaggedStruct("AssertionsAnswer", {
   unresolved: Schema.Array(PinUnresolvedAnswer),
 });
 export type AssertionsAnswer = typeof AssertionsAnswer.Type;
+
+/** The classes of change a diff row reports, one per thing an allow can lose or gain: the verdict, the fields it exposes, the duties it owes. */
+const DiffKind = Schema.Literals(["verdict", "visibleFields", "obligations"]);
+
+/**
+ * One way the newer revision changes access, in the dock's words: the class and branch, the lead sentence, the witness question
+ * with both verdicts, and who the branch reaches among the questions asked (DVMCP-01).
+ *
+ * Every sentence names a subject, an action or a resource a record wrote, so each is fenced. `path` is the branch's address in the
+ * policy's trace (`$.1`), which the model builds from child indices and no text.
+ */
+const DiffRowAnswer = Schema.Struct({
+  kind: DiffKind,
+  path: Schema.String,
+  lead: Untrusted,
+  witness: Untrusted,
+  affected: Untrusted,
+});
+export type DiffRowAnswer = typeof DiffRowAnswer.Type;
+
+/** The limits of a diff, one tag each, in `@qadi/devtools`' closed `DiffLimit` list. */
+const DiffLimitKind = Schema.Literals([
+  "QuestionsOnly",
+  "Omitted",
+  "StrengtheningWithheld",
+  "Unsynthesisable",
+  "CustomAnsweredByDefault",
+  "ClockFixed",
+  "NoBase",
+]);
+
+/** What a diff did not cover: which limit, and the dock's sentence for it, fenced because one of them can name a requirement a policy wrote. */
+const DiffLimitRow = Schema.Struct({ kind: DiffLimitKind, line: Untrusted });
+
+/** The two revisions compared, each by the reference the agent gave or the one a held decision carries, fenced. */
+const Compared = Schema.Struct({ from: Untrusted, to: Untrusted });
+
+/**
+ * What `diff_policy` answers: the two policies are equal, there is no earlier revision to compare with, or the questions asked of
+ * both and what they showed (DVMCP-01).
+ *
+ * `Diffed` holds the widenings and the narrowings apart, the failures (a failure is never a denial, INV-QD-006), how many allows
+ * were failures under the older revision, the questions evaluated and the limits, which are always present so an empty list never
+ * reads as a claim that nothing widened (INV-QD-495). `summary` is the dock's own sentence, built from counts alone.
+ */
+export const DiffAnswer = Schema.Union([
+  Schema.TaggedStruct("Identical", { compared: Compared, message: Schema.String }),
+  Schema.TaggedStruct("NoEarlierRevision", { revisions: Schema.Int }),
+  Schema.TaggedStruct("Diffed", {
+    compared: Compared,
+    summary: Schema.String,
+    widenings: Schema.Array(DiffRowAnswer),
+    narrowings: Schema.Array(DiffRowAnswer),
+    failures: Schema.Array(Untrusted),
+    allowedWhereLoadedFailed: Schema.Int,
+    evaluated: Schema.Int,
+    limits: Schema.Array(DiffLimitRow),
+  }),
+]);
+export type DiffAnswer = typeof DiffAnswer.Type;
