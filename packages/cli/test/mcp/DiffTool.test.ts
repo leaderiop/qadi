@@ -1,10 +1,12 @@
-import { anyOf, declaredPolicies, definePolicies, hasRole } from "@qadi/core";
+import { anyOf, declaredPolicies, definePolicies, hasRelationship, hasRole, labeled, obligation, obliged, ResourceRedaction } from "@qadi/core";
+import type { Policy, Redaction } from "@qadi/core";
 import type { CatalogueWire } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import { DiffAnswer, ToolRefusal } from "../../src/mcp/Answers.ts";
+import { mcpRedactionOf } from "../../src/mcp/McpRedaction.ts";
 import { untrusted } from "../../src/mcp/Untrusted.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
@@ -139,5 +141,222 @@ describe("diff_policy through the MCP machinery", () => {
         expect(fixture.requests).toEqual([]);
       }),
     ),
+  );
+});
+
+/** One record the server holds: who decided under which policy (named, so the record carries its ref), and when. */
+interface Held {
+  readonly subject: string;
+  readonly roles: ReadonlyArray<string>;
+  readonly policy: Policy;
+  readonly at: number;
+  readonly name?: string;
+  /** The record asked about no resource. */
+  readonly bare?: true;
+}
+
+const holdAll = (fixture: FixtureUpstream, records: ReadonlyArray<Held>) =>
+  Effect.forEach(
+    records,
+    (held, index) =>
+      fixture.decide({
+        subject: held.subject,
+        action: "docs.read",
+        ...(held.bare === true ? {} : { resource: { id: "doc-1" } }),
+        policy: held.policy,
+        roles: held.roles,
+        evaluationId: `ev-${index + 1}`,
+        at: held.at,
+        ...(held.name === undefined ? {} : { declared: declaredPolicies(definePolicies({ [held.name]: held.policy })) }),
+      }),
+    { discard: true },
+  );
+
+const refOf = (name: string, policy: Policy): string => definePolicies({ [name]: policy }).refsOf(policy)[0] ?? "";
+
+const diffedBetween = (
+  records: ReadonlyArray<Held>,
+  query: { readonly policy: string; readonly from?: string; readonly to?: string },
+  options: { readonly catalogue?: CatalogueWire; readonly redaction?: Redaction } = {},
+) =>
+  withFixture((fixture) =>
+    Effect.gen(function* () {
+      yield* holdAll(fixture, records);
+      const client = yield* mcpClient(fixture, options);
+      const answer = diffed((yield* callTool(client, "diff_policy", query)).structured);
+      if (answer._tag !== "Diffed") return yield* Effect.die(new Error(`expected Diffed, got ${answer._tag}`));
+      return answer;
+    }),
+  );
+
+const reason = (text: string) => untrusted(text, "reason");
+
+describe("diff_policy words each row in the dock's sentences", () => {
+  const STAFF = labeled("staff", hasRole("admin"));
+  const NARROW = STAFF;
+  const WIDE = anyOf([STAFF, anyOf([labeled("editors", hasRole("editor"))])]);
+  const branches: ReadonlyArray<Held> = [
+    { subject: "alice", roles: ["admin"], policy: NARROW, at: 1_000, name: "doc-policy" },
+    { subject: "ed", roles: ["editor"], policy: WIDE, at: 2_000, name: "doc-policy" },
+  ];
+
+  it.live("a widening names the branch the newer policy let the subject in through, the witness and who it reaches", () =>
+    Effect.gen(function* () {
+      const answer = yield* diffedBetween(branches, { policy: "doc-policy" });
+
+      expect(answer.widenings).toEqual([
+        {
+          kind: "verdict",
+          path: "$.1.0.0",
+          lead: reason("Newly allowed: docs.read on doc-1, through editor."),
+          witness: reason("Witness: ed · docs.read · doc-1: denied under the loaded policy, allowed under the draft."),
+          affected: reason("Reaches ed (recorded)."),
+        },
+      ]);
+      expect(answer.compared).toEqual({ from: untrusted(refOf("doc-policy", NARROW), "id"), to: untrusted(refOf("doc-policy", WIDE), "id") });
+      expect(answer.summary).toBe("1 widening, 0 narrowings and 0 failures among 2 questions.");
+      expect(answer.evaluated).toBe(2);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("a narrowing names the branch the older policy let the subject in through, and the limits are worded", () =>
+    Effect.gen(function* () {
+      const answer = yield* diffedBetween(branches, { policy: "doc-policy", from: refOf("doc-policy", WIDE), to: refOf("doc-policy", NARROW) });
+
+      expect(answer.widenings).toEqual([]);
+      expect(answer.narrowings.map((row) => row.lead)).toEqual([reason("No longer allowed: docs.read on doc-1, through editor.")]);
+      expect(answer.limits).toContainEqual({
+        kind: "QuestionsOnly",
+        line: reason("Only these 2 questions were evaluated, out of 2 candidates. A widening that none of them reaches is not found."),
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("a change of visible fields and of duties is worded in each direction", () =>
+    Effect.gen(function* () {
+      const fewer = hasRole("editor", { fields: ["title"] });
+      const more = hasRole("editor", { fields: ["title", "body"] });
+      const owing = obliged(obligation("audit"), hasRole("editor"));
+      const free = hasRole("editor");
+      const heldFields: ReadonlyArray<Held> = [
+        { subject: "ed", roles: ["editor"], policy: fewer, at: 1_000, name: "fields" },
+        { subject: "ed", roles: ["editor"], policy: more, at: 2_000, name: "fields" },
+      ];
+      const heldDuties: ReadonlyArray<Held> = [
+        { subject: "ed", roles: ["editor"], policy: owing, at: 1_000, name: "duties" },
+        { subject: "ed", roles: ["editor"], policy: free, at: 2_000, name: "duties" },
+      ];
+
+      const moreFields = yield* diffedBetween(heldFields, { policy: "fields" });
+      const lessFields = yield* diffedBetween(heldFields, { policy: "fields", from: refOf("fields", more), to: refOf("fields", fewer) });
+      const dropped = yield* diffedBetween(heldDuties, { policy: "duties" });
+      const added = yield* diffedBetween(heldDuties, { policy: "duties", from: refOf("duties", free), to: refOf("duties", owing) });
+
+      expect(moreFields.widenings.map((row) => [row.kind, row.lead])).toEqual([
+        ["visibleFields", reason("Sees more fields: docs.read on doc-1 now exposes title, body.")],
+      ]);
+      expect(lessFields.narrowings.map((row) => [row.kind, row.lead])).toEqual([
+        ["visibleFields", reason("Sees fewer fields: docs.read on doc-1 now exposes only title.")],
+      ]);
+      expect(dropped.widenings.map((row) => [row.kind, row.lead])).toEqual([
+        ["obligations", reason("Drops an obligation: docs.read on doc-1 no longer requires audit.")],
+      ]);
+      expect(added.narrowings.map((row) => [row.kind, row.lead])).toEqual([
+        ["obligations", reason("Adds an obligation: docs.read on doc-1 now requires audit.")],
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("a lead past the bound of a reason is cut and says so", () =>
+    Effect.gen(function* () {
+      const names = Array.from({ length: 150 }, (_, index) => `field-${String(index).padStart(4, "0")}`);
+      const wide = hasRole("editor", { fields: names });
+      const narrow = hasRole("editor", { fields: ["title"] });
+      const answer = yield* diffedBetween(
+        [
+          { subject: "ed", roles: ["editor"], policy: narrow, at: 1_000, name: "long" },
+          { subject: "ed", roles: ["editor"], policy: wide, at: 2_000, name: "long" },
+        ],
+        { policy: "long" },
+      );
+
+      expect(answer.widenings.map((row) => [row.lead.truncated, row.lead.length > 1_024])).toEqual([[true, true]]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("a question one revision fails is listed as a failure, worded as one, and never as a denial", () =>
+    Effect.gen(function* () {
+      // No resource to name: a relationship lookup fails (MissingResourceId) rather than denies.
+      const failing = hasRelationship("blocked");
+      const catalogue: CatalogueWire = { version: 1, policies: { "doc-policy": failing }, roles: [] };
+
+      const answer = yield* diffedBetween(
+        [{ subject: "ed", roles: ["editor"], policy: hasRole("editor"), at: 1_000, name: "doc-policy", bare: true }],
+        { policy: "doc-policy" },
+        { catalogue },
+      );
+
+      expect(answer.failures).toEqual([
+        reason("ed · docs.read · no resource: the draft failed (MissingResourceId), the other side allowed. A failure is not a denial."),
+      ]);
+      expect([answer.widenings, answer.narrowings]).toEqual([[], []]);
+    }).pipe(Effect.scoped),
+  );
+});
+
+describe("diff_policy orders and selects the revisions a log holds", () => {
+  it.live("a record whose question the projection erased asks nothing, and the answer says no question was asked", () =>
+    Effect.gen(function* () {
+      const answer = yield* diffedBetween(
+        [
+          { subject: "alice", roles: ["admin"], policy: hasRole("admin"), at: 1_000, name: "doc-policy" },
+          { subject: "ed", roles: ["editor"], policy: anyOf([hasRole("admin"), hasRole("editor")]), at: 2_000, name: "doc-policy" },
+        ],
+        { policy: "doc-policy" },
+        { redaction: mcpRedactionOf(ResourceRedaction.Paths({ paths: ["unrelated"] })) },
+      );
+
+      expect([answer.evaluated, answer.widenings, answer.narrowings]).toEqual([0, [], []]);
+    }).pipe(Effect.scoped),
+  );
+
+  const FIRST_REV = hasRole("admin");
+  const SECOND_REV = anyOf([hasRole("admin"), hasRole("editor")]);
+  const THIRD_REV = anyOf([hasRole("admin"), hasRole("editor"), hasRole("viewer")]);
+
+  it.live("a revision is earlier when first seen, a record of another name or of none is no revision of this one", () =>
+    Effect.gen(function* () {
+      const answer = yield* diffedBetween(
+        [
+          // The log's order is not the time's: the second revision arrives first, and the first revision decides again last.
+          { subject: "ed", roles: ["editor"], policy: SECOND_REV, at: 2_000, name: "doc-policy" },
+          { subject: "alice", roles: ["admin"], policy: FIRST_REV, at: 1_000, name: "doc-policy" },
+          { subject: "alice", roles: ["admin"], policy: FIRST_REV, at: 3_000, name: "doc-policy" },
+          { subject: "zed", roles: ["viewer"], policy: THIRD_REV, at: 9_000, name: "other" },
+          { subject: "zed", roles: ["viewer"], policy: THIRD_REV, at: 9_500 },
+        ],
+        { policy: "doc-policy" },
+      );
+
+      expect(answer.compared).toEqual({ from: untrusted(refOf("doc-policy", FIRST_REV), "id"), to: untrusted(refOf("doc-policy", SECOND_REV), "id") });
+      expect([answer.widenings.length, answer.narrowings.length]).toEqual([1, 0]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("a question is asked once however many records asked it, and a third revision's records ask nothing", () =>
+    Effect.gen(function* () {
+      const answer = yield* diffedBetween(
+        [
+          { subject: "alice", roles: ["admin"], policy: FIRST_REV, at: 1_000, name: "doc-policy" },
+          { subject: "alice", roles: ["admin"], policy: FIRST_REV, at: 1_500, name: "doc-policy" },
+          { subject: "ed", roles: ["editor"], policy: SECOND_REV, at: 2_000, name: "doc-policy" },
+          { subject: "ed", roles: ["editor"], policy: SECOND_REV, at: 2_500, name: "doc-policy" },
+          { subject: "vi", roles: ["viewer"], policy: THIRD_REV, at: 3_000, name: "doc-policy" },
+        ],
+        { policy: "doc-policy", from: refOf("doc-policy", FIRST_REV), to: refOf("doc-policy", SECOND_REV) },
+      );
+
+      expect(answer.evaluated).toBe(2);
+    }).pipe(Effect.scoped),
   );
 });
