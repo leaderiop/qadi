@@ -36,6 +36,7 @@ const AGREEMENT: Record<AgreementFeature, { readonly runner: Runner; readonly co
   whoCan: { runner: runners.whoCan, comparisons: 20 },
   faults: { runner: runners.faults, comparisons: 79 },
   sandbox: { runner: runners.sandbox, comparisons: 59 },
+  mcp: { runner: runners.mcp, comparisons: 18 },
 };
 
 /** Each row of `runner` over `questions` (`CORPUS` unless given), in order, that disagrees with `evaluate`, and how many rows there were. */

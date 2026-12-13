@@ -27,6 +27,8 @@
  *   `evaluate` over a double written beside the runner; `Slow` is asked only where the question is answered from fixtures.
  * - `sandbox`: each corpus question decided in the sandbox's layer by a `Typed` subject over fixtures, over the snapshot of its own
  *   ports, and over that snapshot with a fault on every port, each row re-asked of `evaluate` for what it answers.
+ * - `mcp`: each corpus question asked of the MCP `check` tool's handler in its subject-only form, whose answer (the verdict, a
+ *   failure's tag, the duties it owes) is read back and re-asked of `evaluate`; a question with its own ports is not asked.
  */
 export type AgreementFeature =
   | "simulation"
@@ -41,4 +43,5 @@ export type AgreementFeature =
   | "matrix"
   | "whoCan"
   | "faults"
-  | "sandbox";
+  | "sandbox"
+  | "mcp";

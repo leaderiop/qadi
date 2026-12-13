@@ -76,6 +76,7 @@ import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { verifyRemedies } from "../../src/model/WhyNotRun.ts";
 import { decisionRecord, settleTurns } from "../helpers.ts";
 import { entryOf, sighting } from "../simulationFixtures.ts";
+import { mcp } from "./mcpRunner.ts";
 import { ARBITRARY_SEED, weakeningOf } from "./arbitraries.ts";
 import type { AgreementFeature } from "./AgreementFeature.ts";
 import type { Question } from "./corpus.ts";
@@ -795,4 +796,5 @@ export const runners: Record<AgreementFeature, Runner> = {
   whoCan: whoCanRows,
   faults: faultRows,
   sandbox: sandboxRows,
+  mcp,
 };
