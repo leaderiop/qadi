@@ -14,6 +14,7 @@
  */
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import { cliText, dockText, sandboxText } from "@qadi/devtools";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
 import { SESSION_COOKIE } from "../src/server/session.ts";
@@ -24,6 +25,16 @@ const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 
 /** The production server the Playwright config starts. */
 const UPSTREAM = "http://localhost:3221";
+
+/** The request header the proxy compares with the link's secret, as `qadi devtools` names it. */
+const SESSION_HEADER = "x-qadi-session";
+
+/** The build marker only the live sandbox controller writes into a script (INV-QD-501), and the string only the dock's own chunk holds. */
+const SANDBOX_LIVE = "qadi-sandbox-live";
+const RENDERER = "qadi-dock-renderer";
+
+/** The test ids of the port-fault controls, which a production dock draws none of (DVEXR-04). */
+const FAULT_CONTROLS = ["qadi-faults-toggle", "qadi-faults-summary", "qadi-faults", "qadi-fault-row", "qadi-strip-reset-faults"] as const;
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
@@ -81,6 +92,24 @@ const watchStreams = (page: Page): (() => ReadonlyArray<string>) => {
   return () => paths;
 };
 
+/** Every script response a page loads from now on, with its text. */
+const watchScripts = (page: Page): (() => Promise<ReadonlyArray<{ readonly url: string; readonly text: string }>>) => {
+  const scripts: Array<Promise<{ readonly url: string; readonly text: string }>> = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script") scripts.push(response.text().then((text) => ({ url: response.url(), text })));
+  });
+  return () => Promise.all(scripts);
+};
+
+/** Opens the link in `page` and waits until the dock shows the stream connected: it has read the proxy's configuration and its first route. */
+const openServed = async (page: Page, link: string): Promise<Locator> => {
+  await page.goto(link);
+  const dock = dockOf(page);
+  await expect(dock).toBeVisible({ timeout: 20_000 });
+  await expect(dock.locator(".qd-strip-item--source")).toContainText("stream · connected", { timeout: 15_000 });
+  return dock;
+};
+
 /** Every `qadi` this case started, stopped at its end by its own pid. */
 const started: Array<RunningQadi> = [];
 
@@ -119,5 +148,123 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     await expect(rowsOf(dock).last().locator(".qd-col-subject")).toHaveText("yasmine");
     // One event stream was opened for the one upstream.
     expect(streams()).toEqual(["/u/0/__decisions"]);
+  });
+
+  test("the secret leaves the address bar, a reload shows the no-session sentence and reads nothing, and a route without the header is refused", async ({
+    page,
+    request,
+  }) => {
+    const qadi = await startDevtools([UPSTREAM], await editorHeaders(request));
+    started.push(qadi);
+    await openServed(page, qadi.link);
+
+    // The fragment was read once and dropped: neither the bar nor the entry holds the secret.
+    expect(page.url()).not.toContain("#s=");
+    expect(page.url()).not.toContain(qadi.secret);
+    expect(new URL(page.url()).hash).toBe("");
+
+    // A reload has no fragment, so there is no session: the page says so, draws no dock and asks the proxy for nothing.
+    const asked: Array<string> = [];
+    page.on("request", (made) => asked.push(new URL(made.url()).pathname));
+    await page.reload();
+    await expect(page.getByText(cliText.page.noSession)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(dockOf(page)).toHaveCount(0);
+    expect(asked.filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
+
+    // A request that carries no session header is refused with no body, a request that carries it is served: the refusal is the header's.
+    const route = `${qadi.origin}/u/0/__diagnostics`;
+    const without = await request.get(route, { failOnStatusCode: false });
+    expect([without.status(), await without.text()]).toEqual([403, ""]);
+    const wrong = await request.get(route, { headers: { [SESSION_HEADER]: "not-the-secret" }, failOnStatusCode: false });
+    expect(wrong.status()).toBe(403);
+    expect((await request.get(route, { headers: { [SESSION_HEADER]: qadi.secret } })).status()).toBe(200);
+  });
+
+  test("the served dock is the production dock: no sandbox, no time travel, no fault control, no storage written, one stream", async ({
+    page,
+    request,
+  }) => {
+    const qadi = await startDevtools([UPSTREAM], await editorHeaders(request));
+    started.push(qadi);
+    const streams = watchStreams(page);
+    const scripts = watchScripts(page);
+    const dock = await openServed(page, qadi.link);
+
+    // Nothing is written to page storage by loading the dock, and nothing holds the secret.
+    const stored = () =>
+      page.evaluate(() => ({
+        local: Object.entries(localStorage),
+        session: Object.entries(sessionStorage),
+        cookie: document.cookie,
+      }));
+    expect(await stored()).toEqual({ local: [], session: [], cookie: "" });
+
+    // A selected row draws the Inspector, which is where a development build puts its pause: a production dock offers none.
+    const row = rowsOf(dock).first();
+    await expect(row).toBeVisible();
+    await row.click();
+    await expect(dock.getByRole("tabpanel", { name: "Inspector" })).toBeVisible();
+    await expect(dock.getByRole("button", { name: dockText.page.pause })).toHaveCount(0);
+    await expect(dock.getByRole("button", { name: dockText.page.resume })).toHaveCount(0);
+    // The Sandbox tab is the one production sentence, and nothing else.
+    await dock.getByRole("tab", { name: /^Sandbox/ }).click();
+    const panel = dock.getByRole("tabpanel");
+    await expect(panel).toHaveText(sandboxText.tab.production);
+    await expect(panel.getByTestId("qadi-sandbox-production")).toHaveAttribute("data-qd-sandbox-build", "off");
+    for (const control of ["button", "textbox", "combobox", "checkbox", "heading", "group"] as const) {
+      await expect(panel.getByRole(control), `no ${control} in the panel`).toHaveCount(0);
+    }
+
+    // No script the page loaded holds the live sandbox, and the control shows the dock's own chunk was among them.
+    const seen = await scripts();
+    expect(seen.filter((script) => script.text.includes(RENDERER)), "the control: the dock's own chunk was read").not.toHaveLength(0);
+    expect(seen.filter((script) => script.text.includes(SANDBOX_LIVE)).map((script) => script.url)).toEqual([]);
+
+    // No fault control on any tab.
+    const tabs = dock.getByRole("tab");
+    const count = await tabs.count();
+    expect(count, "the tablist holds more than one tab").toBeGreaterThan(1);
+    for (let index = 0; index < count; index += 1) {
+      await tabs.nth(index).click();
+      await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
+      for (const id of FAULT_CONTROLS) await expect(dock.getByTestId(id), `no ${id} on tab ${index + 1}`).toHaveCount(0);
+    }
+
+    // A viewer's action may write the dock's own preference; the secret is in no key or value, and the cookie jar is still empty.
+    expect(JSON.stringify(await stored())).not.toContain(qadi.secret);
+    expect(streams()).toEqual(["/u/0/__decisions"]);
+  });
+
+  test("a page on another origin cannot use the proxy: its fetch rejects and the proxy answers it 403 with no CORS header", async ({
+    page,
+    request,
+  }) => {
+    const qadi = await startDevtools([UPSTREAM], await editorHeaders(request));
+    started.push(qadi);
+    const config = `${qadi.origin}/qadi-cli/config`;
+
+    // The newsroom's own page, on 3221, asks for the proxy's configuration: with no header and with the right one, so the secret is not what refuses it.
+    await page.goto("/");
+    const outcomes = await page.evaluate(
+      async ({ url, name, secret }) => {
+        const attempt = (headers: Record<string, string>): Promise<string> =>
+          fetch(url, { headers }).then(
+            () => "resolved",
+            () => "rejected",
+          );
+        return { bare: await attempt({}), withSession: await attempt({ [name]: secret }) };
+      },
+      { url: config, name: SESSION_HEADER, secret: qadi.secret },
+    );
+    expect(outcomes).toEqual({ bare: "rejected", withSession: "rejected" });
+
+    // What the proxy itself answers that origin, read outside any browser's CORS check: 403, an empty body, and no CORS header.
+    const refused = await request.get(config, {
+      headers: { origin: UPSTREAM, [SESSION_HEADER]: qadi.secret },
+      failOnStatusCode: false,
+    });
+    expect([refused.status(), await refused.text()]).toEqual([403, ""]);
+    expect(Object.keys(refused.headers()).filter((name) => name.startsWith("access-control-"))).toEqual([]);
   });
 });
