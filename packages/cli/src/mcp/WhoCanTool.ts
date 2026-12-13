@@ -127,9 +127,10 @@ export const whoCanHandler =
       const answer = yield* whoCan(
         { policy, action: query.action, resource, candidates: asked.candidates, source: { _tag: "Fixtures" }, faults: HashMap.empty() },
         {
-          catalogue: catalogue ?? {},
-          // Both grants this call holds were asked for just now; the others were not, and nothing here reads them.
-          grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())),
+          // `catalogue` and `grants` only fill the answer's `measured` record, the dock's stale check, which `answerOf` never
+          // reads: the model requires them, so they say "nothing held" and no branch decides them.
+          catalogue: {},
+          grants: grantsOf(() => Grant.NotGranted()),
           directory: DirectoryState.NoDirectory(),
           omitted: asked.omitted,
         },
