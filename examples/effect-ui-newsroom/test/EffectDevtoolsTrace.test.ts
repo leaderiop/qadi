@@ -6,8 +6,8 @@
  * spans its clients send. The newsroom's server layer is built under `DevTools.layerSocket` over a client socket to it
  * (`effectDevtoolsWith`, the same choice `EffectDevtools.ts` makes with the WebSocket layer), a guarded route is
  * evaluated, and the decision record the editor's backlog serves carries a `traceId` that a received `qadi.evaluate`
- * span also carries. Under a production deployment the layer is empty: the same request sends no span and opens no
- * connection to the server.
+ * span also carries. Under any deployment but an explicit development one, a missing `NODE_ENV` included, the layer is
+ * empty: the same request sends no span and opens no connection to the server.
  */
 import { NodeSocket, NodeSocketServer } from "@effect/platform-node";
 import { decodeStoredRecord } from "@qadi/core";
@@ -113,13 +113,14 @@ describe("the dock's trace is Effect DevTools' trace (DVJOIN-01)", () => {
     ),
   );
 
-  it.live("a production deployment provides no tracer: the same request sends no span and opens no connection", () =>
+  /** The app under `config`, asked for one guarded route: what the devtools server received afterwards. */
+  const silentUnder = (config: Record<string, string>) =>
     Effect.scoped(
       Effect.gen(function* () {
         const received = yield* receiver;
         const { handler, dispose } = HttpRouter.toWebHandler(
           Layer.mergeAll(appLayer(), devtoolsAt(received.port)).pipe(
-            Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: "production-secret", NODE_ENV: "production" }))),
+            Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: "production-secret", ...config }))),
           ),
           { disableLogger: true },
         );
@@ -135,6 +136,15 @@ describe("the dock's trace is Effect DevTools' trace (DVJOIN-01)", () => {
         assert.strictEqual(received.connections(), 0);
         assert.strictEqual(received.spans.length, 0);
       }),
-    ),
+    );
+
+  it.live("a production deployment provides no tracer: the same request sends no span and opens no connection", () =>
+    silentUnder({ NODE_ENV: "production" }),
   );
+
+  it.live("a server started with no NODE_ENV is production: it provides no tracer, sends no span and opens no connection", () =>
+    silentUnder({}),
+  );
+
+  it.live("a NODE_ENV other than development, such as test, provides no tracer either", () => silentUnder({ NODE_ENV: "test" }));
 });

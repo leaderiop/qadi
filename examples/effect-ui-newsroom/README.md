@@ -17,7 +17,8 @@ condition and the dock is the eager one) followed by the server started with `NO
 (`PORT` overrides 3221; the Next.js newsroom uses 3211), so the dock is the eager one with the
 gate registry, and the server mounts all five devtools routes. The server listens on `127.0.0.1` only, so those
 routes are not served on the machine's other interfaces. `pnpm build` and `start` are the
-production pair. The example consumes `@qadi/*` through their `exports`
+production pair: `start` runs the server with `NODE_ENV=production`, and the server reads a missing `NODE_ENV` as production
+too, so only an explicit `NODE_ENV=development` mounts the development routes or sends a span to Effect DevTools. The example consumes `@qadi/*` through their `exports`
 maps against the emitted `lib/`, as any other consumer does, so `pnpm build` comes
 first.
 
@@ -121,8 +122,8 @@ subject value the component reads (`h.reads.qadiSubject.key`), which is the page
 sandbox (the binding's own entries read a sandbox-first value of their own, `qadiAsking`), so a subject switch reconfigures the dock, and the Guards tab's questions are derived from
 `gates` and `catalog` by the wrapper.
 
-- **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `development`):
-  `production` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and anything else mounts all
+- **`deployment` from `NODE_ENV`.** The server reads `NODE_ENV` through `Config` (default `production`, so it fails
+  closed): anything but `development` mounts only `allowInProduction: ["decisions", "diagnostics"]`, and `development` mounts all
   six routes (the fifth and sixth, `remedies` and `whoCan`, because the newsroom passes those options). Each mounted
   route still re-authorizes on every request, each its own policy: `devtools:read` for the first four, read and
   remedies for `/__remedies`, read and who-can for `/__who-can`; the list names exposure and relaxes no guard. So in production `/__decisions/backlog` and `/__permissions` are `404`,
@@ -230,10 +231,10 @@ upstream is `e2e/support/EdgeUpstream.ts`, the bin is `e2e/support/QadiProcess.t
 
 In development the Inspector's trace id has one action, `Copy for Effect DevTools`. It copies the full id and says so; it
 does not open Effect DevTools, whose protocol has no request that does. The server provides Effect's own `DevTools.layer()`
-under a development deployment (`src/server/EffectDevtools.ts`, chosen by the `NODE_ENV` the devtools routes read), so run
+under an explicit development deployment (`src/server/EffectDevtools.ts`, chosen by the `NODE_ENV` the devtools routes read), so run
 Effect DevTools (its server listens on `ws://localhost:34437`), start this app with `pnpm dev`, open a decision in the dock,
-press `Copy for Effect DevTools`, and search the copied id in the Tracer. A production server provides no layer and sends no
-span. `test/EffectDevtoolsTrace.test.ts` runs effect's `DevToolsServer.run` in-process, evaluates through this app's layer
+press `Copy for Effect DevTools`, and search the copied id in the Tracer. A production server, `pnpm start` or a server
+started with no `NODE_ENV`, provides no layer and sends no span. `test/EffectDevtoolsTrace.test.ts` runs effect's `DevToolsServer.run` in-process, evaluates through this app's layer
 under `DevTools.layerSocket`, and finds a received `qadi.evaluate` span whose trace id is the decision record's `traceId`.
 
 ---

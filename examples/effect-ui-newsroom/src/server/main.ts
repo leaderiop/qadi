@@ -11,9 +11,9 @@
  *   interface of the machine; a browser's `localhost` reaches it.
  * - The HMAC key is `appLayer`'s: `QADI_SUBJECT_SECRET` when set, otherwise random bytes held for the life of
  *   the process. It is read there as `Redacted`, and this file never sees it, so it cannot log it.
- * - Under a development deployment (`NODE_ENV` other than `production`) the server also provides `DevTools.layer()`
+ * - Under a development deployment (`NODE_ENV=development`, set explicitly) the server also provides `DevTools.layer()`
  *   (`EffectDevtools.ts`), so a developer running Effect DevTools sees the spans the dock's trace chip copies the ids of.
- *   Under production it provides nothing, and no span leaves the process.
+ *   Under any other `NODE_ENV`, none included, it is production: it provides nothing, and no span leaves the process.
  * - The hashed client entry comes from the client build beside this file's own build (`../client/.vite/manifest.json`
  *   from `dist/server/main.js`), so a server serves only the client it was built with: `dist/server` serves the
  *   production bundle and `dist-e2e/server` the end-to-end one, whatever directory either is started from.

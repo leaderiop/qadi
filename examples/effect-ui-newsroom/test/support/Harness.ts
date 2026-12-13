@@ -241,7 +241,8 @@ const decideCallOf = (seq: number, body: string): DecideCall | undefined =>
     }),
   });
 
-const secretLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: SECRET }));
+// A development deployment, said explicitly: the app reads a missing `NODE_ENV` as production.
+const secretLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: SECRET, NODE_ENV: "development" }));
 
 /** The key `subject` is rendered for: the keyed form, computed here with the harness's secret. */
 const keyOf = (subject: AuthSubject) =>

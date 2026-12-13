@@ -115,7 +115,7 @@ describe("the remedies route answers only the viewer who holds devtools:remedies
 
   it.effect("in production the route is not served, even to the editor", () =>
     Effect.gen(function* () {
-      // The harness answers `NODE_ENV` with its default (development), so this builds the production handler itself.
+      // The harness answers `NODE_ENV` with `development`, so this builds the production handler itself.
       const { handler, dispose } = HttpRouter.toWebHandler(
         appLayer().pipe(
           Layer.provide(
