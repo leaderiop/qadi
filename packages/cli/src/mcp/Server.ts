@@ -1,5 +1,5 @@
 import type { Redaction } from "@qadi/core";
-import type { CatalogueWire } from "@qadi/devtools";
+import type { CatalogueWire, Pin } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -8,7 +8,7 @@ import * as McpServer from "effect/ai/McpServer";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import { readCredentials } from "../Credentials.ts";
-import { catalogueFlag, readCatalogue } from "../Files.ts";
+import { catalogueFlag, pinsFlag, readCatalogue, readPins } from "../Files.ts";
 import { argvHeaders, headerFlag } from "../Flags.ts";
 import { write } from "../Output.ts";
 import { stateLineOf, TailState } from "../TailLine.ts";
@@ -34,13 +34,14 @@ export const MCP_INSTRUCTIONS = `${MCP_PREAMBLE} Tool annotations describe this 
  * It speaks the two stateful protocol revisions the stdio transport admits, registers the read toolkit at construction and
  * stops with its client (`onStdinEnd: "interrupt"`, so a handler that hangs cannot outlive the client). `mcpStderr` is provided
  * with it, so stdout carries only JSON-RPC: every log line and console write goes to stderr. Every handler projects the records it
- * reads by `redaction` (ADR-QD-235), and the evaluating tools name policies from `catalogue`.
+ * reads by `redaction` (ADR-QD-235), the evaluating tools name policies from `catalogue`, and `run_assertions` runs `pins`.
  */
 export const mcpLayer = (options: {
   readonly upstream: Upstream;
   readonly version: string;
   readonly redaction: Redaction;
   readonly catalogue?: CatalogueWire | undefined;
+  readonly pins?: ReadonlyArray<Pin> | undefined;
 }) =>
   McpServer.layerStdio({
     name: "qadi",
@@ -48,7 +49,7 @@ export const mcpLayer = (options: {
     protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18],
     onStdinEnd: "interrupt",
     instructions: MCP_INSTRUCTIONS,
-    registrations: readToolkitLayer(options.upstream, options.redaction, options.catalogue),
+    registrations: readToolkitLayer(options.upstream, options.redaction, options.catalogue, options.pins),
   }).pipe(Layer.provideMerge(mcpStderr));
 
 /**
@@ -59,13 +60,15 @@ export const mcpLayer = (options: {
  */
 export const mcpCommand = Command.make(
   "mcp",
-  { url: Argument.String("url"), header: headerFlag, redact: redactFlag, catalogue: catalogueFlag },
+  { url: Argument.String("url"), header: headerFlag, redact: redactFlag, catalogue: catalogueFlag, pins: pinsFlag },
   (config) =>
     Effect.gen(function* () {
       const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
       const url = yield* parseUpstream(config.url, headers);
       // Read once and decoded strictly before the upstream is asked, as `qadi devtools` reads its own.
       const catalogue = yield* Effect.transposeOption(Option.map(config.catalogue, readCatalogue));
+      // Likewise: a pins file that cannot be read is a usage error before the server starts, and is never read again.
+      const pins = yield* Effect.transposeOption(Option.map(config.pins, readPins));
       const { version } = yield* CliVersion;
       yield* write("stderr", stateLineOf(TailState.Connecting({ label: url.label }), false));
       return yield* Layer.launch(
@@ -74,6 +77,7 @@ export const mcpCommand = Command.make(
           version,
           redaction: mcpRedactionOf(config.redact),
           catalogue: Option.getOrUndefined(catalogue),
+          pins: Option.getOrUndefined(pins),
         }),
       );
     }),

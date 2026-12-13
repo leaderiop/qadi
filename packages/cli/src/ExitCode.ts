@@ -8,7 +8,7 @@ import * as CliError from "effect/cli/CliError";
 import type { ListenFailed, PortInUse, TooManyUpstreams } from "./devtools/Serve.ts";
 import type { DuplicateEnvironment, UpstreamAt } from "./devtools/Upstreams.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
-import type { CatalogueRefused } from "./Files.ts";
+import type { CatalogueRefused, PinsRefused } from "./Files.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
   CredentialInUrl,
@@ -72,6 +72,7 @@ export type CliRefusal =
   | InsecureUpstream
   | ListenFailed
   | NoDiagnosticsRoute
+  | PinsRefused
   | PortInUse
   | TooManyUpstreams
   | UpstreamAt
@@ -95,6 +96,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     InsecureUpstream: () => ExitCode.Usage(),
     ListenFailed: () => ExitCode.Unreachable(),
     NoDiagnosticsRoute: () => ExitCode.Refused(),
+    PinsRefused: () => ExitCode.Usage(),
     PortInUse: () => ExitCode.Unreachable(),
     TooManyUpstreams: () => ExitCode.Usage(),
     UpstreamAt: ({ refusal }) => exitCodeOf(refusal),
@@ -118,6 +120,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   InsecureUpstream: true,
   ListenFailed: true,
   NoDiagnosticsRoute: true,
+  PinsRefused: true,
   PortInUse: true,
   TooManyUpstreams: true,
   UpstreamAt: true,

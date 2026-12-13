@@ -11,7 +11,7 @@ import { EXIT_NUMBERS, ExitCode, exitCodeOf, exitTeardown, type CliRefusal } fro
 import { ListenFailed, PortInUse, TooManyUpstreams } from "../src/devtools/Serve.ts";
 import { DuplicateEnvironment, UpstreamAt } from "../src/devtools/Upstreams.ts";
 import { DecisionNotRetained } from "../src/Explain.ts";
-import { CatalogueRefused } from "../src/Files.ts";
+import { CatalogueRefused, PinsRefused } from "../src/Files.ts";
 import { qadiCommand } from "../src/Program.ts";
 import {
   CredentialInUrl,
@@ -76,6 +76,7 @@ describe("exitCodeOf", () => {
     [new TooManyUpstreams({ given: 17, max: 16 }), "Usage"],
     [new UpstreamMalformed({ stage: "Malformed" }), "Malformed"],
     [new CatalogueRefused({ path: "./catalogue.json", stage: "Malformed" }), "Usage"],
+    [new PinsRefused({ path: "./pins.json", stage: "OtherVersion" }), "Usage"],
     [new DuplicateEnvironment({ i: 1, j: 2, environment: "server" }), "Usage"],
     [new UpstreamAt({ index: 2, refusal: new UpstreamRefused({ status: 403 }) }), "Refused"],
     [new UpstreamAt({ index: 2, refusal: new UpstreamRedirected({ status: 302 }) }), "Refused"],

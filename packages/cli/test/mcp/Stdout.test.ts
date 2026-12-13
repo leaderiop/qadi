@@ -1,10 +1,16 @@
+import { hasPermission, permission } from "@qadi/core";
+import { encodeStoredPins, PinOrigin, PinPolicy } from "@qadi/devtools";
+import type { Pin } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Sink from "effect/Sink";
 import * as Stdio from "effect/Stdio";
@@ -15,9 +21,10 @@ import { exitTeardown } from "../../src/ExitCode.ts";
 import { MCP_INSTRUCTIONS } from "../../src/mcp/Server.ts";
 import { mcpStderr } from "../../src/mcp/Stdout.ts";
 import { qadiCommand } from "../../src/Program.ts";
-import { CliTestServices } from "../CliTestLayer.ts";
+import { CliTestServices, cliTestServicesWith } from "../CliTestLayer.ts";
 import { FIXTURE_TOKEN, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
+import { fileOver } from "../support/RunningDevtools.ts";
 import { stdioCapture } from "../support/SecretSearch.ts";
 
 /** Runs `effect` under the MCP's stderr guard with the streams captured, and answers what each held. */
@@ -141,20 +148,33 @@ describe("the MCP's stderr guard", () => {
   );
 });
 
+const PIN: Pin = {
+  id: 1,
+  label: "alice reads",
+  policy: PinPolicy.Inline({ policy: hasPermission(permission("doc", "read")) }),
+  input: { subject: { id: "alice", permissions: ["doc:read"] }, action: "read", resource: { id: "doc-1" } },
+  expectation: "Allow",
+  origin: PinOrigin.Simulator(),
+};
+
 const Reply = Schema.Struct({ jsonrpc: Schema.String, id: Schema.optionalKey(Schema.Number), result: Schema.optionalKey(Schema.Unknown) });
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const REQUESTS = [
+const requestsFor = (tool: string) => [
   { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
   { jsonrpc: "2.0", method: "notifications/initialized" },
   { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} },
-  { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_decisions", arguments: {} } },
+  { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: tool, arguments: {} } },
 ];
 
 /** What one `qadi mcp` session answered: its JSON-RPC messages, everything it wrote to stderr and the exit code it ended with. */
-const session = (fixture: FixtureUpstream, flags: ReadonlyArray<string> = []) =>
+const session = (
+  fixture: FixtureUpstream,
+  flags: ReadonlyArray<string> = [],
+  options: { readonly files?: Layer.Layer<FileSystem.FileSystem>; readonly tool?: string } = {},
+) =>
   Effect.gen(function* () {
     const answered = yield* Deferred.make<void>();
     const out: Array<string> = [];
@@ -168,7 +188,7 @@ const session = (fixture: FixtureUpstream, flags: ReadonlyArray<string> = []) =>
       );
     // The client keeps standard input open until the last answer is written, since closing it interrupts a running call.
     const stdin = Stream.concat(
-      Stream.make(encoder.encode(`${REQUESTS.map((request) => JSON.stringify(request)).join("\n")}\n`)),
+      Stream.make(encoder.encode(`${requestsFor(options.tool ?? "list_decisions").map((request) => JSON.stringify(request)).join("\n")}\n`)),
       Stream.fromEffect(Deferred.await(answered)).pipe(Stream.drain),
     );
 
@@ -176,7 +196,7 @@ const session = (fixture: FixtureUpstream, flags: ReadonlyArray<string> = []) =>
     const server = yield* Command.runWith(qadiCommand, { version: "0.0.0" })(["mcp", fixture.text, ...flags]).pipe(
       Effect.provide(
         Layer.mergeAll(
-          CliTestServices,
+          options.files === undefined ? CliTestServices : cliTestServicesWith(options.files),
           Stdio.layerTest({ stdin, stdout: written(out), stderr: written(err) }),
           fixture.fetchLayer,
           ConfigProvider.layer(ConfigProvider.fromEnvRecord({ QADI_TOKEN: FIXTURE_TOKEN })),
@@ -195,7 +215,7 @@ const session = (fixture: FixtureUpstream, flags: ReadonlyArray<string> = []) =>
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => Schema.decodeUnknownSync(Reply)(JSON.parse(line)));
-    return { messages, err: err.join(""), code };
+    return { messages, err: err.join(""), code, exit };
   });
 
 describe("qadi mcp over standard input and output", () => {
@@ -228,6 +248,31 @@ describe("qadi mcp over standard input and output", () => {
       expect(JSON.stringify(byDefault.messages[2])).not.toContain("ZQFIELD");
       expect(JSON.stringify(whole.messages[2])).toContain("ZQFIELD");
       expect(JSON.stringify(whole.messages[2])).not.toContain("SENTINEL-1");
+    }),
+  );
+
+  it.effect("runs --pins through the real command line: run_assertions answers its tally on stdout, and the file is read once", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      const text = encodeStoredPins([PIN]);
+
+      const { messages, err, code } = yield* session(fixture, ["--pins", "/pins.json"], { files: fileOver("/pins.json", text), tool: "run_assertions" });
+
+      expect(code).toBe(0);
+      expect(err).not.toContain("alice");
+      expect(JSON.stringify(messages[2])).toContain('"passed":1');
+    }),
+  );
+
+  it.effect("refuses an unreadable --pins file before it starts: exit 2, the path and the stage on stderr, nothing on stdout", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+
+      const { messages, code, exit } = yield* session(fixture, ["--pins", "/absent/pins.json"], { files: FileSystem.layerNoop({}) });
+
+      expect(code).toBe(2);
+      expect(messages).toEqual([]);
+      expect(Option.getOrUndefined(Exit.findErrorOption(exit))).toMatchObject({ _tag: "PinsRefused", path: "/absent/pins.json", stage: "Unreadable" });
     }),
   );
 });

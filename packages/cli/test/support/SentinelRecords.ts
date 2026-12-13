@@ -169,6 +169,8 @@ export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   simulate: true,
   // Its rows name the candidates it was given and the labels of the policy's own path, which are the policy's words.
   who_can: true,
+  // Its failures name a pin by the label its file wrote and the dock's word for what it got, which is no word of the server's records.
+  run_assertions: false,
 };
 
 /**
@@ -242,6 +244,8 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
       resource: JSON.stringify(record.resource),
       candidates: JSON.stringify([{ id: "nobody", attributes: record.resource }]),
     })),
+  // It takes no parameter: what it runs is the pins file the client was built with, which the property's client carries.
+  run_assertions: () => [{}],
 };
 
 /** The forms the sentinel test tries, as `--redact` writes them, for a set of records: each admits something different of it. */

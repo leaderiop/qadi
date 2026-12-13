@@ -180,11 +180,16 @@ export type NotRetained = typeof NotRetained.Type;
 export const UnknownPolicy = Schema.TaggedStruct("UnknownPolicy", { ref: Untrusted });
 export type UnknownPolicy = typeof UnknownPolicy.Type;
 
+/** `run_assertions` was asked and the server was started without `--pins`, so there is no file of pins to run: it is no empty tally. */
+export const NoPinsFile = Schema.TaggedStruct("NoPinsFile", {});
+export type NoPinsFile = typeof NoPinsFile.Type;
+
 /**
  * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
- * upstream that could not answer, a structured input that did not decode, or a policy that is not known.
+ * upstream that could not answer, a structured input that did not decode, a policy that is not known, or a pins file that was
+ * never given.
  */
-export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused, UnknownPolicy]);
+export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused, UnknownPolicy, NoPinsFile]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
 /**
@@ -313,3 +318,41 @@ export const WhoCanToolAnswer = Schema.TaggedStruct("WhoCanAnswer", {
   completed: Schema.Boolean,
 });
 export type WhoCanToolAnswer = typeof WhoCanToolAnswer.Type;
+
+/** What the pins file's pins came to, as the dock's pin tally counts them: asserted pins that hold or do not, and the rest. */
+const PinTallyAnswer = Schema.Struct({
+  passed: Schema.Int,
+  failed: Schema.Int,
+  pending: Schema.Int,
+  unresolved: Schema.Int,
+  unasserted: Schema.Int,
+});
+
+/**
+ * A pin that did not hold its expectation: its id and label, what it expected, and the dock's word for what it got.
+ *
+ * `got` is `ALLOW`, `DENY` or `ERROR`, and a failure of the evaluation is `ERROR` and never a denial (INV-QD-006); `detail` is what an
+ * allow exposes and owes, or the dock's sentence for the failure, fenced.
+ */
+const PinFailure = Schema.Struct({
+  id: Schema.Int,
+  label: Untrusted,
+  expected: Schema.Literals(["Allow", "Deny"]),
+  got: Schema.String,
+  detail: Schema.optionalKey(Untrusted),
+});
+
+/** A pin that was not run, and the dock's sentence for why, fenced: it is no pass and no failure. */
+const PinUnresolvedAnswer = Schema.Struct({ id: Schema.Int, label: Untrusted, reason: Untrusted });
+
+/**
+ * What `run_assertions` answers: every pin of the pins file run through the dock's pin model, the dock's tally sentence, the
+ * tally and the pins that did not hold or could not run (DVMCP-01).
+ */
+export const AssertionsAnswer = Schema.TaggedStruct("AssertionsAnswer", {
+  summary: Schema.String,
+  tally: PinTallyAnswer,
+  failures: Schema.Array(PinFailure),
+  unresolved: Schema.Array(PinUnresolvedAnswer),
+});
+export type AssertionsAnswer = typeof AssertionsAnswer.Type;
