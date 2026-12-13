@@ -447,6 +447,7 @@ The proxy writes no request log, so no path, header or secret ever reaches the t
 | Credentials in the URL's userinfo (`https://user:pass@host`) | `{scheme}://{host}: a credential cannot be passed in the URL: set QADI_TOKEN or QADI_HEADERS`. The userinfo is never echoed. (decided autonomously: userinfo is argv, so D-08 refuses it) | 2 |
 | Insecure upstream with a credential | `{label}: a credential is configured, so the upstream must be https or loopback` | 2 |
 | `QADI_HEADERS` malformed | `QADI_HEADERS: line {n} is not "Name: value"`. The value is never echoed. | 2 |
+| `QADI_TOKEN` malformed (review WR-A-05) | `QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one past U+00FF); set it to the token alone, on one line`. No byte of the token is echoed. | 2 |
 | Catalogue refused (D-15) | `--catalogue {path}: {cause}; {fix}`, the stage (`TooLong`, `NotJson`, `TooDeep`, `Malformed` or `Unreadable`) worded as a sentence by `cliText.startup.catalogue`, never as its bare tag. The content is never echoed. | 2 |
 
 **Help** (`effect/cli`'s own format, written to stdout, exit 0, offline): one sentence per command, which gate 14's 3l

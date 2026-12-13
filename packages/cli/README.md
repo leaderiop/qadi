@@ -34,6 +34,8 @@ Every command refuses a credential that arrives any other way, before it makes a
 - A URL with a user or a password in it (`https://user:secret@…`) is refused, naming only its scheme and host.
 - A credential header set twice (`QADI_TOKEN` beside an `Authorization` line, or one header on two lines) is refused rather
   than letting one value win in silence.
+- A `QADI_TOKEN` holding a character a header cannot carry (a line break, a control character, or one past U+00FF) is
+  refused by the variable's name, never echoed.
 - With a credential configured, an upstream must be `https:` or a loopback address (`127.0.0.1`, `[::1]`, `localhost`); an
   `http:` URL to any other host is refused, and no flag overrides it. `QADI_TOKEN` and every `QADI_HEADERS` line count as a
   credential, whatever the header's name; a `--header` does not.

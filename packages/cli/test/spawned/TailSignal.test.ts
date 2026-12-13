@@ -66,4 +66,27 @@ describe.skipIf(belowNodeFloor)(`qadi tail as a process (${NODE_FLOOR_REASON})`,
     ),
     60_000,
   );
+
+  it.live("refuses a QADI_TOKEN no header can carry with exit 2 before any request, naming no byte of it", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const upstream = yield* listeningUpstream();
+        const bin = yield* spawnBin(["tail", upstream.url], { QADI_TOKEN: `${FIXTURE_TOKEN}\ninjected` });
+        const ended = yield* bin.exited(10_000);
+
+        expect(ended.code).toBe(EXIT_NUMBERS.Usage);
+        expect(linesOf(bin.stderr()).map((line) => line.trim())).toContain(cliText.startup.tokenMalformed);
+        expect(bin.stdout()).toBe("");
+        expect(upstream.acceptedConnections()).toBe(0);
+        assertNoSecret(
+          [
+            { stream: "stdout", text: bin.stdout() },
+            { stream: "stderr", text: bin.stderr() },
+          ],
+          [FIXTURE_TOKEN],
+        );
+      }),
+    ),
+    60_000,
+  );
 });

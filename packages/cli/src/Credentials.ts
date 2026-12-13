@@ -75,6 +75,18 @@ export class DuplicateCredential extends Data.TaggedError("DuplicateCredential")
 }
 
 /**
+ * `QADI_TOKEN` holds a character no header value can carry, a line break, a control character or one past U+00FF.
+ *
+ * `fetch` would refuse the bearer with an error that quotes it, and the run would read as an unreachable server; the
+ * refusal names the variable and never the token. The sentence is `cliText.startup.tokenMalformed`.
+ */
+export class TokenMalformed extends Data.TaggedError("TokenMalformed")<{}> {
+  override get [CliError.userMessage](): string {
+    return cliText.startup.tokenMalformed;
+  }
+}
+
+/**
  * One header the CLI sends: a lowercase name and a value held redacted from the moment it is read.
  *
  * `secret` says where it came from: `true` for `QADI_TOKEN` and every `QADI_HEADERS` line, whatever its name, and `false`
@@ -147,13 +159,20 @@ const firstDuplicateCredential = (list: HeaderList): string | undefined => {
  *
  * A credential header that appears twice (`QADI_TOKEN` and an `Authorization` line, or one name in two lines) is refused
  * as `DuplicateCredential`, so no value silently wins; a header that is no credential may repeat.
+ *
+ * A token is held to the rule a `QADI_HEADERS` value is, and one outside it is `TokenMalformed`.
  */
-export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed | DuplicateCredential> = Effect.gen(function* () {
+export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed | DuplicateCredential | TokenMalformed> = Effect.gen(function* () {
   const token = yield* Config.option(Config.Redacted("QADI_TOKEN"));
   const headers = yield* Config.option(Config.Redacted("QADI_HEADERS"));
-  const bearer: HeaderList = Option.match(token, {
-    onNone: () => [],
-    onSome: (secret) => [{ name: "authorization", value: Redacted.make(`Bearer ${Redacted.value(secret)}`), secret: true }],
+  const bearer = yield* Option.match(token, {
+    onNone: () => Effect.succeed<HeaderList>([]),
+    onSome: (secret) =>
+      FIELD_VALUE.test(Redacted.value(secret))
+        ? Effect.succeed<HeaderList>([
+            { name: "authorization", value: Redacted.make(`Bearer ${Redacted.value(secret)}`), secret: true },
+          ])
+        : Effect.fail(new TokenMalformed()),
   });
   const lines = yield* Option.match(headers, {
     onNone: () => Effect.succeed<HeaderList>([]),

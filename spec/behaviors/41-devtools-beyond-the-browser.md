@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-13): BEH-QD-1045: every QADI_HEADERS line is a credential whatever its name, so it never goes in clear to a remote http upstream (review CR-A-01, CCR-QD-574)<br>1.10 (2026-12-13): BEH-QD-1046, BEH-QD-1047, BEH-QD-1051, BEH-QD-1053, BEH-QD-1054 and BEH-QD-1069: every refusal sentence ends with its fix, the file stages are sentences and the port refusal takes one colon (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.12 (2026-12-13): BEH-QD-1044: a QADI_TOKEN no header can carry is refused at startup as TokenMalformed (review WR-A-05, CCR-QD-574)<br>1.11 (2026-12-13): BEH-QD-1045: every QADI_HEADERS line is a credential whatever its name, so it never goes in clear to a remote http upstream (review CR-A-01, CCR-QD-574)<br>1.10 (2026-12-13): BEH-QD-1046, BEH-QD-1047, BEH-QD-1051, BEH-QD-1053, BEH-QD-1054 and BEH-QD-1069: every refusal sentence ends with its fix, the file stages are sentences and the port refusal takes one colon (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -135,7 +135,10 @@ REQUIREMENT: A `QADI_HEADERS` line that is not `Name: value` MUST be refused at 
              carriage return, a line feed or any character `fetch` would refuse with an error that quotes the value) are the same refusal,
              so a header cannot be injected through either source; a malformed `--header` is refused by its position, `--header {n}: not
              "Name: value"`, with exit 2. A blank line is skipped and a CRLF end tolerated. The list is the bearer first and then the
-             `QADI_HEADERS` lines in order.
+             `QADI_HEADERS` lines in order. `QADI_TOKEN` is held to the same value rule: a token outside it MUST be refused at startup as
+             `TokenMalformed`, exit 2, with `QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one
+             past U+00FF); set it to the token alone, on one line`, quoting no byte of the token, so a pasted two-line token never reads
+             as an unreachable server.
 
 REQUIREMENT: A credential header set more than once (`QADI_TOKEN` beside an `Authorization` line, or one credential name on two `QADI_HEADERS` lines in
              any case) MUST be refused at startup as `DuplicateCredential`, exit 2, with `{name}: a credential header is set more than once: set
@@ -151,11 +154,12 @@ flag (a second credential path, when the user's shell can read a file into `QADI
 credential echoed by a refusal; a `Redacted` unwrapped into a message.
 
 **Tests.** `packages/cli/test/Credentials.test.ts` over `readCredentials`, the header parser and the credential list: each listed name in any case or padding,
-a line with no colon by its number, a bad name and a value `fetch` would quote back, the bearer first, the duplicate refusals, and no secret byte in `String`,
+a line with no colon by its number, a bad name and a value `fetch` would quote back, a token `fetch` would quote back (a line feed, a carriage return, a NUL,
+a character past U+00FF), the bearer first, the duplicate refusals, and no secret byte in `String`,
 `JSON.stringify`, `util.inspect`, a message, a `userMessage` or `Cause.pretty`. `packages/cli/test/Flags.test.ts` over `--header`: each credential name refused
 with exit 2 and no value anywhere, a repeated flag with one credential, no `--token` flag, and a malformed flag by position. `packages/cli/test/SecretSearch.test.ts`
 proves the shared sentinel search (`test/support/SecretSearch.ts`, every encoding of the secret in every captured stream and served body) fails on each form first;
-the command tests (`Tail.test.ts`, `Explain.test.ts`, `devtools/Serve.test.ts`, `devtools/Proxy.test.ts`, the MCP tests) run it. `stryker.cli.mjs` mutates
+`packages/cli/test/spawned/TailSignal.test.ts` spawns the bin with a two-line token and reads exit 2, the sentence and no byte of the token; the command tests (`Tail.test.ts`, `Explain.test.ts`, `devtools/Serve.test.ts`, `devtools/Proxy.test.ts`, the MCP tests) run it. `stryker.cli.mjs` mutates
 `Credentials.ts`.
 
 ---

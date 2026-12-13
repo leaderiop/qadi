@@ -12,6 +12,7 @@ import {
   HeaderFlagMalformed,
   HeadersMalformed,
   isCredentialHeader,
+  TokenMalformed,
   readCredentials,
   splitHeader,
   type HeaderList,
@@ -104,6 +105,20 @@ describe("readCredentials", () => {
         QADI_HEADERS: `Cookie: ${COOKIE}\nX-Trace: a\nX-Trace: b`,
       });
       expect(reveal(list).map(([name]) => name)).toEqual(["authorization", "cookie", "x-trace", "x-trace"]);
+    }),
+  );
+
+  it.effect("refuses a QADI_TOKEN no header can carry, naming no byte of it", () =>
+    Effect.gen(function* () {
+      for (const token of [`${TOKEN}\ninjected`, `${TOKEN}\r`, `${TOKEN}\u0000`, `${TOKEN}Ā`]) {
+        const failure = yield* Effect.flip(readWith({ QADI_TOKEN: token }));
+        expect(failure).toEqual(new TokenMalformed());
+        expect(CliError.getUserMessage(failure)).toBe(
+          "QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one past U+00FF); set it to the token alone, on one line",
+        );
+        for (const output of renderings(failure)) expect(output).not.toContain(TOKEN);
+      }
+      expect(reveal(yield* readWith({ QADI_TOKEN: `${TOKEN}\tÿ` }))).toEqual([["authorization", `Bearer ${TOKEN}\tÿ`]]);
     }),
   );
 

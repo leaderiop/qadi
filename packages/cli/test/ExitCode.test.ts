@@ -6,7 +6,13 @@ import * as Exit from "effect/Exit";
 import * as Runtime from "effect/Runtime";
 import * as Command from "effect/cli/Command";
 import * as CliError from "effect/cli/CliError";
-import { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "../src/Credentials.ts";
+import {
+  CredentialOnArgv,
+  DuplicateCredential,
+  HeaderFlagMalformed,
+  HeadersMalformed,
+  TokenMalformed,
+} from "../src/Credentials.ts";
 import { EXIT_NUMBERS, ExitCode, exitCodeOf, exitTeardown, type CliRefusal } from "../src/ExitCode.ts";
 import { ListenFailed, PortInUse, TooManyUpstreams } from "../src/devtools/Serve.ts";
 import { DuplicateEnvironment, UpstreamAt } from "../src/devtools/Upstreams.ts";
@@ -62,6 +68,7 @@ describe("exitCodeOf", () => {
     [new HeaderFlagMalformed({ position: 1 }), "Usage"],
     [new HeadersMalformed({ line: 2 }), "Usage"],
     [new DuplicateCredential({ name: "authorization" }), "Usage"],
+    [new TokenMalformed(), "Usage"],
     [new CredentialInUrl({ scheme: "https", host: "api.example.test" }), "Usage"],
     [new InsecureUpstream({ label: "http://api.example.test" }), "Usage"],
     [new UsageRefused({ reason: "Scheme" }), "Usage"],

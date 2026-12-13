@@ -80,6 +80,8 @@ export interface CliText {
     readonly headerFlag: (position: number) => string;
     /** A credential header set more than once: the header's name, never a value. */
     readonly duplicateCredential: (name: string) => string;
+    /** `QADI_TOKEN` holds a character no header value can carry. It quotes none of the token. */
+    readonly tokenMalformed: string;
     /** The upstream is no URL. It quotes none of what was typed, which may carry a credential. */
     readonly upstreamNotUrl: string;
     /** The upstream is a URL of another scheme. It quotes none of what was typed. */
@@ -198,6 +200,7 @@ export const cliText: CliText = {
     headerFlag: (position) => `--header ${position}: not "Name: value"`,
     duplicateCredential: (name) =>
       `${name}: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line`,
+    tokenMalformed: "QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one past U+00FF); set it to the token alone, on one line",
     upstreamNotUrl: `the upstream is not a URL: ${UPSTREAM_EXAMPLE}`,
     upstreamScheme: `the upstream URL must start with https:// or http://: ${UPSTREAM_EXAMPLE}`,
     catalogue: (path, stage) => `--catalogue ${path}: ${CATALOGUE_STAGES[stage]}`,

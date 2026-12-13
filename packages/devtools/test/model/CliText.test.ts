@@ -228,6 +228,12 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
     expect(startup.duplicateCredential.length).toBe(1);
   });
 
+  it("refuses a QADI_TOKEN no header can carry, naming the variable and the fix and quoting none of the token", () => {
+    expect(startup.tokenMalformed).toBe(
+      "QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one past U+00FF); set it to the token alone, on one line",
+    );
+  });
+
   it("refuses an upstream that is no URL or has the wrong scheme, quoting none of what was typed", () => {
     expect(startup.upstreamNotUrl).toBe("the upstream is not a URL: pass its address, for example https://api.example.test/__qadi");
     expect(startup.upstreamScheme).toBe("the upstream URL must start with https:// or http://: pass its address, for example https://api.example.test/__qadi");

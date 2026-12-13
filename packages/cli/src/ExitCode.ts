@@ -10,7 +10,13 @@ import type { DuplicateEnvironment, UpstreamAt } from "./devtools/Upstreams.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
 import type { DevWritesRefused } from "./mcp/Mode.ts";
 import type { CatalogueRefused, PinsRefused } from "./Files.ts";
-import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
+import type {
+  CredentialOnArgv,
+  DuplicateCredential,
+  HeaderFlagMalformed,
+  HeadersMalformed,
+  TokenMalformed,
+} from "./Credentials.ts";
 import type {
   CredentialInUrl,
   InsecureUpstream,
@@ -76,6 +82,7 @@ export type CliRefusal =
   | NoDiagnosticsRoute
   | PinsRefused
   | PortInUse
+  | TokenMalformed
   | TooManyUpstreams
   | UpstreamAt
   | UpstreamMalformed
@@ -101,6 +108,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     NoDiagnosticsRoute: () => ExitCode.Refused(),
     PinsRefused: () => ExitCode.Usage(),
     PortInUse: () => ExitCode.Unreachable(),
+    TokenMalformed: () => ExitCode.Usage(),
     TooManyUpstreams: () => ExitCode.Usage(),
     UpstreamAt: ({ refusal }) => exitCodeOf(refusal),
     UpstreamMalformed: () => ExitCode.Malformed(),
@@ -126,6 +134,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   NoDiagnosticsRoute: true,
   PinsRefused: true,
   PortInUse: true,
+  TokenMalformed: true,
   TooManyUpstreams: true,
   UpstreamAt: true,
   UpstreamMalformed: true,
