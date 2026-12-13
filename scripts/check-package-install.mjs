@@ -278,8 +278,11 @@ const RUNTIME_PROBES = [
 const DEVTOOLS_RUNTIME_PROBES = [
   "AffectedSubject",
   "CATALOGUE_TEXT_BOUND",
+  "COMMAND_INDEX_BOUND",
   "CallsView",
   "CandidateSubject",
+  "CatalogueWire",
+  "CausedBy",
   "ConnectionView",
   "DEVTOOLS_CAPABILITIES",
   "Deployment",
@@ -306,6 +309,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "MatrixCell",
   "MatrixState",
   "NeverAsked",
+  "PIN_TEXT_BOUND",
   "PinBadge",
   "PinOrigin",
   "PinPolicy",
@@ -323,6 +327,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "RecordCalls",
   "RemedyReport",
   "RemedyResult",
+  "RemedyRun",
   "ReplayResult",
   "ReplaySeed",
   "SandboxOrigin",
@@ -345,6 +350,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "announcesStop",
   "callsOf",
   "candidatesOf",
+  "causedBy",
   "cliText",
   "coverageText",
   "decodeCatalogue",
@@ -403,11 +409,14 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "readOutcome",
   "recordStop",
   "redecidedGates",
+  "remedyRunOf",
   "replaySeed",
   "roleSummary",
+  "runPins",
   "sandboxLayer",
   "sandboxText",
   "sequenceOf",
+  "simulate",
   "sourceFromStream",
   "staleReasonsOf",
   "stoppedKey",
@@ -464,7 +473,7 @@ const REACT_VALUE_PROBES = ["useProvidedDevtoolsFeed"];
  * beyond its import instead (`mentionedBeyondImport`), and the consumer states the value it must hold.
  * A name here that stops being a string is wrapped like any other and passes through the same check.
  */
-const VALUE_PROBES = new Set(["CATALOGUE_TEXT_BOUND", "DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME", "FAILURE_IS_NOT_A_DENIAL"]);
+const VALUE_PROBES = new Set(["CATALOGUE_TEXT_BOUND", "COMMAND_INDEX_BOUND", "PIN_TEXT_BOUND", "DEFAULT_REAUTH_INTERVAL", "ERASED_TEXT", "EVALUATE_SPAN_NAME", "FAILURE_IS_NOT_A_DENIAL"]);
 
 /**
  * The `@qadi/react` calls check 4's consumer must make when it runs, each a function name
@@ -2179,7 +2188,12 @@ import {
   type Coverage,
   coverageText,
   CATALOGUE_TEXT_BOUND,
+  CatalogueWire,
   type CatalogueWireRead,
+  CausedBy,
+  causedBy,
+  COMMAND_INDEX_BOUND,
+  type CommandIndex,
   type CliText,
   cliText,
   DEFAULT_QUESTIONS_INTERVAL_MILLIS,
@@ -2296,6 +2310,7 @@ import {
   PinStorageRead,
   PinStorageRefusal,
   PinUnresolvedReason,
+  PIN_TEXT_BOUND,
   PinWire,
   pinsText,
   PolicyComparison,
@@ -2321,11 +2336,14 @@ import {
   redecidedGates,
   RemedyReport,
   RemedyResult,
+  RemedyRun,
+  remedyRunOf,
   type RemoteDiagnostics,
   ReplayResult,
   ReplaySeed,
   replaySeed,
   roleSummary,
+  runPins,
   sandboxLayer,
   SandboxOrigin,
   sandboxText,
@@ -2335,6 +2353,7 @@ import {
   sequenceOf,
   SequenceMessage,
   type ServicesView,
+  simulate,
   SlowNeedsAnAnswer,
   type SourceConnection,
   sourceFromRecords,
@@ -2725,6 +2744,33 @@ expect("a pin that was not run says why, by its tag", PinBadge.$is("Unresolved")
 expect("a pin that failed is not told as a denial", PinBadge.$is("Failed")(PinBadge.Failed({ error: "MissingResource" })) && !PinBadge.$is("Denied")(PinBadge.Failed({ error: "MissingResource" })), true);
 expect("a pin's state is worded", pinsText.stateTag(pinNotRun), "UNRESOLVED");
 expect("a refused pin command is announced", pinsText.announce.full(200).length > 0, true);
+
+// The phase's headless runs and joins (DVMCP-01, DVMCP-02, DVJOIN-01), each called once through the packed root: a pins
+// file runs with no dock, a named pin resolving only through the catalogue it is handed; a policy is simulated in the
+// sealed environment; a recorded denial's remedies are planned, counted and verified over fixtures; a record is joined to
+// the Command whose trace it carries, or told why none is named; and the catalogue's wire schema reads a catalogue.
+const askedRead = { ...pinnedInput, action: "read" };
+const inlineAsked: Pin = { id: 3, label: "alice reads", policy: PinPolicy.Inline({ policy: pinnedPolicy }), input: askedRead, expectation: "Allow", origin: PinOrigin.Simulator() };
+const namedAsked: Pin = { id: 4, label: "alice reads by name", policy: PinPolicy.Named({ name: "reads", pinnedAt: "h1" }), input: askedRead, expectation: "Allow", origin: PinOrigin.Simulator() };
+const pinsRun = await Effect.runPromise(runPins([inlineAsked, namedAsked], { reads: pinnedPolicy }));
+expect("a pins run resolves a named pin through the catalogue it is handed", pinsRun.tally.passed === 2 && pinsRun.tally.unresolved === 0, true);
+const pinsRunBare = await Effect.runPromise(runPins([inlineAsked, namedAsked]));
+expect("a pins run with no catalogue leaves a named pin unresolved", pinsRunBare.tally.passed === 1 && pinsRunBare.tally.unresolved === 1, true);
+expect("the pins text bound is one million characters", PIN_TEXT_BOUND, 1_000_000);
+const simulated = await Effect.runPromise(simulate(pinnedPolicy, askedRead));
+expect("a simulated policy is decided in the sealed environment", simulated._tag === "Decided" && simulated.decision._tag === "Allow", true);
+const remedyRun: RemedyRun = remedyRunOf(deniedEntry, deniedReading);
+if (!RemedyRun.$is("Planned")(remedyRun)) throw new Error("consumer: a recorded denial's remedies were not planned");
+expect("a remedy run says how many evaluations it makes before it runs", remedyRun.runs > 0, true);
+const verifiedRun: RemedyReport = await Effect.runPromise(remedyRun.verify);
+expect("a planned remedy run verifies the denial's remedies", RemedyReport.$is("Verified")(verifiedRun) && verifiedRun.remedies.length > 0, true);
+const commands: CommandIndex = { coversFrom: 10, byTrace: new Map([["trace-save", { name: "SaveDraft", path: "/drafts", seq: 1 }]]) };
+const joined: CausedBy = causedBy({ at: 20, traceId: "trace-save" }, commands);
+expect("a record is joined to the Command whose trace it carries", CausedBy.$is("Command")(joined) && joined.name === "SaveDraft", true);
+expect("a record with no trace id names no Command", causedBy({ at: 20 }, commands)._tag, "NoCommandRecorded");
+expect("a record older than the index is not read as uncaused", causedBy({ at: 5, traceId: "trace-other" }, commands)._tag, "NotRecording");
+expect("the model holds the newest five hundred Commands", COMMAND_INDEX_BOUND, 500);
+expect("the catalogue's wire schema reads a catalogue", Schema.is(CatalogueWire)({ version: 1, policies: {}, roles: [] }), true);
 
 // A decision or a pin is written out as a test (DVPOL-02): the text reproduces the recorded outcome, a source that cannot
 // be written says why, and the words around the block are the packed package's own.
