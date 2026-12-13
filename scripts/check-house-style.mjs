@@ -118,7 +118,8 @@
  * `POLICY_WALK_PREFIXES` covers `packages/cli/src/` with no budget row, so the CLI cannot walk a policy.
  *
  * **`sandbox-dev-only`** reads every module reach of `packages/{devtools-ui,react,effect-ui}/{src,test}` from the same
- * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`),
+ * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`)
+ * or in `JoinsLive`, the island's live joins, which `#joins` reaches as `#sandbox` reaches the sandbox (ADR-QD-249),
  * with or without an extension, and any reach whose specifier is not a string literal. A live sandbox module is
  * reached only through the package `imports` specifier `#sandbox`, which a production condition resolves to an off
  * module; the one allowance is a test of a package naming a live module of its own `src/` by a relative path, to
@@ -4954,6 +4955,12 @@ const DEVTOOLS_UI_ROWS = [
     description: "no react*, no effect/ui*",
     refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
   },
+  // The joins' row, headless like `state/`: the cause join is the same under either binding, and a React host holds none (ADR-QD-249).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}joins/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
   {
     prefix: `${DEVTOOLS_UI_SRC}react/`,
     description: "react and @qadi/react only among react*, no effect/ui*",
@@ -5058,6 +5065,9 @@ const DEVTOOLS_UI_PLANT_STATE = `${DEVTOOLS_UI_SRC}state/P.ts`;
 const devtoolsUiImportPlants = [
   { what: "`useState` import from `react` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import { useState } from "react";\n', refused: true },
   { what: "namespace import of `effect/Effect` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`useState` import from `react` in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`effect/ui` import in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { Mount } from "effect/ui";\n', refused: true },
+  { what: "`@qadi/devtools` import in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { causedBy } from "@qadi/devtools";\n', refused: false },
   { what: "`import type` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import type { ReactNode } from \"react\";\n", refused: true },
   { what: "`react-dom/server` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
   { what: "`effect/ui` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
@@ -5601,9 +5611,14 @@ const SANDBOX_DEV_ONLY_ROOTS = ["devtools-ui", "react", "effect-ui"].flatMap((pk
   `packages/${pkg}/src/`,
   `packages/${pkg}/test/`,
 ]);
-/** Whether the last segment of a specifier, extension dropped, names a live sandbox module. */
+/**
+ * Whether the last segment of a specifier, extension dropped, names a live sandbox module or the live joins (`JoinsLive`).
+ *
+ * The joins' live module is reached only through `#joins` as the sandbox's is through `#sandbox`, so one rule holds both
+ * (ADR-QD-249, INV-QD-516).
+ */
 const namesLiveSandboxModule = (specifier) =>
-  /^Sandbox[A-Za-z0-9]*Live$/.test((specifier.split("/").at(-1) ?? "").replace(/\.[cm]?[jt]sx?$/, ""));
+  /^(?:Sandbox[A-Za-z0-9]*|Joins[A-Za-z0-9]*)Live$/.test((specifier.split("/").at(-1) ?? "").replace(/\.[cm]?[jt]sx?$/, ""));
 /** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
 const sandboxDevOnlyRefusal = (rel, reach) => {
   if (reach.specifier === null) return `${reach.form} with a non-literal module specifier, which could name a live sandbox module`;
@@ -5613,7 +5628,7 @@ const sandboxDevOnlyRefusal = (rel, reach) => {
     const target = posix.normalize(posix.join(posix.dirname(rel), reach.specifier));
     if (target.startsWith(`${own[1]}src/`)) return undefined;
   }
-  return `${describeSignatureLeafReach(reach)}: a live sandbox module is reached only through \`#sandbox\``;
+  return `${describeSignatureLeafReach(reach)}: a live sandbox module is reached only through \`#sandbox\`, and the live joins only through \`#joins\``;
 };
 const SANDBOX_PLANT_SRC = "packages/devtools-ui/src/sandbox/Sandbox.ts";
 const sandboxDevOnlyPlants = [
@@ -5634,6 +5649,14 @@ const sandboxDevOnlyPlants = [
   { what: "import of `SandboxLive` in a test of another package", rel: "packages/react/test/P.test.tsx", text: 'import { sandboxController } from "../../devtools-ui/src/sandbox/SandboxLive.ts";\n', refused: true },
   { what: "import of `SandboxLive` by a test, from the test directory and not its own `src`", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "./SandboxLive.ts";\n', refused: true },
   { what: "package import of `SandboxLive.js` in a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "@qadi/devtools-ui/lib/sandbox/SandboxLive.js";\n', refused: true },
+  { what: "relative `.ts` import of `JoinsLive`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "./JoinsLive.ts";\n', refused: true },
+  { what: "dynamic `import()` of `JoinsLive`", rel: "packages/devtools-ui/src/Mount.ts", text: 'const live = await import("./joins/JoinsLive.ts");\n', refused: true },
+  { what: "package import of the packed `JoinsLive.js` in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { joins } from "@qadi/devtools-ui/lib/joins/JoinsLive.js";\n', refused: true },
+  { what: "import of `JoinsLive` in a test of another package", rel: "packages/react/test/P.test.tsx", text: 'import { joins } from "../../devtools-ui/src/joins/JoinsLive.ts";\n', refused: true },
+  { what: "`#joins` import in src", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "#joins";\n', refused: false },
+  { what: "import of `JoinsLive` by a test of its own package", rel: "packages/devtools-ui/test/joins/P.test.ts", text: 'import { joins } from "../../src/joins/JoinsLive.ts";\n', refused: false },
+  { what: "import of `JoinsOff`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "./JoinsOff.ts";\n', refused: false },
+  { what: "import of a module whose name only begins with `JoinsLive`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { x } from "./JoinsLiveness.ts";\n', refused: false },
   { what: "`#sandbox` import in src", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "#sandbox";\n', refused: false },
   { what: "`#sandbox` import in a test", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "#sandbox";\n', refused: false },
   { what: "import of `SandboxLive` by a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "../../src/sandbox/SandboxLive.ts";\n', refused: false },

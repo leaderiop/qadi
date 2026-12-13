@@ -11,7 +11,7 @@
  *
  * A second, closed list, `ABSENT_EVERYWHERE`, names strings no chunk of a production build may hold, static or dynamic:
  * `qadi-sandbox-live` is the build marker of the island's live sandbox controller, which only a `development` build may
- * carry (ADR-QD-248, INV-QD-501, T-126-14).
+ * carry (ADR-QD-248, INV-QD-501, T-126-14); `qadi-joins-live` is the live joins' (ADR-QD-249, INV-QD-516, T-127-115).
  *
  * The walk runs first over planted manifests, each with the answer it must give, so a walk that answers the
  * same thing for everything exits 1 before it reads the real build.
@@ -22,7 +22,7 @@ import { join } from "node:path";
 const SENTINEL = "qadi-dock-renderer";
 
 /** Strings that no chunk of the build may hold, whatever loads it. */
-const ABSENT_EVERYWHERE = ["qadi-sandbox-live"];
+const ABSENT_EVERYWHERE = ["qadi-sandbox-live", "qadi-joins-live"];
 
 /** The keys of the chunks reachable from `keys` through `imports` alone, `keys` included. */
 const staticClosure = (manifest, keys) => {
@@ -84,6 +84,7 @@ const selfCheck = () => {
   const lazyManifest = { e: { file: "e.js", isEntry: true, dynamicImports: ["d"] }, d: { file: "d.js" } };
   if (absentIn(lazyManifest, { d: "x qadi-sandbox-live y" }).length !== 1) wrong.push("a listed string in a dynamic chunk must fail");
   if (absentIn(lazyManifest, { e: "qadi-sandbox-live" }).length !== 1) wrong.push("a listed string in an entry chunk must fail");
+  if (absentIn(lazyManifest, { d: "x qadi-joins-live y" }).length !== 1) wrong.push("the live joins' marker in a dynamic chunk must fail");
   if (absentIn(lazyManifest, { d: "qadi-dock-renderer", e: "no marker here" }).length !== 0) {
     wrong.push("chunks that hold no listed string must pass, and the renderer's own sentinel is not on the list");
   }

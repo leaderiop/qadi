@@ -84,7 +84,7 @@ describe("the Log's cause column (BEH-QD-1074)", () => {
     const texts = (dock: MountedDock) => bodyRows(dock).map((row) => cellsOf(row).slice(0, 9).map((cell) => cell.textContent));
 
     expect(texts(joined)).toEqual(texts(plain));
-    expect(joined.model.dock.getSnapshot().rows.map((row) => row.key)).toEqual(plain.model.dock.getSnapshot().rows.map((row) => row.key));
+    expect(joined.model.dock.getSnapshot().rows.map((row) => entryKey(row.entry))).toEqual(plain.model.dock.getSnapshot().rows.map((row) => entryKey(row.entry)));
   });
 
   it("is absent from a dock whose host handed no index: nine columns and no cause markup", async () => {

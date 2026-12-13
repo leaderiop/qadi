@@ -1038,6 +1038,8 @@ try {
 const SENTINEL = "qadi-dock-renderer";
 // The one value the live sandbox controller carries; the default conditions' closure must hold none (ADR-QD-248, T-126-14).
 const SANDBOX_SENTINEL = "qadi-sandbox-live";
+// The one value the live joins carry (ADR-QD-249, INV-QD-516, T-127-115); the default conditions' closure must hold none.
+const JOINS_SENTINEL = "qadi-joins-live";
 // Each binding's own live module carries its own marker, with the island's as its prefix (IN-C-04).
 const REACT_SANDBOX_SENTINEL = `${SANDBOX_SENTINEL}:react`;
 const EFFECT_UI_SANDBOX_SENTINEL = `${SANDBOX_SENTINEL}:effect-ui`;
@@ -1085,10 +1087,12 @@ await import("./k.js");
     const mountDefault = packed.imports?.["#mount"]?.default;
     const timeTravelDefault = packed.imports?.["#timeTravel"]?.default;
     const sandboxDefault = packed.imports?.["#sandbox"]?.default;
+    const joinsDefault = packed.imports?.["#joins"]?.default;
     const entries = Object.values(packed.exports ?? {}).map((entry) => entry.import);
     if (typeof mountDefault !== "string") fail("@qadi/devtools-ui declares no `#mount` default target");
     else if (typeof timeTravelDefault !== "string") fail("@qadi/devtools-ui declares no `#timeTravel` default target");
     else if (typeof sandboxDefault !== "string") fail("@qadi/devtools-ui declares no `#sandbox` default target");
+    else if (typeof joinsDefault !== "string") fail("@qadi/devtools-ui declares no `#joins` default target");
     else if (entries.length === 0 || entries.some((entry) => typeof entry !== "string")) {
       fail("@qadi/devtools-ui declares an exports entry with no `import` file");
     } else {
@@ -1114,6 +1118,8 @@ await import("./k.js");
             else if (specifier === "#timeTravel") queue.push(rel(timeTravelDefault));
             // `#sandbox`'s default is the off module: the live controller is a development-only file no static chain reaches (ADR-QD-248).
             else if (specifier === "#sandbox") queue.push(rel(sandboxDefault));
+            // `#joins`' default is the off module: the live joins are a development-only file no static chain reaches (ADR-QD-249).
+            else if (specifier === "#joins") queue.push(rel(joinsDefault));
             else if (specifier.startsWith(".")) queue.push(join(dirname(file), specifier));
             // Any other way into the island is one this walk does not follow, so a sentinel reached through it would pass.
             else if (specifier.startsWith("#") || specifier.startsWith("@qadi/devtools-ui")) {
@@ -1129,6 +1135,11 @@ await import("./k.js");
       for (const file of staticClosure) {
         if (withoutComments(readFileSync(join(island.target, file), "utf8")).includes(SANDBOX_SENTINEL)) {
           fail(`@qadi/devtools-ui/${file} holds the sandbox sentinel "${SANDBOX_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live sandbox`);
+        }
+      }
+      for (const file of staticClosure) {
+        if (withoutComments(readFileSync(join(island.target, file), "utf8")).includes(JOINS_SENTINEL)) {
+          fail(`@qadi/devtools-ui/${file} holds the joins sentinel "${JOINS_SENTINEL}" and is in the static closure of an entry point, so a production bundle carries the live joins`);
         }
       }
       // The sandbox banner's host is the live controller's alone (ADR-QD-248, BEH-QD-1038): a default static closure that reaches it
@@ -1340,6 +1351,69 @@ process.exit(0);
       }
     } catch (error) {
       fail(`resolving the packed sandbox controller under each condition failed:\n${why(error)}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Check 3m — the joins resolve through the island's `#joins` condition (ADR-QD-249, BEH-QD-1074, INV-QD-516, T-127-115).
+//
+// `#joins` is resolved by the packed `imports` map as `#sandbox` is, and no `exports` entry reaches it, so the probe sits inside
+// the installed package and imports it under each condition in a child process of its own, behind a resolve hook that records
+// which joins file was loaded. The default conditions must load `JoinsOff.js` alone and give joins marked `off` with no cause
+// join and no chip; `--conditions=development` must load `JoinsLive.js` alone and give the ones marked with the sentinel,
+// a cause join and the chip. A production bundle that carried the live joins would fail the first.
+// ---------------------------------------------------------------------------
+
+{
+  const island = installed.find((candidate) => candidate.name === "@qadi/devtools-ui");
+  if (island === undefined) fail("@qadi/devtools-ui is not packed, so the joins condition check has nothing to read");
+  else {
+    writeFileSync(
+      join(island.target, "probe-joins.mjs"),
+      `import { registerHooks } from "node:module";
+const seen = [];
+registerHooks({
+  resolve(specifier, context, next) {
+    const resolved = next(specifier, context);
+    seen.push(resolved.url);
+    return resolved;
+  },
+});
+const { joins } = await import("#joins");
+console.log(
+  JSON.stringify({
+    build: joins.build,
+    chip: joins.chip,
+    causeOf: typeof joins.causeOf,
+    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/joins/")).map((url) => url.split("/").at(-1)),
+  }),
+);
+process.exit(0);
+`,
+    );
+    try {
+      const joinsOf = (flags) =>
+        JSON.parse(
+          execFileSync("node", [...flags, "probe-joins.mjs"], { cwd: island.target, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS })
+            .trim()
+            .split("\n")
+            .at(-1) ?? "{}",
+        );
+      const off = joinsOf([]);
+      const live = joinsOf(["--conditions=development"]);
+      const loads = (probe) => (probe.files ?? []).join(", ");
+      if (loads(off) !== "JoinsOff.js" || off.build !== "off" || off.chip !== false || off.causeOf !== "undefined") {
+        fail(`the default conditions loaded [${loads(off)}] with build ${JSON.stringify(off.build)}, chip ${JSON.stringify(off.chip)} and causeOf ${JSON.stringify(off.causeOf)}, wanted JoinsOff.js alone, build "off", no chip and no cause join`);
+      }
+      if (loads(live) !== "JoinsLive.js" || live.build !== JOINS_SENTINEL || live.chip !== true || live.causeOf !== "function") {
+        fail(`--conditions=development loaded [${loads(live)}] with build ${JSON.stringify(live.build)}, chip ${JSON.stringify(live.chip)} and causeOf ${JSON.stringify(live.causeOf)}, wanted JoinsLive.js alone, build "${JOINS_SENTINEL}", the chip and a cause join`);
+      }
+      if (loads(off) === "JoinsOff.js" && loads(live) === "JoinsLive.js" && off.build === "off" && live.build === JOINS_SENTINEL) {
+        console.log("joins: the default conditions load JoinsOff.js with no cause join and no chip, --conditions=development loads JoinsLive.js and carries the sentinel");
+      }
+    } catch (error) {
+      fail(`resolving the packed joins under each condition failed:\n${why(error)}`);
     }
   }
 }

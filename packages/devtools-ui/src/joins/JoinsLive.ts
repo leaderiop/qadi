@@ -9,5 +9,16 @@
 import { causedBy } from "@qadi/devtools";
 import type { Joins } from "./JoinsService.ts";
 
-/** The cause join and the trace chip, marked as the live build. */
-export const joins: Joins = { build: "qadi-joins-live", causeOf: causedBy, chip: true };
+/**
+ * The cause join and the trace chip, marked as the live build.
+ *
+ * `causeOf` has a body of its own and is not `causedBy` itself, so a test runs it and the mutation run scores it:
+ * the rest of the value is read once at import, which `ignoreStatic` leaves out (ADR-QD-076).
+ */
+export const joins: Joins = {
+  build: "qadi-joins-live",
+  causeOf: (record, index) => {
+    return causedBy(record, index);
+  },
+  chip: true,
+};

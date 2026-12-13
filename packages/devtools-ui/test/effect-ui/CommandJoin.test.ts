@@ -58,7 +58,8 @@ describe("the Log joins a decision to the Command that caused it (DVJOIN-02, BEH
       const arrivals = yield* Queue.unbounded<ReturnType<typeof decisionRecord>>();
       const publish = Publish.toLayer(() =>
         Effect.gen(function* () {
-          const span = yield* Effect.currentSpan;
+          // A Command's handler runs inside the run's own span, so there is always one to read.
+          const span = yield* Effect.currentSpan.pipe(Effect.orDie);
           const at = yield* Clock.currentTimeMillis;
           yield* Queue.offer(arrivals, decisionRecord({ evaluationId: "publish", at, traceId: span.traceId }));
         }),

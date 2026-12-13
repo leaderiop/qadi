@@ -17,6 +17,7 @@ export const perFileFloor = [
   "packages/devtools-ui/src/sandbox/SandboxLive.ts",
   "packages/devtools-ui/src/banner/BannerHost.ts",
   "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
+  "packages/devtools-ui/src/joins/JoinsLive.ts",
   "packages/devtools-ui/src/styles/Stylesheet.ts",
 ];
 
@@ -84,6 +85,7 @@ export default {
     "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
     "packages/devtools-ui/src/sandbox/SandboxController.ts",
     "packages/devtools-ui/src/sandbox/SandboxLive.ts",
+    "packages/devtools-ui/src/joins/JoinsLive.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

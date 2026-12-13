@@ -65,6 +65,7 @@ const EXPECTED_FLOOR = {
     "packages/devtools-ui/src/sandbox/SandboxLive.ts",
     "packages/devtools-ui/src/banner/BannerHost.ts",
     "packages/devtools-ui/src/effect-ui/TimeTravelLive.ts",
+    "packages/devtools-ui/src/joins/JoinsLive.ts",
     "packages/devtools-ui/src/styles/Stylesheet.ts",
   ],
   "stryker.cli.mjs": [
