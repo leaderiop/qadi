@@ -5,17 +5,17 @@ milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
 current_plan: 34
-status: executing
-stopped_at: Completed 127-37-PLAN.md
-last_updated: "2026-12-13T14:35:47.539Z"
+status: verifying
+stopped_at: Completed 127-38-PLAN.md
+last_updated: "2026-12-13T14:51:48.023Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 1ff179a0b23c0f23b8aab24ae3cb2330ba7adb89
+state_head: cb0377b24050bba49b6f93b5a87a8c083bf41eb7
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 231
+  completed_plans: 232
   percent: 78
 ---
 
@@ -33,7 +33,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 Phase: 127 — Beyond the browser
 Current Plan: 34
 Total Plans in Phase: 34
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
 
 Progress: [████████░░] 78%
@@ -1291,6 +1291,7 @@ Progress: [████████░░] 78%
 | Phase 127 P35 | 80 min | 3 tasks | 17 files |
 | Phase 127 P36 | 16 min | 3 tasks | 16 files |
 | Phase 127 P37 | 2h 15m | 3 tasks | 17 files |
+| Phase 127 P38 | 13 min | 3 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -2495,6 +2496,7 @@ Progress: [████████░░] 78%
 - [Phase 127]: 127-35: spec sentences written before the code were corrected to the built code (never the reverse); the qadi mcp description stays read-only as built, left to plan 36 or the phase review
 - [Phase 127]: 127-36: qadi mcp's description is true in both modes (read-only unless --dev-writes adds the in-memory draft tools against a development server); eight breaking paragraphs across the four changesets, each with its own 0.13 guide section
 - [Phase 127]: 127-37: equivalent and unreachable mutants are recorded with reasons in the SUMMARY, never suppressed; no source changed, no floor or threshold lowered; the measured commit is 0df1dac44 (127-37-mutation.sha)
+- [Phase 127]: Gate 14 calls every value phase 127 published from @qadi/devtools (joins, runPins, PIN_TEXT_BOUND, simulate, remedyRunOf, RemedyRun, CatalogueWire) through the packed root
 
 ### Pending Todos
 
@@ -2627,8 +2629,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T14:35:46.601Z
-Stopped at: Completed 127-37-PLAN.md
+Last session: 2026-12-13T14:51:47.064Z
+Stopped at: Completed 127-38-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
