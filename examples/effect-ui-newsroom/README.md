@@ -225,6 +225,16 @@ development servers both report `Server`, so naming both is refused with exit co
 `Edge` shares the one dock. `e2e/cli-devtools.spec.ts` drives all of it in Chromium against the e2e build (the second
 upstream is `e2e/support/EdgeUpstream.ts`, the bin is `e2e/support/QadiProcess.ts`).
 
+### The trace chip and Effect DevTools
+
+In development the Inspector's trace id has one action, `Copy for Effect DevTools`. It copies the full id and says so; it
+does not open Effect DevTools, whose protocol has no request that does. The server provides Effect's own `DevTools.layer()`
+under a development deployment (`src/server/EffectDevtools.ts`, chosen by the `NODE_ENV` the devtools routes read), so run
+Effect DevTools (its server listens on `ws://localhost:34437`), start this app with `pnpm dev`, open a decision in the dock,
+press `Copy for Effect DevTools`, and search the copied id in the Tracer. A production server provides no layer and sends no
+span. `test/EffectDevtoolsTrace.test.ts` runs effect's `DevToolsServer.run` in-process, evaluates through this app's layer
+under `DevTools.layerSocket`, and finds a received `qadi.evaluate` span whose trace id is the decision record's `traceId`.
+
 ---
 
 ## What building it found

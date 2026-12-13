@@ -95,7 +95,7 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Effect joins (DVJOIN)
 
-- [ ] **DVJOIN-01**: A decision's trace-id chip opens the same trace in Effect DevTools (development only).
+- [ ] **DVJOIN-01**: A decision's trace-id chip copies and identifies the decision's trace for Effect DevTools (development only), proven to be the same trace.
 - [ ] **DVJOIN-02**: In an Effect UI host, a decision shows the command that caused it, joined through a `MessageLog` fanout by trace id.
 
 ### Verification (DVVER)

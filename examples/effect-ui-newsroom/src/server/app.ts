@@ -74,9 +74,10 @@ const makeKey = Effect.gen(function* () {
 /**
  * What `NODE_ENV` makes of the devtools server's deployment: production mounts only the decision stream and the
  * diagnostics route, each still guarded by `devtools:read`; anything else, including no value, mounts all four.
- * Read through `Config`, so a test's provider answers it and `process.env` is named nowhere.
+ * Read through `Config`, so a test's provider answers it and `process.env` is named nowhere. `EffectDevtools.ts` reads the
+ * same answer, so the Effect DevTools layer and the devtools routes agree on what a production deployment is.
  */
-const deploymentOf = Config.map(
+export const deploymentOf = Config.map(
   Config.withDefault(Config.String("NODE_ENV"), "development"),
   (mode) =>
     mode === "production"
