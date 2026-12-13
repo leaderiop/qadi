@@ -6,6 +6,7 @@ import * as Predicate from "effect/Predicate";
 import * as Runtime from "effect/Runtime";
 import * as CliError from "effect/cli/CliError";
 import type { ListenFailed, PortInUse, TooManyUpstreams } from "./devtools/Serve.ts";
+import type { DuplicateEnvironment, UpstreamAt } from "./devtools/Upstreams.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
@@ -63,6 +64,7 @@ export type CliRefusal =
   | CredentialOnArgv
   | DecisionNotRetained
   | DuplicateCredential
+  | DuplicateEnvironment
   | HeaderFlagMalformed
   | HeadersMalformed
   | InsecureUpstream
@@ -70,6 +72,7 @@ export type CliRefusal =
   | NoDiagnosticsRoute
   | PortInUse
   | TooManyUpstreams
+  | UpstreamAt
   | UpstreamMalformed
   | UpstreamRedirected
   | UpstreamRefused
@@ -83,6 +86,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     CredentialOnArgv: () => ExitCode.Usage(),
     DecisionNotRetained: () => ExitCode.Refused(),
     DuplicateCredential: () => ExitCode.Usage(),
+    DuplicateEnvironment: () => ExitCode.Usage(),
     HeaderFlagMalformed: () => ExitCode.Usage(),
     HeadersMalformed: () => ExitCode.Usage(),
     InsecureUpstream: () => ExitCode.Usage(),
@@ -90,6 +94,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     NoDiagnosticsRoute: () => ExitCode.Refused(),
     PortInUse: () => ExitCode.Unreachable(),
     TooManyUpstreams: () => ExitCode.Usage(),
+    UpstreamAt: ({ refusal }) => exitCodeOf(refusal),
     UpstreamMalformed: () => ExitCode.Malformed(),
     UpstreamRedirected: () => ExitCode.Refused(),
     UpstreamRefused: () => ExitCode.Refused(),
@@ -103,6 +108,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   CredentialOnArgv: true,
   DecisionNotRetained: true,
   DuplicateCredential: true,
+  DuplicateEnvironment: true,
   HeaderFlagMalformed: true,
   HeadersMalformed: true,
   InsecureUpstream: true,
@@ -110,6 +116,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   NoDiagnosticsRoute: true,
   PortInUse: true,
   TooManyUpstreams: true,
+  UpstreamAt: true,
   UpstreamMalformed: true,
   UpstreamRedirected: true,
   UpstreamRefused: true,

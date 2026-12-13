@@ -18,8 +18,8 @@ import * as CliError from "effect/cli/CliError";
 import { decodeIslandConfig, SESSION_HEADER } from "../../src/IslandContract.ts";
 import { PAGE_HEADERS } from "../../src/devtools/Page.ts";
 import { ListenFailed, PortInUse, TooManyUpstreams } from "../../src/devtools/Serve.ts";
-import { fixtureUpstream } from "../support/FixtureUpstream.ts";
-import { codeOf, startDevtools } from "../support/RunningDevtools.ts";
+import { fixtureFetch, fixtureUpstream } from "../support/FixtureUpstream.ts";
+import { codeOf, LoopbackListener, startDevtools } from "../support/RunningDevtools.ts";
 import { CONFIG, request, runningApp } from "../support/ServedApp.ts";
 
 describe("qadi devtools: the served page", () => {
@@ -226,15 +226,19 @@ describe("qadi devtools: the command", () => {
   it.live("serves as many upstreams as the dock reads, each listed in the page's configuration", () =>
     Effect.scoped(
       Effect.gen(function* () {
-        const fixture = yield* fixtureUpstream();
-        const run = yield* startDevtools(fixture, Array.from({ length: MAX_UPSTREAMS - 1 }, () => fixture.text));
+        // Each upstream reports an environment of its own, which the command requires.
+        const fixtures = yield* Effect.forEach(Array.from({ length: MAX_UPSTREAMS }, (_, i) => i), (i) =>
+          fixtureUpstream({ environment: `env-${i}`, prefix: `/u${i}` }),
+        );
+        const [head = yield* Effect.die("no fixture"), ...rest] = fixtures;
+        const run = yield* startDevtools(head, rest.map(({ text }) => text), undefined, LoopbackListener, fixtureFetch(fixtures));
         yield* run.until(() => run.out().length === 1);
         const served = new RegExp(`^Devtools for ${MAX_UPSTREAMS} upstreams at (http://127\\.0\\.0\\.1:\\d+)/#s=([A-Za-z0-9_-]{43}) `).exec(run.out()[0] ?? "");
         expect(served).not.toBeNull();
         const config = yield* Effect.promise(() =>
           fetch(`${served?.[1]}/qadi-cli/config`, { headers: { [SESSION_HEADER]: served?.[2] ?? "" } }).then((response) => response.json()),
         );
-        expect(config).toEqual({ upstreams: Array.from({ length: MAX_UPSTREAMS }, () => ({ label: fixture.text })) });
+        expect(config).toEqual({ upstreams: fixtures.map(({ text }) => ({ label: text })) });
         yield* run.stop;
       }),
     ),
