@@ -81,6 +81,7 @@ describe("a non-credential header", () => {
       expect(list.map((header) => header.name)).toEqual(["x-trace", "accept"]);
       expect(list.map((header) => Redacted.value(header.value))).toEqual(["abc", "text/plain"]);
       expect(String(list[0]?.value)).toBe("<redacted>");
+      expect(list.map((header) => header.secret)).toEqual([false, false]);
     }),
   );
 

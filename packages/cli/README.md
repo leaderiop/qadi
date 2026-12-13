@@ -35,7 +35,8 @@ Every command refuses a credential that arrives any other way, before it makes a
 - A credential header set twice (`QADI_TOKEN` beside an `Authorization` line, or one header on two lines) is refused rather
   than letting one value win in silence.
 - With a credential configured, an upstream must be `https:` or a loopback address (`127.0.0.1`, `[::1]`, `localhost`); an
-  `http:` URL to any other host is refused, and no flag overrides it.
+  `http:` URL to any other host is refused, and no flag overrides it. `QADI_TOKEN` and every `QADI_HEADERS` line count as a
+  credential, whatever the header's name; a `--header` does not.
 
 A refusal is one plain sentence on standard error that names its cause and one fix. It names a header by its name, a URL by its
 scheme, host and prefix, and a line by its number, and never prints a credential, a header value, a query string or a userinfo.

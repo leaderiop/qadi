@@ -27,6 +27,7 @@ export const MCP_PROTOCOLS = [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18] 
 export const fixtureBearer = (token: string = FIXTURE_TOKEN): Header => ({
   name: "authorization",
   value: Redacted.make(`Bearer ${token}`),
+  secret: true,
 });
 
 /**

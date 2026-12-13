@@ -31,7 +31,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import type { DevtoolsRoute } from "@qadi/http";
 
-const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value) });
+const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value), secret: true });
 
 const bearer: HeaderList = [header("authorization", `Bearer ${FIXTURE_TOKEN}`)];
 

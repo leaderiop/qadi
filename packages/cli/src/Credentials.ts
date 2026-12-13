@@ -74,10 +74,17 @@ export class DuplicateCredential extends Data.TaggedError("DuplicateCredential")
   }
 }
 
-/** One header the CLI sends: a lowercase name and a value held redacted from the moment it is read. */
+/**
+ * One header the CLI sends: a lowercase name and a value held redacted from the moment it is read.
+ *
+ * `secret` says where it came from: `true` for `QADI_TOKEN` and every `QADI_HEADERS` line, whatever its name, and `false`
+ * for `--header`. A header read from the environment is a credential, because that is the channel a secret is told to use,
+ * and a name list could never know every secret header a server reads (T-127-15).
+ */
 export interface Header {
   readonly name: string;
   readonly value: Redacted.Redacted<string>;
+  readonly secret: boolean;
 }
 
 /** The headers every request carries, in the order they were read. */
@@ -114,7 +121,7 @@ const parseHeaderLines = (text: string): Effect.Effect<HeaderList, HeadersMalfor
       const header = splitHeader(line);
       return header === undefined
         ? Effect.fail(new HeadersMalformed({ line: number }))
-        : Effect.succeed({ name: header.name, value: Redacted.make(header.value) });
+        : Effect.succeed({ name: header.name, value: Redacted.make(header.value), secret: true });
     },
   );
 
@@ -133,6 +140,7 @@ const firstDuplicateCredential = (list: HeaderList): string | undefined => {
  * The credential headers from the environment, every value held `Redacted` from the moment it is read.
  *
  * `QADI_TOKEN` becomes `authorization: Bearer <token>`, and `QADI_HEADERS` (newline-separated `Name: value`) follows it.
+ * Every header read here is marked `secret`, so `parseUpstream` keeps each of them off a cleartext remote upstream.
  * Both are redacted config reads, so no Qadi source reads the environment itself and the ambient `ConfigProvider` is the
  * only door; neither set gives an empty list. The plain text of `QADI_HEADERS` lives only inside this function. A
  * failure of the provider itself is a defect, not an outcome: the environment cannot fail to read.
@@ -145,7 +153,7 @@ export const readCredentials: Effect.Effect<HeaderList, HeadersMalformed | Dupli
   const headers = yield* Config.option(Config.Redacted("QADI_HEADERS"));
   const bearer: HeaderList = Option.match(token, {
     onNone: () => [],
-    onSome: (secret) => [{ name: "authorization", value: Redacted.make(`Bearer ${Redacted.value(secret)}`) }],
+    onSome: (secret) => [{ name: "authorization", value: Redacted.make(`Bearer ${Redacted.value(secret)}`), secret: true }],
   });
   const lines = yield* Option.match(headers, {
     onNone: () => Effect.succeed<HeaderList>([]),

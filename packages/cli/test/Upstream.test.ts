@@ -2,11 +2,13 @@ import { inspect } from "node:util";
 import { describe, expect, it } from "@effect/vitest";
 import { cliText, Grant } from "@qadi/devtools";
 import * as Cause from "effect/Cause";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as CliError from "effect/cli/CliError";
-import type { HeaderList } from "../src/Credentials.ts";
+import { readCredentials, type HeaderList } from "../src/Credentials.ts";
+import { argvHeaders } from "../src/Flags.ts";
 import { exitCodeOf } from "../src/ExitCode.ts";
 import {
   CredentialInUrl,
@@ -30,7 +32,8 @@ import {
 } from "./support/FixtureUpstream.ts";
 import { assertNoSecret, withCapturedOutput } from "./support/SecretSearch.ts";
 
-const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value) });
+/** A header as the environment gives it (`secret`), or as `--header` gives it when `secret` is `false`. */
+const header = (name: string, value: string, secret = true): HeaderList[number] => ({ name, value: Redacted.make(value), secret });
 
 const bearer = (token: string): HeaderList => [header("authorization", `Bearer ${token}`)];
 
@@ -224,7 +227,7 @@ describe("parseUpstream", () => {
 
   it.effect("admits http to another host with no credential, and refuses it with one, naming only the label", () =>
     Effect.gen(function* () {
-      expect(yield* parseUpstream("http://api.example.test", [header("x-trace", "a")])).toEqual({
+      expect(yield* parseUpstream("http://api.example.test", [header("x-trace", "a", false)])).toEqual({
         origin: "http://api.example.test",
         prefix: undefined,
         label: "http://api.example.test",
@@ -239,9 +242,32 @@ describe("parseUpstream", () => {
   it.effect("refuses http to another host when any header of the list is a credential, not only when all are", () =>
     Effect.gen(function* () {
       const failure = yield* Effect.flip(
-        parseUpstream("http://api.example.test", [header("x-trace", "a"), header("authorization", "Bearer s3cret")]),
+        parseUpstream("http://api.example.test", [header("x-trace", "a", false), header("authorization", "Bearer s3cret")]),
       );
       expect(failure).toEqual(new InsecureUpstream({ label: "http://api.example.test" }));
+    }),
+  );
+
+  it.effect("refuses http to another host for a QADI_HEADERS line whatever its name, and admits it to loopback", () =>
+    Effect.gen(function* () {
+      for (const name of ["x-tenant-key", "api-key", "x-goog-api-key", "x-session"]) {
+        const failure = yield* Effect.flip(parseUpstream("http://api.example.test", [header(name, "k")]));
+        expect(failure).toEqual(new InsecureUpstream({ label: "http://api.example.test" }));
+        expect((yield* parseUpstream("http://127.0.0.1:8080", [header(name, "k")])).label).toBe("http://127.0.0.1:8080");
+      }
+    }),
+  );
+
+  it.effect("reads the rule from where a header came, so the environment's headers each count", () =>
+    Effect.gen(function* () {
+      const env = yield* readCredentials.pipe(
+        Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord({ QADI_HEADERS: "X-Tenant-Key: k" }))),
+      );
+      expect(yield* Effect.flip(parseUpstream("http://api.example.test", env))).toEqual(
+        new InsecureUpstream({ label: "http://api.example.test" }),
+      );
+      const argv = yield* argvHeaders(["X-Tenant-Key: k"]);
+      expect((yield* parseUpstream("http://api.example.test", argv)).label).toBe("http://api.example.test");
     }),
   );
 

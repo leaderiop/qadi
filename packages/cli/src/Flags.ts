@@ -28,6 +28,6 @@ export const argvHeaders = (
       const header = splitHeader(value);
       if (header === undefined) return yield* new HeaderFlagMalformed({ position: index + 1 });
       if (isCredentialHeader(header.name)) return yield* new CredentialOnArgv({ name: header.name });
-      return { name: header.name, value: Redacted.make(header.value) };
+      return { name: header.name, value: Redacted.make(header.value), secret: false };
     }),
   );

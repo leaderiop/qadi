@@ -69,6 +69,17 @@ describe("readCredentials", () => {
     }),
   );
 
+  it.effect("marks every header it reads as secret, the bearer and each QADI_HEADERS line whatever its name", () =>
+    Effect.gen(function* () {
+      const list = yield* readWith({ QADI_TOKEN: TOKEN, QADI_HEADERS: `Cookie: ${COOKIE}\nX-Tenant-Key: ${KEY}` });
+      expect(list.map((header) => [header.name, header.secret])).toEqual([
+        ["authorization", true],
+        ["cookie", true],
+        ["x-tenant-key", true],
+      ]);
+    }),
+  );
+
   it.effect("refuses QADI_TOKEN beside an Authorization line, naming the header and no value", () =>
     Effect.gen(function* () {
       const failure = yield* Effect.flip(readWith({ QADI_TOKEN: TOKEN, QADI_HEADERS: `Authorization: Bearer ${KEY}` }));

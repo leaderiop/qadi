@@ -13,7 +13,7 @@ import * as CliError from "effect/cli/CliError";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as Headers from "effect/http/Headers";
 import * as HttpClient from "effect/http/HttpClient";
-import { isCredentialHeader, type HeaderList } from "./Credentials.ts";
+import type { HeaderList } from "./Credentials.ts";
 
 /**
  * The upstream a command talks to: an origin, an optional path prefix and the label every sentence names it by.
@@ -270,7 +270,8 @@ export const refusalOf = (read: UpstreamRead, label: string): UpstreamRefusal | 
  * Parses the upstream URL a command was given, under the one rule every command shares (DVCLI-01, T-127-60).
  *
  * Only `https:`, or `http:`, is admitted; `http:` to a host that is not loopback is refused when `headers` holds a
- * credential, because a credential never travels in clear to another host, and there is no flag to allow it. Userinfo
+ * `secret` one (`QADI_TOKEN` or any `QADI_HEADERS` line, whatever its name), because a credential never travels in clear to
+ * another host, and there is no flag to allow it. Userinfo
  * is refused before the scheme is read. Every refusal names the scheme, host and prefix at most: the text, the query
  * and the fragment are never echoed. A query or fragment is dropped, since no request carries it.
  */
@@ -290,7 +291,7 @@ export const parseUpstream = (
     const path = url.pathname.replace(/\/+$/, "");
     const prefix = isPrefix(path) ? path : undefined;
     const label = url.origin + (prefix ?? "");
-    if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname) && headers.some((one) => isCredentialHeader(one.name))) {
+    if (url.protocol === "http:" && !LOOPBACK_HOSTS.has(url.hostname) && headers.some((one) => one.secret)) {
       return yield* new InsecureUpstream({ label });
     }
     return { origin: url.origin, prefix, label };
