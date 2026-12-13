@@ -1,7 +1,7 @@
 import { makeSubject, valueLabel } from "@qadi/core";
 import type { Redaction } from "@qadi/core";
-import { candidatesOf, DirectoryState, Grant, grantsOf, matrixText, whoCan, whoCanText } from "@qadi/devtools";
-import type { CatalogueWire, WhoCan, WhoCanAnswer, WhoCanLimit } from "@qadi/devtools";
+import { candidatesOf, DirectoryState, matrixText, whoCanRun, whoCanText } from "@qadi/devtools";
+import type { CatalogueWire, WhoCan, WhoCanLimit, WhoCanResult } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Match from "effect/Match";
@@ -94,7 +94,7 @@ export const rowOf: (row: WhoCan) => WhoCanRow = Match.type<WhoCan>().pipe(
 );
 
 /** The answer of one run: the dock's heading and summary, the rows in the order the model's three lists give them, and the limits. */
-export const answerOf = (answer: WhoCanAnswer): WhoCanToolAnswer => ({
+export const answerOf = (answer: WhoCanResult): WhoCanToolAnswer => ({
   _tag: "WhoCanAnswer",
   heading: whoCanText.allowedHeading(answer, false),
   summary: whoCanText.summary(answer),
@@ -105,7 +105,8 @@ export const answerOf = (answer: WhoCanAnswer): WhoCanToolAnswer => ({
 
 /**
  * The handler of `who_can` for one upstream: `read` and `whoCan` first, then the inputs, then the policy, then one sealed run of
- * `@qadi/devtools`' `whoCan` over fixtures at their fail-closed defaults.
+ * `@qadi/devtools`' `whoCanRun` over fixtures at their fail-closed defaults: the run alone, with no `measured` record, since no
+ * dock holds this answer and no stale check reads it.
  *
  * A token without either grant is refused before anything is decoded or read, and the question is the model's own: the candidates
  * are `candidatesOf` the catalogue's roles and the typed subjects, which states how many it left out. The server's own directory is
@@ -124,16 +125,9 @@ export const whoCanHandler =
         typed: typed.map((subject) => makeSubject(subject)),
         directory: DirectoryState.NoDirectory(),
       });
-      const answer = yield* whoCan(
+      const answer = yield* whoCanRun(
         { policy, action: query.action, resource, candidates: asked.candidates, source: { _tag: "Fixtures" }, faults: HashMap.empty() },
-        {
-          // `catalogue` and `grants` only fill the answer's `measured` record, the dock's stale check, which `answerOf` never
-          // reads: the model requires them, so they say "nothing held" and no branch decides them.
-          catalogue: {},
-          grants: grantsOf(() => Grant.NotGranted()),
-          directory: DirectoryState.NoDirectory(),
-          omitted: asked.omitted,
-        },
+        { directory: DirectoryState.NoDirectory(), omitted: asked.omitted },
       );
       return answerOf(answer);
     });
