@@ -554,6 +554,33 @@ const toolDrift = (toolkit, rows, mode, toolkitName) => {
   return messages;
 };
 
+/**
+ * Whether a bin-only package's tools are read, decided from the document and the build together: `"skip"` when it builds
+ * no toolkit and documents no tool, `"read"` when it does both, and otherwise the one message that refuses the disagreement,
+ * so a moved or renamed `Toolkits.js` cannot silence the check while the Tools table still has rows (WR-B-04).
+ */
+const toolsPresence = (packageName, built, rows) =>
+  !built && rows === 0
+    ? "skip"
+    : !built
+      ? `[tools-build] ${packageName}'s Tools table has ${rows} row(s) and lib/src/mcp/Toolkits.js is missing: build the package, or remove the rows`
+      : rows === 0
+        ? `[tools] ${packageName} serves tools and its section holds no Tools table.`
+        : "read";
+
+{
+  const planted = [
+    ["no toolkit and no rows", false, 0, "skip"],
+    ["rows and no built toolkit", false, 2, "[tools-build]"],
+    ["a built toolkit and no rows", true, 0, "[tools]"],
+    ["a built toolkit and rows", true, 2, "read"],
+  ];
+  for (const [label, built, rows, expected] of planted) {
+    const got = toolsPresence("@planted/cli", built, rows);
+    if (!got.startsWith(expected)) fail("scripts/check-api-surface.mjs", `[tools-self-check] ${label} read as "${got}", planted ${expected}`);
+  }
+}
+
 {
   const toolkit = new Map([["a", "A."], ["b", "B."]]);
   const row = (name, description, mode = "read-only") => ({ name, description, mode });
@@ -581,10 +608,11 @@ const TOOLKITS = [
 
 for (const pkg of publicPackages.filter((p) => p.binOnly)) {
   const where = `packages/${pkg.dir}`;
-  if (!existsSync(join(ROOT, where, "lib", "src", "mcp", "Toolkits.js"))) continue;
-  const rows = toolsTableOf(overview, pkg.name);
-  if (rows === undefined || rows.length === 0) {
-    fail("spec/overview.md", `[tools] ${pkg.name} serves tools and its section holds no Tools table.`);
+  const rows = toolsTableOf(overview, pkg.name) ?? [];
+  const presence = toolsPresence(pkg.name, existsSync(join(ROOT, where, "lib", "src", "mcp", "Toolkits.js")), rows.length);
+  if (presence === "skip") continue;
+  if (presence !== "read") {
+    fail(presence.startsWith("[tools-build]") ? where : "spec/overview.md", presence);
     continue;
   }
   for (const { module, exported, name, mode } of TOOLKITS) {
