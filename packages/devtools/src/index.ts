@@ -43,6 +43,8 @@ export { CATALOGUE_TEXT_BOUND, CatalogueWire, decodeCatalogue } from "./model/Ca
 export type { CatalogueWireRead } from "./model/CatalogueWire.ts";
 export { cliText } from "./model/CliText.ts";
 export type { CliText } from "./model/CliText.ts";
+export { COMMAND_INDEX_BOUND, CausedBy, causedBy } from "./model/CommandIndex.ts";
+export type { CommandIndex } from "./model/CommandIndex.ts";
 export { ConnectionView } from "./model/Connection.ts";
 export { NeverAsked, neverAsked } from "./model/Coverage.ts";
 export type {

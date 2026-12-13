@@ -4,7 +4,9 @@
  * The island's tests pin what the panels paint; these pin the sentences that are built from a value, so a plural,
  * a first line or a disclosure's two states cannot drift where only a CLI or an MCP server would read them.
  */
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { CausedBy } from "../../src/model/CommandIndex.ts";
 import { dockText } from "../../src/model/DockText.ts";
 
 describe("the dock's own words are built from the values they are given", () => {
@@ -322,4 +324,61 @@ describe("a row's verdict labels and ids words (DVCLI-01, ADR-QD-246)", () => {
   it("words the Inspector's sub-view labels once, in the model", () => {
     expect(dockText.subViews).toEqual({ whyNot: "Why not", explanation: "Explanation", trace: "Trace", rawJson: "Raw JSON" });
   });
+});
+
+describe("the joins' words are the UI-SPEC's (DVJOIN-01, DVJOIN-02, INV-QD-516)", () => {
+  const { joins } = dockText;
+
+  it("the trace chip's action, description, three results and fallback say that it copies and never that it opens", () => {
+    expect(joins.copyTrace).toBe("Copy for Effect DevTools");
+    expect(joins.copyTraceDescription).toBe(
+      "Effect DevTools receives this trace when the app that made the decision provides Effect's DevTools layer.",
+    );
+    expect(joins.copy).toEqual({
+      copied: "Trace id copied. In Effect DevTools, open the Tracer and find the trace with this id.",
+      unavailable: "Copying is not available on this page. Select the trace id, then copy it with your keyboard or menu.",
+      refused: "The browser refused the copy. Select the trace id, then copy it with your keyboard or menu.",
+    });
+    expect(joins.selectTrace).toBe("Select trace id");
+    // The only `open` is the reader's own step in Effect DevTools, never the chip's.
+    for (const word of [joins.copyTrace, joins.copyTraceDescription, joins.selectTrace]) expect(word).not.toMatch(/open/i);
+  });
+
+  it("the column header is `cause`, and each state's cell and description are the UI-SPEC's", () => {
+    expect(joins.cause).toBe("cause");
+    const command = CausedBy.Command({ name: "Publish", path: "Article/editor" });
+    expect(joins.cell(command)).toBe("Publish (Article/editor)");
+    expect(joins.description(command)).toBe("caused by Command Publish (Article/editor)");
+    expect(joins.cell(CausedBy.NoCommandRecorded())).toBe("none recorded");
+    expect(joins.description(CausedBy.NoCommandRecorded())).toBe("no command recorded for this trace");
+    expect(joins.cell(CausedBy.NotRecording())).toBe("not covered");
+    expect(joins.description(CausedBy.NotRecording())).toBe(
+      "the command index does not cover this decision: it started after it, or dropped its oldest entries to make room",
+    );
+  });
+
+  it("no output of any joins word is blank or says `no cause`, in any case, over names and paths of any text", () => {
+    const outputs = (name: string, path: string): ReadonlyArray<string> => {
+      const states = [CausedBy.Command({ name, path }), CausedBy.NoCommandRecorded(), CausedBy.NotRecording()];
+      return [
+        joins.cause,
+        joins.copyTrace,
+        joins.copyTraceDescription,
+        ...Object.values(joins.copy),
+        joins.selectTrace,
+        ...states.flatMap((state) => [joins.cell(state), joins.description(state)]),
+      ];
+    };
+    fc.assert(
+      fc.property(fc.string(), fc.string(), (name, path) => {
+        // A name that itself spells the phrase is the host's text, not a word of the join.
+        const hostText = `${name} ${path}`.toLowerCase().includes("no cause");
+        for (const output of outputs(name, path)) {
+          expect(output).not.toBe("");
+          if (!hostText) expect(output.toLowerCase()).not.toContain("no cause");
+        }
+      }),
+      { numRuns: 500 },
+    );
+  }, 60_000);
 });

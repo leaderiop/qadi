@@ -8,9 +8,10 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels and the replay labels say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
  */
 import type { Resource } from "@qadi/core";
+import { CausedBy } from "./CommandIndex.ts";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 import type { NodeStatus } from "./Inspect.ts";
 import type { Verdict } from "./Verdict.ts";
@@ -118,6 +119,27 @@ export interface DockText {
    * whose label is `exportTest.tab` (UI-SPEC rule 1).
    */
   readonly subViews: { readonly [K in "whyNot" | "explanation" | "trace" | "rawJson"]: string };
+  /**
+   * The joins' words: the trace-id chip's action and the caused-by join's three states, each worded once for the dock, the terminal and an
+   * agent (UI-SPEC rule 1, ADR-QD-249). No state of the join is blank and none says `no cause` (INV-QD-516): a decision whose trace no
+   * recorded Command started reads `none recorded`, and one the index cannot speak for reads `not covered`.
+   */
+  readonly joins: {
+    /** The Log column's header, and the prefix of the Inspector's line. */
+    readonly cause: string;
+    /** The chip's action: it copies the trace id, and says so, since Effect DevTools' protocol has no request that opens a trace. */
+    readonly copyTrace: string;
+    /** What the action's `aria-describedby` span and its `title` say. */
+    readonly copyTraceDescription: string;
+    /** What a copy's result says, visible beside the chip and announced. */
+    readonly copy: CopySentences;
+    /** The fallback button, shown after `Unavailable` or `Refused` only. */
+    readonly selectTrace: string;
+    /** A row's `cause` cell: `{name} ({path})`, `none recorded` or `not covered`. */
+    readonly cell: (cause: CausedBy) => string;
+    /** The cell's description and the Inspector's line: `caused by Command {name} ({path})` or the state's sentence. */
+    readonly description: (cause: CausedBy) => string;
+  };
   /** The Pins tab's labels and fixed sentences, which no model value changes (ADR-QD-247, BEH-QD-999). */
   readonly pins: {
     /** The tab's label; the pin count that follows it is the view's. */
@@ -467,6 +489,29 @@ export const dockText: DockText = {
   },
   trace: { columns: ["step", "starts", "takes", "outcome"] },
   subViews: { whyNot: "Why not", explanation: "Explanation", trace: "Trace", rawJson: "Raw JSON" },
+  joins: {
+    cause: "cause",
+    copyTrace: "Copy for Effect DevTools",
+    copyTraceDescription:
+      "Effect DevTools receives this trace when the app that made the decision provides Effect's DevTools layer.",
+    copy: {
+      copied: "Trace id copied. In Effect DevTools, open the Tracer and find the trace with this id.",
+      unavailable: "Copying is not available on this page. Select the trace id, then copy it with your keyboard or menu.",
+      refused: "The browser refused the copy. Select the trace id, then copy it with your keyboard or menu.",
+    },
+    selectTrace: "Select trace id",
+    cell: CausedBy.$match({
+      Command: ({ name, path }) => `${name} (${path})`,
+      NoCommandRecorded: () => "none recorded",
+      NotRecording: () => "not covered",
+    }),
+    description: CausedBy.$match({
+      Command: ({ name, path }) => `caused by Command ${name} (${path})`,
+      NoCommandRecorded: () => "no command recorded for this trace",
+      NotRecording: () =>
+        "the command index does not cover this decision: it started after it, or dropped its oldest entries to make room",
+    }),
+  },
   pins: {
     tab: "Pins",
     pinQuestion: "Pin question",

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -34,9 +34,10 @@ own batch functions, in the sealed environment ([INV-QD-497](../invariants.md#in
 `@qadi/devtools`'s (`DockText`, `WhyNotText`, `TraceText`, `CliText` and the other `*Text` modules), so the dock, the terminal and an
 agent never word one state two ways, and `@qadi/cli` writes only `effect/cli`'s help text, its flag names and the untrusted-text fence.
 
-**The joins have no behaviour here.** The trace-id chip and the caused-by join (DVJOIN-01, DVJOIN-02) are separable and the first to
-defer; their behaviours take numbers reserved by their own plans, so the thirty below never renumber. INV-QD-516 states what they must
-hold and is kept either way.
+**The joins are the last three behaviours.** The trace-id chip and the caused-by join (DVJOIN-01, DVJOIN-02) are separable and the first
+to defer, so their behaviours, BEH-QD-1073 to BEH-QD-1075, follow the thirty above and never renumber them. INV-QD-516 states what they
+must hold and is kept either way. When the premise test of the joins fails, they are deferred as one unit and these three stay specified
+and unbuilt.
 
 ---
 
@@ -991,3 +992,97 @@ REQUIREMENT: Every call MUST be logged to standard error: the tool name, its dur
 
 **Tests.** `McpTest` under `TestClock`: a call that outlives 10 seconds answers `TimedOut`, the 61st call in a minute answers `RateLimited` and does nothing, a fifth concurrent call waits, a log line holds the lengths of a sentinel
 argument and none of its text.
+
+---
+
+## BEH-QD-1073: The trace-id chip copies the trace id and identifies the trace Effect DevTools shows, and it never says it opens anything
+
+> **Decision:** [ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) section f ·
+> **Requirement:** DVJOIN-01 ·
+> **Invariant:** [INV-QD-516](../invariants.md#inv-qd-516-the-joins-are-development-only-and-never-decide-a-decision-without-a-recorded-command-reads-so-never-as-uncaused)
+
+```ts
+// @qadi/devtools: dockText.joins { cause, copyTrace, copyTraceDescription, copy: { copied, unavailable, refused }, selectTrace, cell(cause), description(cause) }
+// packages/devtools-ui (development only): the Inspector's ids line draws `trace {traceId}` as a chip with one action, `Copy for Effect DevTools`, through src/Clipboard.ts
+```
+
+```
+REQUIREMENT: In development, a record with a trace id MUST show its trace id as a chip in the ids line with one action, `Copy for Effect DevTools`, whose description
+             (`aria-describedby` a visually hidden span, mirrored in `title`) says that Effect DevTools receives the trace when the app that made the decision provides
+             Effect's DevTools layer. The action MUST copy the trace id through the island's one clipboard write and say how the copy ended in one of three sentences
+             (`Copied`, `Unavailable`, `Refused`), visible and announced. After `Unavailable` or `Refused` the chip MUST offer `Select trace id` beside the action.
+             The words MUST be `dockText.joins`', and no word on screen may say the chip opens Effect DevTools or drives its view: the installed protocol has no request that does.
+
+REQUIREMENT: A record with no trace id MUST show no chip and no action, and its ids line leaves the trace part out. In production there MUST be no chip and no action, and
+             the ids line reads `trace {traceId}` as plain text, as it did before.
+
+REQUIREMENT: A test MUST run Effect's own `DevToolsServer.run` in-process, run a host evaluation under `DevTools.layerSocket` against it, and find a received span whose trace
+             id equals the record's `traceId`, so "copies and identifies" is proven to name the same trace.
+```
+
+**Must not.** A chip, an action or a sentence that claims to open, focus or drive Effect DevTools; a deep link that cannot be verified in the installed packages; a chip in a production
+bundle; a chip on a record with no trace id.
+
+**Tests.** `DockText.test.ts` pins the chip's words to the UI-SPEC's and refuses an `open` in the action and its description; the island's chip tests, the in-process `DevToolsServer`
+test and the development-only sentinel scan are planned in the plans that build the chip.
+
+---
+
+## BEH-QD-1074: A decision names the Command that caused it by trace id alone, and a miss is worded as one of two honest states, never as no cause
+
+> **Decision:** [ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) section f ·
+> **Requirement:** DVJOIN-02 ·
+> **Invariant:** [INV-QD-516](../invariants.md#inv-qd-516-the-joins-are-development-only-and-never-decide-a-decision-without-a-recorded-command-reads-so-never-as-uncaused)
+
+```ts
+// @qadi/devtools, model/CommandIndex.ts
+interface CommandIndex { readonly coversFrom: number; readonly byTrace: ReadonlyMap<string, { name: string; path: string; seq: number }> }
+type CausedBy = Command { name, path } | NoCommandRecorded | NotRecording
+const causedBy: (record: { at: number; traceId?: string }, index: CommandIndex) => CausedBy
+```
+
+```
+REQUIREMENT: causedBy MUST answer `Command { name, path }` when the record's trace id is indexed, `NotRecording` when it is not indexed and the record is older than
+             `coversFrom`, and `NoCommandRecorded` otherwise, a record with no trace id included. It MUST read the record's stamp and trace id and nothing else, MUST NOT join by
+             a time window or by any field but the trace id, and MUST be pure and decide nothing (INV-QD-478).
+
+REQUIREMENT: The cell MUST read `{name} ({path})`, `none recorded` or `not covered`, and its description and the Inspector's line `caused by Command {name} ({path})`,
+             `no command recorded for this trace` or the not-covered sentence. No state MUST be blank and no output of `dockText.joins` MUST read `no cause`, in any case.
+
+REQUIREMENT: The premise MUST hold in the newsroom before the join is built on it: the `CommandStarted` entry of a `PublishArticle` run and the server's publish decision record
+             carry one trace id, with no tracer added to `appLayer` (`examples/effect-ui-newsroom/test/CommandTrace.test.ts`). A query refetch after an invalidation runs in the
+             query's own fiber and does not join: it reads `NoCommandRecorded`.
+```
+
+**Must not.** A join by time window, including as a fallback; a state that reads `no cause`; a blank cell; an `effect/ui` import in `packages/devtools/src/model`; a join that changes a
+verdict, a row or an inspector state.
+
+**Tests.** `CommandIndex.test.ts` (every state, the boundary millisecond of `coversFrom`, a trace-less record, an empty index, the record's other fields ignored), `DockText.test.ts`
+(the UI-SPEC's words, and a sweep over names and paths that finds no `no cause`), the newsroom's `CommandTrace.test.ts` (the premise); the row and Inspector views and the
+refetch case are planned in the plans that build them.
+
+---
+
+## BEH-QD-1075: The model holds the newest five hundred Commands of a host's index, reports the bound, and is the same model without one
+
+> **Decision:** [ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) section f ·
+> **Requirement:** DVJOIN-02 ·
+> **Invariant:** [INV-QD-516](../invariants.md#inv-qd-516-the-joins-are-development-only-and-never-decide-a-decision-without-a-recorded-command-reads-so-never-as-uncaused)
+
+```ts
+// @qadi/devtools: DockModelInputs.commands?: (() => CommandIndex) | undefined; COMMAND_INDEX_BOUND = 500; ModelBounds gains the accumulator row `commands`, a `Ring`
+```
+
+```
+REQUIREMENT: DockModelInputs.commands MUST be read when a record arrives and on the questions interval, and the model MUST hold the newest COMMAND_INDEX_BOUND (500) entries of the
+             index it reads, by `seq`. ModelBounds MUST report a `commands` row, a `Ring` of capacity 500 with the held count, and a model given no `commands` MUST hold none and
+             report 0.
+
+REQUIREMENT: A model given `commands` and one not given it MUST publish the same timeline, rows and inspector states for one record sequence: the index is read only by `causedBy`
+             and never by a verdict, a pairing or a filter.
+```
+
+**Must not.** An uncapped index in a long session (T-127-114); a model input whose absence changes any row; a `commands` row that is a default.
+
+**Tests.** `DockModel.joins.test.ts` (the held index is the newest 500, the bounds row, the same rows with and without `commands`), `ModelBounds.test.ts` (the row's pinned list), the
+existing `DockModel.characterisation.test.ts` unchanged.

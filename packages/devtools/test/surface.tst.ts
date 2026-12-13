@@ -32,6 +32,9 @@ import type {
 } from "@qadi/core";
 import type { DecisionStreamOptions, DevtoolsCorsOptions, DevtoolsRoute } from "@qadi/http";
 import {
+  COMMAND_INDEX_BOUND,
+  CausedBy,
+  causedBy,
   cliText,
   describeDrops,
   dropTotal,
@@ -125,6 +128,7 @@ import {
   type PinStorage,
   type PinStorageMode,
   type CatalogueWireRead,
+  type CommandIndex,
   type PinStorageRead,
   type PinStorageRefusal,
   type PinsSnapshot,
@@ -1253,6 +1257,25 @@ test("reading catalogue text answers a catalogue or the stage that refused it, a
   expect<Extract<CatalogueWireRead, { readonly _tag: "Refused" }>["stage"]>().type.toBe<
     "TooLong" | "NotJson" | "TooDeep" | "Malformed"
   >();
+});
+
+test("a decision's cause is a Command, none recorded or not covered, read from a record's stamp and trace id alone (DVJOIN-02, INV-QD-516)", () => {
+  expect<CausedBy["_tag"]>().type.toBe<"Command" | "NoCommandRecorded" | "NotRecording">();
+  expect<Extract<CausedBy, { readonly _tag: "Command" }>>().type.toBe<{
+    readonly _tag: "Command";
+    readonly name: string;
+    readonly path: string;
+  }>();
+  expect<Parameters<typeof causedBy>>().type.toBe<
+    [record: { readonly at: number; readonly traceId?: string | undefined }, index: CommandIndex]
+  >();
+  expect(CausedBy.Command).type.toBeCallableWith({ name: "Publish", path: "Article/editor" });
+  expect<ReturnType<typeof causedBy>>().type.toBe<CausedBy>();
+  expect<CommandIndex["coversFrom"]>().type.toBe<number>();
+  expect<CommandIndex["byTrace"]>().type.toBe<
+    ReadonlyMap<string, { readonly name: string; readonly path: string; readonly seq: number }>
+  >();
+  expect(COMMAND_INDEX_BOUND).type.toBe<500>();
 });
 
 test("stored pins are read as nothing, pins, a refusal or an unavailable store, and a refusal is one of six (DVPOL-01, ADR-QD-247)", () => {
