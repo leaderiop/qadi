@@ -226,6 +226,7 @@ const ROOT_VALUES: ReadonlyArray<string> = [
   "wayIn",
   "whoCan",
   "whoCanPlan",
+  "whoCanRun",
   "whoCanText",
   "whyNot",
   "whyNotOf",

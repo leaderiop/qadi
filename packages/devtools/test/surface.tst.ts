@@ -67,6 +67,7 @@ import {
   wayIn,
   whoCan,
   whoCanPlan,
+  whoCanRun,
   whoCanText,
   whyNotOf,
   type AskedQuestionLike,
@@ -171,6 +172,8 @@ import {
   type WhoCanOptions,
   type WhoCanPlan,
   type WhoCanQuestion,
+  type WhoCanResult,
+  type WhoCanRunOptions,
   type WhoCanSession,
   type WhoCanState,
   type WhoCanText,
@@ -811,6 +814,13 @@ test("the sandbox is decided from fixtures or a snapshot, holds one of two state
 test("who can is asked a question, answers three lists with limits it always carries, and is held by the model as a session (ADR-QD-248)", () => {
   expect<Parameters<typeof whoCan>[0]>().type.toBe<WhoCanQuestion>();
   expect<Parameters<typeof whoCan>[1]>().type.toBe<WhoCanOptions>();
+  // The run a host with no dock makes: the same question, no stale-check record in its options or its result.
+  expect<Parameters<typeof whoCanRun>[0]>().type.toBe<WhoCanQuestion>();
+  expect<Parameters<typeof whoCanRun>[1]>().type.toBe<WhoCanRunOptions>();
+  expect<Effect.Success<ReturnType<typeof whoCanRun>>>().type.toBe<WhoCanResult>();
+  expect<"measured" | "catalogue" | "grants" | "capturedAt">().type.not.toBeAssignableTo<keyof WhoCanResult | keyof WhoCanRunOptions>();
+  expect<WhoCanAnswer>().type.toBeAssignableTo<WhoCanResult>();
+  expect<WhoCanOptions>().type.toBeAssignableTo<WhoCanRunOptions>();
   expect<Parameters<typeof whoCanPlan>[0]>().type.toBe<WhoCanQuestion>();
   expect<ReturnType<typeof whoCanPlan>>().type.toBe<WhoCanPlan>();
   expect<WhoCanAnswer["measured"]>().type.toBe<MeasuredUnder<WhoCanQuestion>>();

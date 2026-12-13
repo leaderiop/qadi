@@ -42,7 +42,7 @@ import { emptyAnswers } from "../../src/model/Capture.ts";
 import { CANDIDATE_BOUND, CandidateSubject, DirectoryState, subjectOf } from "../../src/model/Candidates.ts";
 import { Grant } from "../../src/model/Grants.ts";
 import { fixtures, live, snapshot } from "../../src/model/SimulationSource.ts";
-import { WhoCanLimit, whoCan, whoCanPlan } from "../../src/model/WhoCan.ts";
+import { WhoCanLimit, whoCan, whoCanPlan, whoCanRun } from "../../src/model/WhoCan.ts";
 import type { WhoCanOptions, WhoCanQuestion } from "../../src/model/WhoCan.ts";
 
 // Each `decideSubjects` call is counted by size, through a wrapper in this file and never by editing core.
@@ -394,6 +394,25 @@ describe("a run", () => {
         options,
       );
       assert.isTrue(withDirectory.measured.withDirectory);
+    }),
+  );
+  it.effect("whoCanRun answers the same rows, limits and completion with no measured record, and whoCan is it plus measured", () =>
+    Effect.gen(function* () {
+      const question = questionOf({ candidates: [alice, bob, typed("carol")] });
+      const { measured, ...answer } = yield* whoCan(question, { ...options, omitted: 2, directory: DirectoryState.NoDirectory() });
+      const run = yield* whoCanRun(question, { omitted: 2, directory: DirectoryState.NoDirectory() });
+
+      assert.deepStrictEqual(run, answer);
+      assert.notProperty(run, "measured");
+      assert.strictEqual(measured.question, question);
+      assert.deepStrictEqual(run.limits.map((limit) => limit._tag), ["CandidatesOnly", "DirectoryNotRead"]);
+      assert.deepStrictEqual(yield* whoCanRun(questionOf({ candidates: [] }), {}), {
+        allowed: [],
+        denied: [],
+        failed: [],
+        limits: [WhoCanLimit.CandidatesOnly({ evaluated: 0, omitted: 0 })],
+        completed: false,
+      });
     }),
   );
 });

@@ -406,8 +406,8 @@ export type {
   WhatIfReport,
   WhatIfRow,
 } from "./model/WhatIf.ts";
-export { WhoCan, WhoCanLimit, whoCan, whoCanPlan } from "./model/WhoCan.ts";
-export type { WhoCanAnswer, WhoCanOptions, WhoCanPlan, WhoCanQuestion } from "./model/WhoCan.ts";
+export { WhoCan, WhoCanLimit, whoCan, whoCanPlan, whoCanRun } from "./model/WhoCan.ts";
+export type { WhoCanAnswer, WhoCanOptions, WhoCanPlan, WhoCanQuestion, WhoCanResult, WhoCanRunOptions } from "./model/WhoCan.ts";
 export { WhoCanState } from "./model/WhoCanSession.ts";
 export type { WhoCanSession } from "./model/WhoCanSession.ts";
 export { whoCanText } from "./model/WhoCanText.ts";

@@ -122,19 +122,23 @@ export type WhoCanLimit = Data.TaggedEnum<{
 export const WhoCanLimit = Data.taggedEnum<WhoCanLimit>();
 
 /**
- * What a run answered.
+ * What a run answered, with no record of what it was measured under: what {@link whoCanRun} answers a host with no dock.
  *
  * Three lists, each in the question's candidate order: who is allowed, who is denied, and who could not be answered
  * (`Failed` and `NotCaptured` together). Each candidate is in exactly one, and a question that was not ready holds none.
  * `completed` is true only when the question was ready and nobody is in `failed` (INV-QD-499).
  */
-export interface WhoCanAnswer {
+export interface WhoCanResult {
   readonly allowed: ReadonlyArray<Extract<WhoCan, { readonly _tag: "Allowed" }>>;
   readonly denied: ReadonlyArray<Extract<WhoCan, { readonly _tag: "Denied" }>>;
   readonly failed: ReadonlyArray<Extract<WhoCan, { readonly _tag: "Failed" | "NotCaptured" }>>;
   readonly limits: ReadonlyArray<WhoCanLimit>;
-  readonly measured: MeasuredUnder<WhoCanQuestion>;
   readonly completed: boolean;
+}
+
+/** What the dock's run answered: the result and what it was measured under, the record its stale check compares (ADR-QD-248). */
+export interface WhoCanAnswer extends WhoCanResult {
+  readonly measured: MeasuredUnder<WhoCanQuestion>;
 }
 
 /**
@@ -185,12 +189,8 @@ export const whoCanPlan = (question: WhoCanQuestion): WhoCanPlan => {
   });
 };
 
-/** What a run needs besides the question. */
-export interface WhoCanOptions {
-  /** The host's catalogue, hashed into what the result was measured under. */
-  readonly catalogue: Catalogue;
-  /** The grants the run is under, recorded in what the result was measured under. */
-  readonly grants: Grants;
+/** What a run reads besides the question: none of it is a record of what the run was measured under. */
+export interface WhoCanRunOptions {
   /** What the dock holds of the host's directory, which decides the directory's limit; none states no directory limit. */
   readonly directory?: DirectoryState | undefined;
   /** How many subjects the candidate set left out, from `candidatesOf`. */
@@ -206,6 +206,14 @@ export interface WhoCanOptions {
    * rows it finished (`answerOfRows`). The rows of a run that is interrupted are never in a returned answer.
    */
   readonly onRows?: ((rows: ReadonlyArray<WhoCan>) => void) | undefined;
+}
+
+/** What the dock's run needs: what a run reads, and what its answer records it was measured under. */
+export interface WhoCanOptions extends WhoCanRunOptions {
+  /** The host's catalogue, hashed into what the result was measured under. */
+  readonly catalogue: Catalogue;
+  /** The grants the run is under, recorded in what the result was measured under. */
+  readonly grants: Grants;
   /** When the held snapshot was captured. A snapshot that cannot say is dated by the run that used it. */
   readonly capturedAt?: number | undefined;
 }
@@ -312,7 +320,7 @@ const directoryLimits = (state: DirectoryState | undefined): ReadonlyArray<WhoCa
  */
 const limitsOf = (
   question: WhoCanQuestion,
-  options: WhoCanOptions,
+  options: WhoCanRunOptions,
   evaluated: number,
   notCaptured: number,
 ): ReadonlyArray<WhoCanLimit> => [
@@ -337,7 +345,8 @@ const measuredSourceOf = (source: SimulationSource, capturedAt: number): Measure
   );
 
 /**
- * Asks every candidate the question in the sealed environment and answers the rows core's `decideSubjects` returned.
+ * Asks every candidate the question in the sealed environment and answers the rows core's `decideSubjects` returned, with no
+ * record of what the run was measured under: the run a host with no dock makes (the CLI's MCP server, ADR-QD-249).
  *
  * Candidates run in chunks of at most 50 through {@link runChunked} at the injected frame: one `decideSubjects` call per chunk,
  * sequentially, because under `Live` a candidate is real I/O, and cancellably, an interruption discarding every row so far.
@@ -347,21 +356,12 @@ const measuredSourceOf = (source: SimulationSource, capturedAt: number): Measure
  * A question that is not ready (see {@link whoCanPlan}) runs nothing, calls no port and answers no row and `completed: false`;
  * it never answers a part of the question. It never fails: a failing candidate is its own row.
  */
-export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
+export const whoCanRun = Effect.fn("qadi.devtools.whoCanRun")(function* (
   question: WhoCanQuestion,
-  options: WhoCanOptions,
-): Effect.fn.Return<WhoCanAnswer> {
-  const startedAt = yield* Clock.currentTimeMillis;
-  const measured = yield* measuredUnder({
-    question,
-    source: measuredSourceOf(question.source, options.capturedAt ?? startedAt),
-    faults: question.faults,
-    grants: options.grants,
-    catalogue: options.catalogue,
-    withDirectory: question.candidates.some((candidate) => candidate._tag === "Directory"),
-  });
+  options: WhoCanRunOptions,
+): Effect.fn.Return<WhoCanResult> {
   if (whoCanPlan(question)._tag !== "Ready") {
-    return { allowed: [], denied: [], failed: [], limits: limitsOf(question, options, 0, 0), measured, completed: false };
+    return { allowed: [], denied: [], failed: [], limits: limitsOf(question, options, 0, 0), completed: false };
   }
 
   const asked = question.candidates.map((candidate): Asked => ({ candidate, subject: subjectOf(candidate) }));
@@ -380,23 +380,45 @@ export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
       ),
   );
 
-  return answerOfRows(question, options, measured, perChunk.flat(), true);
+  return resultOfRows(question, options, perChunk.flat(), true);
 });
 
 /**
- * The three lists of `rows`, each in the order the rows came, as an answer.
+ * {@link whoCanRun}'s result and what it was measured under: the dock's run, whose answer its stale check compares.
  *
- * The one partition: a finished run and a session's stopped one read their lists through it, so a count is always the
- * length of the list it counts. `finished` is false for a stopped run, whose answer is never `completed`; `evaluated` in
- * its `CandidatesOnly` limit is the rows it has. Package-private.
+ * `measured` is taken before the run, from the grants, the catalogue and the snapshot's capture time the dock holds; the run
+ * itself reads none of them.
  */
-export const answerOfRows = (
+export const whoCan = Effect.fn("qadi.devtools.whoCan")(function* (
   question: WhoCanQuestion,
   options: WhoCanOptions,
-  measured: MeasuredUnder<WhoCanQuestion>,
+): Effect.fn.Return<WhoCanAnswer> {
+  const startedAt = yield* Clock.currentTimeMillis;
+  const measured = yield* measuredUnder({
+    question,
+    source: measuredSourceOf(question.source, options.capturedAt ?? startedAt),
+    faults: question.faults,
+    grants: options.grants,
+    catalogue: options.catalogue,
+    withDirectory: question.candidates.some((candidate) => candidate._tag === "Directory"),
+  });
+  const result = yield* whoCanRun(question, options);
+  return { ...result, measured };
+});
+
+/**
+ * The three lists of `rows`, each in the order the rows came, as a result.
+ *
+ * The one partition: a finished run and a session's stopped one read their lists through it, so a count is always the
+ * length of the list it counts. `finished` is false for a stopped run, whose result is never `completed`; `evaluated` in
+ * its `CandidatesOnly` limit is the rows it has.
+ */
+const resultOfRows = (
+  question: WhoCanQuestion,
+  options: WhoCanRunOptions,
   rows: ReadonlyArray<WhoCan>,
   finished: boolean,
-): WhoCanAnswer => {
+): WhoCanResult => {
   const allowed = rows.filter(WhoCan.$is("Allowed"));
   const denied = rows.filter(WhoCan.$is("Denied"));
   const failed = rows.filter((row) => row._tag === "Failed" || row._tag === "NotCaptured");
@@ -406,7 +428,15 @@ export const answerOfRows = (
     denied,
     failed,
     limits: limitsOf(question, options, rows.length, notCaptured),
-    measured,
     completed: finished && failed.length === 0,
   };
 };
+
+/** A session's stopped run as an answer: its rows' result and what the run was measured under. Package-private. */
+export const answerOfRows = (
+  question: WhoCanQuestion,
+  options: WhoCanRunOptions,
+  measured: MeasuredUnder<WhoCanQuestion>,
+  rows: ReadonlyArray<WhoCan>,
+  finished: boolean,
+): WhoCanAnswer => ({ ...resultOfRows(question, options, rows, finished), measured });

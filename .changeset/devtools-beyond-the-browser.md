@@ -30,3 +30,4 @@ Upgrade: a hand-built `DockText`, `WhyNotText` or `PolicyDiffText` gains the mem
 - `simulate` and `SimulationOptions`: one sealed run over fixtures, the Simulator's, for a host with no dock.
 - `runPins` and `PIN_TEXT_BOUND`: every pin of a list run once, as the pins model runs it, which `qadi mcp`'s `run_assertions` answers.
 - `RemedyRun` and `remedyRunOf`: the remedy verification of one recorded denial, planned with its evaluation count before it runs.
+- `whoCanRun`, `WhoCanRunOptions` and `WhoCanResult`: the who-can run with no record of what it was measured under, which `qadi mcp`'s `who_can` answers; `whoCan` is that run plus `measured`, and its `WhoCanOptions` now extends `WhoCanRunOptions`, so a value of it is unchanged.

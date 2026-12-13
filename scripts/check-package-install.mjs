@@ -429,6 +429,7 @@ const DEVTOOLS_RUNTIME_PROBES = [
   "wayIn",
   "whoCan",
   "whoCanPlan",
+  "whoCanRun",
   "whoCanText",
   "whyNot",
   "whyNotOf",
@@ -2425,6 +2426,9 @@ import {
   type WhoCanPlan,
   whoCanPlan,
   type WhoCanQuestion,
+  type WhoCanResult,
+  whoCanRun,
+  type WhoCanRunOptions,
   type WhoCanSession,
   WhoCanState,
   whoCanText,
@@ -3034,6 +3038,9 @@ const whoCanQuestion: WhoCanQuestion = {
 const whoCanRunOptions: WhoCanOptions = { catalogue: { roles: [editor] }, grants: whoCanGrants, omitted: 0 };
 const whoCanPlanned: WhoCanPlan = whoCanPlan(whoCanQuestion);
 const whoCanAnswer: WhoCanAnswer = await Effect.runPromise(whoCan(whoCanQuestion, whoCanRunOptions));
+// The run a host with no dock makes: the same rows, with no record of what it was measured under.
+const whoCanBareOptions: WhoCanRunOptions = { omitted: 0 };
+const whoCanRan: WhoCanResult = await Effect.runPromise(whoCanRun(whoCanQuestion, whoCanBareOptions));
 const whoCanWords: WhoCanText = whoCanText;
 const whoCanAllowed = whoCanAnswer.allowed[0];
 const whoCanDenied = whoCanAnswer.denied[0];
@@ -3052,6 +3059,7 @@ const whoCanRead = await Effect.runPromise(
 expect("a packed who-can plan is ready for the candidates it names", whoCanPlanned._tag, "Ready");
 expect("a packed who-can answer holds core's three decisions as two lists", whoCanAnswer.allowed.length + "," + whoCanAnswer.denied.length, "2,1");
 expect("a packed who-can answer is completed when no row failed", whoCanAnswer.completed, true);
+expect("a packed who-can run answers the same lists with no measured record", whoCanRan.allowed.length + "," + whoCanRan.denied.length + "," + ("measured" in whoCanRan), "2,1,false");
 expect("a packed who-can answer always carries the candidates-only limit", WhoCanLimit.$is("CandidatesOnly")(whoCanAnswer.limits[0]), true);
 expect("a packed who-can row is an allow by its own guard", WhoCan.$is("Allowed")(whoCanAllowed), true);
 expect("a packed who-can way in reaches the deciding node", whoCanWayIn.length > 0, true);

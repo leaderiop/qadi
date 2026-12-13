@@ -69,7 +69,7 @@ import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import { fixtures, live, prepareSource, snapshot } from "../../src/model/SimulationSource.ts";
 import type { SandboxSource } from "../../src/model/Sandbox.ts";
 import { whatIf } from "../../src/model/WhatIf.ts";
-import { whoCan } from "../../src/model/WhoCan.ts";
+import { whoCanRun } from "../../src/model/WhoCan.ts";
 import type { WhoCan } from "../../src/model/WhoCan.ts";
 import { subPolicyAt, whyNot } from "../../src/model/WhyNot.ts";
 import type { RemedyResult } from "../../src/model/WhyNotRun.ts";
@@ -646,7 +646,7 @@ const whoCanRows: Runner = (question) =>
     };
     const { action, resource } = asked.input;
     if (action === undefined || resource === undefined) return [];
-    const answer = yield* whoCan(
+    const answer = yield* whoCanRun(
       {
         policy: asked.policy,
         action,
@@ -655,7 +655,7 @@ const whoCanRows: Runner = (question) =>
         source: live(portsOfQuestion(asked)),
         faults: HashMap.empty(),
       },
-      { catalogue: {}, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } },
+      {},
     );
     return [...answer.allowed, ...answer.denied, ...answer.failed].map((row) => ({
       name: row._tag,
