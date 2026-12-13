@@ -55,12 +55,12 @@ describe("toolRefusal", () => {
 });
 
 describe("toolGrant", () => {
-  it("names the one capability list_decisions and check need, and explain's read first and then the grant of each section", () => {
-    expect(toolGrant).toEqual({ list_decisions: ["read"], explain: ["read", "whyNot", "remedies"], check: ["read"] });
+  it("names the one capability list_decisions, check and simulate need, and explain's read first and then the grant of each section", () => {
+    expect(toolGrant).toEqual({ list_decisions: ["read"], explain: ["read", "whyNot", "remedies"], check: ["read"], simulate: ["read"] });
   });
 
   it("names, for every tool, only capabilities of its own row as sections, and none for a tool whose answer has none", () => {
-    expect(toolSections).toEqual({ list_decisions: [], explain: ["whyNot", "remedies"], check: [] });
+    expect(toolSections).toEqual({ list_decisions: [], explain: ["whyNot", "remedies"], check: [], simulate: [] });
     for (const [tool, sections] of Object.entries(toolSections)) {
       const row = Object.entries(toolGrant).find(([name]) => name === tool)?.[1] ?? [];
       for (const section of sections) expect([tool, row]).toEqual([tool, expect.arrayContaining([section])]);

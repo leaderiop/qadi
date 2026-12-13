@@ -19,7 +19,7 @@ import {
   permission,
   permissionKey,
 } from "@qadi/core";
-import type { Decision, Permission, Policy } from "@qadi/core";
+import type { DeclaredPolicies, Decision, Permission, Policy } from "@qadi/core";
 import { devtoolsServer } from "@qadi/devtools/server";
 import type { DevtoolsServer, DevtoolsServerOptions } from "@qadi/devtools/server";
 import { PermissionRegistryLive, subjectExtractorBearer } from "@qadi/http";
@@ -117,6 +117,8 @@ export interface DecideOptions {
   readonly roles?: ReadonlyArray<string>;
   /** The attributes the subject carries, for a policy that reads one. */
   readonly attributes?: Readonly<Record<string, unknown>>;
+  /** The declared policies the host provides, so the record names its policy as `name#hash`. Absent, the record carries no ref. */
+  readonly declared?: Layer.Layer<DeclaredPolicies>;
 }
 
 /** The permission the fixture's decisions ask for. */
@@ -227,6 +229,7 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
             Layer.mergeAll(
               server.layer,
               EvaluationServicesNone,
+              decision.declared ?? Layer.empty,
               currentSubjectLayer(
                 makeSubject({
                   id: decision.subject,

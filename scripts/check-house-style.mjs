@@ -5319,11 +5319,12 @@ const CLI_ROWS = [
   {
     prefix: CLI_TEST,
     description:
-      "@effect/vitest, vitest, fast-check, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
+      "@effect/vitest, vitest, fast-check, tstyche (in a .tst.ts file only), node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
     allows: (rel, specifier) =>
       specifier === "@effect/vitest" ||
       specifier === "vitest" ||
       specifier === "fast-check" ||
+      (specifier === "tstyche" && rel.endsWith(".tst.ts")) ||
       specifier.startsWith("node:") ||
       cliPlatformSubpath(specifier) ||
       cliEffectNamespace(specifier) ||
@@ -5361,6 +5362,7 @@ const cliBinBudgetPlants = [
 const CLI_PLANT_SRC = `${CLI_SRC}P.ts`;
 const CLI_PLANT_BIN = `${CLI_BIN}P.ts`;
 const CLI_PLANT_TEST = `${CLI_TEST}P.test.ts`;
+const CLI_PLANT_TYPE_TEST = `${CLI_TEST}P.tst.ts`;
 const CLI_PLANT_ISLAND = `${CLI_ISLAND}P.ts`;
 /** A budget that counts the planted bin file, so a plant can show a counted `node:*` reach standing. */
 const CLI_PLANT_BIN_BUDGET = { [CLI_PLANT_BIN]: 1 };
@@ -5424,6 +5426,8 @@ const cliImportPlants = [
   { what: "`react` import in island/vite.config.ts, where only `vite` stands", rel: CLI_ISLAND_CONFIG, text: 'import react from "react";\n', refused: true },
   { what: "`fast-check` import in a test, the sentinel arbitraries' generator", rel: CLI_PLANT_TEST, text: 'import * as FastCheck from "fast-check";\n', refused: false },
   { what: "`fast-check` import in src, where only a test generates", rel: CLI_PLANT_SRC, text: 'import * as FastCheck from "fast-check";\n', refused: true },
+  { what: "`tstyche` import in a type test, where a type pin is written", rel: CLI_PLANT_TYPE_TEST, text: 'import { expect, test } from "tstyche";\n', refused: false },
+  { what: "`tstyche` import in a runtime test, which pins no type", rel: CLI_PLANT_TEST, text: 'import { expect, test } from "tstyche";\n', refused: true },
   { what: "`react` import in a test", rel: CLI_PLANT_TEST, text: 'import { useState } from "react";\n', refused: true },
   { what: "`@testing-library/react` import in a test", rel: CLI_PLANT_TEST, text: 'import { render } from "@testing-library/react";\n', refused: true },
   { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },

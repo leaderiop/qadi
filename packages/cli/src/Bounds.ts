@@ -60,3 +60,6 @@ export const POLICY_REF_BOUND = 256;
 
 /** The longest action `check` and `simulate` accept: an action is a dotted name, as long as the id an `Untrusted` field keeps. */
 export const ACTION_BOUND = 256;
+
+/** The longest `at` text `simulate` accepts: an ISO 8601 instant is 24 characters, so 64 admits an offset and leaves no room to hide anything else. */
+export const AT_TEXT_BOUND = 64;

@@ -2,16 +2,19 @@ import { valueLabel } from "@qadi/core";
 import type { EvaluationOutcome, Policy, Redaction } from "@qadi/core";
 import { inspect, PinWire, simulate } from "@qadi/devtools";
 import type { CatalogueWire, SimulationInput } from "@qadi/devtools";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
+import * as TestClock from "effect/testing/TestClock";
 import { readBacklog } from "../Backlog.ts";
-import { ACTION_BOUND, POLICY_REF_BOUND } from "../Bounds.ts";
+import { ACTION_BOUND, AT_TEXT_BOUND, POLICY_REF_BOUND } from "../Bounds.ts";
 import { explanationNodeOf } from "../Explain.ts";
 import type { Upstream } from "../Upstream.ts";
-import { CheckAnswer, ToolRefusal } from "./Answers.ts";
+import { CheckAnswer, SimulateAnswer, ToolRefusal } from "./Answers.ts";
 import { decodeInput, jsonTextParam } from "./Inputs.ts";
 import { projected } from "./McpRedaction.ts";
 import { resolvePolicy } from "./PolicyRef.ts";
@@ -26,6 +29,14 @@ const SubjectText = input.subject;
 
 /** The resource an agent describes: a JSON object, which is all `evaluate` can read by path. */
 const ResourceText = Schema.JsonObject;
+
+/** The fixture rows an agent gives: what each port would answer, and nothing else, in the pin codec's own shapes. */
+const FixturesText = Schema.Struct({
+  attributes: input.attributes,
+  relationships: input.relationships,
+  history: input.history,
+  signatures: input.signatures,
+});
 
 const policyParam = Schema.String.check(Schema.isMaxLength(POLICY_REF_BOUND)).annotate({
   description: "A policy of the catalogue by name, or a policy a held decision names by its name#hash ref.",
@@ -61,6 +72,49 @@ export const check = Tool.make("check", {
   success: CheckAnswer,
   failure: ToolRefusal,
 }).annotateMerge(readAnnotations);
+
+/** The parameters of `simulate`: `check`'s, the fixture rows each port answers from, and an optional instant the clock is pinned to. */
+export const SimulateParameters = Schema.Struct({
+  ...CheckParameters.fields,
+  fixtures: jsonTextParam(
+    'The rows the ports answer from, as JSON: {"attributes"?, "relationships"?, "history"?, "signatures"?}.',
+  ),
+  at: Schema.optionalKey(
+    Schema.String.check(Schema.isMaxLength(AT_TEXT_BOUND)).annotate({
+      description: "An ISO 8601 instant the evaluation's clock is pinned to, such as 2026-12-10T10:02:14Z.",
+    }),
+  ),
+});
+export type SimulateParameters = typeof SimulateParameters.Type;
+
+/**
+ * The `simulate` tool: `check` over fixture rows you give, with the clock pinned.
+ *
+ * The rows are what the attribute, relationship, history and signature ports answer, and nothing is read from any store.
+ */
+export const simulateTool = Tool.make("simulate", {
+  description: `${MCP_PREAMBLE} Evaluate a policy for an imagined subject over fixture rows you give (attributes, relationships, history and signatures), under the same sealed evaluator and over no stored data. at pins the evaluation's clock to an ISO 8601 instant. Answers as check does; a port that fails answers Failed and is never a denial.`,
+  parameters: SimulateParameters,
+  success: SimulateAnswer,
+  failure: ToolRefusal,
+}).annotateMerge(readAnnotations);
+
+/** An ISO 8601 instant with a date, a time and a zone, which is all `at` is read from: `DateTime.make` alone would read a bare year or a locale's date text too. */
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/** The epoch millisecond an `at` text names, or `None` for any text that is not exactly an ISO 8601 instant. */
+export const atOf = (text: string): Option.Option<number> =>
+  ISO_INSTANT.test(text) ? Option.map(DateTime.make(text), DateTime.toEpochMillis) : Option.none();
+
+/**
+ * `run` with the clock pinned to `at` when it is given, so it reads that instant and not the wall clock.
+ *
+ * The pin is a `TestClock` provided around `run` and set to `at`; `simulate` provides no clock of its own under its default
+ * `live` word, which is how this one reaches it. No policy leaf reads the clock today, so a verdict does not change with `at`;
+ * it is the instant any later reader of the clock would see.
+ */
+export const clockAt = <A, E, R>(at: number | undefined, run: Effect.Effect<A, E, R>) =>
+  at === undefined ? run : Effect.andThen(TestClock.setTime(at), run).pipe(Effect.provide(TestClock.layer()));
 
 /**
  * The policy `ref` names: the catalogue's first, so a name an operator declared is asked of no record, and only then the
@@ -119,12 +173,13 @@ export const answerOf = (policy: Policy, outcome: EvaluationOutcome): CheckAnswe
     }),
   );
 
-/** The input of one question: the decoded subject and resource and the action, over no fixture rows. */
+/** The input of one question: the decoded subject and resource and the action, over the fixture rows when the call gave any. */
 const questionOf = (
   subject: SimulationInput["subject"],
   action: string,
   resource: NonNullable<SimulationInput["resource"]>,
-): SimulationInput => ({ subject, action, resource });
+  fixtures: Partial<SimulationInput> = {},
+): SimulationInput => ({ ...fixtures, subject, action, resource });
 
 /**
  * The handler of `check` for one upstream: `read` first, then the inputs, then the policy, then one sealed evaluation over no
@@ -142,4 +197,33 @@ export const checkHandler =
       const resource = yield* decodeInput("resource", query.resource, ResourceText);
       const policy = yield* policyOf(upstream, using, catalogue, query.policy);
       return answerOf(policy, yield* simulate(policy, questionOf(subject, query.action, resource)));
+    });
+
+/**
+ * The handler of `simulate`: `check`'s, over the fixture rows given and with the clock pinned to `at` when it is given.
+ *
+ * An `at` that is not an ISO 8601 instant is the typed `InputRefused` for `at`, refused before the server's records are read,
+ * and nothing of it is repeated.
+ */
+export const simulateHandler =
+  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined) =>
+  (query: SimulateParameters): Effect.Effect<SimulateAnswer, ToolRefusal> =>
+    Effect.gen(function* () {
+      yield* requireGrants(upstream, "simulate");
+      const subject = yield* decodeInput("subject", query.subject, SubjectText);
+      const resource = yield* decodeInput("resource", query.resource, ResourceText);
+      const fixtures = yield* decodeInput("fixtures", query.fixtures, FixturesText);
+      const at = query.at === undefined ? Option.none() : atOf(query.at);
+      if (query.at !== undefined && Option.isNone(at)) {
+        return yield* Effect.fail<ToolRefusal>({ _tag: "InputRefused", field: "at", reason: "Malformed" });
+      }
+      const policy = yield* policyOf(upstream, using, catalogue, query.policy);
+      const outcome = yield* clockAt(
+        Option.getOrUndefined(at),
+        simulate(policy, questionOf(subject, query.action, resource, fixtures)),
+      );
+      const answer = answerOf(policy, outcome);
+      return answer._tag === "Failed" || Option.isNone(at)
+        ? answer
+        : { ...answer, at: DateTime.formatIso(DateTime.makeUnsafe(at.value)) };
     });

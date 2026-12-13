@@ -255,3 +255,13 @@ const evaluatedFields = {
  */
 export const CheckAnswer = Schema.Union([Schema.TaggedStruct("Evaluated", evaluatedFields), FailedAnswer]);
 export type CheckAnswer = typeof CheckAnswer.Type;
+
+/**
+ * What `simulate` answers: {@link CheckAnswer}'s evaluation over the fixture rows given, with `at`, the instant the clock was
+ * pinned to as an ISO 8601 instant in UTC, when the call pinned one.
+ */
+export const SimulateAnswer = Schema.Union([
+  Schema.TaggedStruct("Evaluated", { ...evaluatedFields, at: Schema.optionalKey(Schema.String) }),
+  FailedAnswer,
+]);
+export type SimulateAnswer = typeof SimulateAnswer.Type;

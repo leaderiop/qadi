@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 import * as McpServer from "effect/ai/McpServer";
 import * as Toolkit from "effect/ai/Toolkit";
 import type { Upstream } from "../Upstream.ts";
-import { check, checkHandler } from "./CheckTools.ts";
+import { check, checkHandler, simulateHandler, simulateTool } from "./CheckTools.ts";
 import { explain, explainHandler } from "./ExplainTool.ts";
 import { listDecisions, listDecisionsHandler } from "./ListDecisions.ts";
 
@@ -14,7 +14,7 @@ import { listDecisions, listDecisionsHandler } from "./ListDecisions.ts";
  * Gate 13 (`node scripts/check-api-surface.mjs`) reads this value's tool names and descriptions against `spec/overview.md`'s
  * Tools table, in both directions. No tool parameter, request field or upstream answer can add to it.
  */
-export const ReadToolkit = Toolkit.make(listDecisions, explain, check);
+export const ReadToolkit = Toolkit.make(listDecisions, explain, check, simulateTool);
 
 /**
  * The read toolkit registered with the MCP server, its handlers reading `upstream`, asking it for their grants on every call and
@@ -29,6 +29,7 @@ export const readToolkitLayer = (upstream: Upstream, using: Redaction, catalogue
         list_decisions: listDecisionsHandler(upstream, using),
         explain: explainHandler(upstream, using),
         check: checkHandler(upstream, using, catalogue),
+        simulate: simulateHandler(upstream, using, catalogue),
       }),
     ),
   );

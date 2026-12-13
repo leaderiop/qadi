@@ -166,6 +166,7 @@ export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   // The answer of `check` is a verdict, what an allow permits and owes, and the root of the tree, which is the policy's own
   // label, so the policy's words are shown by design.
   check: true,
+  simulate: true,
 };
 
 /**
@@ -220,6 +221,15 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
       subject: JSON.stringify({ id: "nobody" }),
       action: "docs.read",
       resource: JSON.stringify(record.resource),
+    })),
+  // The same call with the record's resource as a fixture row too: a row an agent gives is its own text and is never an answer.
+  simulate: (records) =>
+    records.map((record) => ({
+      policy: "no-such-policy",
+      subject: JSON.stringify({ id: "nobody" }),
+      action: "docs.read",
+      resource: JSON.stringify(record.resource),
+      fixtures: JSON.stringify({ attributes: record.resource }),
     })),
 };
 
