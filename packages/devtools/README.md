@@ -180,7 +180,7 @@ export const server = devtoolsServer({
 
 A server built by `devtoolsServer` now writes its `deployment` (`"development"` or `"production"`) onto every diagnostics
 answer, and a reading no preset built writes no key (`makeDiagnosticsRead` takes it as `deployment`). `fetchDiagnostics`
-answers it beside the reading, `RemoteDiagnostics.Read({ reading, deployment })`, as a `Deployment`: `Development`,
+answers it beside the reading (a `RemoteDiagnostics` of `_tag: "Read"` carries `reading` and `deployment`) as a `Deployment`: `Development`,
 `Production` or `Undeclared` when the key is absent. It is read from the server's own answer and from nothing else, never from
 the address the request went to, because a production server reached over a loopback tunnel is still a production server; it
 is what `qadi mcp --dev-writes` decides from. The diagnostics wire is decoded strictly, so a client of an earlier release

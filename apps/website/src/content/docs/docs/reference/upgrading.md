@@ -2732,3 +2732,188 @@ export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe
   Match.orElse(() => false),
 );
 ```
+
+## 0.13: a new package, @qadi/cli
+
+`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It needs Node `>=22.19.0` and brings its own `effect`, so it runs with no install in the project:
+
+```sh
+QADI_TOKEN=… npx @qadi/cli tail https://api.example.com/__qadi
+```
+
+Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag. A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
+
+## 0.13: why-not has its own grant route
+
+Why-not says how a denied question could be allowed, which shows what a policy requires, so an agent served by `qadi mcp` reads the why-not section of an explanation only behind a grant. `@qadi/http` gains `whyNotRoute(permission, policy, options?)` and `WhyNotRouteOptions`: `GET /__why-not`, an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else. The route computes nothing and takes no subject, policy or resource. `devtoolsRoutes` takes `whyNot?: { permission, policy? }`, whose policy defaults to the read policy and `hasPermission(permission)` together.
+
+What breaks is two unions. `DevtoolsRoute` gains `"whyNot"`, so a table keyed by it or an exhaustive match gains a case, and `devtoolsCors` with no `routes` option answers the why-not path too. `DevtoolsPermissionShared`'s `grant` gains `"whyNot"`, thrown when the why-not permission equals the read permission. A host that matched neither and does not mount the route needs nothing.
+
+```typescript
+import * as Match from "effect/Match";
+import type { DevtoolsRoute } from "@qadi/http";
+
+// An exhaustive match over `DevtoolsRoute` gains the `whyNot` arm.
+export const isGrant: (route: DevtoolsRoute) => boolean = Match.type<DevtoolsRoute>().pipe(
+  Match.when("remedies", () => true),
+  Match.when("whoCan", () => true),
+  Match.when("whyNot", () => true),
+  Match.when("decisions", () => false),
+  Match.when("backlog", () => false),
+  Match.when("permissions", () => false),
+  Match.when("diagnostics", () => false),
+  Match.exhaustive,
+);
+```
+
+## 0.13: a third grant, why-not
+
+`DevtoolsCapability` in `@qadi/devtools` gains `"whyNot"`, so a `Grants` row has three members, `grantsOf` asks for three and `DEVTOOLS_CAPABILITIES` lists three; the island probes `/__why-not` once per poll beside the other two. `devtoolsServer` takes `whyNot?: { permission, policy? }` and mounts the [why-not route](#013-why-not-has-its-own-grant-route), in production only when `allowInProduction` names `"whyNot"` as well (naming it without the option throws when the preset is built), and a why-not permission equal to the read permission throws `DevtoolsPermissionShared`. The dock shows why-not to every reader as before.
+
+What breaks is a `Grants` value you build by hand, which gains `whyNot`, and a table keyed by `DevtoolsCapability` or an exhaustive match over it, which gains the case. `grantsOf` builds every row, so a test double that used it needs nothing. A host that only mounts the dock needs nothing.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { Grant } from "@qadi/devtools";
+import type { DevtoolsCapability, Grants } from "@qadi/devtools";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+// A `Grants` row built by hand gains `whyNot`.
+export const onlyReading: Grants = { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() };
+
+// A table keyed by `DevtoolsCapability` gains its `whyNot` row.
+export const capabilityWords: Record<DevtoolsCapability, string> = {
+  remedies: "remedies",
+  whoCan: "who can",
+  whyNot: "why not",
+};
+
+const viewer = permission("devtools", "read");
+const explainer = permission("devtools", "why-not");
+
+// What a host adds so an agent may read why-not.
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "development",
+  prefix: "/api",
+  whyNot: {
+    permission: explainer,
+    policy: labeled("may ask why not", allOf([hasPermission(viewer), hasPermission(explainer)])),
+  },
+});
+```
+
+## 0.13: the diagnostics answer declares its deployment
+
+A server built by `devtoolsServer` writes its `deployment` (`"development"` or `"production"`) onto every diagnostics answer, and `makeDiagnosticsRead` takes it as an option; a reading no preset built writes no key. `fetchDiagnostics` answers it beside the reading as a `Deployment` (`Development`, `Production`, or `Undeclared` when the key is absent), read from the server's own answer and never from the address it was reached at. `qadi mcp --dev-writes` is decided from it.
+
+What breaks is a mixed deployment. The diagnostics wire is decoded strictly, so a `@qadi/devtools` client of an earlier release (a dock, or a host's own `fetchDiagnostics`) refuses an answer that carries the key: **upgrade a server and every devtools client that reads it together**. A test double of `fetchDiagnostics` that builds its `Read` answer gains `deployment`; `Deployment.Undeclared()` keeps what an older server meant.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { Deployment, fetchDiagnostics } from "@qadi/devtools";
+
+// What the server declares, read from its own answer.
+export const declared = fetchDiagnostics({ url: "/api/__diagnostics", httpClient: FetchHttpClient.layer }).pipe(
+  Effect.map((read) =>
+    read._tag === "Read"
+      ? Deployment.$match(read.deployment, {
+          Development: () => "development",
+          Production: () => "production",
+          Undeclared: () => "undeclared",
+        })
+      : "unread",
+  ),
+);
+```
+
+## 0.13: `MeasuredUnder` names the draft it measured
+
+`MeasuredUnder` gains an optional `draft`: the name of the in-memory draft a run was measured against, set by `qadi mcp --dev-writes` and absent for a run over the host's own policies, so a result over a draft is never read as one over the loaded policy. It is not a stale reason, and `staleReasonsOf` never compares it.
+
+What breaks is a structural copy of `MeasuredUnder`, a hand-written type that must stay equal to it, which adds `readonly draft?: string | undefined`. A `MeasuredUnder` you build needs nothing, and a reader may read `draft`.
+
+```typescript
+import type { MeasuredUnder } from "@qadi/devtools";
+
+// A result over a draft says which one.
+export const measuredOver = (measured: MeasuredUnder): string =>
+  measured.draft === undefined ? "the loaded policy" : `the draft ${measured.draft}`;
+```
+
+## 0.13: the dock model gains the command index
+
+`DockModelInputs` gains `commands`, a thunk answering a `CommandIndex` (`{ coversFrom, byTrace }`: the Commands a host recorded, keyed by the trace id each started). The model reads it when a record arrives and on the questions interval, holds its newest `COMMAND_INDEX_BOUND` (500), reports them as `ModelBounds`' new `commands` row, a `Ring` of capacity 500, and exposes them as `DockModel.commands()`. `causedBy(record, index)` answers a `CausedBy` (`Command { name, path }`, `NoCommandRecorded` or `NotRecording`), by the trace id alone and never by a time window, and `dockText` gains `joins`, the cause column's and the trace chip's words. A model given `commands` publishes the same timeline, rows and verdicts as one without it. An Effect UI host gets the index from `devtoolsTimeTravel`, which builds it from the page's `MessageLog`, and `devtoolsMount` passes it on.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `commands`, a `ModelBounds` you build, which gains `commands`, and a hand-built `DockText`, which gains `joins`. A host that only mounts the dock needs nothing.
+
+```typescript
+import { CausedBy, causedBy, dockText } from "@qadi/devtools";
+import type { CommandIndex, DockModelInputs } from "@qadi/devtools";
+
+const index: CommandIndex = {
+  coversFrom: 0,
+  byTrace: new Map([["4bf92f3577b34da6a3ce929d0e0e4736", { name: "PublishArticle", path: "editor/publish", seq: 1 }]]),
+};
+
+// Held at module scope, since the model reads again when the thunk's identity changes.
+export const inputs: DockModelInputs = { commands: () => index };
+
+// The Inspector's line, in the dock's own words.
+export const causeLine = (record: { readonly at: number; readonly traceId?: string }): string =>
+  dockText.joins.description(causedBy(record, index));
+
+export const isCaused = (record: { readonly at: number; readonly traceId?: string }): boolean =>
+  CausedBy.$is("Command")(causedBy(record, index));
+```
+
+## 0.13: the words a dock and a terminal share
+
+The words the dock, `qadi explain` and the MCP tools print for one state are stated once, in `@qadi/devtools`' `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords` and `obligationWords`. `cliText` and its `CliText` type are new and hold the CLI's own sentences.
+
+What breaks is a hand-built `DockText`, `WhyNotText` or `PolicyDiffText`, which gains the members above. Spread the shipped words where you have none of your own. A host that only mounts the dock needs nothing.
+
+```typescript
+import { dockText, whyNotText } from "@qadi/devtools";
+import type { DockText, WhyNotText } from "@qadi/devtools";
+
+// A hand-built text keeps the shipped words for the members it does not change.
+export const words: DockText = { ...dockText, subViews: { ...dockText.subViews, whyNot: "Why denied" } };
+export const whyNotWords: WhyNotText = { ...whyNotText, headings: { ...whyNotText.headings, remedies: "Fixes" } };
+```
+
+## 0.13: the mount's `upstreams` option
+
+`MountDevtoolsOptions` in `@qadi/devtools-ui` gains `upstreams`, its eighteenth option: the labels of the servers a dock served by `qadi devtools` reads, each a scheme, host and prefix and never a credential. With two or more the status strip adds `{n} upstreams · grants from upstream 1 of {n}`, saying the dock is merged and that its grants are the first server's. The CLI's served page sets it; it is host code, never read from the page, and not a model input. More than 16 labels (`MAX_UPSTREAMS`) is refused by name before anything moves.
+
+What breaks is a structural copy of the options type, which adds the field. A host that does not serve the dock through `qadi devtools` needs nothing.
+
+```typescript
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+
+// A merged dock over two servers; the grants are the first one's.
+export const options: MountDevtoolsOptions = {
+  upstreams: ["https://api.example.com/__qadi", "https://edge.example.com/__qadi"],
+};
+```
+
+## 0.13: the joins, and `DevtoolsTimeTravel` gains `commands`
+
+In development the dock ties a decision to its trace and to the Command that caused it. The Inspector shows a record's trace id as a chip with `Copy for Effect DevTools`, which copies the full id Effect DevTools shows for that evaluation (it never claims to open Effect DevTools). On an Effect UI page with `devtoolsTimeTravel()`, the recorder indexes the page's Commands by trace id and `devtoolsMount` hands the index to the dock, so the Log gains a tenth column, `cause`, and the Inspector a `caused by` line. Both reach a page through an internal `#joins` import condition: the live joins under `development` and an off module under every other condition, so a production bundle holds neither and its Log is unchanged. A React host and a plain page hand no index and keep nine columns.
+
+What breaks is a `DevtoolsTimeTravel` service you provide yourself (a test double, say): its shape gains `commands`, the recorder's index, a thunk answering a `CommandIndex`. A development end-to-end spec on an Effect UI page that counts the Log's columns expects ten. A host that adds `devtoolsTimeTravel()` and mounts the dock needs nothing.
+
+```typescript
+import * as Layer from "effect/Layer";
+import type { CommandIndex } from "@qadi/devtools";
+import { DevtoolsTimeTravel } from "@qadi/devtools-ui/effect-ui";
+
+const noCommands: CommandIndex = { coversFrom: 0, byTrace: new Map() };
+
+// A test double of the time-travel service gains `commands`; this one never pauses and has recorded nothing.
+export const timeTravelDouble = (page: DevtoolsTimeTravel["Service"]["page"]) =>
+  Layer.succeed(DevtoolsTimeTravel, { page, commands: () => noCommands });
+```
