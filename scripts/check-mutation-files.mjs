@@ -84,6 +84,7 @@ const EXPECTED_FLOOR = {
     "packages/cli/src/mcp/ToolGrant.ts",
     "packages/cli/src/mcp/McpRedaction.ts",
     "packages/cli/src/mcp/ListDecisions.ts",
+    "packages/cli/src/mcp/ExplainTool.ts",
     "packages/cli/src/mcp/Inputs.ts",
     "packages/cli/island/Session.ts",
   ],

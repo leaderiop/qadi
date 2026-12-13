@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { NotGranted } from "../../src/mcp/Answers.ts";
 import type { Capability } from "../../src/mcp/ToolGrant.ts";
-import { probeCapability, requireGrants, toolGrant, toolRefusal, toolSections } from "../../src/mcp/ToolGrant.ts";
+import { grantedRead, probeCapability, requireGrants, sectionGranted, toolGrant, toolRefusal, toolSections } from "../../src/mcp/ToolGrant.ts";
 import {
   NoDiagnosticsRoute,
   UpstreamMalformed,
@@ -114,6 +114,64 @@ describe("requireGrants and probeCapability", () => {
       });
       fixture.setPermissions([READ, REMEDIES, WHY_NOT]);
       expect(yield* probeCapability(upstream, "whyNot").pipe(provided)).toBeUndefined();
+    }),
+  );
+});
+
+describe("the sections of a tool's row", () => {
+  it.effect("asks only read for explain: a section's grant is asked by the tool when it builds the section", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ remedies: true, whyNot: true });
+      const upstream = yield* upstreamOf(fixture);
+      fixture.setPermissions([READ]);
+
+      const answered = yield* requireGrants(upstream, "explain").pipe(Effect.provide(fixture.fetchLayer));
+
+      expect(answered).toBeUndefined();
+      expect(fixture.requests).toHaveLength(1);
+      expect(fixture.requests[0]?.url.endsWith("/__diagnostics")).toBe(true);
+    }),
+  );
+
+  it.effect("still fails explain with NotGranted read when the token cannot read", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ remedies: true, whyNot: true });
+      const upstream = yield* upstreamOf(fixture);
+      fixture.setPermissions([]);
+
+      const refused = yield* Effect.flip(requireGrants(upstream, "explain")).pipe(Effect.provide(fixture.fetchLayer));
+
+      expect(refused).toEqual({ _tag: "NotGranted", capability: "read" });
+    }),
+  );
+
+  it.effect("answers whether a section's grant is held now, and false for a route the server does not mount", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ remedies: true });
+      const upstream = yield* upstreamOf(fixture);
+      const provided = Effect.provide(fixture.fetchLayer);
+
+      expect(yield* sectionGranted(upstream, "remedies").pipe(provided)).toBe(true);
+      fixture.setPermissions([READ]);
+      expect(yield* sectionGranted(upstream, "remedies").pipe(provided)).toBe(false);
+      fixture.setPermissions([READ, WHY_NOT]);
+      expect(yield* sectionGranted(upstream, "whyNot").pipe(provided)).toBe(false);
+    }),
+  );
+
+  it.effect("answers the diagnostics reading of a token that can read, and the typed refusal of one that cannot", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      const upstream = yield* upstreamOf(fixture);
+      const provided = Effect.provide(fixture.fetchLayer);
+
+      const read = yield* grantedRead(upstream).pipe(provided);
+      fixture.setPermissions([]);
+      const refused = yield* Effect.flip(grantedRead(upstream)).pipe(provided);
+
+      expect(read._tag).toBe("Granted");
+      expect(read.reading.log?.environment).toBe("Server");
+      expect(refused).toEqual({ _tag: "NotGranted", capability: "read" });
     }),
   );
 });
