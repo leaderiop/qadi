@@ -277,6 +277,10 @@ describe("the sentinel test, over every registered tool", () => {
     expect(showsPolicyText.run_assertions).toBe(false);
   });
 
+  it("registers diff_policy with an argument row, and shows the policy's words and the asked questions", () => {
+    expect(["diff_policy" in ReadToolkit.tools, "diff_policy" in toolArguments, showsPolicyText.diff_policy]).toEqual([true, true, true]);
+  });
+
   it.effect("answers run_assertions with a pin's label and verdict words and no word of the record its resource names", () =>
     Effect.gen(function* () {
       for (const records of samples) {
