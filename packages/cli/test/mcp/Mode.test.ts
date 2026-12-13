@@ -163,9 +163,9 @@ describe("qadi mcp --dev-writes through the real command line", () => {
 
   it.effect("reads development from the server's own word and never from a loopback address: a production server through a tunnel is refused", () =>
     Effect.gen(function* () {
-      // The stub answers whatever host it is asked for, so the same production server is reached "at" the owner's tunnel address.
+      // The stub answers whatever host it is asked for, so the same production server is reached "at" a loopback address that a tunnel would give.
       const production = yield* fixtureUpstream({ production: ["diagnostics"] });
-      const tunnelled: FixtureUpstream = { ...production, text: "http://127.0.0.1:3211" };
+      const tunnelled: FixtureUpstream = { ...production, text: "http://127.0.0.1:8080" };
 
       const { code, exit } = yield* mcpSession(tunnelled, ["--dev-writes"], LIST);
 
