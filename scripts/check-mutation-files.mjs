@@ -52,6 +52,9 @@ const EXPECTED_FLOOR = {
     "packages/devtools/src/model/Coverage.ts",
     "packages/devtools/src/model/Verdict.ts",
     "packages/devtools/src/model/CommandIndex.ts",
+    "packages/devtools/src/model/CatalogueWire.ts",
+    "packages/devtools/src/model/LogLine.ts",
+    "packages/devtools/src/model/CliText.ts",
   ],
   "stryker.devtools-ui.mjs": [
     "packages/devtools-ui/src/state/AccessView.ts",
