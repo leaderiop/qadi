@@ -1,6 +1,7 @@
 import { Grant } from "@qadi/devtools";
 import type { DevtoolsCapability } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
+import * as Match from "effect/Match";
 import * as CliError from "effect/cli/CliError";
 import { grantOf, probeRead, refusalOfNotGranted, UpstreamRead } from "../Upstream.ts";
 import type { Upstream, UpstreamRefusal } from "../Upstream.ts";
@@ -38,14 +39,26 @@ export const toolSections: { readonly [T in ToolName]: ReadonlyArray<DevtoolsCap
 /** The typed refusal for a capability the token lacks; typed by the table's `Capability`, so a capability the answer cannot name is a compile error here. */
 const refusedCapability = (capability: Capability): NotGranted => ({ _tag: "NotGranted", capability });
 
+/** An upstream that could not answer, in the CLI's own sentence for the refusal: its tag, and never a body or a credential. */
+const unavailable = (refusal: UpstreamRefusal): ToolRefusal => ({
+  _tag: "UpstreamUnavailable",
+  reason: refusal._tag,
+  message: refusal[CliError.userMessage],
+});
+
 /**
  * What an upstream's refusal means to an agent: a 401 or 403 is a token that lacks `read`, and anything else is an upstream
  * that could not answer, in the CLI's own sentence for it.
+ *
+ * Only a refusal that carries a status of the server's own (`UpstreamRefused`) can be a missing token, so a redirect's status is
+ * never read as one: the match names the tag, and the others answer `unavailable` by construction.
  */
-export const toolRefusal = (refusal: UpstreamRefusal): ToolRefusal =>
-  refusal._tag === "UpstreamRefused" && (refusal.status === 401 || refusal.status === 403)
-    ? refusedCapability("read")
-    : { _tag: "UpstreamUnavailable", reason: refusal._tag, message: refusal[CliError.userMessage] };
+export const toolRefusal: (refusal: UpstreamRefusal) => ToolRefusal = Match.type<UpstreamRefusal>().pipe(
+  Match.tag("UpstreamRefused", (refused) =>
+    refused.status === 401 || refused.status === 403 ? refusedCapability("read") : unavailable(refused),
+  ),
+  Match.orElse(unavailable),
+);
 
 const isSection = (tool: ToolName, capability: Capability): boolean =>
   toolSections[tool].some((section) => section === capability);
