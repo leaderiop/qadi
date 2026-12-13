@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -1076,7 +1076,10 @@ refetch case are planned in the plans that build them.
 ```
 REQUIREMENT: DockModelInputs.commands MUST be read when a record arrives and on the questions interval, and the model MUST hold the newest COMMAND_INDEX_BOUND (500) entries of the
              index it reads, by `seq`. ModelBounds MUST report a `commands` row, a `Ring` of capacity 500 with the held count, and a model given no `commands` MUST hold none and
-             report 0.
+             report 0. The model exposes what it holds as `commands()`, `undefined` without the input; a read that throws keeps the index held before.
+
+REQUIREMENT: An index cut to the bound MUST answer `NotRecording` for a trace it dropped, because the model cannot date what it dropped and the cut index then covers no span
+             (`newestCommands` moves `coversFrom` out of reach); an index within the bound is held as the host stated it.
 
 REQUIREMENT: A model given `commands` and one not given it MUST publish the same timeline, rows and inspector states for one record sequence: the index is read only by `causedBy`
              and never by a verdict, a pairing or a filter.

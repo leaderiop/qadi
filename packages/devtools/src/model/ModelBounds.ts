@@ -23,6 +23,7 @@
  * order is the order `boundsOf` writes them in.
  */
 import * as Data from "effect/Data";
+import { COMMAND_INDEX_BOUND } from "./CommandIndex.ts";
 import type { ReadableStore } from "./ExternalStore.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND } from "./Pins.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "./Coverage.ts";
@@ -57,7 +58,7 @@ type StoreShape = Pick<ReadableStore<unknown>, "subscribe" | "getSnapshot">;
  */
 export type StoreMembers<M> = { [K in keyof M]: M[K] extends StoreShape ? K : never }[keyof M];
 
-/** The seven accumulators inside the model that report a bound and are not members of it. */
+/** The eight accumulators inside the model that report a bound and are not members of it. */
 export type ModelAccumulatorName =
   | "pendingBatch"
   | "pairIndex"
@@ -65,10 +66,11 @@ export type ModelAccumulatorName =
   | "portCalls"
   | "storedPins"
   | "coverageNodes"
-  | "candidates";
+  | "candidates"
+  | "commands";
 
 /**
- * The name of every store the model reports: each of its members that is a store, and its seven
+ * The name of every store the model reports: each of its members that is a store, and its eight
  * accumulators.
  */
 export type ModelStoreName =
@@ -147,6 +149,8 @@ export interface BoundsKey {
   /** The policy revisions the recorded coverage window holds, and the nodes of the largest. */
   readonly coverageRevisions: number;
   readonly coverageNodes: number;
+  /** The Commands the model holds from the host's index, which `COMMAND_INDEX_BOUND` bounds; none without the input. */
+  readonly commands: number;
 }
 
 const FIXED = StoreBound.Fixed();
@@ -198,4 +202,6 @@ export const boundsOf = (key: BoundsKey): ModelBounds => ({
   coverageNodes: StoreBound.Ring({ capacity: COVERAGE_NODE_BOUND, occupancy: key.coverageNodes }),
   // The candidates the matrix's question names, a directory page and typed subjects included, against the bound `candidatesOf` cuts at.
   candidates: StoreBound.Ring({ capacity: CANDIDATE_BOUND, occupancy: key.matrixCandidates }),
+  // The Commands held from the host's index against the bound the model cuts it at: the join's whole memory.
+  commands: StoreBound.Ring({ capacity: COMMAND_INDEX_BOUND, occupancy: key.commands }),
 });

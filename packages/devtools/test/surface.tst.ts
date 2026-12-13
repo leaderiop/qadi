@@ -961,6 +961,7 @@ test("a model's bounds are one row per store, each a ring, a mirror or a fixed",
     | "storedPins"
     | "coverageNodes"
     | "candidates"
+    | "commands"
   >();
 });
 

@@ -56,7 +56,7 @@ export const CausedBy = Data.taggedEnum<CausedBy>();
  *
  * Pure. A record with no trace id has nothing to join on and answers `NoCommandRecorded`, whatever the index
  * covers; a trace the index holds answers its Command; an unindexed trace answers `NotRecording` when the record
- * is older than `coversFrom` and `NoCommandRecorded` otherwise.
+ * is not at or after `coversFrom` (older, or of unknown time) and `NoCommandRecorded` otherwise.
  */
 export const causedBy = (
   record: { readonly at: number; readonly traceId?: string | undefined },
@@ -65,5 +65,20 @@ export const causedBy = (
   if (record.traceId === undefined || record.traceId === "") return CausedBy.NoCommandRecorded();
   const command = index.byTrace.get(record.traceId);
   if (command !== undefined) return CausedBy.Command({ name: command.name, path: command.path });
-  return record.at < index.coversFrom ? CausedBy.NotRecording() : CausedBy.NoCommandRecorded();
+  // A stamp that is not a number (an unknown time) is not shown to be inside the span the index covers.
+  return record.at >= index.coversFrom ? CausedBy.NoCommandRecorded() : CausedBy.NotRecording();
+};
+
+/**
+ * `index` held at its newest {@link COMMAND_INDEX_BOUND} Commands by `seq`, the index itself when it is within the bound.
+ *
+ * A host bounds its own index and moves `coversFrom` when it drops one, because only it knows when a dropped Command ran.
+ * The model cannot date what it drops, so past the bound it keeps the newest and moves `coversFrom` out of reach: the
+ * held index then names the Commands it keeps and answers `NotRecording` for every other trace, which says the index
+ * cannot speak for it, where leaving `coversFrom` as it was would read a dropped Command's decision as `none recorded`.
+ */
+export const newestCommands = (index: CommandIndex): CommandIndex => {
+  if (index.byTrace.size <= COMMAND_INDEX_BOUND) return index;
+  const newest = [...index.byTrace].sort(([, a], [, b]) => b.seq - a.seq).slice(0, COMMAND_INDEX_BOUND);
+  return { coversFrom: Number.POSITIVE_INFINITY, byTrace: new Map(newest) };
 };

@@ -24,6 +24,7 @@ import { makeDockModel } from "../../src/model/DockModel.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import { StoreBound } from "../../src/model/ModelBounds.ts";
 import { CANDIDATE_BOUND } from "../../src/model/Candidates.ts";
+import { COMMAND_INDEX_BOUND } from "../../src/model/CommandIndex.ts";
 import { COVERAGE_NODE_BOUND, COVERAGE_REVISION_BOUND } from "../../src/model/Coverage.ts";
 import { MATRIX_CELL_BOUND } from "../../src/model/Matrix.ts";
 import { PIN_BOUND, PIN_TEXT_BOUND, encodeStoredPins } from "../../src/model/Pins.ts";
@@ -72,6 +73,8 @@ const fixedRows = {
   // Nothing decided in a sandbox: the lane's ring of its bound with no entry.
   sandboxLane: StoreBound.Ring({ capacity: SANDBOX_LANE_BOUND, occupancy: 0 }),
   bounds: Fixed,
+  // Handed no command index: the command row's ring of its bound with no Command held.
+  commands: StoreBound.Ring({ capacity: COMMAND_INDEX_BOUND, occupancy: 0 }),
 };
 
 /** The why-not row of a model with no denial selected: a ring of the branch bound with nothing listed. */
@@ -139,6 +142,7 @@ const ROW_NAMES: ReadonlyArray<string> = [
   "storedPins",
   "coverageNodes",
   "candidates",
+  "commands",
 ];
 
 /** A frame the test completes: each `nextFrame` waits on its own deferred, and `fire` completes the oldest. */

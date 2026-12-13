@@ -43,9 +43,11 @@
  */
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import type { GateRegistry, Policy, Role } from "@qadi/core";
 import type { SubjectDirectory } from "./Candidates.ts";
+import { newestCommands, type CommandIndex } from "./CommandIndex.ts";
 import { catalogueOf, type Catalogue, type PolicySighting } from "./Catalogue.ts";
 import {
   isUnsampled,
@@ -126,6 +128,7 @@ import {
   type TimelineStatusReadout,
 } from "./TimelineFeed.ts";
 import type { TimelineStore } from "./TimelineStore.ts";
+import { makeSupersedingRun } from "./SupersedingRun.ts";
 import { listedBranches, makeWhyNotSession, type WhyNotSession } from "./WhyNotSession.ts";
 
 /**
@@ -233,6 +236,14 @@ export interface DockModelInputs {
    * (BEH-QD-1021, ADR-QD-248). Absent, the dock evaluates the catalogue's roles and the subjects the viewer types.
    */
   readonly subjects?: SubjectDirectory | undefined;
+  /**
+   * The Commands the host has recorded, as plain data (BEH-QD-1075): the index `causedBy` joins a record to by its trace id.
+   *
+   * Read when a record arrives and on `questionsIntervalMillis`, and held at its newest `COMMAND_INDEX_BOUND`; a read that
+   * throws keeps what was held, because it is host code. Absent, the model holds no index and every row is what it was
+   * without the input (INV-QD-516). Hold it at module scope or in a `useMemo`, since the model reads again when its identity changes.
+   */
+  readonly commands?: (() => CommandIndex) | undefined;
 }
 
 /**
@@ -269,6 +280,7 @@ export const completeDockInputs = (inputs: DockModelInputs): Required<DockModelI
     source: inputs.source,
     grants: inputs.grants,
     subjects: inputs.subjects,
+    commands: inputs.commands,
   };
 };
 
@@ -432,6 +444,12 @@ export interface DockModel {
    */
   readonly declared: () => Readonly<Record<string, Policy>> | undefined;
   /**
+   * The host's command index as the model holds it now, at most `COMMAND_INDEX_BOUND` Commands, or `undefined` with no
+   * `commands` input or before it has been read (BEH-QD-1075). A function and not a store, as `sightings` is: `causedBy`
+   * is computed per row from it, a record arriving is what moves the rows, and `bounds` reports how many Commands it holds.
+   */
+  readonly commands: () => CommandIndex | undefined;
+  /**
    * Applies the inputs.
    *
    * A capacity the timeline refuses throws before anything moves. Every other step runs
@@ -565,6 +583,24 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
   timeline.subscribe(() => dock.setTimeline(timeline.getSnapshot(), timeline.paired()));
+  // The host's command index: read when a record arrives and on the questions interval, held at its bound. Host code, so a
+  // throw keeps what was held. `bounds` follows the timeline and reads the count this listener has just set.
+  const commandRuns = yield* makeSupersedingRun();
+  let commandIndex: CommandIndex | undefined;
+  let commandCadence: { readonly commands: DockModelInputs["commands"]; readonly intervalMillis: number } | undefined;
+  const readCommands = () => {
+    const read = held.commands;
+    if (read === undefined) {
+      commandIndex = undefined;
+      return;
+    }
+    try {
+      commandIndex = newestCommands(read());
+    } catch {
+      // Host code: the index held before stays, and the next record or tick reads again.
+    }
+  };
+  timeline.subscribe(readCommands);
   // After the rail's own listeners above, so a sightings change reaches the pins once the explorer has moved.
   const pins = yield* makePinSession({
     storage: options?.pinStorage ?? memoryPinStorage(),
@@ -789,11 +825,39 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         sandboxLaneEntries: sandboxLane.getSnapshot().length,
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
+        commands: commandIndex?.byTrace.size ?? 0,
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
     compute: (key): ModelBounds & Record<StoreMembers<DockModel>, StoreBound> => boundsOf(key),
   });
+
+  // Restarts the interval read only when the thunk or the interval changed, and reads once now either way.
+  const startCommands = () => {
+    const intervalMillis = held.questionsIntervalMillis ?? DEFAULT_QUESTIONS_INTERVAL_MILLIS;
+    if (held.commands !== commandCadence?.commands || intervalMillis !== commandCadence?.intervalMillis) {
+      commandCadence = { commands: held.commands, intervalMillis };
+      const token = commandRuns.begin();
+      if (held.commands !== undefined) {
+        commandRuns.fork(
+          token,
+          Effect.sleep(intervalMillis).pipe(
+            Effect.andThen(
+              Effect.repeat(
+                Effect.sync(() => {
+                  readCommands();
+                  bounds.refresh();
+                }),
+                Schedule.spaced(intervalMillis),
+              ),
+            ),
+            Effect.asVoid,
+          ),
+        );
+      }
+    }
+    readCommands();
+  };
 
   const configure = (next: DockModelInputs) => {
     // A capacity the timeline refuses throws here, before anything moves.
@@ -836,6 +900,8 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         // and the first one handed over in a wait fixes the baseline its calls are judged against.
         () => handOver(),
         () => explanation.refresh(),
+        // After the questions interval it follows is held, and before the bounds that report how many Commands it holds.
+        () => startCommands(),
         // The feed's restart empties the pending batch and sets its bound without publishing a store `bounds`
         // listens to, so what the steps above left behind is read here, and moves nothing when it matches.
         () => bounds.refresh(),
@@ -881,6 +947,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     sightings: () => rail.getSnapshot(),
     declared: () => held.catalogue?.policies,
+    commands: () => commandIndex,
     configure,
   };
 });

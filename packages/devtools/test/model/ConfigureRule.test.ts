@@ -726,6 +726,8 @@ interface DockObserved {
   readonly tally: ReturnType<DockProbe["tally"]>;
   /** What the matrix says of the host's directory: the one thing the `subjects` input reaches. */
   readonly directory: string;
+  /** How many Commands the model holds from the host's index: the one thing the `commands` input reaches. */
+  readonly commands: number;
 }
 
 const observe = (probe: DockProbe, model: DockModel): DockObserved => {
@@ -737,6 +739,7 @@ const observe = (probe: DockProbe, model: DockModel): DockObserved => {
     asking: askingIds(snapshots.questions),
     tally: probe.tally(),
     directory: model.matrix.getSnapshot().directory._tag,
+    commands: model.commands()?.byTrace.size ?? 0,
   };
 };
 
@@ -902,6 +905,11 @@ describe("the dock model", () => {
         };
       },
       reacted: (before, after) => before.directory === "NoDirectory" && after.directory === "NotLoaded",
+    },
+    // The index is held and counted, and no store of the eleven moves with it (INV-QD-516).
+    commands: {
+      pair: dockPair(() => ({ commands: () => ({ coversFrom: 0, byTrace: new Map([["t", { name: "Publish", path: "Page", seq: 0 }]]) }) })),
+      reacted: (before, after) => before.commands === 0 && after.commands === 1,
     },
   };
 

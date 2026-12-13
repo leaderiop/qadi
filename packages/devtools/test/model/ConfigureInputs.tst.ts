@@ -21,6 +21,7 @@ import type { DockModelInputs } from "../../src/model/DockModel.ts";
 import type { EvaluationPortsLayer } from "../../src/model/SimulationInput.ts";
 import type { PortCallCollector } from "../../src/model/PortCalls.ts";
 import type { SubjectDirectory } from "../../src/model/Candidates.ts";
+import type { CommandIndex } from "../../src/model/CommandIndex.ts";
 import type { Grants } from "../../src/model/Grants.ts";
 import type { Source } from "../../src/model/Source.ts";
 import type { GateRegistry } from "@qadi/core";
@@ -102,9 +103,10 @@ type DockRecord = {
   readonly source: Source | undefined;
   readonly grants: Grants | undefined;
   readonly subjects: SubjectDirectory | undefined;
+  readonly commands: (() => CommandIndex) | undefined;
 };
 
-test("a dock model compares eleven inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
+test("a dock model compares twelve inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
   expect<Required<DockModelInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof completeDockInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof feedInputsOf>>().type.toBe<{
@@ -125,6 +127,7 @@ test("a dock model compares eleven inputs, each present and possibly undefined, 
     source: undefined,
     grants: undefined,
     subjects: undefined,
+    commands: undefined,
   };
   expect(whole).type.toBe<Required<DockModelInputs>>();
 
@@ -140,6 +143,7 @@ test("a dock model compares eleven inputs, each present and possibly undefined, 
     ports: undefined,
     grants: undefined,
     subjects: undefined,
+    commands: undefined,
   };
   expect(missing).type.toBe<Required<DockModelInputs>>();
 });
