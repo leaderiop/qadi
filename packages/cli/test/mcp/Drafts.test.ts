@@ -167,6 +167,38 @@ describe("diff_policy naming a draft", () => {
     ),
   );
 
+  it.live("compares with the draft a given to names, and a given to keeps the policy's own draft out of the comparison", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const decide = (policy: Policy, catalogue: typeof FIRST_CATALOGUE, id: string, at: number) =>
+          fixture.decide({
+            subject: "ed",
+            action: "docs.read",
+            resource: { id: "doc-1" },
+            policy,
+            roles: ["editor"],
+            declared: declaredPolicies(catalogue),
+            evaluationId: id,
+            at,
+          });
+        yield* decide(FIRST, FIRST_CATALOGUE, "ev-1", 1_000);
+        yield* decide(SECOND, SECOND_CATALOGUE, "ev-2", 2_000);
+        const secondRef = SECOND_CATALOGUE.refsOf(SECOND)[0] ?? "";
+        const client = yield* mcpClient(fixture, DEV);
+        yield* called(client, "draft_policy", DraftsHeld, { name: "doc-policy", policy: policyText(FIRST) });
+        yield* called(client, "draft_policy", DraftsHeld, { name: "narrow", policy: policyText(FIRST) });
+
+        const toDraft = yield* called(client, "diff_policy", DiffAnswer, { policy: "doc-policy", from: secondRef, to: "narrow" });
+        const toRef = yield* called(client, "diff_policy", DiffAnswer, { policy: "doc-policy", to: secondRef });
+
+        expect(toDraft.answer?._tag === "Diffed" && toDraft.answer.compared.to).toEqual(untrusted("narrow", "id"));
+        expect(toDraft.answer?.measured).toEqual({ draft: untrusted("narrow", "id") });
+        expect(toRef.answer?._tag === "Diffed" && toRef.answer.compared.to).toEqual(untrusted(secondRef, "id"));
+        expect(toRef.answer?.measured).toBeUndefined();
+      }),
+    ),
+  );
+
   it.live("answers NoEarlierRevision, still naming the draft, when the server holds no loaded policy of that name", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {
@@ -187,6 +219,39 @@ describe("measuredOf", () => {
     expect(measuredOf(["a"])).toEqual({ draft: untrusted("a", "id") });
     expect(measuredOf(["a", "b", "a"])).toEqual({ draft: untrusted("a, b", "id") });
   });
+
+  it("caps the joined names at the id bound, so many long drafts state a truncated list", () => {
+    const measured = measuredOf(["a".repeat(200), "b".repeat(200)]);
+    expect(measured?.draft.truncated).toBe(true);
+    expect(measured).toEqual({ draft: untrusted(`${"a".repeat(200)}, ${"b".repeat(200)}`, "id") });
+  });
+});
+
+describe("the call log of the draft tools", () => {
+  it.effect("logs each draft tool's call under its own name", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      const call = (name: string, args: Record<string, unknown>) => ({ method: "tools/call", params: { name, arguments: args } });
+
+      const { code, err } = yield* mcpSession(
+        fixture,
+        ["--dev-writes"],
+        [
+          call("draft_policy", { name: "d1", policy: policyText(hasRole("member")) }),
+          call("draft_fixtures", { rows: "{}" }),
+          call("draft_clear", {}),
+        ],
+      );
+
+      expect(code).toBe(0);
+      const tools = err
+        .split("\n")
+        .filter((line) => line.includes("mcp call"))
+        .map((line) => /tool=(\S+)/.exec(line)?.[1])
+        .sort();
+      expect(tools).toEqual(["draft_clear", "draft_fixtures", "draft_policy"]);
+    }),
+  );
 });
 
 describe("the overlay's bounds and its inputs", () => {

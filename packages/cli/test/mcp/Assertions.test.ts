@@ -158,6 +158,28 @@ describe("run_assertions through the MCP machinery", () => {
     ),
   );
 
+  it.live("caps a failing pin's label and detail, and an unresolved pin's label and reason, each at its field's bound", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const label = "l".repeat(300);
+        const exposing = hasPermission(READ, { fields: ["f".repeat(1100)] });
+        const client = yield* mcpClient(fixture, {
+          pins: [
+            pinOf(1, { label, expectation: "Deny", policy: PinPolicy.Inline({ policy: exposing }) }),
+            pinOf(2, { label, expectation: "Allow", policy: PinPolicy.Named({ name: "n".repeat(1100), pinnedAt: "00000000" }) }),
+          ],
+        });
+
+        const { answer } = yield* called(client);
+
+        const failure = answer?.failures[0];
+        const unresolved = answer?.unresolved[0];
+        expect([failure?.label.truncated, failure?.detail?.truncated]).toEqual([true, true]);
+        expect([unresolved?.label.truncated, unresolved?.reason.truncated]).toEqual([true, true]);
+      }),
+    ),
+  );
+
   it.live("fences a label a file wrote, so its fence and its controls cannot reach the agent as instructions", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {

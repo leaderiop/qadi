@@ -364,7 +364,7 @@ describe("qadi explain --json", () => {
         yield* fixture.decide({ subject: text, action: text, resource: { id: text }, evaluationId: EVALUATION_ID, at: AT });
         const run = yield* explain(fixture, [EVALUATION_ID, "--json"]);
         const answer = yield* answerOf(run);
-        expect(run.out[0]).not.toMatch(/[\u0000-\u001f]/);
+        expect(Array.from(run.out[0] ?? "", (char) => char.charCodeAt(0)).filter((code) => code < 0x20)).toEqual([]);
         expect(answer.decision.subject._tag).toBe("Untrusted");
         expect(answer.decision.subject.text.startsWith("⟦untrusted⟧")).toBe(true);
       }),

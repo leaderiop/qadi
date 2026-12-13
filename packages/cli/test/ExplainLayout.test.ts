@@ -318,6 +318,38 @@ describe("explainLines, colour and the ends of each section", () => {
     expect(lines.some((text) => text.includes("not listed"))).toBe(false);
   });
 
+  it("lays a denial with nothing optional out byte for byte, and leads a remedy only when it is combined with a branch", () => {
+    const quietWhyNot = WhyNot.Denied({ branches: [measured], blockers: [], omitted: 0, bound: 50 });
+    const quiet: ExplainReading = {
+      ...rich(),
+      whyNot: quietWhyNot,
+      remedies: {
+        _tag: "Reported",
+        report: RemedyReport.Verified({
+          remedies: [remedy({ kind: "combined", label: "grant owner" }), remedy({ branchRank: 3 })],
+          skipped: [],
+        }),
+      },
+    };
+    const lines = explainLines(quiet, false);
+    expect(lines.slice(lines.indexOf(dockText.subViews.whyNot))).toEqual([
+      "Why not",
+      `  ${whyNotText.summary(quietWhyNot)}`,
+      `  ${whyNotText.headings.measured}`,
+      `    ${whyNotText.branchLine(measured)} ${whyNotText.branchPath(measured)}`,
+      `       ${whyNotText.denied(node("member", "Denied"))}`,
+      "",
+      whyNotText.headings.remedies,
+      `  grant owner  ${whyNotText.remedyResult({ _tag: "VerifiedAllow" })}`,
+      `  give alice member  ${whyNotText.remedyResult({ _tag: "VerifiedAllow" })}`,
+    ]);
+  });
+
+  it("ends a reading with no Why not and no remedies at its trace, with nothing after it", () => {
+    const lines = explainLines(failed, false);
+    expect(lines.slice(lines.indexOf(dockText.subViews.trace))).toEqual(["Trace", `  ${traceText.noEvaluation()}`]);
+  });
+
   it("prints the calibration card and a refused run, each line indented two spaces", () => {
     const refusal = { simulated: "Deny", recorded: "Deny", unseeded: ["roles", "permissions"] } as const;
     const card = whyNotText.calibrationRefusal(refusal);

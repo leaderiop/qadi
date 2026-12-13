@@ -91,6 +91,29 @@ describe("check through the MCP machinery", () => {
     ),
   );
 
+  it.live("caps an allow's field names and its duties' ids and attributes, each at its field's bound", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const long = "x".repeat(300);
+        const policy = obliged(obligation(long, { note: long }), hasRole("member", { fields: [long] }));
+        const client = yield* mcpClient(fixture, { catalogue: { version: 1, policies: { long: policy }, roles: [] } });
+
+        const { answer } = yield* called(client, "check", CheckAnswer, {
+          policy: "long",
+          action: "docs.read",
+          resource: DOC,
+          subject: MEMBER,
+        });
+
+        expect(answer?._tag === "Evaluated" && answer.fields).toEqual({ _tag: "Fields", names: [untrusted(long, "id")] });
+        expect(answer?._tag === "Evaluated" && answer.obligations.map((duty) => [duty.id.truncated, duty.attributes.truncated])).toEqual([
+          [true, true],
+        ]);
+        expect(untrusted(long, "id").truncated).toBe(true);
+      }),
+    ),
+  );
+
   it.live("refuses a subject and a resource that do not decode, naming the parameter and none of its text", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {

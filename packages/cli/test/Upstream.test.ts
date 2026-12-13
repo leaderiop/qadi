@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
 import { describe, expect, it } from "@effect/vitest";
-import { Grant } from "@qadi/devtools";
+import { cliText, Grant } from "@qadi/devtools";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -164,6 +164,20 @@ describe("probeRead", () => {
       }
     }),
   );
+
+  it.effect("answers Refused for a 400, the first status past the redirects", () =>
+    Effect.gen(function* () {
+      const { read } = yield* probed({ respond: () => new Response(null, { status: 400 }) });
+      expect(read).toEqual(UpstreamRead.Refused({ status: 400 }));
+    }),
+  );
+
+  it.effect("answers Redirected for the status 0 of an opaque answer, which names no status of its own", () =>
+    Effect.gen(function* () {
+      const { read } = yield* probed({ respond: () => Response.error() });
+      expect(read).toEqual(UpstreamRead.Redirected({ status: 0 }));
+    }),
+  );
 });
 
 describe("makeUpstream", () => {
@@ -221,6 +235,26 @@ describe("parseUpstream", () => {
       }
     }),
   );
+
+  it.effect("refuses http to another host when any header of the list is a credential, not only when all are", () =>
+    Effect.gen(function* () {
+      const failure = yield* Effect.flip(
+        parseUpstream("http://api.example.test", [header("x-trace", "a"), header("authorization", "Bearer s3cret")]),
+      );
+      expect(failure).toEqual(new InsecureUpstream({ label: "http://api.example.test" }));
+    }),
+  );
+
+  it("states each refusal of the URL rule as its cliText sentence", () => {
+    const cases: ReadonlyArray<readonly [Error, string]> = [
+      [new CredentialInUrl({ scheme: "https", host: "api.example.test" }), cliText.startup.credentialInUrl("https", "api.example.test")],
+      [new InsecureUpstream({ label: "http://api.example.test" }), cliText.startup.insecureUpstream("http://api.example.test")],
+      [new UsageRefused({ reason: "NotAUrl" }), cliText.startup.upstreamNotUrl],
+      [new UsageRefused({ reason: "Scheme" }), cliText.startup.upstreamScheme],
+    ];
+    for (const [refusal, sentence] of cases) expect(CliError.getUserMessage(refusal)).toBe(sentence);
+    expect(cliText.startup.upstreamNotUrl).not.toBe(cliText.startup.upstreamScheme);
+  });
 
   it.effect("refuses userinfo as CredentialInUrl with the scheme and host, and no rendering holds it", () =>
     Effect.gen(function* () {

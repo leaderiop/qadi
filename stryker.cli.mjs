@@ -112,8 +112,6 @@ export default {
     "packages/cli/src/mcp/ExplainTool.ts",
     "packages/cli/src/mcp/PolicyRef.ts",
     "packages/cli/src/mcp/CheckTools.ts",
-  "packages/cli/src/mcp/PolicyRef.ts",
-  "packages/cli/src/mcp/CheckTools.ts",
     "packages/cli/src/mcp/WhoCanTool.ts",
     "packages/cli/src/mcp/Assertions.ts",
     "packages/cli/src/mcp/DiffTool.ts",

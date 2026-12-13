@@ -1,6 +1,6 @@
-import { hasCustom, hasPermission, obliged, obligation, permission, role } from "@qadi/core";
+import { Allow, Deny, hasCustom, hasPermission, makeSubjectId, obliged, obligation, permission, role } from "@qadi/core";
 import { CandidateSubject, WhoCan, whoCanText } from "@qadi/devtools";
-import type { CatalogueWire } from "@qadi/devtools";
+import type { CatalogueWire, WhyNotBranch } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -338,5 +338,66 @@ describe("a row of the model as a row of the answer", () => {
     const row = rowOf(WhoCan.Failed({ candidate: long, error: { _tag: "AttributeResolveError" } }));
 
     expect(row.candidate.truncated).toBe(true);
+  });
+
+  it("caps an allow's path labels and a denial's closest branch at the label bound, a failure's sentence at the reason bound", () => {
+    const long = "x".repeat(300);
+    const allowed = WhoCan.Allowed({
+      candidate,
+      decision: new Allow({
+        evaluationId: "ev-1",
+        subjectId: makeSubjectId("alice"),
+        durationMillis: 1,
+        trace: { policyTag: "HasPermission", allowed: true, children: [], obligations: [] },
+      }),
+      fields: undefined,
+      obligations: [],
+      path: [long],
+    });
+    const closest: WhyNotBranch = {
+      rank: 1,
+      path: "$",
+      label: long,
+      measured: true,
+      denied: [],
+      neverAsked: [],
+      undetermined: [],
+      evaluatedOnRequest: false,
+    };
+    const denied = WhoCan.Denied({
+      candidate,
+      decision: new Deny({
+        evaluationId: "ev-2",
+        subjectId: makeSubjectId("alice"),
+        durationMillis: 1,
+        trace: { policyTag: "HasPermission", allowed: false, reason: "no", children: [], obligations: [] },
+      }),
+      closest,
+    });
+
+    const allowedRow = rowOf(allowed);
+    const deniedRow = rowOf(denied);
+    const failedRow = rowOf(WhoCan.Failed({ candidate, error: { _tag: "E".repeat(1100) } }));
+
+    expect(allowedRow._tag === "Allowed" && allowedRow.path).toEqual([untrusted(long, "label")]);
+    expect(allowedRow._tag === "Allowed" && allowedRow.path[0]?.truncated).toBe(true);
+    expect(deniedRow).toEqual({ _tag: "Denied", candidate: untrusted("any subject holding role editor", "label"), closest: untrusted(long, "label") });
+    expect(deniedRow._tag === "Denied" && deniedRow.closest?.truncated).toBe(true);
+    expect(failedRow._tag === "Failed" && failedRow.reason.truncated).toBe(true);
+  });
+
+  it("names no closest branch for a denial that has none", () => {
+    const denied = WhoCan.Denied({
+      candidate,
+      decision: new Deny({
+        evaluationId: "ev-2",
+        subjectId: makeSubjectId("alice"),
+        durationMillis: 1,
+        trace: { policyTag: "HasPermission", allowed: false, reason: "no", children: [], obligations: [] },
+      }),
+      closest: undefined,
+    });
+
+    expect(Object.keys(rowOf(denied))).toEqual(["_tag", "candidate"]);
   });
 });

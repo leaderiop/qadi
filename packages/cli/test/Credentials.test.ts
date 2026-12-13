@@ -119,6 +119,12 @@ describe("readCredentials", () => {
     }),
   );
 
+  it.effect("tolerates a carriage return only at a line's end, and refuses one inside a value", () =>
+    Effect.gen(function* () {
+      expect(yield* Effect.flip(readWith({ QADI_HEADERS: `X-A: ${KEY}\rinjected` }))).toEqual(new HeadersMalformed({ line: 1 }));
+    }),
+  );
+
   it.effect("splits a QADI_HEADERS line at its first colon", () =>
     Effect.gen(function* () {
       expect(reveal(yield* readWith({ QADI_HEADERS: "X-Url: http://h:1" }))).toEqual([["x-url", "http://h:1"]]);

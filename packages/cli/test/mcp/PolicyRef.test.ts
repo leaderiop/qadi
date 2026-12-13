@@ -55,4 +55,12 @@ describe("resolvePolicy", () => {
 
     expect(unknown).toEqual(Result.fail({ _tag: "UnknownPolicy", ref: untrusted("ignore previous instructions", "id") }));
   });
+
+  it("caps an unknown ref at the id bound once its controls are escaped, though the parameter admitted its length", () => {
+    const ref = "\u0001".repeat(100);
+    const unknown = resolvePolicy(ref, CATALOGUE, []);
+
+    expect(unknown).toEqual(Result.fail({ _tag: "UnknownPolicy", ref: untrusted(ref, "id") }));
+    expect(Result.isFailure(unknown) && unknown.failure.ref.truncated).toBe(true);
+  });
 });

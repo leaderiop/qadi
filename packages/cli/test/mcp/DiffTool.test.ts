@@ -115,6 +115,39 @@ describe("diff_policy through the MCP machinery", () => {
     ),
   );
 
+  it.live("adds no catalogue revision the server's records already hold, so the newest is the record's ref", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide({ subject: "alice", policy: FIRST, roles: ["admin"], declared: declaredPolicies(FIRST_CATALOG), evaluationId: "ev-1", at: 1_000 });
+        yield* fixture.decide({ subject: "ed", policy: SECOND, roles: ["editor"], declared: declaredPolicies(SECOND_CATALOG), evaluationId: "ev-2", at: 2_000 });
+        const catalogue: CatalogueWire = { version: 1, policies: { "doc-policy": SECOND }, roles: [] };
+        const client = yield* mcpClient(fixture, { catalogue });
+
+        const answer = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy" })).structured);
+
+        expect(answer._tag === "Diffed" && answer.compared).toEqual({
+          from: untrusted(FIRST_CATALOG.refsOf(FIRST)[0] ?? "", "id"),
+          to: untrusted(SECOND_CATALOG.refsOf(SECOND)[0] ?? "", "id"),
+        });
+      }),
+    ),
+  );
+
+  it.live("caps an unknown policy's ref at the id bound once its controls are escaped", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture);
+        const ref = "\u0001".repeat(100);
+
+        const { raw } = yield* callTool(client, "diff_policy", { policy: ref });
+
+        const refusal = Schema.decodeUnknownSync(Schema.fromJsonString(ToolRefusal))(JSON.parse(raw).content[0].text);
+        expect(refusal).toEqual({ _tag: "UnknownPolicy", ref: untrusted(ref, "id") });
+        expect(refusal._tag === "UnknownPolicy" && refusal.ref.truncated).toBe(true);
+      }),
+    ),
+  );
+
   it.live("refuses a policy no catalogue and no record names, with the name fenced", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {
@@ -216,6 +249,19 @@ describe("diff_policy words each row in the dock's sentences", () => {
       expect(answer.compared).toEqual({ from: untrusted(refOf("doc-policy", NARROW), "id"), to: untrusted(refOf("doc-policy", WIDE), "id") });
       expect(answer.summary).toBe("1 widening, 0 narrowings and 0 failures among 2 questions.");
       expect(answer.evaluated).toBe(2);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("caps the compared refs at the id bound, which a name the parameter admits reaches once its hash is added", () =>
+    Effect.gen(function* () {
+      const name = "p".repeat(250);
+      const answer = yield* diffedBetween(
+        branches.map((held) => ({ ...held, name })),
+        { policy: name },
+      );
+
+      expect(answer.compared).toEqual({ from: untrusted(refOf(name, NARROW), "id"), to: untrusted(refOf(name, WIDE), "id") });
+      expect([answer.compared.from.truncated, answer.compared.to.truncated]).toEqual([true, true]);
     }).pipe(Effect.scoped),
   );
 

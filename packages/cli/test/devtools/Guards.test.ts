@@ -120,6 +120,23 @@ describe("the guard in front of every route", () => {
     );
   }
 
+  it.live("answers 403 for a foreign Origin on the page, which no secret guards, so the guard and not the route refuses it", () =>
+    Effect.gen(function* () {
+      const { response, text } = yield* answer({ headers: { origin: "http://evil.test" } });
+      expect(response.status).toBe(403);
+      expect(text).toBe("");
+    }),
+  );
+
+  it.live("names the allowed method on a 405 alone, not on a 421 or a 403", () =>
+    Effect.gen(function* () {
+      for (const init of [{ headers: { host: "evil.test" } }, { headers: { origin: "http://evil.test" } }]) {
+        const { response } = yield* answer(init);
+        expect(response.headers.get("allow")).toBeNull();
+      }
+    }),
+  );
+
   it.live("lets the page's own Origin through", () =>
     Effect.gen(function* () {
       const { response } = yield* answer({ headers: { origin: `http://${OWN}` } });

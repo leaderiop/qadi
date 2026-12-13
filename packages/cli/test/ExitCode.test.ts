@@ -118,6 +118,10 @@ describe("exitTeardown", () => {
     expect(codeOf(Exit.die(new Error("bug")))).toBe(1);
   });
 
+  it("exits a failure whose tag is not a string with the runtime's 1, even one that reads as a refusal's name", () => {
+    expect(codeOf(Exit.fail({ _tag: ["PortInUse"] }))).toBe(1);
+  });
+
   it("exits a handler failure wrapped as a UserError with the runtime's 1, a usage error 2", () => {
     expect(codeOf(Exit.fail(new CliError.UserError({ cause: "x" })))).toBe(1);
     expect(codeOf(Exit.fail(new CliError.UnrecognizedOption({ option: "--x", suggestions: [] })))).toBe(2);
