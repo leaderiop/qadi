@@ -65,7 +65,7 @@ export const upstreamLineOf = (index: number, started: StartedUpstream): string 
   );
 
 /**
- * Parses every upstream URL, then probes each one's diagnostics in order, and answers the admitted list (DVCLI-03, D-20).
+ * Parses every upstream URL, then probes each one's diagnostics in order, and answers the admitted list (DVCLI-03, ADR-QD-249).
  *
  * Nothing listens before this answers, so a refusal here is a run that never served. The probes are one at a time and stop at
  * the first that is no grant, which is refused as `UpstreamAt`, or whose environment an earlier upstream already reported,

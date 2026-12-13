@@ -8,6 +8,7 @@ import * as CliError from "effect/cli/CliError";
 import type { ListenFailed, PortInUse, TooManyUpstreams } from "./devtools/Serve.ts";
 import type { DuplicateEnvironment, UpstreamAt } from "./devtools/Upstreams.ts";
 import type { DecisionNotRetained } from "./Explain.ts";
+import type { CatalogueRefused } from "./Files.ts";
 import type { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "./Credentials.ts";
 import type {
   CredentialInUrl,
@@ -60,6 +61,7 @@ export const EXIT_NUMBERS: Record<ExitCode["_tag"], number> = {
  * A new refusal joins this union, `exitCodeOf` and `REFUSAL_TAGS` together; each is a compile error until it does.
  */
 export type CliRefusal =
+  | CatalogueRefused
   | CredentialInUrl
   | CredentialOnArgv
   | DecisionNotRetained
@@ -82,6 +84,7 @@ export type CliRefusal =
 /** The exit code a refusal ends the run with. */
 export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefusal>().pipe(
   Match.tagsExhaustive({
+    CatalogueRefused: () => ExitCode.Usage(),
     CredentialInUrl: () => ExitCode.Usage(),
     CredentialOnArgv: () => ExitCode.Usage(),
     DecisionNotRetained: () => ExitCode.Refused(),
@@ -104,6 +107,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
 );
 
 const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
+  CatalogueRefused: true,
   CredentialInUrl: true,
   CredentialOnArgv: true,
   DecisionNotRetained: true,

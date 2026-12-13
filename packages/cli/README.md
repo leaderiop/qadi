@@ -33,6 +33,8 @@ process listing:
 
 - `qadi explain <url> <decision>`: explain one decision the server still holds, in the dock's words.
 
+- `qadi devtools <url…>`: serve the devtools dock on loopback, reading one or more servers.
+
 Each later command is documented here when it lands.
 
 ### `qadi tail <url>`
@@ -127,4 +129,50 @@ record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capp
 | 3 | The server refused the read, or does not hold `<decision>` (`decision ev_… is not in the server's last n records`, where `n` is how many records it answered with). Standard output is empty. |
 | 4 | The server could not be reached. |
 | 5 | The server answered with something that is not the devtools wire. |
+| 130 | Interrupted. |
+
+### `qadi devtools <url…>`
+
+```sh
+QADI_TOKEN=… qadi devtools https://api.example.com/__qadi https://edge.example.com/__qadi --catalogue ./catalogue.json
+```
+
+It serves the dock on `127.0.0.1` (on `--port`, or a free port) and reads each server through a proxy of its own, so the
+page holds no credential and every request carries the one you configured in the environment. Every upstream is asked what
+it may read before anything listens; the dock is served only when every one answers.
+
+Startup prints one dim line per upstream on standard error and the link last, alone, on standard output:
+
+```
+upstream 1: https://api.example.com/__qadi · environment server · read: granted
+upstream 2: https://edge.example.com/__qadi · environment edge · read: granted
+Devtools for 2 upstreams at http://127.0.0.1:53817/#s=… (loopback only; the link is the key: do not share it)
+```
+
+The link is the whole key: the secret is in its fragment, printed once, and the proxy answers a request without it with a
+403. Nothing else prints it, and the server writes no request log. Open the whole link; Ctrl-C stops it with exit code 130.
+
+**Each record belongs to exactly one upstream.** An upstream's environment names it, so two upstreams that report the same
+`environment` are refused at startup (`upstreams 1 and 2 both report environment server: …`, exit 2). The proxy changes no
+record and stamps none, and the dock's grants (what you may ask beyond reading) are upstream 1's alone, never a union of
+the servers'. An upstream that reports no environment (a server with no log) is shown as `-` and collides with none.
+
+A refused upstream is named by its place, `upstream 2: refused 403: this token cannot read decisions`, and the command
+exits with that refusal's own code.
+
+| Flag | Meaning |
+| --- | --- |
+| `--port <n>` | The loopback port, from 0 to 65535. Omit it, or give 0, for a free one. |
+| `--catalogue <path>` | A JSON file of named policies and candidate roles (`{ "version": 1, "policies": { … }, "roles": [ … ] }`). It is read once at startup through the file system and decoded strictly: it is data, and nothing in it is imported or run. The page gets it in its configuration. |
+| `--header` | An extra request header, as `Name: value`. Never a credential: those come from the environment. |
+
+A refused catalogue prints `--catalogue <path>: <stage>`, where the stage is `Unreadable`, `TooLong`, `NotJson`, `TooDeep` or
+`Malformed`, and never any of the file.
+
+| Exit code | Meaning |
+| --- | --- |
+| 2 | A flag or an argument was refused, the catalogue was refused, more than 16 upstreams were given, or two upstreams share an environment. |
+| 3 | An upstream refused the read (401, 403, another terminal 4xx, a redirect, no diagnostics route). |
+| 4 | An upstream could not be reached, or the loopback port could not be opened. |
+| 5 | An upstream answered with something that is not the devtools wire. |
 | 130 | Interrupted. |

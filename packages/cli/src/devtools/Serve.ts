@@ -16,6 +16,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as NetAddress from "effect/net/NetAddress";
 import { readCredentials } from "../Credentials.ts";
+import { catalogueFlag, readCatalogue } from "../Files.ts";
 import { argvHeaders, headerFlag } from "../Flags.ts";
 import type { IslandConfig } from "../IslandContract.ts";
 import { Listener } from "../Listener.ts";
@@ -109,7 +110,8 @@ const codeOf = (cause: unknown): string | undefined =>
 /**
  * `qadi devtools <url…>`: the dock on loopback, reading one or more servers (DVCLI-03).
  *
- * Every upstream is probed before anything listens, so a token that cannot read ends the run with its own exit code. The
+ * `--catalogue` is read once and decoded strictly before any upstream is asked, and the page gets it in its configuration. Every
+ * upstream is probed before anything listens, so a token that cannot read ends the run with its own exit code. The
  * secret is minted and printed once, in the last line on stdout, and the server writes no request log of its own: no path,
  * header or secret reaches the terminal. The listener is the bin's (`Listener`), always on `127.0.0.1`, on `--port` or a free port.
  */
@@ -122,6 +124,7 @@ export const devtoolsCommand = Command.make(
       Argument.filterMap(Option.liftPredicate(Arr.isReadonlyArrayNonEmpty), () => "devtools needs at least one url"),
     ),
     header: headerFlag,
+    catalogue: catalogueFlag,
     port: Flag.Int("port").pipe(
       Flag.withDescription("The loopback port to listen on. Omit it for a free one."),
       Flag.withDefault(0),
@@ -141,6 +144,7 @@ export const devtoolsCommand = Command.make(
         }
         const listener = yield* Listener;
         const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
+        const catalogue = yield* Effect.transposeOption(Option.map(config.catalogue, readCatalogue));
         const started = yield* startUpstreams(config.urls, headers);
         for (const [index, one] of started.entries()) {
           yield* write("stderr", styled("dim", upstreamLineOf(index + 1, one), canColor));
@@ -167,7 +171,10 @@ export const devtoolsCommand = Command.make(
               devtoolsApp({
                 port,
                 root,
-                config: { upstreams: started.map(({ url }) => ({ label: url.label })) },
+                config: {
+                  upstreams: started.map(({ url }) => ({ label: url.label })),
+                  ...(Option.isSome(catalogue) ? { catalogue: catalogue.value } : {}),
+                },
                 upstreams: started.map(({ upstream }) => upstream),
                 holdsSecret,
               }),

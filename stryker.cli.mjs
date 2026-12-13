@@ -10,6 +10,7 @@ export const perFileFloor = [
   "packages/cli/src/Credentials.ts",
   "packages/cli/src/Flags.ts",
   "packages/cli/src/Upstream.ts",
+  "packages/cli/src/Files.ts",
   "packages/cli/src/Escape.ts",
   "packages/cli/src/TerminalText.ts",
   "packages/cli/src/TailLine.ts",
@@ -17,6 +18,7 @@ export const perFileFloor = [
   "packages/cli/src/devtools/Guards.ts",
   "packages/cli/src/devtools/Secret.ts",
   "packages/cli/src/devtools/Proxy.ts",
+  "packages/cli/src/devtools/Upstreams.ts",
   "packages/cli/src/mcp/Untrusted.ts",
   "packages/cli/island/Session.ts",
 ];
@@ -34,7 +36,7 @@ export const perFileFloor = [
  * `IslandContract.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin), the proxy's request guards
  * (`devtools/Guards.ts`: which Host, Origin and method are refused, with which status) and the per-run secret
  * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches) and the proxy (`devtools/Proxy.ts`: which
- * index and path are forwarded, which headers cross each way). Each later plan adds the pure
+ * index and path are forwarded, which headers cross each way), the catalogue read (`Files.ts`: which stage each refused file is, and that no byte of it is kept) and the upstream admission (`devtools/Upstreams.ts`: which upstream is refused first, with which place, and which two collide on an environment). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
  * together: the tool-grant table and the mode computation.
  *
@@ -81,6 +83,7 @@ export default {
     "packages/cli/src/Credentials.ts",
     "packages/cli/src/Flags.ts",
     "packages/cli/src/Upstream.ts",
+    "packages/cli/src/Files.ts",
     "packages/cli/src/Escape.ts",
     "packages/cli/src/TerminalText.ts",
     "packages/cli/src/TailLine.ts",
@@ -88,6 +91,7 @@ export default {
     "packages/cli/src/devtools/Guards.ts",
     "packages/cli/src/devtools/Secret.ts",
     "packages/cli/src/devtools/Proxy.ts",
+    "packages/cli/src/devtools/Upstreams.ts",
     "packages/cli/src/mcp/Untrusted.ts",
     "packages/cli/island/Session.ts",
   ],

@@ -12,6 +12,7 @@ import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -34,6 +35,16 @@ export const LoopbackListener = Layer.succeed(Listener, {
 
 export const Crypto = Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto));
 
+/** The platform's file system with one path answering `text`: a catalogue file with no file on disk. */
+export const fileOver = (path: string, text: string): Layer.Layer<FileSystem.FileSystem> =>
+  Layer.effect(
+    FileSystem.FileSystem,
+    Effect.map(FileSystem.FileSystem, (files) => ({
+      ...files,
+      readFileString: (asked, encoding) => (asked === path ? Effect.succeed(text) : files.readFileString(asked, encoding)),
+    })),
+  ).pipe(Layer.provide(NodeFileSystem.layer));
+
 export const linesOf = (chunks: ReadonlyArray<string>): ReadonlyArray<string> =>
   chunks.join("").split("\n").filter((text) => text !== "");
 
@@ -54,6 +65,7 @@ export const startDevtools = (
   env: Record<string, string> = { QADI_TOKEN: FIXTURE_TOKEN },
   listener: Layer.Layer<Listener> = LoopbackListener,
   fetchLayer: Layer.Layer<never> = fixture.fetchLayer,
+  files: Layer.Layer<FileSystem.FileSystem> = NodeFileSystem.layer,
 ): Effect.Effect<RunningDevtools> =>
   Effect.gen(function* () {
     const capture = stdioCapture();
@@ -63,7 +75,7 @@ export const startDevtools = (
       Effect.provide(
         Layer.mergeAll(
           // The page is served from the real `island-dist`, so this is the one test layer with the platform's file system.
-          cliTestServicesWith(NodeFileSystem.layer),
+          cliTestServicesWith(files),
           capture.layer,
           fetchLayer,
           listener,

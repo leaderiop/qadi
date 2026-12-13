@@ -76,7 +76,11 @@ export interface CliText {
     readonly upstreamNotUrl: string;
     /** The upstream is a URL of another scheme. It quotes none of what was typed. */
     readonly upstreamScheme: string;
-    readonly catalogue: (path: string, stage: DecodeStage) => string;
+    /** `--catalogue` was refused: the path and the stage that refused it (never the file's text). */
+    readonly catalogue: (
+      path: string,
+      stage: "TooLong" | "NotJson" | "TooDeep" | "Malformed" | "Unreadable",
+    ) => string;
     /** `qadi devtools` was given more upstreams than the dock accepts: how many were given and the most it reads. */
     readonly tooManyUpstreams: (given: number, max: number) => string;
     /** A listen failure that is no port in use: the port asked for and the system's own code for the cause, never its message. */

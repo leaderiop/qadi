@@ -225,6 +225,8 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
 
   it("names the catalogue path and the stage, never its content", () => {
     expect(startup.catalogue("./catalogue.json", "TooDeep")).toBe("--catalogue ./catalogue.json: TooDeep");
+    expect(startup.catalogue("./catalogue.json", "TooLong")).toBe("--catalogue ./catalogue.json: TooLong");
+    expect(startup.catalogue("./catalogue.json", "Unreadable")).toBe("--catalogue ./catalogue.json: Unreadable");
   });
 
   it("names how many upstreams were given, the most the dock reads and the fix", () => {
