@@ -18,7 +18,7 @@ Upgrade: a structural copy of `MeasuredUnder` (a hand-written type that must sta
 
 Upgrade: a hand-built `DockModel` or a test double of one gains `commands`, a `ModelBounds` you build gains `commands`, and a hand-built `DockText` gains `joins`. A host that only mounts the dock needs nothing.
 
-**Breaking.** The words a dock and a terminal share are stated once, in the `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords` and `obligationWords`, so the island, `qadi explain` and the MCP tools word one state one way.
+**Breaking.** The words a dock and a terminal share are stated once, in the `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords`, `obligationWords` and `leadParts` (a row's lead parts, its branch read from the side the change happened on), so the island, `qadi explain` and the MCP tools word one state one way.
 
 Upgrade: a hand-built `DockText`, `WhyNotText` or `PolicyDiffText` gains the members above, read from `dockText`, `whyNotText` or `policyDiffText` where you have no words of your own. A host that only mounts the dock needs nothing.
 

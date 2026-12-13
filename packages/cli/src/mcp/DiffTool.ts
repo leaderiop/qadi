@@ -3,7 +3,6 @@ import {
   DEFAULT_TIMELINE_CAPACITY,
   emptyTimeline,
   ingestAll,
-  inspect,
   policyDiff,
   policyDiffText,
   ReplaySeed,
@@ -15,8 +14,6 @@ import type {
   DiffLimit,
   DiffQuestion,
   DiffRow,
-  InspectNode,
-  LeadParts,
   PolicyDiff,
   TimelineEntry,
 } from "@qadi/devtools";
@@ -104,35 +101,14 @@ const observedRevisions = (entries: ReadonlyArray<TimelineEntry>, name: string):
   return Arr.sort([...seen.values()], Order.mapInput(Order.Number, (revision: { readonly firstAt: number }) => revision.firstAt));
 };
 
-/** The node a path names, walking down from the root, as the dock's Diff view reads the branch a row is about. */
-const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
-  let node: InspectNode | undefined = root;
-  while (node !== undefined && node.path !== path) {
-    node = node.children.find((child) => path === child.path || path.startsWith(`${child.path}.`));
-  }
-  return node;
-};
-
-/** One row of a list, in the dock's words: the branch an allow came in through lives in the newer policy's tree, and one that went out in the older's. */
+/** One row of a list, in the dock's words: its lead parts are `policyDiffText.leadParts`, the Diff view's own reading. */
 const rowOf = (direction: "Widening" | "Narrowing", row: DiffRow, older: Policy, newer: Policy): DiffRowAnswer => {
-  const question = policyDiffText.questionParts(row.witness);
-  const side = direction === "Widening" ? { policy: newer, outcome: row.draft } : { policy: older, outcome: row.loaded };
-  const branch =
-    side.outcome._tag === "Decided"
-      ? (nodeAt(inspect(side.policy, side.outcome.decision.trace), row.path)?.label ?? row.path)
-      : row.path;
-  const parts: LeadParts = {
-    action: question.action,
-    resource: question.resource,
-    branch: row.kind === "verdict" ? branch : row.path,
-    fields: policyDiffText.fieldsWords(row.draft),
-    obligation: direction === "Widening" ? policyDiffText.obligationWords(row.loaded, row.draft) : policyDiffText.obligationWords(row.draft, row.loaded),
-  };
+  const parts = policyDiffText.leadParts(direction, row, { older, newer });
   return {
     kind: row.kind,
     path: row.path,
     lead: untrusted(policyDiffText.lead(direction, row.kind, parts), "reason"),
-    witness: untrusted(policyDiffText.witness(question, row.loaded, row.draft), "reason"),
+    witness: untrusted(policyDiffText.witness(policyDiffText.questionParts(row.witness), row.loaded, row.draft), "reason"),
     affected: untrusted(policyDiffText.affected(row.affected), "reason"),
   };
 };

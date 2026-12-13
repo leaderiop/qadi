@@ -25,7 +25,6 @@ import type {
   DiffResult,
   DiffRow,
   InspectNode,
-  LeadParts,
   NodeLabels,
   PolicyDiffState,
 } from "@qadi/devtools";
@@ -161,7 +160,7 @@ export interface DiffLayout {
 
 const nothing: DiffLayout = { base: undefined, compare: undefined, identical: undefined, run: undefined, result: undefined };
 
-/** The node a path names, walking down from the root. */
+/** The node a path names, walking down from the root: the changed-node labels' reading (a row's branch is `policyDiffText.leadParts`'). */
 const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
   let node: InspectNode | undefined = root;
   while (node !== undefined && node.path !== path) {
@@ -226,29 +225,15 @@ const rowView = (
 ): RowView => {
   const key = `${direction}:${row.kind}:${row.path}`;
   const { compared } = context;
-  const question = policyDiffText.questionParts(row.witness);
   // The branch an allow came in through lives in the draft's tree, and one that went out in the loaded policy's.
-  const branchOf = (): string => {
-    if (compared === undefined) return row.path;
-    const side = direction === "Widening" ? { policy: compared.draft, outcome: row.draft } : { policy: compared.loaded, outcome: row.loaded };
-    return side.outcome._tag === "Decided"
-      ? (nodeAt(inspect(side.policy, side.outcome.decision.trace), row.path)?.label ?? row.path)
-      : row.path;
-  };
-  const parts: LeadParts = {
-    action: question.action,
-    resource: question.resource,
-    branch: row.kind === "verdict" ? branchOf() : row.path,
-    fields: policyDiffText.fieldsWords(row.draft),
-    obligation: direction === "Widening" ? policyDiffText.obligationWords(row.loaded, row.draft) : policyDiffText.obligationWords(row.draft, row.loaded),
-  };
+  const parts = policyDiffText.leadParts(direction, row, compared === undefined ? undefined : { older: compared.loaded, newer: compared.draft });
   return {
     key,
     lead: policyDiffText.lead(direction, row.kind, parts),
     warn: false,
     note: other.some((one) => one.kind === row.kind && one.witness === row.witness) ? policyDiffText.incomparable : undefined,
     affected: affectedOf(key, row.affected, view, context.granted),
-    witness: policyDiffText.witness(question, row.loaded, row.draft),
+    witness: policyDiffText.witness(policyDiffText.questionParts(row.witness), row.loaded, row.draft),
     explanations: disclosureOf(key, base, row.loaded, row.draft, row.path, view, compared),
   };
 };

@@ -15,9 +15,11 @@
 import * as Arr from "effect/Array";
 import * as Match from "effect/Match";
 import { isAllowed } from "@qadi/core";
-import type { EvaluationOutcome } from "@qadi/core";
+import type { EvaluationOutcome, Policy } from "@qadi/core";
 import { dockText } from "./DockText.ts";
 import type { DraftOrigin } from "./ExplorerSession.ts";
+import { inspect } from "./Inspect.ts";
+import type { InspectNode } from "./Inspect.ts";
 import type { ChangeKind } from "./OutcomeChange.ts";
 import { DIFF_QUESTION_BOUND, affectedOf } from "./PolicyDiff.ts";
 import type {
@@ -25,6 +27,7 @@ import type {
   DiffFailure,
   DiffLimit,
   DiffQuestion,
+  DiffRow,
   KnownOrigin,
   PolicyDiffPlan,
   StructuralChange,
@@ -114,6 +117,16 @@ export interface PolicyDiffText {
   readonly fieldsWords: (outcome: EvaluationOutcome) => string;
   /** The ids of the duties `from` owes that `to` does not owe as often; every id of `from` when only their details differ. */
   readonly obligationWords: (from: EvaluationOutcome, to: EvaluationOutcome) => string;
+  /**
+   * What a row's lead names, read once for the dock's Diff view and the MCP's `diff_policy`: the question's action and resource,
+   * the fields, the obligation, and for a verdict row the label of the branch the allow came in through (in the newer policy's
+   * tree) or went out through (in the older's). With no `compared` policies, or a side that failed, the branch is the row's path.
+   */
+  readonly leadParts: (
+    direction: "Widening" | "Narrowing",
+    row: DiffRow,
+    compared?: { readonly older: Policy; readonly newer: Policy } | undefined,
+  ) => LeadParts;
   /** Who a row reaches, eight names and `and {n} more` unless `expanded`. */
   readonly affected: (subjects: ReadonlyArray<AffectedSubject>, expanded?: boolean) => string;
   readonly witness: (question: QuestionParts, loaded: EvaluationOutcome, draft: EvaluationOutcome) => string;
@@ -243,6 +256,28 @@ const fieldsWords: PolicyDiffText["fieldsWords"] = (outcome) => {
   return fields === undefined ? "all fields" : fields.length === 0 ? "no fields" : fields.join(", ");
 };
 
+/** The node a path names, walking down from the root. */
+const nodeAt = (root: InspectNode, path: string): InspectNode | undefined => {
+  let node: InspectNode | undefined = root;
+  while (node !== undefined && node.path !== path) {
+    node = node.children.find((child) => path === child.path || path.startsWith(`${child.path}.`));
+  }
+  return node;
+};
+
+/** The label of the branch a verdict row is about, on the side the change happened: the newer policy for a widening, the older for a narrowing. */
+const branchOf = (
+  direction: "Widening" | "Narrowing",
+  row: DiffRow,
+  compared: { readonly older: Policy; readonly newer: Policy } | undefined,
+): string => {
+  if (compared === undefined) return row.path;
+  const side = direction === "Widening" ? { policy: compared.newer, outcome: row.draft } : { policy: compared.older, outcome: row.loaded };
+  return side.outcome._tag === "Decided"
+    ? (nodeAt(inspect(side.policy, side.outcome.decision.trace), row.path)?.label ?? row.path)
+    : row.path;
+};
+
 const obligationWords: PolicyDiffText["obligationWords"] = (from, to) => {
   const ids = (outcome: EvaluationOutcome): ReadonlyArray<string> =>
     outcome._tag === "Decided" && isAllowed(outcome.decision) ? outcome.decision.obligations.map(({ id }) => id) : [];
@@ -350,6 +385,16 @@ export const policyDiffText: PolicyDiffText = {
   questionParts,
   fieldsWords,
   obligationWords,
+  leadParts: (direction, row, compared) => {
+    const question = questionParts(row.witness);
+    return {
+      action: question.action,
+      resource: question.resource,
+      branch: row.kind === "verdict" ? branchOf(direction, row, compared) : row.path,
+      fields: fieldsWords(row.draft),
+      obligation: direction === "Widening" ? obligationWords(row.loaded, row.draft) : obligationWords(row.draft, row.loaded),
+    };
+  },
   affected,
   witness,
   failure,

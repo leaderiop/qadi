@@ -2872,7 +2872,7 @@ export const isCaused = (record: { readonly at: number; readonly traceId?: strin
 
 ## 0.13: the words a dock and a terminal share
 
-The words the dock, `qadi explain` and the MCP tools print for one state are stated once, in `@qadi/devtools`' `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords` and `obligationWords`. `cliText` and its `CliText` type are new and hold the CLI's own sentences.
+The words the dock, `qadi explain` and the MCP tools print for one state are stated once, in `@qadi/devtools`' `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords`, `obligationWords` and `leadParts` (a row's lead parts, its branch read from the side the change happened on). `cliText` and its `CliText` type are new and hold the CLI's own sentences.
 
 What breaks is a hand-built `DockText`, `WhyNotText` or `PolicyDiffText`, which gains the members above. Spread the shipped words where you have none of your own. A host that only mounts the dock needs nothing.
 
