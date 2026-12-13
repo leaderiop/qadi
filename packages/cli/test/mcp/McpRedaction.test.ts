@@ -114,6 +114,8 @@ describe("what --redact accepts", () => {
     expect(Option.isNone(resourceRedactionOf(`paths:${names(REDACT_PATHS_MAX + 1)}`))).toBe(true);
     expect(Option.isSome(resourceRedactionOf(`paths:${"p".repeat(REDACT_PATH_BOUND)}`))).toBe(true);
     expect(Option.isNone(resourceRedactionOf(`paths:${"p".repeat(REDACT_PATH_BOUND + 1)}`))).toBe(true);
+    // One path past the bound among short ones refuses the whole list.
+    expect(Option.isNone(resourceRedactionOf(`paths:a,${"p".repeat(REDACT_PATH_BOUND + 1)},b`))).toBe(true);
   });
 
   it("drops subject attributes whatever resource form is asked", () => {
