@@ -9,6 +9,7 @@ import { readBacklog } from "../Backlog.ts";
 import { DECISION_ID_BOUND } from "../Bounds.ts";
 import { answerReadingOf, explainAnswerOf, findHeldDecision, remediesOf, ShowWhyNot, WhyNotWithheld } from "../Explain.ts";
 import type { WhyNotVisibility } from "../Explain.ts";
+import type { RemediesReading } from "../ExplainLayout.ts";
 import type { Upstream } from "../Upstream.ts";
 import { ExplainAnswer, ToolRefusal } from "./Answers.ts";
 import { projected } from "./McpRedaction.ts";
@@ -25,12 +26,12 @@ export type ExplainParameters = typeof ExplainParameters.Type;
  * The `explain` tool: one held decision explained in the dock's words, as data (BEH-QD-1069).
  *
  * It answers what `qadi explain --json` prints, through the same `explainAnswerOf`, and so builds no second reading of a decision.
- * Why-not and remedies are each behind a grant of their own, answered `NotGranted` in the section's place; a decision the server
+ * Why-not and remedies are each behind a grant of their own, answered `NotGranted` in the section's place, and remedies need the why-not grant too; a decision the server
  * does not hold is the typed refusal `NotRetained`. Its annotations are `readAnnotations`: they describe that to a client and are
  * never the boundary, which is that no write tool is registered.
  */
 export const explain = Tool.make("explain", {
-  description: `${MCP_PREAMBLE} Explain one decision the Qadi server still holds, by its evaluation id: the requirement tree with a verdict on every node and the trace, and for a denial why it was denied (the whyNot permission) and which changes would allow it, each verified (the remedies permission). A section the token may not read says so and is never empty. An id the server no longer holds answers NotRetained.`,
+  description: `${MCP_PREAMBLE} Explain one decision the Qadi server still holds, by its evaluation id: the requirement tree with a verdict on every node and the trace, and for a denial why it was denied (the whyNot permission) and which changes would allow it, each verified (the remedies permission, with whyNot). A section the token may not read says so and is never empty. An id the server no longer holds answers NotRetained.`,
   parameters: ExplainParameters,
   success: ExplainAnswer,
   failure: ToolRefusal,
@@ -46,6 +47,8 @@ const projectedLog = (log: PortCallLog | undefined, using: Redaction): PortCallL
  *
  * A section's grant is asked only once the decision is known to need it, so a missing grant is a `NotGranted` section and not a
  * refusal: an allow asks for neither, and a token without `read` is refused before any record is read (T-127-88, T-127-92).
+ * Remedies need `whyNot` as well as `remedies`, because each names a why-not branch's requirements in rank order: without
+ * `whyNot` the remedies section is `NotGranted { capability: "whyNot" }` and its grant is never asked.
  * Remedies are verified only under their grant, in the sealed environment, and their plan is not announced: an agent has no stderr
  * to read it from.
  */
@@ -62,6 +65,10 @@ export const explainHandler =
       if (entry === undefined) return yield* Effect.fail<ToolRefusal>({ _tag: "NotRetained", held: backlog.length });
       const shown: WhyNotVisibility =
         whyNot(entry)._tag === "NotADenial" || (yield* sectionGranted(upstream, "whyNot")) ? ShowWhyNot : WhyNotWithheld;
-      const remedies = yield* remediesOf(upstream, entry, () => Effect.void).pipe(Effect.mapError(toolRefusal));
+      // Remedies are ranked by why-not branch, so they are asked for and run only where why-not is shown.
+      const remedies: RemediesReading =
+        shown._tag === "ShowWhyNot"
+          ? yield* remediesOf(upstream, entry, () => Effect.void).pipe(Effect.mapError(toolRefusal))
+          : { _tag: "NotGranted" };
       return explainAnswerOf(answerReadingOf(entry, projectedLog(read.reading.portCalls, using), remedies), shown);
     });

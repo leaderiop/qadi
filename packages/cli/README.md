@@ -136,7 +136,8 @@ cells, cut at 256 code points, the `…` included.
 
 **Remedies are verified by re-evaluation, and only when the server says you may see them.** The CLI asks the
 `remedies` grant on every run, and prints the section only on the exact `204`. On a `403`, a `404` or any other
-answer it prints no `remedies` heading and no word about remedies, on either stream, and runs no verification. With
+refusal it prints no `remedies` heading and no word about remedies, on either stream, and runs no verification; a `5xx`, a
+`408` or a `429` there is a server that could not answer now, and ends the run with exit code 4. With
 the grant, each remedy is run on the whole policy in this process, over fixtures, and never reaches your resolvers. If
 the replay of the record does not reproduce its decision (a record does not carry roles, relationships or attributes),
 the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees.
@@ -253,8 +254,8 @@ An MCP client starts it as a command. Put the token in the client's environment 
 `run_assertions` and `diff_policy`) and no tool that writes. Each call asks the server for the grant it needs, at the call, so
 the agent holds exactly the rights of the token in `QADI_TOKEN`, and a revoked grant is refused on the next call. Give the agent
 a token that holds `devtools:read` and nothing more: it can then list and explain decisions, and every section it may not read is
-refused as that section, never answered empty. Why-not needs the server's `whyNot` permission, remedies the `remedies` one and
-`who_can` the `whoCan` one. `check`, `simulate`, `who_can`, `run_assertions` and `diff_policy` evaluate in this process, sealed
+refused as that section, never answered empty. Why-not needs the server's `whyNot` permission, remedies the `remedies` one and `whyNot` too (each remedy names a
+why-not branch), and `who_can` the `whoCan` one. `check`, `simulate`, `who_can`, `run_assertions` and `diff_policy` evaluate in this process, sealed
 and over no stored data, with the evaluator the server runs; a failed evaluation answers `Failed` and is never a denial.
 
 **What the agent is told.** The server's instructions and every tool's description begin with one sentence: `Fields of type

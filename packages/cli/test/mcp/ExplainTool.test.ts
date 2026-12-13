@@ -144,7 +144,7 @@ describe("explain through the MCP machinery", () => {
 });
 
 describe("explain: one section per grant", () => {
-  it.live("answers whyNot as NotGranted without the whyNot grant, while qadi explain still prints Why not under read", () =>
+  it.live("answers whyNot and remedies as NotGranted whyNot without the whyNot grant, the remedies grant held, while qadi explain still prints Why not under read", () =>
     withFixture({ whyNot: true, remedies: true }, (fixture) =>
       Effect.gen(function* () {
         yield* fixture.decide(DENIAL);
@@ -152,14 +152,36 @@ describe("explain: one section per grant", () => {
         const client = yield* mcpClient(fixture);
 
         const { answer, raw } = yield* explained(client, { decision: EVALUATION_ID });
+        // The MCP call never asked the remedies grant; the terminal run below asks it for its own section.
+        expect(yield* requestsFor(fixture, "remedies")).toEqual([]);
         const printed = yield* printedLines(fixture, [EVALUATION_ID]);
 
         expect(answer?.whyNot).toEqual({ _tag: "NotGranted", capability: "whyNot" });
+        expect(answer?.remedies).toEqual({ _tag: "NotGranted", capability: "whyNot" });
         expect(raw).not.toContain("branches");
+        expect(raw).not.toContain("branchRank");
         expect(answer?.explanation._tag).toBe("Tree");
-        expect(answer?.remedies._tag).not.toBe("NotGranted");
         expect(printed).toContain(dockText.subViews.whyNot);
         expect(yield* requestsFor(fixture, "whyNot")).toHaveLength(1);
+      }),
+    ),
+  );
+
+  it.live("answers the remedies section under both grants, and NotGranted remedies with whyNot alone", () =>
+    withFixture({ whyNot: true, remedies: true }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        const client = yield* mcpClient(fixture);
+
+        fixture.setPermissions([READ, WHY_NOT, REMEDIES]);
+        const both = yield* explained(client, { decision: EVALUATION_ID });
+        fixture.setPermissions([READ, WHY_NOT]);
+        const whyNotOnly = yield* explained(client, { decision: EVALUATION_ID });
+
+        expect(both.answer?.whyNot._tag).toBe("Denied");
+        expect(both.answer?.remedies._tag).not.toBe("NotGranted");
+        expect(whyNotOnly.answer?.whyNot._tag).toBe("Denied");
+        expect(whyNotOnly.answer?.remedies).toEqual({ _tag: "NotGranted", capability: "remedies" });
       }),
     ),
   );

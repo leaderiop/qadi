@@ -154,7 +154,9 @@ export type WhyNotVisibility = ShowWhyNot | WhyNotWithheld;
  * It is built from the reading `explainLines` prints, so a terminal and an agent are shown one thing, with every string a
  * record or a policy wrote fenced (`untrusted`) and each id through `checkedId`. The remedies section is `NotGranted` when
  * the grant was absent and `NotApplicable` for a decision that was no denial. The why-not section is `shown` as the reading
- * has it, or the typed `NotGranted` the caller states, never an empty section and never a closest branch (BEH-QD-1065).
+ * has it, or the typed `NotGranted` the caller states, never an empty section and never a closest branch (BEH-QD-1065). A
+ * withheld why-not withholds the remedies too, in the same words: each remedy names a why-not branch's requirements in rank
+ * order, so remedies would disclose the closest branch through another field.
  */
 export const explainAnswerOf = (reading: AnswerReading, shown: WhyNotVisibility): ExplainAnswer => {
   const { line } = reading;
@@ -196,7 +198,7 @@ export const explainAnswerOf = (reading: AnswerReading, shown: WhyNotVisibility)
       NoEvaluation: () => ({ _tag: "NoEvaluation" as const }),
     }),
     whyNot: shown._tag === "NotGranted" ? shown : whyNotAnswer(reading.whyNot),
-    remedies: answerRemedies(reading.remedies),
+    remedies: shown._tag === "NotGranted" ? shown : answerRemedies(reading.remedies),
   };
 };
 
