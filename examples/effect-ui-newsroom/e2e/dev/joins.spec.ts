@@ -6,7 +6,8 @@
  * guarded `POST`, and the request carries the Command's trace as a `traceparent` header, so the server records its publish
  * decision under that trace. The spec reads the trace id off the request itself and finds the decision by it, which is the
  * only way a row is joined: the `cause` column names `PublishArticle` and its path, the Inspector says it in its `caused by`
- * line, and the Command's own rows are exactly the rows that carry the request's trace.
+ * line, and the Command's own rows are exactly the rows that carry the request's trace. A decision the page asked for after
+ * the publish ended, under a trace of its own, reads `none recorded`, and no state of the join is blank or says `no cause`.
  *
  * The sentences are `dockText.joins`', never read back from the page they judge. Each test publishes a draft of its own, which
  * no other spec reads, so the spec holds in any order and beside the others; it publishes once per server, and `playwright test`
@@ -24,8 +25,10 @@ const COMMAND_NAME = "newsroom/PublishArticle";
 /** The path of the page instance the control sits in: the article page, under the app root, for the article it shows. */
 const pathOf = (id: string): string => `/App/ArticlePage[/articles/${id}]`;
 
-/** A generated draft no other spec reads (`a-002`: the listing makes every fourth article a draft). */
+/** Three generated drafts no other spec reads, one per test (`a-002`, `a-006`, `a-010`: the listing makes every fourth article a draft). */
 const FIRST_DRAFT = "a-002";
+const SECOND_DRAFT = "a-006";
+const THIRD_DRAFT = "a-010";
 
 /** One Log row as the join reads it: its place in the grid, its trace, the policy it names, and its `cause` cell and description. */
 interface LogRow {
@@ -131,5 +134,61 @@ test.describe("the caused-by join in the development build (DVJOIN-02, BEH-QD-10
     await expect(inspector.getByTestId("qadi-inspector-cause")).toHaveText(dockText.joins.description(command(FIRST_DRAFT)));
     await expect(inspector.getByTestId("qadi-inspector-cause").locator("code")).toHaveText([COMMAND_NAME, pathOf(FIRST_DRAFT)]);
 
+  });
+
+  test("a decision the page asked for after the publish, under a trace of its own, reads none recorded: never blank and never no cause", async ({
+    page,
+  }) => {
+    const { trace, decision } = await publish(page, SECOND_DRAFT);
+    const none = CausedBy.NoCommandRecorded();
+
+    // The invalidated queries ask again once the Command has run, each under a trace of its own, so each is a miss.
+    let later: ReadonlyArray<LogRow> = [];
+    await expect
+      .poll(
+        async () => {
+          later = (await readRows(page)).filter((row) => row.index > decision.index && row.trace !== trace);
+          return later.length;
+        },
+        { timeout: 20_000, message: "a decision after the publish, under another trace, reached the Log" },
+      )
+      .toBeGreaterThan(0);
+    for (const row of later) {
+      expect(row.cause, `row ${row.index} after the publish`).toBe(dockText.joins.cell(none));
+      expect(row.description).toBe(dockText.joins.description(none));
+    }
+
+    await rowAt(page, later[0]?.index ?? 0).click();
+    await expect(dock(page).getByRole("tabpanel", { name: "Inspector" }).getByTestId("qadi-inspector-cause")).toHaveText(
+      dockText.joins.description(none),
+    );
+
+    // No cell of the column is blank, and no cell or line anywhere on the page says `no cause`.
+    for (const row of await readRows(page)) expect(row.cause, `row ${row.index} has a cause cell`).not.toBe("");
+    await expect(page.getByText(/no cause/i)).toHaveCount(0);
+  });
+});
+
+test.describe("the trace chip in the development build (DVJOIN-01, BEH-QD-1073)", () => {
+  test("Copy for Effect DevTools puts the row's trace id on the clipboard, which is the request's trace, and announces Copied", async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    const { trace, decision } = await publish(page, THIRD_DRAFT);
+
+    await rowAt(page, decision.index).click();
+    const inspector = dock(page).getByRole("tabpanel", { name: "Inspector" });
+    // The row's own trace id, read from the Inspector's ids line, is the one the request carried.
+    const ids = (await inspector.getByTestId("qadi-inspector-ids").textContent()) ?? "";
+    const shown = /trace ([0-9a-f]{32})/.exec(ids)?.[1];
+    expect(shown).toBe(trace);
+
+    await inspector.getByRole("button", { name: dockText.joins.copyTrace, exact: true }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+    await expect(inspector.getByTestId("qadi-trace-result")).toHaveText(dockText.joins.copy.copied);
+    await expect(page.getByRole("status").filter({ hasText: dockText.joins.copy.copied })).toHaveCount(1);
+    // The fallback is shown after a refusal only.
+    await expect(inspector.getByRole("button", { name: dockText.joins.selectTrace })).toHaveCount(0);
   });
 });
