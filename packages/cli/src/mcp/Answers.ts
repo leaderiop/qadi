@@ -265,3 +265,51 @@ export const SimulateAnswer = Schema.Union([
   FailedAnswer,
 ]);
 export type SimulateAnswer = typeof SimulateAnswer.Type;
+
+/** The limits of a who-can answer, one tag each, in `@qadi/devtools`' closed `WhoCanLimit` list. */
+const WhoCanLimitKind = Schema.Literals([
+  "CandidatesOnly",
+  "DirectoryNotRead",
+  "DirectoryFailed",
+  "CustomAnsweredByDefault",
+  "ClockFixed",
+  "FaultsActive",
+  "NotCaptured",
+]);
+
+/** One limit of an answer: which, and the dock's own scope line for it. Only the model's words and counts, so no text of a request is in it. */
+const WhoCanLimitRow = Schema.Struct({ kind: WhoCanLimitKind, lines: Schema.Array(Schema.String) });
+
+/**
+ * One candidate's row: an allow with the labels of the way in and what it permits and owes, a denial with its closest branch,
+ * or a candidate who could not be answered. A failure and a snapshot miss are never a denial (INV-QD-006), so `Failed` holds the
+ * dock's sentence for it, fenced.
+ */
+const WhoCanRow = Schema.Union([
+  Schema.TaggedStruct("Allowed", {
+    candidate: Untrusted,
+    path: Schema.Array(Untrusted),
+    fields: VisibleFieldsAnswer,
+    obligations: Schema.Array(ObligationRow),
+  }),
+  Schema.TaggedStruct("Denied", { candidate: Untrusted, closest: Schema.optionalKey(Untrusted) }),
+  Schema.TaggedStruct("Failed", { candidate: Untrusted, reason: Untrusted }),
+]);
+export type WhoCanRow = typeof WhoCanRow.Type;
+
+/**
+ * What `who_can` answers: which of the candidates a policy allows an action on a resource, as the dock's who-can model decided
+ * them (DVMCP-01).
+ *
+ * `heading` is `whoCanText`'s `Allowed among {n} candidates ({a})`, so no answer reads as everyone who could be allowed.
+ * `rows` are the allowed, then the denied, then the unanswered candidates, each in the order they were asked, and `limits` is the
+ * closed list of what the answer is not about, which `CandidatesOnly` is always the first of.
+ */
+export const WhoCanToolAnswer = Schema.TaggedStruct("WhoCanAnswer", {
+  heading: Schema.String,
+  summary: Schema.String,
+  rows: Schema.Array(WhoCanRow),
+  limits: Schema.Array(WhoCanLimitRow),
+  completed: Schema.Boolean,
+});
+export type WhoCanToolAnswer = typeof WhoCanToolAnswer.Type;

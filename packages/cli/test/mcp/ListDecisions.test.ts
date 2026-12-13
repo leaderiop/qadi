@@ -93,7 +93,7 @@ describe("list_decisions through the MCP machinery", () => {
 
       const { tools } = yield* client.listTools();
 
-      expect(tools.map((tool) => tool.name)).toEqual(["list_decisions", "explain", "check", "simulate"]);
+      expect(tools.map((tool) => tool.name)).toEqual(["list_decisions", "explain", "check", "simulate", "who_can"]);
       const tool = tools.find((one) => one.name === "list_decisions");
       expect(tool?.description?.startsWith(`${MCP_PREAMBLE} `)).toBe(true);
       expect(tool?.description).toBe(

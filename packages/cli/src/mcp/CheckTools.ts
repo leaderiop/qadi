@@ -25,10 +25,10 @@ import { MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
 const input = PinWire.fields.input.fields;
 
 /** The subject an agent describes, decoded as a stored pin's subject is. */
-const SubjectText = input.subject;
+export const SubjectText = input.subject;
 
 /** The resource an agent describes: a JSON object, which is all `evaluate` can read by path. */
-const ResourceText = Schema.JsonObject;
+export const ResourceText = Schema.JsonObject;
 
 /** The fixture rows an agent gives: what each port would answer, and nothing else, in the pin codec's own shapes. */
 const FixturesText = Schema.Struct({
@@ -38,11 +38,11 @@ const FixturesText = Schema.Struct({
   signatures: input.signatures,
 });
 
-const policyParam = Schema.String.check(Schema.isMaxLength(POLICY_REF_BOUND)).annotate({
+export const policyParam = Schema.String.check(Schema.isMaxLength(POLICY_REF_BOUND)).annotate({
   description: "A policy of the catalogue by name, or a policy a held decision names by its name#hash ref.",
 });
 
-const actionParam = Schema.String.check(Schema.isMaxLength(ACTION_BOUND)).annotate({
+export const actionParam = Schema.String.check(Schema.isMaxLength(ACTION_BOUND)).annotate({
   description: "The action asked, as the policy names it.",
 });
 
@@ -120,7 +120,7 @@ export const clockAt = <A, E, R>(at: number | undefined, run: Effect.Effect<A, E
  * The policy `ref` names: the catalogue's first, so a name an operator declared is asked of no record, and only then the
  * policies the server's records name, read projected by `using` (`resolvePolicy`).
  */
-const policyOf = (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, ref: string) =>
+export const policyOf = (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, ref: string) =>
   Effect.gen(function* () {
     const declared = resolvePolicy(ref, catalogue, []);
     if (Result.isSuccess(declared)) return declared.success;

@@ -42,6 +42,9 @@ export const WHY_NOT = permission("devtools", "whyNot");
 /** The permission the remedies grant route is guarded by. */
 export const REMEDIES = permission("devtools", "remedies");
 
+/** The permission the who-can grant route is guarded by. */
+export const WHO_CAN = permission("devtools", "whoCan");
+
 /** The host every fixture upstream answers for. It is never resolved: the `fetch` stub is the only network. */
 export const FIXTURE_ORIGIN = "https://fixture.test";
 
@@ -72,6 +75,8 @@ export interface FixtureUpstreamOptions {
   readonly whyNot?: boolean;
   /** Mounts the remedies grant route behind {@link REMEDIES}, which the viewer holds unless a case revokes it. */
   readonly remedies?: boolean;
+  /** Mounts the who-can grant route behind {@link WHO_CAN}, which the viewer holds unless a case revokes it. */
+  readonly whoCan?: boolean;
   /** How many records the served log retains. Absent, the log's own default. */
   readonly capacity?: number;
   /** Answers a request in place of the server: `undefined` lets the server answer. */
@@ -136,6 +141,7 @@ const serverOptions = (options: FixtureUpstreamOptions): DevtoolsServerOptions =
     prefix: options.prefix,
     whyNot: options.whyNot === true ? { permission: WHY_NOT } : undefined,
     remedies: options.remedies === true ? { permission: REMEDIES } : undefined,
+    whoCan: options.whoCan === true ? { permission: WHO_CAN } : undefined,
   };
   return options.production === undefined
     ? { ...base, deployment: "development" }
@@ -149,6 +155,7 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
       READ,
       ...(options.whyNot === true ? [WHY_NOT] : []),
       ...(options.remedies === true ? [REMEDIES] : []),
+      ...(options.whoCan === true ? [WHO_CAN] : []),
     ];
     const requests: Array<RecordedRequest> = [];
     const bodies: Array<string> = [];

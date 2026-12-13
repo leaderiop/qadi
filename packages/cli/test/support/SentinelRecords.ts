@@ -167,6 +167,8 @@ export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
   // label, so the policy's words are shown by design.
   check: true,
   simulate: true,
+  // Its rows name the candidates it was given and the labels of the policy's own path, which are the policy's words.
+  who_can: true,
 };
 
 /**
@@ -230,6 +232,15 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
       action: "docs.read",
       resource: JSON.stringify(record.resource),
       fixtures: JSON.stringify({ attributes: record.resource }),
+    })),
+  // The record's resource as the resource asked about and each planted word of a position a form may erase as a typed candidate's
+  // id and attribute: what an agent gives is its own text, and the answer must hold no word of the server's records the form erases.
+  who_can: (records) =>
+    records.map((record) => ({
+      policy: "no-such-policy",
+      action: "docs.read",
+      resource: JSON.stringify(record.resource),
+      candidates: JSON.stringify([{ id: "nobody", attributes: record.resource }]),
     })),
 };
 
