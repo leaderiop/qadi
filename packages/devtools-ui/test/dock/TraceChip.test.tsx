@@ -73,3 +73,90 @@ describe("the trace-id chip (DVJOIN-01, BEH-QD-1073)", () => {
     expect(button.getAttribute("title")).toBe(dockText.joins.copyTraceDescription);
   });
 });
+
+describe("copying where the clipboard cannot (BEH-QD-1073)", () => {
+  it("says Unavailable beside the chip in warn ink and in the polite region, and offers `Select trace id`", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    const dock = await selectedDock();
+    expect(byId(dock, "qadi-trace-select")).toBeNull();
+
+    await inAct(() => copyButton(dock).click());
+    await inAct(() => vi.waitFor(() => expect(result(dock)).toBe(dockText.joins.copy.unavailable)));
+
+    expect(byId(dock, "qadi-trace-result")?.className).toContain("qd-ink--error");
+    expect(polite(dock)).toBe(dockText.joins.copy.unavailable);
+    expect(byId(dock, "qadi-trace-select")?.textContent).toBe(dockText.joins.selectTrace);
+  });
+
+  it("says Refused when the browser rejects the write, and offers `Select trace id`", async () => {
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    const dock = await selectedDock();
+
+    await inAct(() => copyButton(dock).click());
+    await inAct(() => vi.waitFor(() => expect(result(dock)).toBe(dockText.joins.copy.refused)));
+
+    expect(polite(dock)).toBe(dockText.joins.copy.refused);
+    expect(byId(dock, "qadi-trace-select")?.textContent).toBe(dockText.joins.selectTrace);
+  });
+
+  it("selects the trace id's text and focuses it when `Select trace id` is pressed", async () => {
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    const dock = await selectedDock();
+    await inAct(() => copyButton(dock).click());
+    await inAct(() => vi.waitFor(() => expect(byId(dock, "qadi-trace-select")).not.toBeNull()));
+
+    await inAct(() => dock.within.getByRole("button", dockText.joins.selectTrace).click());
+
+    const id = byId(dock, "qadi-inspector-trace-id");
+    expect(dock.root.activeElement).toBe(id);
+    expect(globalThis.getSelection()?.toString()).toBe(TRACE_ID);
+  });
+
+  it("clears the result and the fallback when another entry is selected", async () => {
+    stubClipboard(() => Promise.reject(new Error("denied")));
+    const dock = await mountOpen(
+      [decisionRecord({ evaluationId: "ev-a", at: 1, traceId: TRACE_ID }), decisionRecord({ evaluationId: "ev-b", at: 2, traceId: "other-trace" })],
+      {},
+      2,
+    );
+    const [first, second] = dock.model.dock.getSnapshot().rows;
+    if (first === undefined || second === undefined) throw new Error("expected two rows");
+    await inAct(() => dock.model.dock.select(entryKey(first.entry)));
+    await inAct(() => copyButton(dock).click());
+    await inAct(() => vi.waitFor(() => expect(byId(dock, "qadi-trace-select")).not.toBeNull()));
+
+    await inAct(() => dock.model.dock.select(entryKey(second.entry)));
+
+    expect(byId(dock, "qadi-inspector-trace-id")?.textContent).toBe("other-trace");
+    expect(result(dock)).toBeUndefined();
+    expect(byId(dock, "qadi-trace-select")).toBeNull();
+  });
+});
+
+describe("where the chip is absent (BEH-QD-1073)", () => {
+  it("draws no chip and no action for a record with no trace id, and the ids line leaves the trace part out", async () => {
+    const dock = await mountOpen([decisionRecord({ evaluationId: "ev-n", spanId: "sp-1" })], {}, 1);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+
+    expect(byId(dock, "qadi-inspector-trace-chip")).toBeNull();
+    expect(dock.root.querySelector("button[data-testid=qadi-trace-copy]")).toBeNull();
+    expect(byId(dock, "qadi-inspector-trace-id")).toBeNull();
+    expect(byId(dock, "qadi-inspector-ids")?.textContent).toBe("evaluation ev-n · span sp-1");
+  });
+});
+
+describe("the words on screen (BEH-QD-1073)", () => {
+  it("say copy and select, and no visible or described text claims the chip opens Effect DevTools", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    const dock = await selectedDock();
+    await inAct(() => copyButton(dock).click());
+    await inAct(() => vi.waitFor(() => expect(byId(dock, "qadi-trace-select")).not.toBeNull()));
+
+    const chip = byId(dock, "qadi-inspector-trace-chip");
+    const texts = Array.from(chip?.children ?? []).flatMap((node) => [node.textContent ?? "", node.getAttribute("title") ?? ""]);
+    expect(texts.join(" ")).not.toMatch(/\bopen/i);
+    expect(copyButton(dock).textContent).toBe("Copy for Effect DevTools");
+  });
+});

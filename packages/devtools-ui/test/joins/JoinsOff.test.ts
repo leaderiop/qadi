@@ -4,7 +4,7 @@
  *
  * `Mount.ts` reads its joins from `Joins.ts`, so mocking that one module gives the dock a production build draws.
  */
-import { CausedBy, dockText } from "@qadi/devtools";
+import { CausedBy, dockText, entryKey } from "@qadi/devtools";
 import type { CommandIndex } from "@qadi/devtools";
 import { describe, expect, it, vi } from "vitest";
 import { joins } from "../../src/joins/JoinsOff.ts";
@@ -48,5 +48,21 @@ describe("the off joins (INV-QD-516)", () => {
     expect(dock.root.querySelector("[data-testid=qadi-inspector-ids]")).not.toBeNull();
     expect(dock.root.querySelector("[data-testid=qadi-inspector-cause]")).toBeNull();
     expect(dock.root.querySelector(".qd-insp-cause")).toBeNull();
+  });
+});
+
+describe("the off joins' trace id (DVJOIN-01, BEH-QD-1073)", () => {
+  it("reads as plain text exactly as phase 124 left it, with no chip, no action and no button", async () => {
+    const dock = await mountOpen([decisionRecord({ evaluationId: "ev-p", at: 10, traceId: "4bf92f35", spanId: "sp-1" })], {}, 1);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a row");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+
+    const ids = dock.root.querySelector("[data-testid=qadi-inspector-ids]");
+    expect(ids?.textContent).toBe("evaluation ev-p · trace 4bf92f35 · span sp-1");
+    expect(ids?.querySelector("button, code")).toBeNull();
+    expect(dock.root.querySelector("[data-testid=qadi-inspector-trace-id]")?.tagName).toBe("SPAN");
+    expect(dock.root.querySelector("[data-testid=qadi-inspector-trace-chip]")).toBeNull();
+    expect(dock.within.queryAllByRole("button").map((button) => button.textContent)).not.toContain(dockText.joins.copyTrace);
   });
 });

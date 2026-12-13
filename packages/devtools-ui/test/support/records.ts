@@ -138,6 +138,8 @@ export const obligationRecord = (options?: {
   readonly subjectId?: string;
   readonly action?: string;
   readonly resourceId?: string;
+  readonly traceId?: string;
+  readonly spanId?: string;
 }): StoredRecord =>
   new StoredRecord({
     environment: options?.environment ?? "Server",
@@ -149,6 +151,8 @@ export const obligationRecord = (options?: {
       ...(options?.subjectId === undefined ? {} : { subjectId: makeSubjectId(options.subjectId) }),
       ...(options?.action === undefined ? {} : { action: options.action }),
       ...(options?.resourceId === undefined ? {} : { resourceId: makeResourceId(options.resourceId) }),
+      ...(options?.traceId === undefined ? {} : { traceId: options.traceId }),
+      ...(options?.spanId === undefined ? {} : { spanId: options.spanId }),
     }),
   });
 

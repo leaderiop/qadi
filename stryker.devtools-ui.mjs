@@ -13,6 +13,7 @@ export const perFileFloor = [
   "packages/devtools-ui/src/state/SandboxView.ts",
   "packages/devtools-ui/src/state/LaneView.ts",
   "packages/devtools-ui/src/state/SandboxAnnouncements.ts",
+  "packages/devtools-ui/src/state/TraceChip.ts",
   "packages/devtools-ui/src/sandbox/SandboxController.ts",
   "packages/devtools-ui/src/sandbox/SandboxLive.ts",
   "packages/devtools-ui/src/banner/BannerHost.ts",
