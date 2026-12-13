@@ -21,6 +21,9 @@ export const UNTRUSTED_LABEL_BOUND = 256;
 /** The most `qadi tail --backlog` may ask for: the largest log a `devtoolsServer` retains, since a server holds no more to print. */
 export const MAX_BACKLOG = 10_000;
 
+/** What `qadi tail --backlog` prints when the flag is absent: enough recent records to see what the server is doing, few enough to fit a terminal screen. */
+export const BACKLOG_DEFAULT = 20;
+
 /**
  * The most upstreams `qadi devtools` reads: the most labels the dock's status strip accepts.
  *

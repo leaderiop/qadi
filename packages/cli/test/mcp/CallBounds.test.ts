@@ -97,7 +97,10 @@ describe("the rate", () => {
       expect(Exit.isFailure(over) && Exit.findErrorOption(over)).toMatchObject({ value: { _tag: "RateLimited", perMinute: CALL_RATE_PER_MINUTE } });
       expect(yield* Ref.get(ran)).toBe(CALL_RATE_PER_MINUTE);
 
-      yield* TestClock.adjust("1 minute");
+      // A fixed window: half a minute later the count has not moved, where a token bucket would have refilled thirty.
+      yield* TestClock.adjust("30 seconds");
+      expect(Exit.isFailure(yield* Effect.exit(bounded("check", { n: 98 }, handler)))).toBe(true);
+      yield* TestClock.adjust("30 seconds");
       expect(yield* bounded("check", { n: 100 }, handler)).toBe(100);
       expect(yield* Ref.get(ran)).toBe(CALL_RATE_PER_MINUTE + 1);
     }),
@@ -159,8 +162,8 @@ describe("every tool of both toolkits", () => {
         expect(result.isError).not.toBe(true);
       }
 
-      for (const name of names) {
-        const result = yield* client.callTool({ name, arguments: ADMITTED[name as ToolName] });
+      for (const [name, admitted] of Object.entries(ADMITTED)) {
+        const result = yield* client.callTool({ name, arguments: admitted });
         const text = result.content[0]?.type === "text" ? result.content[0].text : "";
         expect(result.isError, name).toBe(true);
         expect(Schema.decodeUnknownSync(Schema.fromJsonString(ToolRefusal))(text), name).toEqual({

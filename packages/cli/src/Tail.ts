@@ -24,7 +24,7 @@ import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
-import { MAX_BACKLOG } from "./Bounds.ts";
+import { BACKLOG_DEFAULT, MAX_BACKLOG } from "./Bounds.ts";
 import { readCredentials } from "./Credentials.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
 import { write, timeOf } from "./Output.ts";
@@ -70,7 +70,7 @@ export const tailCommand = Command.make(
     header: headerFlag,
     backlog: Flag.Int("backlog").pipe(
       Flag.withDescription("How many of the server's held records to print before following new ones."),
-      Flag.withDefault(20),
+      Flag.withDefault(BACKLOG_DEFAULT),
       Flag.filter(
         (count) => count >= 0 && count <= MAX_BACKLOG,
         (count) => `--backlog ${count}: must be from 0 to ${MAX_BACKLOG}`,

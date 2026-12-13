@@ -40,11 +40,11 @@ export const CallBoundsLive: Layer.Layer<CallBounds> = Layer.effect(
 const RATE_KEY = "qadi-mcp";
 
 /** What a call's log line says of its arguments: a string's length and any other value's JSON length, never its text (T-127-105). */
-const lengthOf = (value: unknown): number => (typeof value === "string" ? value.length : (JSON.stringify(value)?.length ?? 0));
+const lengthOf = (value: unknown): number => (typeof value === "string" ? value.length : JSON.stringify(value).length);
 
 /** `name=length` for each argument, in the order the call carried them; an argument list with no entries is `none`. */
-const argumentLengths = (params: unknown): string => {
-  const entries = typeof params === "object" && params !== null ? Object.entries(params) : [];
+const argumentLengths = (params: object): string => {
+  const entries = Object.entries(params);
   return entries.length === 0 ? "none" : entries.map(([name, value]) => `${name}=${String(lengthOf(value))}`).join(",");
 };
 
@@ -90,7 +90,7 @@ const admitted = <A, E, R>(bounds: CallBoundsShape, call: Effect.Effect<A, E, R>
  */
 export const boundedCall =
   (bounds: CallBoundsShape) =>
-  <P, A, E extends { readonly _tag: string }, R>(
+  <P extends object, A, E extends { readonly _tag: string }, R>(
     tool: ToolName,
     params: P,
     handler: (params: P) => Effect.Effect<A, E, R>,
