@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-250                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049 (the served island); reads ADR-QD-033, ADR-QD-059, ADR-QD-099, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -140,10 +140,15 @@ CDN (a network dependency in `qadi devtools` and a remote script in a page that 
 
 ## What enforces it
 
-`CLI_BIN_BUDGET` and `cli-imports` in `scripts/check-house-style.mjs` (each planting its own violations on every run); gate 12
+As built: `CLI_BIN_BUDGET` (with `[cli-bin-budget]`, `[cli-bin-budget-names]` and `[cli-bin-budget-table]`, AGENTS.md section 13c's one
+row, `createServer` from `node:http` in `packages/cli/bin/qadi.ts`) and `cli-imports` (the `src/`, `bin/`, `island/` and `test/` rows,
+`@effect/platform-node` reached by subpath only) in `scripts/check-house-style.mjs`, each planting its own violations on every run; gate 12
 (`node scripts/check-devtools-claims.mjs`) for the retired claims of absence; gate 13 (`node scripts/check-api-surface.mjs`) for the
-bin-only package and its two tables; gate 14 (`node scripts/check-package-install.mjs`) check 3l for the shebang, the executable link,
-offline `--help`, the asset, the protocol strings and the never-loaded `redis`; and the Node-floor skip in each spawned-bin test.
+bin-only package, its one entry point and its two tables; gate 14 (`node scripts/check-package-install.mjs`) check 3l for the shebang, the
+executable link, offline `--help` for every command, the asset and every file it names, the protocol strings and the never-loaded `redis`;
+`node scripts/check-bundle-sentinel.mjs island-dist`, which `build:island` runs after Vite, so `prepack` and gate 14 pack only a
+production-condition page; and the Node-floor skip (`packages/cli/test/NodeFloor.ts`) in each spawned-bin test. The bin reads its version
+from the package's own manifest through `FileSystem` at run time, not a JSON import, so `tsc` emits no second manifest into `lib/`.
 
 ## Related
 

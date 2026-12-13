@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-00                                    |
-> | Revision       | 0.11 (draft)                                    |
+> | Revision       | 0.12 (draft)                                    |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                   |
-> | Change History | 0.11 (2026-12-07): an author's wiring is one call: devtoolsServer (CCR-QD-553)<br>0.10 (2026-12-06): the React panel row names the Guards tab of the island (CCR-QD-546)<br>0.9 (2026-11-12): the clock choice is @qadi/core's EvaluationClock in both packages (ARCH-81, CCR-QD-424)<br>0.8 (2026-10-07): the gap table's screen 2 row says `collectPortCalls` keeps five port spans, not three (ARCH-21, CCR-QD-198)<br>0.7 (2026-10-05): the data plane is one decision log per process — the ring and the feed are gone, `ingest` reaches live readers, and `/__decisions` sends the backlog as a prelude (ADR-QD-097, CCR-QD-181)<br>0.6 (2026-08-24): Screens 3, 6 and 7 re-marked **Built** and four stale data claims corrected — resolver calls, port counts, wired implementations and hydration counts are all obtainable now (CCR-QD-074)<br>0.5 (2026-08-24): The surface exists for three of the six topologies; screens 1 and 2 built (CCR-QD-067)<br>0.4 (2026-08-24): The transport now exists; the topology table and the transport prose corrected against it (CCR-QD-066)<br>0.3 (2026-08-24): Six gaps closed in code; the feature table re-marked against what now exists (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; the transport claim withdrawn, the topology table added, the feature set marked by what its data plane can actually supply (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.12 (2026-12-13): The topology table's three browserless rows are read by the CLI, the old Surface cells kept as a blockquote (CCR-QD-576)<br>0.11 (2026-12-07): an author's wiring is one call: devtoolsServer (CCR-QD-553)<br>0.10 (2026-12-06): the React panel row names the Guards tab of the island (CCR-QD-546)<br>0.9 (2026-11-12): the clock choice is @qadi/core's EvaluationClock in both packages (ARCH-81, CCR-QD-424)<br>0.8 (2026-10-07): the gap table's screen 2 row says `collectPortCalls` keeps five port spans, not three (ARCH-21, CCR-QD-198)<br>0.7 (2026-10-05): the data plane is one decision log per process — the ring and the feed are gone, `ingest` reaches live readers, and `/__decisions` sends the backlog as a prelude (ADR-QD-097, CCR-QD-181)<br>0.6 (2026-08-24): Screens 3, 6 and 7 re-marked **Built** and four stale data claims corrected — resolver calls, port counts, wired implementations and hydration counts are all obtainable now (CCR-QD-074)<br>0.5 (2026-08-24): The surface exists for three of the six topologies; screens 1 and 2 built (CCR-QD-067)<br>0.4 (2026-08-24): The transport now exists; the topology table and the transport prose corrected against it (CCR-QD-066)<br>0.3 (2026-08-24): Six gaps closed in code; the feature table re-marked against what now exists (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; the transport claim withdrawn, the topology table added, the feature set marked by what its data plane can actually supply (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -102,20 +102,27 @@ not then exist. The real spread, and where each now stands:
 | -------- | -------------- | -------------------------- | ---------- | ------- |
 | SPA, client-only | browser | yes | ✅ in-process decision log | ✅ the dock |
 | SSR / hydration (Next.js) | both | yes, after hydration | ✅ decision log + seeded pairing | ✅ the dock, pairs shown — **built**, `examples/nextjs-newsroom` |
-| Backend-only service | server | **no** | ✅ SSE feed | ❌ reachable, not presentable |
+| Backend-only service | server | **no** | ✅ SSE feed | ✅ `qadi tail`, `qadi explain`, the dock `qadi devtools` serves, and `qadi mcp` — **built**, `@qadi/cli` |
 | SPA + separate API origin | both, two processes | yes | ✅ forward + ingest | ✅ the dock, over SSE |
-| Serverless / edge | server, ephemeral | no | ✅ forward before the process ends | ❌ needs an aggregator's page |
-| Replicated server (n instances) | server, n processes | no | ✅ forward + ingest, merged by one aggregator | ❌ needs an aggregator's page |
+| Serverless / edge | server, ephemeral | no | ✅ forward before the process ends | ✅ `qadi` over the aggregator's devtools routes |
+| Replicated server (n instances) | server, n processes | no | ✅ forward + ingest, merged by one aggregator | ✅ `qadi` over the aggregator, or `qadi devtools` over several servers, one environment each |
 
-**The data plane reaches all six** ([ADR-QD-045](../decisions/045-the-topology-is-a-choice-of-sink.md)); **the dock reaches three**
-([ADR-QD-047](../decisions/047-a-headless-devtools-model.md)). Three consequences,
-of which the first is now the open one:
+> Superseded 2026-12-13 (plan 127-35): the Surface column read "❌ reachable, not presentable" for a backend-only service and "❌
+> needs an aggregator's page" for serverless/edge and a replicated server. `@qadi/cli` is the second shell
+> ([ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md)):
+> it reads any server that mounts the devtools routes, from a terminal, a local dock or an agent.
+
+**The data plane reaches all six** ([ADR-QD-045](../decisions/045-the-topology-is-a-choice-of-sink.md)); **the host's dock reaches three**
+([ADR-QD-047](../decisions/047-a-headless-devtools-model.md)), and **the CLI reaches the other three**
+([ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md)). Three
+consequences, of which the first was the open one until Phase 127:
 
 - **The overlay is not the only surface.** A backend-only service is a
   first-class Qadi deployment and an in-page dock cannot serve it. Its decisions
   are reachable at `/__decisions` and the model that merges them imports no
   React, so a served page or a CLI is a second *shell* rather than a second
-  implementation — but neither is written.
+  implementation — and `@qadi/cli` is both: a terminal, an MCP server and a
+  served page of the same island ([01-shell.md](./01-shell.md#the-cli-shell)).
 - **An in-memory record log is per-process.** A decision log is exactly that,
   so under replicas or serverless a reader must go to an aggregator rather than
   to whichever instance answered — `decisionSinkForwarding` plus `ingest` is that

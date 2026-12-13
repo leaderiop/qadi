@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-01                                    |
-> | Revision       | 0.9 (draft)                                    |
+> | Revision       | 0.10 (draft)                                   |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                    |
-> | Change History | 0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.10 (2026-12-13): The CLI shell is built: the three commands, the served dock and the MCP server, and its four exclusions registered as claims of absence; the old not-written sentence kept as a blockquote (CCR-QD-576)<br>0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -47,14 +47,53 @@ diagnostics from it ([BEH-QD-963](../behaviors/37-devtools-presets.md#beh-qd-963
 running the host application, and
 [00-overview.md](./00-overview.md#environments--one-ui-several-topologies)
 records three deployments where that does not hold — a backend-only service, a
-serverless function, a replicated server. Their decisions are now *reachable* —
+serverless function, a replicated server. Their decisions are *reachable* —
 `/__decisions` serves them and `ingest` merges several processes into one
-timeline — but a dock has nowhere to run, so they need a second shell.
-[ADR-QD-049](../decisions/049-the-second-shell-is-a-cli.md) decided that shell is
-a **CLI**, and it is not written. None of this document applies to those. What survives across all of
-them is the **data plane** (`DecisionSink`, the wire form, the feed) and the
-vocabulary rules; the dock is the presentation for the topologies that have a
-page.
+timeline — and since Phase 127 the second shell
+[ADR-QD-049](../decisions/049-the-second-shell-is-a-cli.md) decided on is built: the **CLI** of
+[§ The CLI shell](#the-cli-shell) below reads any of them from a terminal, a local dock or an agent. The dock sections of this
+document apply to the page a host renders and to the page `qadi devtools` serves alike. What survives across every
+surface is the **data plane** (`DecisionSink`, the wire form, the feed) and the vocabulary rules.
+
+> Superseded 2026-12-13 (plan 127-35): "…but a dock has nowhere to run, so they need a second shell.
+> [ADR-QD-049] decided that shell is a **CLI**, and it is not written. None of this document applies to those." The CLI is
+> `@qadi/cli`, and its served page is the island itself.
+
+## The CLI shell
+
+**Built** (Phase 127, [ADR-QD-249](../decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md),
+[ADR-QD-250](../decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md),
+[behaviour 41](../behaviors/41-devtools-beyond-the-browser.md)). `@qadi/cli` is one bin, `qadi`, whose source reads the same
+`@qadi/devtools` models and words as the dock, so a state is never worded two ways. Credentials come only from `QADI_TOKEN` and
+`QADI_HEADERS`, never from a flag, and the upstream decides every permission on every call.
+
+- **`qadi tail <url>`** prints the server's last held records and then follows the stream through the dock's own source, one
+  terminal-safe line per record from `logLine`, with the dock's filters, every state and every drop on standard error, and `--json` for
+  the projected records ([BEH-QD-1048](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1048-qadi-tail-prints-the-backlogs-tail-and-then-the-live-stream-through-the-docks-own-source-and-states-every-drop-and-every-connection-state)).
+- **`qadi explain <url> <decision>`** prints one held decision's line, ids, explanation and trace, why-not under read, and verified
+  remedies only under the remedies grant ([BEH-QD-1051](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1051-qadi-explain-prints-one-decisions-explanation-and-trace-in-the-docks-words-and-a-decision-the-server-no-longer-holds-is-a-typed-answer)).
+- **`qadi devtools <url…>`** serves this document's dock, the production build of the island, on `127.0.0.1` behind a loopback proxy:
+  the link it prints carries a per-run secret in its fragment, every request is checked for `Host`, `Origin`, `GET` and the secret,
+  only the seven devtools routes of the configured upstreams are forwarded, several upstreams merge into one dock with each record's
+  own environment, and the page opens the dock when the link is opened
+  ([BEH-QD-1054](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1054-qadi-devtools-serves-one-pre-bundled-island-asset-that-holds-no-token-no-secret-and-no-record-and-no-browser-is-launched)
+  to [BEH-QD-1060](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1060-the-served-dock-is-the-production-dock-and-the-browser-proves-it)).
+- **`qadi mcp <url>`** serves an agent seven read-only tools over stdio (`list_decisions`, `explain`, `check`, `simulate`, `who_can`,
+  `run_assertions`, `diff_policy`), and three draft tools over an in-memory overlay only with `--dev-writes` against a server that
+  declares a development deployment; every record is projected, every string is a fenced `Untrusted` field, and every evaluation is
+  sealed ([BEH-QD-1061](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1061-qadi-mcp-speaks-stdio-through-mcpserverlayerstdio-and-standard-output-carries-only-json-rpc)
+  to [BEH-QD-1072](../behaviors/41-devtools-beyond-the-browser.md#beh-qd-1072-every-tool-call-is-bounded-a-deadline-a-rate-a-concurrency-and-row-limits-and-the-log-holds-lengths-and-never-text)).
+
+What the shell leaves out, each by decision in ADR-QD-249:
+
+- An MCP server over HTTP is not built: `qadi mcp` speaks stdio only, so an agent's tools run with the rights of the token of the
+  person who started them and no network listener lends that token to another caller.
+- A `Live` source for an agent is not built: the MCP's source type is `Fixtures | Snapshot`, so a prompt cannot make the agent read a
+  real store's data about a subject.
+- A command that opens a trace in Effect DevTools is not built: the installed DevTools protocol has no request that drives its view, so
+  the dock's trace chip copies the trace id and identifies it, and nothing claims to open it.
+- A caused-by join on a React host is not built: only the Effect UI time-travel recorder keeps the Command index the join reads, so a
+  React host draws the trace chip and no cause column.
 
 Rejected shells (kept as wireframes for the record):
 - *Spine* — persistent timeline left, feature canvas right;

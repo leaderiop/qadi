@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.5                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -640,11 +640,11 @@ owner before it is made. The base is the commit recorded in `127-01-base.sha`.
 
 Stated by plan 02, before any barrel is edited, from the roles in "Where each new public name lives". Two files in the phase directory
 hold the lists, one `ADDED` line per name in `scripts/surface-diff.mjs`'s own form (`ADDED <entry> <name> (<kind>)`, sorted by UTF-16
-code unit within an entry), and plan 38 compares the barrels against them: `127-surface-expected.txt` (19 lines) and
-`127-surface-expected-deferred.txt` (15 lines). A name that is already in the base surface is not an `ADDED` line, so a changed type
+code unit within an entry), and plan 38 compares the barrels against them: `127-surface-expected.txt` (21 lines) and
+`127-surface-expected-deferred.txt` (17 lines). A name that is already in the base surface is not an `ADDED` line, so a changed type
 appears only in the second list below.
 
-**New names, `127-surface-expected.txt` (19).**
+**New names, `127-surface-expected.txt` (21).**
 
 ```
 ADDED @qadi/devtools CATALOGUE_TEXT_BOUND (value)
@@ -657,11 +657,13 @@ ADDED @qadi/devtools CommandIndex (type)
 ADDED @qadi/devtools Deployment (both)
 ADDED @qadi/devtools LogLine (type)
 ADDED @qadi/devtools PIN_TEXT_BOUND (value)
+ADDED @qadi/devtools RemedyRun (both)
 ADDED @qadi/devtools SimulationOptions (type)
 ADDED @qadi/devtools causedBy (value)
 ADDED @qadi/devtools cliText (value)
 ADDED @qadi/devtools decodeCatalogue (value)
 ADDED @qadi/devtools logLine (value)
+ADDED @qadi/devtools remedyRunOf (value)
 ADDED @qadi/devtools runPins (value)
 ADDED @qadi/devtools simulate (value)
 ADDED @qadi/http WhyNotRouteOptions (type)
@@ -675,7 +677,10 @@ addition, made by plan 25 under the rule below: `run_assertions` runs a pins fil
 dock's explorer, sightings and Simulator that the CLI does not have, so the pin run the session makes of each pin (resolve, run under
 fixtures with the deterministic clock, badge, assertion, tally) is published as one call with no session behind it, and the CLI
 reimplements none of it. `PIN_TEXT_BOUND`, which `decodeStoredPins` already enforces, is published with it, so the CLI refuses a pins file
-too large to decode before it reads one byte, as it does for the catalogue (T-127-97).
+too large to decode before it reads one byte, as it does for the catalogue (T-127-97). `RemedyRun` and `remedyRunOf` are a third,
+made by plan 15 and added to both lists by plan 35 under the same rule (CCR-QD-575): `qadi explain` verifies a recorded denial's
+remedies with no Simulator, so the dock's run of a remedy report (refused with its reason, or planned with its count and a sealed
+`verify`) is published as one call rather than copied into the CLI.
 
 **The deferral rule.** The joins are the phase's last plans and the first to defer. When `127-joins-deferred.md` exists in the phase
 directory, plan 38 compares the barrels against `127-surface-expected-deferred.txt`, which is the list above without the four names only
@@ -706,6 +711,19 @@ the statement of the phase's public surface.
   its pins (an upgrade note ships with each changeset).
 - (−) The chip copies the trace id and does not drive Effect DevTools' view, because the installed protocol cannot be told to.
 
+**As built (plan 127-35).** The decisions held; these are the consequences the code shows that the list above did not:
+
+- (−) Only the Effect UI time-travel recorder builds a Command index, so the cause column and the `caused by` line exist on an Effect UI
+  host in development only; a React host and a plain page draw the chip and no join.
+- (−) A record with no trace id (a host whose tracer writes none) reads `none recorded`, the same state as a trace no Command started,
+  and a row drawn before its Command reaches the index reads `none recorded` until the dock redraws it on the next record or questions
+  interval.
+- (−) The MCP's rate window and its drafts live in the process: a restart forgets the minute and every draft.
+- (−) The proxy passes an upstream's own status through, a 3xx included with no `Location`, and a 5xx on a CLI probe is a refusal
+  (exit 3), not an unreachable upstream: only a transport failure is `Unreachable`.
+- (+) A query and a fragment on an upstream URL are dropped rather than refused, so no request carries either and no refusal echoes
+  them.
+
 **The identity record (the assumption-delta check's `chosen` signal fired on "custom headers").** The identity of a record's source stays
 its own `environment`, which is already on every record and on the diagnostics reading (Phase 123). Several upstreams do not add a
 second identity: two upstreams that report one `environment` are refused at startup (`DuplicateEnvironment`), so one environment still
@@ -716,12 +734,36 @@ an upstream was rejected above because it changes evidence.
 
 ## What enforces it
 
-`INV-QD-506` to `INV-QD-516`, in `spec/invariants.md` once the records plan lands them, and `BEH-QD-1043` to `BEH-QD-1072` in
-`spec/behaviors/41-devtools-beyond-the-browser.md`. The gates that hold the decisions: `CLI_BIN_BUDGET` and `cli-imports` in
-`scripts/check-house-style.mjs` (each planting its own violations), `POLICY_WALK_BUDGET` extended to `packages/cli/src` with zero
-allowed, gate 12 for the retired claims, gate 13 for the Commands and Tools tables, gate 14's check 3l for the packed bin, the asset and
-the never-loaded `redis`, and the Phase 126 sentinel scan extended to `island-dist/` and to the `#joins` sentinel.
-(Gate 12 is `node scripts/check-devtools-claims.mjs`; gate 13 is `node scripts/check-api-surface.mjs`; gate 14 is `node scripts/check-package-install.mjs`.)
+As built, `INV-QD-506` to `INV-QD-516` in `spec/invariants.md` and `BEH-QD-1043` to `BEH-QD-1075` in
+`spec/behaviors/41-devtools-beyond-the-browser.md` name the tests that hold each decision, and `spec/traceability.md` maps them. The gates
+and rules:
+
+- **House rules** (`scripts/check-house-style.mjs`, each planting its own violations on every run): `cli-imports` (one import row each for
+  `packages/cli/src`, `bin`, `island` and `test`, `src/IslandContract.ts` the one file of `src/` the island may reach, `fast-check` and
+  `@qadi/devtools/server` admitted to the tests only); `CLI_BIN_BUDGET` with `[cli-bin-budget]`, `[cli-bin-budget-names]` and
+  `[cli-bin-budget-table]` (the bin's one `node:http` reach); `POLICY_WALK_PREFIXES` naming `packages/cli/src` with no budget row
+  (`[policy-walk]`); `devtools-ui-imports`' `joins/` row; and `sandbox-dev-only`, which also refuses a `Joins…Live` reach.
+- **Gate 12** (`node scripts/check-devtools-claims.mjs`): the claims that no CLI shell exists are retired, and the new claims of absence
+  (no MCP over HTTP, no `Live` source for an agent, no command that opens a trace in Effect DevTools, no React-host join) are registered.
+- **Gate 13** (`node scripts/check-api-surface.mjs`): the bin as `@qadi/cli`'s one entry point, the Commands table read from the built
+  command tree in both directions, and the Tools table's `read-only` rows read against the built `ReadToolkit` and its `dev-writes` rows
+  against `DraftToolkit`, name and description, in both directions, with planted cases for each mode.
+- **Gate 14** (`node scripts/check-package-install.mjs`): check 3l (the shebang, the mode-755 link, every command's `--help` offline with
+  its description, no `redis`-named package resolved, one `package.json` and no `workspace:` or `catalog:` in the tarball, and
+  `island-dist/index.html` with every file it names inside `island-dist`), and for the joins check 3e (the `qadi-joins-live` marker in no
+  static closure of the packed island's default conditions) and check 3m (`#joins` loads `JoinsOff.js` alone by default and
+  `JoinsLive.js` under `development`).
+- **The bundle sentinel** (`node scripts/check-bundle-sentinel.mjs island-dist`, the last step of `build:island`): the renderer behind its
+  dynamic import, and neither `qadi-sandbox-live` nor `qadi-joins-live` in any chunk of the served page.
+- **The spawned suites** (`packages/cli/test/spawned/`): `McpStdio.test.ts`, `TailSignal.test.ts` and `DevtoolsSocket.test.ts` drive the
+  built bin over real pipes, a real SIGINT and a real 127.0.0.1 socket, above the Node floor.
+- **The newsroom's specs**: `examples/effect-ui-newsroom/e2e/cli-devtools.spec.ts` (the installed bin in front of the production
+  server), `examples/effect-ui-newsroom/e2e/dev/joins.spec.ts` (both joins in a development browser), the production joins cases of
+  `examples/effect-ui-newsroom/e2e/devtools.spec.ts` and `examples/plain-page/e2e/production.spec.ts`, and
+  `examples/effect-ui-newsroom/test/EffectDevtoolsTrace.test.ts` (Effect's own `DevToolsServer.run` receiving the record's trace).
+- **The agreement member `mcp`** (`packages/devtools/test/agreement/mcpRunner.ts`): `check` agrees with `evaluate` on the corpus.
+- **Mutation**: `stryker.cli.mjs` over the CLI's pure modules with a per-file floor, and `stryker.devtools.mjs` and
+  `stryker.devtools-ui.mjs` over the new model and joins modules (`CommandIndex.ts`, `TraceChip.ts`, `JoinsLive.ts`).
 
 ## Related
 
