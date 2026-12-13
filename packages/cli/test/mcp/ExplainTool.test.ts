@@ -332,6 +332,31 @@ describe("explain: a decision the server does not hold", () => {
   it.live("answers NotRetained for an obligation's id whose decision never arrived, since only a decision is explained", () =>
     withFixture({}, (fixture) =>
       Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        yield* fixture.discharge({ evaluationId: "ev-orphan", at: 5_000 });
+        const client = yield* mcpClient(fixture);
+
+        expect((yield* explained(client, { decision: "ev-orphan" })).refusal).toEqual({ _tag: "NotRetained", held: 2 });
+        expect((yield* explained(client, { decision: EVALUATION_ID })).answer?.explanation._tag).toBe("Tree");
+      }),
+    ),
+  );
+
+  it.live("explains the oldest record of a log held above the default timeline capacity of 500", () =>
+    withFixture({ capacity: 600 }, (fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.decide(DENIAL);
+        for (let index = 0; index < 500; index++) yield* fixture.decide({ subject: `user-${index}`, at: AT + 1 + index });
+        const client = yield* mcpClient(fixture);
+
+        expect((yield* explained(client, { decision: EVALUATION_ID })).answer?.explanation._tag).toBe("Tree");
+      }),
+    ),
+  );
+
+  it.live("answers NotRetained for the empty id over an empty backlog", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
         const client = yield* mcpClient(fixture);
 
         expect((yield* explained(client, { decision: "" })).refusal).toEqual({ _tag: "NotRetained", held: 0 });

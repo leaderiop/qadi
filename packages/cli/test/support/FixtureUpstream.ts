@@ -11,11 +11,13 @@
 import {
   anonymous,
   currentSubjectLayer,
+  DecisionSink,
   evaluate,
   EvaluationServicesNone,
   hasPermission,
   makeSubject,
   NO_REDACTION,
+  ObligationRecord,
   permission,
   permissionKey,
 } from "@qadi/core";
@@ -102,6 +104,11 @@ export interface FixtureUpstream {
    * nothing, so a decision made here is a denial, and `allowed` gives the subject the permission for an allow.
    */
   readonly decide: (options: DecideOptions) => Effect.Effect<Decision>;
+  /**
+   * Writes one obligation outcome into the served log, as a host's lifecycle does when it discharges a duty, so a backlog holds
+   * a record that is no decision. Its `evaluationId` may name no decision the log holds: an orphan whose decision never arrived.
+   */
+  readonly discharge: (options: { readonly evaluationId: string; readonly at: number }) => Effect.Effect<void>;
   /** Ends every event-stream body now, as a connection the network cut: the reader sees its body end. */
   readonly cutStreams: () => void;
 }
@@ -250,6 +257,10 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
           Effect.orDie,
         );
       },
+      discharge: ({ evaluationId, at }) =>
+        DecisionSink.use((sink) =>
+          sink.record(new ObligationRecord({ evaluationId, at, outcome: "Discharged", obligationIds: ["audit"] })),
+        ).pipe(Effect.provide(server.layer)),
       cutStreams: () => {
         for (const controller of streams.splice(0)) controller.terminate();
       },

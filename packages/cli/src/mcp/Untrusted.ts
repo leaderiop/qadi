@@ -1,5 +1,6 @@
 import { PolicyRefWire } from "@qadi/core";
 import * as Context from "effect/Context";
+import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import { UNTRUSTED_ID_BOUND, UNTRUSTED_LABEL_BOUND, UNTRUSTED_REASON_BOUND } from "../Bounds.ts";
@@ -47,11 +48,16 @@ export type Untrusted = typeof Untrusted.Type;
 /** The kinds of record text an {@link Untrusted} carries, each with its own cap. */
 export type UntrustedField = "id" | "reason" | "label";
 
-const FIELD_BOUNDS: Record<UntrustedField, number> = {
-  id: UNTRUSTED_ID_BOUND,
-  reason: UNTRUSTED_REASON_BOUND,
-  label: UNTRUSTED_LABEL_BOUND,
-};
+/**
+ * Each kind's cap, closed at run time as well as by type: a kind outside the union throws rather than reading `undefined`,
+ * which `capCodePoints` would take as no cap at all, so no field can leave uncapped (T-127-01).
+ */
+const boundOf: (field: UntrustedField) => number = Match.type<UntrustedField>().pipe(
+  Match.when("id", () => UNTRUSTED_ID_BOUND),
+  Match.when("reason", () => UNTRUSTED_REASON_BOUND),
+  Match.when("label", () => UNTRUSTED_LABEL_BOUND),
+  Match.exhaustive,
+);
 
 /** The text with every fence sequence removed, repeatedly, so removing one cannot leave two pieces that make another. */
 const withoutFences = (text: string): string => {
@@ -70,7 +76,7 @@ const withoutFences = (text: string): string => {
  * rest is escaped by `escapeControls`, the one escape `terminalSafe` uses too, and capped at the field's bound.
  */
 export const untrusted = (text: string, field: UntrustedField): Untrusted => {
-  const capped = capCodePoints(escapeControls(withoutFences(text)), FIELD_BOUNDS[field]);
+  const capped = capCodePoints(escapeControls(withoutFences(text)), boundOf(field));
   return {
     _tag: "Untrusted",
     text: `${UNTRUSTED_FENCE.open}${capped.text}${UNTRUSTED_FENCE.close}`,

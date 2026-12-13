@@ -174,6 +174,18 @@ describe("list_decisions edges", () => {
     }),
   );
 
+  it.effect("counts every record of a log held above the default timeline capacity of 500", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({ capacity: 600 });
+      for (let index = 0; index < 501; index++) yield* fixture.decide({ subject: `user-${index}`, at: AT + index });
+      const client = yield* mcpClient(fixture);
+
+      const list = (yield* listed(client)).list;
+
+      expect([list?.held, list?.shown, list?.dropped]).toEqual([501, 50, 451]);
+    }),
+  );
+
   it.effect("refuses limit 0, limit 201, a fractional limit and a 257-character text before the handler runs, asking the upstream nothing", () =>
     Effect.gen(function* () {
       const fixture = yield* fixtureUpstream();

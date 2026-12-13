@@ -8,6 +8,7 @@ import type * as Scope from "effect/Scope";
 import { DiffAnswer, ToolRefusal } from "../../src/mcp/Answers.ts";
 import { mcpRedactionOf } from "../../src/mcp/McpRedaction.ts";
 import { untrusted } from "../../src/mcp/Untrusted.ts";
+import type { Untrusted } from "../../src/mcp/Untrusted.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
 import { callTool, mcpClient } from "../support/McpHarness.ts";
@@ -186,6 +187,60 @@ describe("diff_policy through the MCP machinery", () => {
         expect(answer._tag === "Diffed" && [answer.widenings.length, answer.narrowings.length]).toEqual([0, 1]);
       }),
     ),
+  );
+
+  it.live("reads past an obligation outcome in the backlog, which names no revision and asks no question", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        yield* fixture.discharge({ evaluationId: "ev-orphan", at: 500 });
+        yield* decideRevisions(fixture);
+        yield* fixture.discharge({ evaluationId: "ev-1", at: 1_500 });
+        const client = yield* mcpClient(fixture);
+
+        const answer = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy" })).structured);
+        const twin = yield* fixtureUpstream();
+        yield* decideRevisions(twin);
+        const without = diffed((yield* callTool(yield* mcpClient(twin), "diff_policy", { policy: "doc-policy" })).structured);
+
+        // The same answer as the same decisions with no obligation outcome among them.
+        expect(answer).toEqual(without);
+        expect(answer._tag === "Diffed" && answer.widenings.length).toBe(1);
+        expect(answer._tag === "Diffed" && answer.compared).toEqual({
+          from: untrusted(FIRST_CATALOG.refsOf(FIRST)[0] ?? "", "id"),
+          to: untrusted(SECOND_CATALOG.refsOf(SECOND)[0] ?? "", "id"),
+        });
+      }),
+    ),
+  );
+
+  it.live("reads every record of a log held above the default timeline capacity, so a revision seen only in the oldest is kept", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fixture = yield* fixtureUpstream({ capacity: 600 });
+        const decide = (subject: string, roles: ReadonlyArray<string>, at: number, id: string, second: boolean) =>
+          fixture.decide({
+            subject,
+            action: "docs.read",
+            resource: { id: "doc-1" },
+            policy: second ? SECOND : FIRST,
+            roles,
+            declared: declaredPolicies(second ? SECOND_CATALOG : FIRST_CATALOG),
+            evaluationId: id,
+            at,
+          });
+        yield* decide("ed", ["editor"], 1_000, "ev-first", false);
+        yield* Effect.forEach(Array.from({ length: 500 }, (_, index) => index), (index) => decide("ed", ["editor"], 2_000 + index, `ev-${index}`, true), {
+          discard: true,
+        });
+        const client = yield* mcpClient(fixture);
+
+        const answer = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy" })).structured);
+
+        expect(answer._tag).toBe("Diffed");
+        expect(answer._tag === "Diffed" && answer.compared.from).toEqual(untrusted(FIRST_CATALOG.refsOf(FIRST)[0] ?? "", "id"));
+      }),
+    ),
+    30_000,
   );
 
   it.live("caps an unknown policy's ref at the id bound once its controls are escaped", () =>
@@ -382,6 +437,34 @@ describe("diff_policy words each row in the dock's sentences", () => {
       );
 
       expect(answer.widenings.map((row) => [row.lead.truncated, row.lead.length > 1_024])).toEqual([[true, true]]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.live("caps a witness, an affected line and a failure that carry a subject id past the bound of a reason, and says so", () =>
+    Effect.gen(function* () {
+      const long = "x".repeat(2_000);
+      const widened = yield* diffedBetween(
+        [
+          { subject: "alice", roles: ["admin"], policy: NARROW, at: 1_000, name: "doc-policy" },
+          { subject: long, roles: ["editor"], policy: WIDE, at: 2_000, name: "doc-policy" },
+        ],
+        { policy: "doc-policy" },
+      );
+      const failing: CatalogueWire = { version: 1, policies: { "doc-policy": hasRelationship("blocked") }, roles: [] };
+      const failed = yield* diffedBetween(
+        [{ subject: long, roles: ["editor"], policy: hasRole("editor"), at: 1_000, name: "doc-policy", bare: true }],
+        { policy: "doc-policy" },
+        { catalogue: failing },
+      );
+
+      const capped = (field: Untrusted) => [field.truncated, field.length > 1_024, Array.from(field.text).length <= 1_024 + 24];
+      expect(widened.widenings.map((row) => [capped(row.witness), capped(row.affected)])).toEqual([
+        [
+          [true, true, true],
+          [true, true, true],
+        ],
+      ]);
+      expect(failed.failures.map(capped)).toEqual([[true, true, true]]);
     }).pipe(Effect.scoped),
   );
 
