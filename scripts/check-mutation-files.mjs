@@ -104,6 +104,7 @@ const EXPECTED_FLOOR = {
   ],
   "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
   "stryker.effect-ui.mjs": ["packages/effect-ui/src/SandboxSeamLive.ts"],
+  "stryker.http.mjs": ["packages/http/src/DevtoolsCors.ts"],
 };
 
 const DETECTED = new Set(["Killed", "Timeout"]);

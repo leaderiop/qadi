@@ -20,6 +20,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpMiddleware from "effect/http/HttpMiddleware";
 import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { devtoolsCors, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
 import type { DevtoolsRoutesOptions } from "../src/index.ts";
@@ -213,6 +215,7 @@ describe("devtoolsCors", () => {
     ["https://a.example#f"],
     ["ftp://a.example"],
     ["https://a.example", "https://a.example"],
+    ["a.example"],
   ];
   for (const origins of REFUSED) {
     it(`INV-QD-472: construction refuses ${JSON.stringify(origins)}`, () => {
@@ -250,6 +253,42 @@ describe("devtoolsCors", () => {
       assert.strictEqual(response.status, 200);
       assert.deepStrictEqual(corsHeaders(response), []);
       assert.include(response.headers.get("vary") ?? "", "Origin");
+    }));
+
+  // [the Vary the route sent, or none; the Vary an origin off the list receives]
+  const VARY: ReadonlyArray<readonly [string | undefined, string]> = [
+    [undefined, "Origin"],
+    ["", "Origin"],
+    ["Accept", "Accept, Origin"],
+    ["Origin", "Origin"],
+    ["origin", "origin"],
+    ["Accept,Origin", "Accept,Origin"],
+    ["Accept, Origin", "Accept, Origin"],
+    ["Origin,Accept", "Origin,Accept"],
+    ["Originator", "Originator, Origin"],
+    ["X-Origin", "X-Origin, Origin"],
+  ];
+
+  it.effect("INV-QD-472: an origin off the list gets Origin added once to the Vary the route already sends", () =>
+    Effect.gen(function* () {
+      // The route answers with the Vary the request names in `x-vary`, so one handler serves every row.
+      const route = HttpRouter.add(
+        "GET",
+        devtoolsPath("backlog"),
+        Effect.map(HttpServerRequest.HttpServerRequest, (request) => {
+          const vary = request.headers["x-vary"];
+          return HttpServerResponse.text("ok", vary === undefined ? undefined : { headers: { vary } });
+        }),
+      );
+      const { handler } = HttpRouter.toWebHandler(
+        Layer.merge(devtoolsCors({ origins: [DOCK] }), route).pipe(Layer.provideMerge(HttpServer.layerServices)),
+      );
+      for (const [sent, received] of VARY) {
+        const headers: Record<string, string> = sent === undefined ? {} : { "x-vary": sent };
+        const response = yield* send(handler, devtoolsPath("backlog"), { origin: "https://evil.example", ...headers });
+        assert.strictEqual(response.status, 200);
+        assert.strictEqual(response.headers.get("vary"), received, String(sent));
+      }
     }));
 
   it.effect("BEH-QD-913: a host route beside the prefix gets no header from the layer", () =>

@@ -336,7 +336,7 @@ layers, and gate 14 (`node scripts/check-package-install.mjs`) and the end-to-en
 Step 28 (`node scripts/check-mutation-files.mjs`) is new in CCR-QD-570, the last command of `mutation`, after the ten Stryker runs. A run's `break` threshold holds its total,
 so a decision module far under 80 can sit behind a package at 92. Phase 126 therefore holds each Sandbox-era decision module at 80 on its own
 (DVEXR-01 to DVEXR-04, [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md)):
-each of `stryker.devtools.mjs`, `stryker.react.mjs`, `stryker.effect-ui.mjs`, `stryker.devtools-ui.mjs` and `stryker.cli.mjs` exports a `perFileFloor` list beside its `mutate`
+each of `stryker.devtools.mjs`, `stryker.react.mjs`, `stryker.effect-ui.mjs`, `stryker.devtools-ui.mjs`, `stryker.cli.mjs` and `stryker.http.mjs` exports a `perFileFloor` list beside its `mutate`
 (Stryker reads only the default export), and the script reads those lists and each config's `jsonReporter.fileName`, and the script holds the expected lists in one table (`EXPECTED_FLOOR`), checked in both directions, so a path or a whole suite dropped from a config fails and narrowing the floor is a reviewed edit to the config and the table together; the step is
 one command however many files a config adds. A file scores detected (Killed plus Timeout) over detected plus undetected (Survived plus NoCoverage); Ignored, CompileError
 and RuntimeError mutants are in neither count. A listed file that the report does not hold, that has no scored mutant, or that no `mutate` pattern names fails, so a

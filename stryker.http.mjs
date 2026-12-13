@@ -1,4 +1,18 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter`. Stryker reads only the default export, so a named export
+ * beside it is invisible to a run.
+ *
+ * `DevtoolsCors.ts` decides which origin may read the devtools routes. Its survivors no input can tell apart: line 68's
+ * `*` and `null` refusal (every mutant of it), since `new URL` throws for both and the catch refuses with the same
+ * message; line 115's `?? ""`, since `split("?", 1)` always holds one element; line 116's `origin !== undefined`, since
+ * the allowlist never holds `undefined`; and line 119's `{ status: 204 }`, since 204 is `HttpServerResponse.empty`'s default.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = ["packages/http/src/DevtoolsCors.ts"];
+
+/**
  * Mutation testing for `@qadi/http`.
  *
  * A surviving mutant here is an authorization defect, not an ergonomics one —
