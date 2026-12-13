@@ -17,6 +17,7 @@
  *
  * A signed-in page is made with `page.request.post("/session", ...)`, which fills the cookie jar the page uses.
  */
+import { dockText } from "@qadi/devtools";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
@@ -383,5 +384,40 @@ test.describe("the production build arms no port fault (ADR-QD-248, INV-QD-501, 
       await expect(each).toHaveAttribute("aria-selected", "true");
       await findNoFaultControl(`tab ${index + 1} of ${count}`);
     }
+  });
+});
+
+/** The build marker the live joins module writes into the page, which only a development build may carry (INV-QD-516). */
+const JOINS_LIVE = "qadi-joins-live";
+
+test.describe("the production build holds no joins (DVJOIN-01, DVJOIN-02, BEH-QD-1073, BEH-QD-1074)", () => {
+  test("editor: the Log has nine columns, a selected row's Inspector has no caused-by line and no chip, and no script holds the live joins' marker", async ({ page }) => {
+    await signIn(page, "editor");
+    const network = watchNetwork(page);
+    await page.goto(ARTICLE);
+    await page.waitForLoadState("networkidle");
+    await openDock(page);
+
+    // The Log in a production dock: the header is phase 124's nine columns, with no `cause` column after the policy.
+    const grid = dock(page).getByRole("grid", { name: "Decisions" });
+    await expect(grid).toBeVisible();
+    await expect(grid.getByRole("columnheader")).toHaveCount(9);
+    await expect(grid.getByRole("columnheader", { name: dockText.joins.cause, exact: true })).toHaveCount(0);
+
+    // A selected row opens the Inspector; its ids line is the control that the lines under it are absent from where they could be drawn.
+    const row = dock(page).locator('[role="rowgroup"] [role="row"] .qd-col-env .qd-tag', { hasText: /^Server$/ }).first();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await row.click();
+    const inspector = dock(page).getByRole("tabpanel", { name: "Inspector" });
+    await expect(inspector.getByTestId("qadi-inspector-ids")).toBeVisible();
+    await expect(inspector.getByTestId("qadi-inspector-cause")).toHaveCount(0);
+    await expect(inspector.getByTestId("qadi-inspector-trace-chip")).toHaveCount(0);
+    await expect(inspector.getByRole("button", { name: dockText.joins.copyTrace })).toHaveCount(0);
+    await expect(dock(page).getByRole("button", { name: dockText.joins.copyTrace })).toHaveCount(0);
+
+    const seen = await network.scripts();
+    expect(seen.filter((script) => script.text.includes(SENTINEL)), "the control: the dock's own chunk was read").not.toHaveLength(0);
+    expect(seen.filter((script) => script.text.includes(JOINS_LIVE)).map((script) => script.url)).toEqual([]);
+    expect(seen.filter((script) => /JoinsLive|TimeTravelLive/.test(script.url)).map((script) => script.url)).toEqual([]);
   });
 });
