@@ -444,12 +444,12 @@ export interface DockModel {
    */
   readonly declared: () => Readonly<Record<string, Policy>> | undefined;
   /**
-   * The host's command index as the model holds it, at most `COMMAND_INDEX_BOUND` Commands, or `undefined` with no
-   * `commands` input or before it has been read (BEH-QD-1075). A store, so a reader that joins rows by it (`causedBy`)
-   * redraws when the index moves, on the questions interval as well as on a record's arrival; it notifies only when the
-   * host answered a different index, and `bounds` reports how many Commands it holds.
+   * The host's command index as the model holds it now, at most `COMMAND_INDEX_BOUND` Commands, or `undefined` with no
+   * `commands` input or before it has been read (BEH-QD-1075). A function and not a store, as `sightings` is: `causedBy`
+   * is computed per row from it, a record arriving is what moves the rows, and `bounds` reports how many Commands it holds.
+   * It answers the same index until the host answers another.
    */
-  readonly commands: ReadableStore<CommandIndex | undefined>;
+  readonly commands: () => CommandIndex | undefined;
   /**
    * Applies the inputs.
    *
@@ -583,11 +583,11 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
 
   rail.subscribe(() => explorer.setSightings(rail.getSnapshot()));
   rail.subscribe(() => simulation.setSightings(rail.getSnapshot()));
-  // The host's command index: read when a record arrives and on the questions interval, held at its bound, and a store that
-  // notifies only when the host answered a different index. Host code, so a throw keeps what was held. Subscribed before the
-  // dock's own listener, so a record's arrival never draws its rows against the index held before it.
+  // The host's command index: read when a record arrives and on the questions interval, held at its bound. Host code, so a
+  // throw keeps what was held. Subscribed before the dock's own listener, so a record's arrival never draws its rows against
+  // the index held before it. `bounds` follows the timeline and reads the count this listener has just set.
   const commandRuns = yield* makeSupersedingRun();
-  const commandIndex = makeExternalStore<CommandIndex | undefined>(undefined);
+  let commandIndex: CommandIndex | undefined;
   // The host's last answer, so an unchanged one past the bound is not cut into a new index on every read.
   let commandsRead: CommandIndex | undefined;
   let commandCadence: { readonly commands: DockModelInputs["commands"]; readonly intervalMillis: number } | undefined;
@@ -595,14 +595,14 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     const read = held.commands;
     if (read === undefined) {
       commandsRead = undefined;
-      commandIndex.set(undefined);
+      commandIndex = undefined;
       return;
     }
     try {
       const next = read();
       if (next === commandsRead) return;
       commandsRead = next;
-      commandIndex.set(newestCommands(next));
+      commandIndex = newestCommands(next);
     } catch {
       // Host code: the index held before stays, and the next record or tick reads again.
     }
@@ -802,7 +802,6 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
       matrixOccupancy,
       whoCanOccupancy,
       sandboxLane,
-      commandIndex,
     ],
     key: (): BoundsKey => {
       const shown = timeline.getSnapshot();
@@ -834,7 +833,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
         sandboxLaneEntries: sandboxLane.getSnapshot().length,
         coverageRevisions: coverage.occupancy().revisions,
         coverageNodes: coverage.occupancy().nodes,
-        commands: commandIndex.getSnapshot()?.byTrace.size ?? 0,
+        commands: commandIndex?.byTrace.size ?? 0,
       };
     },
     // The return type is a row for every member of the model that is a store: one added without a row does not compile.
@@ -852,7 +851,13 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
           token,
           Effect.sleep(intervalMillis).pipe(
             Effect.andThen(
-              Effect.repeat(Effect.sync(readCommands), Schedule.spaced(intervalMillis)),
+              Effect.repeat(
+                Effect.sync(() => {
+                  readCommands();
+                  bounds.refresh();
+                }),
+                Schedule.spaced(intervalMillis),
+              ),
             ),
             Effect.asVoid,
           ),
@@ -950,7 +955,7 @@ export const makeDockModel = Effect.fn("qadi.devtools.makeDockModel")(function* 
     },
     sightings: () => rail.getSnapshot(),
     declared: () => held.catalogue?.policies,
-    commands: { subscribe: commandIndex.subscribe, getSnapshot: commandIndex.getSnapshot },
+    commands: () => commandIndex,
     configure,
   };
 });

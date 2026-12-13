@@ -5,7 +5,7 @@
  */
 import { CausedBy, dockText, entryKey } from "@qadi/devtools";
 import type { CommandIndex } from "@qadi/devtools";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
 import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
@@ -133,29 +133,6 @@ describe("the Inspector's caused-by line (BEH-QD-1074)", () => {
 
     expect(line(plain)).toBeNull();
     expect(ids(joined)).toBe(ids(plain));
-  });
-});
-
-describe("the join follows the index, not only the records (BEH-QD-1075)", () => {
-  it("redraws a row and the Inspector's line when the interval read picks up a Command, with no record arriving", async () => {
-    // The host's recorder answers a new index once a Command has started, after its trace's decision was drawn.
-    let current: CommandIndex = { coversFrom: 100, byTrace: new Map() };
-    const dock = await mountOpen(records(), { commands: () => current, questionsIntervalMillis: 10 });
-    const cell = () => rowOf(dock, "ev-cmd").querySelector(".qd-col-cause")?.firstChild?.textContent;
-    const line = () => dock.root.querySelector("[data-testid=qadi-inspector-cause]")?.textContent;
-    const drawn = dock.model.timeline.getSnapshot();
-    expect(cell()).toBe(dockText.joins.cell(CausedBy.NoCommandRecorded()));
-
-    current = index;
-    await inAct(() => vi.waitFor(() => expect(cell()).toBe(dockText.joins.cell(publish))));
-
-    await inspect(dock, "ev-miss");
-    expect(line()).toBe(dockText.joins.description(CausedBy.NoCommandRecorded()));
-    const other = CausedBy.Command({ name: "test/Edit", path: "/Draft" });
-    current = { coversFrom: 100, byTrace: new Map([...index.byTrace, ["t-2", { name: "test/Edit", path: "/Draft", seq: 1 }]]) };
-    await inAct(() => vi.waitFor(() => expect(line()).toBe(dockText.joins.description(other))));
-    // No record arrived: the timeline is the one drawn before either index moved.
-    expect(dock.model.timeline.getSnapshot()).toBe(drawn);
   });
 });
 

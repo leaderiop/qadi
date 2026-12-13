@@ -498,7 +498,8 @@ the chip nor the column, and the Log reads exactly as it did.
   trace (a query refetched after a Command's invalidation runs under its own trace and reads so, and so does a trace a Command
   only continued through `Command.withParentSpan`, because the decisions made in it before that Command ran are not its own),
   `not covered` for a decision the index cannot speak for (older than it, or possibly a dropped Command's, while that
-  Command still runs), and `no trace` for a decision whose record carries no trace id, which nothing can be joined to. The join is by trace id alone, never by a time window, and it changes no verdict, row or
+  Command still runs), and `no trace` for a decision whose record carries no trace id, which nothing can be joined to.
+  The join is by trace id alone, never by a time window, and it changes no verdict, row or
   order. A React host and a plain page hand no index, so their Log keeps nine columns and no `caused by` line.
 
 A sandbox lane entry is never joined: it was decided in the sandbox, not by the app. The model's side of the join,

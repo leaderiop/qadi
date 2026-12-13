@@ -1116,9 +1116,7 @@ name, absent for a run over the host's own policies. It is not a stale reason: `
 An Effect UI page that records its Commands can say which Command caused a decision, by the trace id the two share and by
 nothing else, never by a time window. The host hands the dock model a `CommandIndex` through `DockModelInputs.commands`, a thunk
 the model reads when a record arrives and on the questions interval, and holds its newest `COMMAND_INDEX_BOUND` (500) Commands;
-`ModelBounds` reports them as its `commands` row, and the model exposes what it holds as the `commands` store, which
-notifies only when the host answers a different index, so the dock's cause cells redraw when a Command is recorded after its
-trace's decision was drawn. `devtoolsTimeTravel` from
+`ModelBounds` reports them as its `commands` row, and the model exposes what it holds as `commands()`. `devtoolsTimeTravel` from
 `@qadi/devtools-ui/effect-ui` builds the index from the page's `MessageLog` and `devtoolsMount` hands it over, so an Effect UI
 host adds nothing.
 
