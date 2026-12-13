@@ -68,6 +68,8 @@ const program = Effect.gen(function* () {
       if (outcome._tag === "Loaded") handle.open();
     },
   });
+  // The on-demand mount is dormant until the chord or `open()`; a served page has no chord to wait for, so it asks once now.
+  handle.open();
 });
 
 Effect.runFork(program);
