@@ -358,6 +358,7 @@ Rows already name each record's own environment in the `env` column (D-20), so n
 | Drops (printed when the ledger changes) | `describeDrops(ledger)`, the dock's words, e.g. `at least 12 records lost, and a gap of unknown size (server ring 12, client ring unknown)` (yellow). It is never `0 dropped` after a gap (DVDATA-07, T-127-26). | |
 | Refused 401 or 403 | `refused {status}: this token cannot read decisions; use a token granted the decisions read` (yellow) | 3 |
 | Refused, another terminal 4xx | `refused {status}: the server refused the stream; check that the URL points at the server's devtools prefix` (yellow) | 3 |
+| Unavailable, a 5xx, a 408 or a 429 (the statuses the stream source retries; review WR-A-02) | `unavailable {status}: the server failed, timed out or is limiting requests; retry later, or check that the server is running` (yellow) | 4 |
 | Redirect | `refused {status}: the server redirected; the CLI does not follow redirects with credentials` (yellow) | 3 |
 | No diagnostics route | `the server has no diagnostics route: the dock needs it` (yellow) | 3 |
 | Unreachable | `cannot reach {label}: {cause tag}` (yellow) | 4 |

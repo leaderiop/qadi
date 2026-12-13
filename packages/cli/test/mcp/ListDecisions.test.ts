@@ -436,7 +436,7 @@ describe("list_decisions grants", () => {
       const { refusal, raw } = yield* listed(client);
 
       expect(refusal?._tag).toBe("UpstreamUnavailable");
-      expect(refusal !== undefined && "reason" in refusal ? refusal.reason : undefined).toBe("UpstreamRefused");
+      expect(refusal !== undefined && "reason" in refusal ? refusal.reason : undefined).toBe("UpstreamUnavailableStatus");
       expect(raw).not.toContain("hunter2");
     }),
   );
@@ -451,6 +451,38 @@ describe("list_decisions grants", () => {
       const { refusal } = yield* listed(client);
 
       expect(refusal).toEqual({ _tag: "NotGranted", capability: "read" });
+    }),
+  );
+
+  it.effect("answers UpstreamUnavailable with the redirect's own reason when the decisions stream redirects after a diagnostics 200", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({
+        respond: (request) =>
+          request.url === DECISIONS_URL
+            ? new Response(null, { status: 302, headers: { location: "https://elsewhere.test/login" } })
+            : undefined,
+      });
+      const client = yield* mcpClient(fixture);
+
+      const { refusal } = yield* listed(client);
+
+      expect(refusal?._tag).toBe("UpstreamUnavailable");
+      expect(refusal !== undefined && "reason" in refusal ? refusal.reason : undefined).toBe("UpstreamRedirected");
+    }),
+  );
+
+  it.effect("answers UpstreamUnavailable as a body that does not decode when the decisions stream is a 200 page, not a stream", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({
+        respond: (request) =>
+          request.url === DECISIONS_URL ? new Response("<html>login</html>", { status: 200, headers: { "content-type": "text/html" } }) : undefined,
+      });
+      const client = yield* mcpClient(fixture);
+
+      const { refusal } = yield* listed(client);
+
+      expect(refusal?._tag).toBe("UpstreamUnavailable");
+      expect(refusal !== undefined && "reason" in refusal ? refusal.reason : undefined).toBe("UpstreamMalformed");
     }),
   );
 

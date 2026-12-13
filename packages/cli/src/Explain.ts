@@ -48,7 +48,7 @@ import {
   probeRead,
   refusalOf,
 } from "./Upstream.ts";
-import type { Upstream } from "./Upstream.ts";
+import type { Upstream, UpstreamUnavailableStatus, UpstreamUnreachable } from "./Upstream.ts";
 
 /**
  * The server does not hold the decision asked for: its evaluation id is in no record of the backlog. Exit `Refused`.
@@ -253,7 +253,8 @@ export const findHeldDecision = (backlog: ReadonlyArray<StoredRecord>, id: strin
 /**
  * The remedies section of one run: asked only for a denial, and shown only under the remedies grant's exact 204, probed now.
  *
- * Without the grant nothing about remedies is run or said (INV-QD-513, T-127-68). With it, `announce` is told how many evaluations
+ * Without the grant nothing about remedies is run or said (INV-QD-513, T-127-68). A grant route that could not answer (a 5xx, a
+ * 408, a 429 or no answer) fails with the read probe's refusal for it, so a server's outage never reads as a missing grant. With it, `announce` is told how many evaluations
  * the run makes, which the terminal writes to stderr and the MCP does not say, and then the run verifies each remedy by
  * re-evaluation in the sealed environment, through `@qadi/devtools`' own verification: there is no evaluator in this command.
  */
@@ -262,7 +263,7 @@ export const remediesOf = <R>(
   entry: DecisionEntry,
   announce: (runs: number) => Effect.Effect<void, never, R>,
 ) =>
-  Effect.gen(function* (): Effect.fn.Return<RemediesReading, never, R> {
+  Effect.gen(function* (): Effect.fn.Return<RemediesReading, UpstreamUnavailableStatus | UpstreamUnreachable, R> {
     const reading = whyNot(entry);
     if (reading._tag !== "Denied") return { _tag: "NotApplicable" };
     if (!Grant.$is("Granted")(yield* grantOf(upstream, "remedies"))) return { _tag: "NotGranted" };

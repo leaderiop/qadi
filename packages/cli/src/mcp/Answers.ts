@@ -148,8 +148,8 @@ export const ExplainAnswer = Schema.TaggedStruct("ExplainAnswer", {
 export type ExplainAnswer = typeof ExplainAnswer.Type;
 
 /**
- * The upstream could not answer a tool: it refused, redirected, mounts no diagnostics route, was unreachable or answered a
- * body that does not decode. `reason` is the refusal's tag and `message` the CLI's own sentence for it, which names the
+ * The upstream could not answer a tool: it refused, redirected, mounts no diagnostics route, was unreachable, failed, timed
+ * out or limited requests (a 5xx, a 408 or a 429, on the read probe or a grant route), or answered a body that does not decode. `reason` is the refusal's tag and `message` the CLI's own sentence for it, which names the
  * upstream's label, a status or a cause tag and never a body or a credential.
  */
 export const UpstreamUnavailable = Schema.TaggedStruct("UpstreamUnavailable", {
@@ -158,6 +158,7 @@ export const UpstreamUnavailable = Schema.TaggedStruct("UpstreamUnavailable", {
     "UpstreamMalformed",
     "UpstreamRedirected",
     "UpstreamRefused",
+    "UpstreamUnavailableStatus",
     "UpstreamUnreachable",
   ]),
   message: Schema.String,

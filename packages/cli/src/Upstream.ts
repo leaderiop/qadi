@@ -1,14 +1,15 @@
 import { devtoolsPath } from "@qadi/http";
 import type { DevtoolsRoute } from "@qadi/http";
 import type { UntrustedRefusal } from "@qadi/core";
-import { cliText, fetchDiagnostics, fetchGrant } from "@qadi/devtools";
-import type { Deployment, DevtoolsCapability, DiagnosticsReading, Grant, RemoteDiagnostics } from "@qadi/devtools";
+import { cliText, fetchDiagnostics, fetchGrant, Grant } from "@qadi/devtools";
+import type { Deployment, DevtoolsCapability, DiagnosticsReading, RemoteDiagnostics } from "@qadi/devtools";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Ref from "effect/Ref";
 import * as CliError from "effect/cli/CliError";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as Headers from "effect/http/Headers";
@@ -31,8 +32,10 @@ export interface UpstreamUrl {
 export type UpstreamRead = Data.TaggedEnum<{
   /** An exact 200 that decodes: the reading, and the deployment the server declared. */
   Granted: { readonly reading: DiagnosticsReading; readonly deployment: Deployment };
-  /** A 401, a 403 or any other status that is no grant, no redirect and no absent route. */
+  /** A 401, a 403 or any other 4xx that is no absent route, and any other status no other member names. */
   Refused: { readonly status: number };
+  /** A 5xx, a 408 or a 429: the server could not answer now, the statuses the dock's stream source retries. */
+  Unavailable: { readonly status: number };
   /** A 3xx, or the status 0 a browser gives an opaque redirect: never followed (DVCLI-01). */
   Redirected: { readonly status: number };
   /** A 404: the server mounts no diagnostics route. */
@@ -88,7 +91,16 @@ export const makeUpstream = (url: UpstreamUrl, headers: HeaderList): Upstream =>
 /** The one tag the probe can name for a request that could not be made: `fetchDiagnostics` collapses every cause to it. */
 const TRANSPORT_FAILED = "TransportError";
 
-/** What a status that is no grant means: an absent route, a redirect never followed, an undecodable 200, or a refusal. */
+/**
+ * Whether a status says the server could not answer now: a 5xx, a 408 or a 429.
+ *
+ * The same statuses `@qadi/devtools`' stream source classes as transient and retries, so `qadi tail` and the dock agree that
+ * a deploy's 503 is a server that is down for a moment, not a refusal of the viewer.
+ */
+export const isUnavailableStatus = (status: number): boolean =>
+  (status >= 500 && status < 600) || status === 408 || status === 429;
+
+/** What a status that is no grant means: an absent route, a redirect never followed, an undecodable 200, a failing server, or a refusal. */
 const refusedRead = (status: number): UpstreamRead =>
   status === 404
     ? UpstreamRead.NoDiagnostics()
@@ -96,7 +108,9 @@ const refusedRead = (status: number): UpstreamRead =>
       ? UpstreamRead.Redirected({ status })
       : status === 200
         ? UpstreamRead.Malformed({ stage: "Malformed" })
-        : UpstreamRead.Refused({ status });
+        : isUnavailableStatus(status)
+          ? UpstreamRead.Unavailable({ status })
+          : UpstreamRead.Refused({ status });
 
 const upstreamReadOf: (answer: RemoteDiagnostics) => UpstreamRead = Match.type<RemoteDiagnostics>().pipe(
   Match.tagsExhaustive({
@@ -127,15 +141,32 @@ export const probeRead = (upstream: Upstream): Effect.Effect<UpstreamRead> =>
  * Asks whether the upstream grants this viewer a capability, on every call and never from a kept answer (T-127-61): a
  * revocation takes effect at the next ask.
  *
- * Nothing here keeps an answer, and `fetchGrant` makes the one request each time, so a server that revokes a grant is
- * believed at the next call and a CLI-side table of grants cannot exist. It never fails: a refusal, a redirect and a
- * transport failure are all `NotGranted`.
+ * Nothing here keeps an answer, and `fetchGrant` makes the one request each time and holds the one rule for a grant (an exact
+ * 204), so a server that revokes a grant is believed at the next call and a CLI-side table of grants cannot exist. A refusal
+ * and a redirect are `NotGranted`. A server that could not answer is not a missing permission: the status the client saw is
+ * read beside the grant, and a 5xx, a 408 or a 429 fails as `UpstreamUnavailableStatus` and a request that was never answered
+ * as `UpstreamUnreachable`, the refusals the read probe gives the same answers.
  */
-export const grantOf = (upstream: Upstream, capability: DevtoolsCapability): Effect.Effect<Grant> =>
-  fetchGrant(capability, {
-    url: routeUrl(upstream.url, capability),
-    httpClient: upstream.clientLayer,
-    headers: upstream.headers,
+export const grantOf = (
+  upstream: Upstream,
+  capability: DevtoolsCapability,
+): Effect.Effect<Grant, UpstreamUnavailableStatus | UpstreamUnreachable> =>
+  Effect.gen(function* () {
+    const seen = yield* Ref.make(Option.none<number>());
+    const observed = Layer.effect(
+      HttpClient.HttpClient,
+      Effect.map(HttpClient.HttpClient, HttpClient.tap((response) => Ref.set(seen, Option.some(response.status)))),
+    ).pipe(Layer.provide(upstream.clientLayer));
+    const grant = yield* fetchGrant(capability, {
+      url: routeUrl(upstream.url, capability),
+      httpClient: observed,
+      headers: upstream.headers,
+    });
+    if (Grant.$is("Granted")(grant)) return grant;
+    const status = yield* Ref.get(seen);
+    if (Option.isNone(status)) return yield* new UpstreamUnreachable({ label: upstream.url.label, cause: TRANSPORT_FAILED });
+    if (isUnavailableStatus(status.value)) return yield* new UpstreamUnavailableStatus({ status: status.value });
+    return grant;
   });
 
 /** The hosts `http:` may name: the loopback addresses, as `URL.hostname` spells them. */
@@ -199,6 +230,20 @@ export class UpstreamRefused extends Data.TaggedError("UpstreamRefused")<{
   }
 }
 
+/**
+ * The upstream answered a 5xx, a 408 or a 429: it failed, timed out or is limiting requests, and may answer later.
+ *
+ * Exit `Unreachable`, the class a script retries, never `Refused`, which tells it the token lacks a permission. The sentence is
+ * `cliText.refusals.unavailable`.
+ */
+export class UpstreamUnavailableStatus extends Data.TaggedError("UpstreamUnavailableStatus")<{
+  readonly status: number;
+}> {
+  override get [CliError.userMessage](): string {
+    return cliText.refusals.unavailable(this.status);
+  }
+}
+
 /** The upstream redirected, and the CLI does not follow redirects with credentials. Exit `Refused`. */
 export class UpstreamRedirected extends Data.TaggedError("UpstreamRedirected")<{
   readonly status: number;
@@ -240,6 +285,7 @@ export type UpstreamRefusal =
   | UpstreamMalformed
   | UpstreamRedirected
   | UpstreamRefused
+  | UpstreamUnavailableStatus
   | UpstreamUnreachable;
 
 /** An {@link UpstreamRead} that is no grant. */
@@ -255,6 +301,7 @@ export const refusalOfNotGranted = (read: UpstreamNotGranted, label: string): Up
   Match.value(read).pipe(
     Match.tagsExhaustive({
       Refused: ({ status }) => new UpstreamRefused({ status }),
+      Unavailable: ({ status }) => new UpstreamUnavailableStatus({ status }),
       Redirected: ({ status }) => new UpstreamRedirected({ status }),
       NoDiagnostics: () => new NoDiagnosticsRoute(),
       Unreachable: ({ cause }) => new UpstreamUnreachable({ label, cause }),
@@ -296,3 +343,17 @@ export const parseUpstream = (
     }
     return { origin: url.origin, prefix, label };
   });
+
+/**
+ * The refusal a decisions stream comes to when its source stopped with `Refused { status }`, mid-run or before its backlog.
+ *
+ * The source retries a 5xx, a 408 and a 429 itself, so its terminal refusal is a 4xx, a redirect (which it never follows) or a
+ * 2xx that is no event stream (a login page): each is named by what it is, so a redirect reads as one and a page that is no
+ * stream as a body that does not decode, never as a refusal of the token.
+ */
+export const streamRefusalOf = (status: number): UpstreamRedirected | UpstreamMalformed | UpstreamRefused =>
+  status === 0 || (status >= 300 && status < 400)
+    ? new UpstreamRedirected({ status })
+    : status >= 200 && status < 300
+      ? new UpstreamMalformed({ stage: "Malformed" })
+      : new UpstreamRefused({ status });

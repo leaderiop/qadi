@@ -9,6 +9,7 @@ import {
   UpstreamMalformed,
   UpstreamRedirected,
   UpstreamRefused,
+  UpstreamUnavailableStatus,
   UpstreamUnreachable,
   makeUpstream,
   parseUpstream,
@@ -43,7 +44,8 @@ describe("toolRefusal", () => {
       [new NoDiagnosticsRoute(), "NoDiagnosticsRoute"],
       [new UpstreamMalformed({ stage: "NotJson" }), "UpstreamMalformed"],
       [new UpstreamRedirected({ status: 302 }), "UpstreamRedirected"],
-      [new UpstreamRefused({ status: 500 }), "UpstreamRefused"],
+      [new UpstreamRefused({ status: 410 }), "UpstreamRefused"],
+      [new UpstreamUnavailableStatus({ status: 503 }), "UpstreamUnavailableStatus"],
       [new UpstreamUnreachable({ label: "https://fixture.test", cause: "reset" }), "UpstreamUnreachable"],
     ] as const;
     for (const [refusal, reason] of reasons) {
@@ -114,6 +116,40 @@ describe("requireGrants and probeCapability", () => {
       });
       fixture.setPermissions([READ, REMEDIES, WHY_NOT]);
       expect(yield* probeCapability(upstream, "whyNot").pipe(provided)).toBeUndefined();
+    }),
+  );
+
+  it.effect("fails who_can with UpstreamUnavailable, never NotGranted, when its grant route fails after read was granted", () =>
+    Effect.gen(function* () {
+      for (const status of [500, 503, 408, 429]) {
+        const fixture = yield* fixtureUpstream({
+          whoCan: true,
+          respond: (request) => (new URL(request.url).pathname === "/__who-can" ? new Response("<html>down</html>", { status }) : undefined),
+        });
+        const upstream = yield* upstreamOf(fixture);
+
+        const refused = yield* Effect.flip(requireGrants(upstream, "who_can")).pipe(Effect.provide(fixture.fetchLayer));
+
+        expect(refused).toEqual({
+          _tag: "UpstreamUnavailable",
+          reason: "UpstreamUnavailableStatus",
+          message: `unavailable ${status}: the server failed, timed out or is limiting requests; retry later, or check that the server is running`,
+        });
+      }
+    }),
+  );
+
+  it.effect("fails a section's grant with UpstreamUnavailable when its route cannot be reached, never false", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream({
+        whyNot: true,
+        respond: (request) => (new URL(request.url).pathname === "/__why-not" ? new TypeError("fetch failed") : undefined),
+      });
+      const upstream = yield* upstreamOf(fixture);
+
+      const refused = yield* Effect.flip(sectionGranted(upstream, "whyNot")).pipe(Effect.provide(fixture.fetchLayer));
+
+      expect(refused._tag === "UpstreamUnavailable" ? refused.reason : refused._tag).toBe("UpstreamUnreachable");
     }),
   );
 });

@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.12                                                                |
+> | Revision       | 1.13                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.12 (2026-12-13): Section b: a credential is QADI_TOKEN or any QADI_HEADERS line, whatever its name (review CR-A-01, CCR-QD-574)<br>1.11 (2026-12-13): As built: the bin-only rule needs an exports subpath map, so a string exports, a main alone and a conditions object are rooted (review fix WR-B-05)<br>1.10 (2026-12-13): Section c: the not-retained sentence names its fix (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): Surface: whoCanRun, WhoCanResult and WhoCanRunOptions join both expected lists, the review fix's addition (WR-B-03, CCR-QD-575)<br>1.8 (2026-12-13): Section f and As built: a trace-less record answers Untraced, and the coverage clock limit (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.13 (2026-12-13): Section b and Consequences: a 5xx, 408 or 429 is Unavailable, exit 4, never a refusal (review WR-A-02, CCR-QD-574)<br>1.12 (2026-12-13): Section b: a credential is QADI_TOKEN or any QADI_HEADERS line, whatever its name (review CR-A-01, CCR-QD-574)<br>1.11 (2026-12-13): As built: the bin-only rule needs an exports subpath map, so a string exports, a main alone and a conditions object are rooted (review fix WR-B-05)<br>1.10 (2026-12-13): Section c: the not-retained sentence names its fix (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): Surface: whoCanRun, WhoCanResult and WhoCanRunOptions join both expected lists, the review fix's addition (WR-B-03, CCR-QD-575)<br>1.8 (2026-12-13): Section f and As built: a trace-less record answers Untraced, and the coverage clock limit (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -183,7 +183,8 @@ MCP tool calls, so a revocation takes effect at the next call; `tail` holds its 
 Rejected: a CLI-side permission table. The upstream is the authority, and a client that grants itself is not a permission.
 
 **Exit codes are one closed table.** `ExitCode = Ok 0 | Usage 2 | Refused 3 | Unreachable 4 | Malformed 5 | Interrupted 130`. `Refused`
-covers 401, 403 and other terminal 4xx, plus a refused redirect; `Malformed` is a body that does not decode. Every command maps its
+covers 401, 403 and other terminal 4xx, plus a refused redirect; `Unreachable` covers a transport failure and a 5xx, a 408 or a
+429 (the statuses the dock's stream source retries); `Malformed` is a body that does not decode. Every command maps its
 outcome with `Match.tagsExhaustive`. `NodeRuntime.runMain` handles SIGINT and the interrupt closes the stream's scope, so no upstream
 connection is left open.
 
@@ -728,8 +729,10 @@ the statement of the phase's public surface.
   `coversFrom` the page's, so the coverage boundary is exact only where the two share a machine's clock, as in development; a row drawn before its Command reaches the index reads `none recorded` until the dock redraws it on the next record or questions
   interval.
 - (−) The MCP's rate window and its drafts live in the process: a restart forgets the minute and every draft.
-- (−) The proxy passes an upstream's own status through, a 3xx included with no `Location`, and a 5xx on a CLI probe is a refusal
-  (exit 3), not an unreachable upstream: only a transport failure is `Unreachable`.
+- (−) The proxy passes an upstream's own status through, a 3xx included with no `Location`.
+- (+) A 5xx, a 408 or a 429 on a CLI probe or a grant route is `Unavailable` (exit 4, `UpstreamUnavailable` in the MCP), the
+  class the dock's stream source retries, so a deploy's 503 is never read as a refusal or a missing grant (review WR-A-02; the
+  first as-built text called it a refusal, exit 3).
 - (+) A query and a fragment on an upstream URL are dropped rather than refused, so no request carries either and no refusal echoes
   them.
 

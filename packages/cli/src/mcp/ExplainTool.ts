@@ -62,6 +62,6 @@ export const explainHandler =
       if (entry === undefined) return yield* Effect.fail<ToolRefusal>({ _tag: "NotRetained", held: backlog.length });
       const shown: WhyNotVisibility =
         whyNot(entry)._tag === "NotADenial" || (yield* sectionGranted(upstream, "whyNot")) ? ShowWhyNot : WhyNotWithheld;
-      const remedies = yield* remediesOf(upstream, entry, () => Effect.void);
+      const remedies = yield* remediesOf(upstream, entry, () => Effect.void).pipe(Effect.mapError(toolRefusal));
       return explainAnswerOf(answerReadingOf(entry, projectedLog(read.reading.portCalls, using), remedies), shown);
     });

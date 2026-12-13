@@ -102,9 +102,9 @@ Colour is the CLI's own sixteen-colour escapes and is written only on a terminal
 | --- | --- |
 | 0 | Done. |
 | 2 | A flag or an argument was refused. |
-| 3 | The server refused the read or the stream (401, 403, any other answer than 200 including a 5xx, a redirect, no diagnostics route). |
-| 4 | The server could not be reached. |
-| 5 | The server answered with something that is not the devtools wire. |
+| 3 | The server refused the read or the stream (401, 403, any other 4xx but 408 and 429, a redirect, no diagnostics route). |
+| 4 | The server could not be reached, or could not answer now (a 5xx, a 408 or a 429: retry later). |
+| 5 | The server answered with something that is not the devtools wire, a page that is not an event stream included. |
 | 130 | Interrupted. |
 
 A redirect is never followed with a credential: it is a refusal that names its status. A body that does not decode names only its
@@ -154,8 +154,8 @@ record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capp
 | --- | --- |
 | 0 | Done. |
 | 2 | A flag or an argument was refused. |
-| 3 | The server refused the read, or does not hold `<decision>` (`decision ev_… is not in the server's last n records; explain a newer decision, or raise the server's log capacity`, where `n` is how many records it answered with). Standard output is empty. |
-| 4 | The server could not be reached. |
+| 3 | The server refused the read (401, 403, any other 4xx but 408 and 429, a redirect, no diagnostics route), or does not hold `<decision>` (`decision ev_… is not in the server's last n records; explain a newer decision, or raise the server's log capacity`, where `n` is how many records it answered with). Standard output is empty. |
+| 4 | The server could not be reached, or could not answer now (a 5xx, a 408 or a 429, on the read or a grant route: retry later). |
 | 5 | The server answered with something that is not the devtools wire. |
 | 130 | Interrupted. |
 
@@ -219,8 +219,8 @@ large to decode within the catalogue's bound (1,000,000 characters) is `TooLong`
 | Exit code | Meaning |
 | --- | --- |
 | 2 | A flag or an argument was refused, the catalogue was refused, more than 16 upstreams were given, or two upstreams share an environment. |
-| 3 | An upstream refused the read (401, 403, another terminal 4xx, a redirect, no diagnostics route). |
-| 4 | An upstream could not be reached, or the loopback port could not be opened (in use, or refused by the system, each with its own sentence). |
+| 3 | An upstream refused the read (401, 403, any other 4xx but 408 and 429, a redirect, no diagnostics route). |
+| 4 | An upstream could not be reached or could not answer now (a 5xx, a 408 or a 429), or the loopback port could not be opened (in use, or refused by the system, each with its own sentence). |
 | 5 | An upstream answered with something that is not the devtools wire. |
 | 130 | Interrupted. |
 
@@ -269,7 +269,8 @@ already erased. The `explain` tool's trace is projected the same way.
 
 **What a tool answers instead.** A refusal is a typed answer, never an empty one: `NotGranted { capability }` for a missing grant,
 `NotRetained { held }` for a decision the server no longer holds (`held` is how many records it answered with), `UpstreamUnavailable`
-when the server refused, redirected or could not be reached, `InputRefused` for structured input (a subject, a resource, fixture rows,
+when the server refused, redirected, could not be reached or could not answer now (a 5xx, a 408 or a 429, a grant route's
+included: an outage is never answered `NotGranted`), `InputRefused` for structured input (a subject, a resource, fixture rows,
 a draft, each JSON text of at most 100,000 characters) that does not decode, naming no input text, `UnknownPolicy` for a policy name
 neither the catalogue nor a held record knows, `NoPinsFile` from `run_assertions` without `--pins`, and the two bounds below.
 
@@ -309,7 +310,7 @@ A refused pins file prints `--pins <path>:` and then the stage that refused it a
 | --- | --- |
 | 0 | The client closed standard input. |
 | 2 | A flag or an argument was refused, the catalogue or the pins file was refused, or `--dev-writes` was refused. |
-| 3 | With `--dev-writes`, the server refused the startup read (401, 403, any other answer than 200, a redirect, no diagnostics route). |
-| 4 | With `--dev-writes`, the server could not be reached at startup. |
+| 3 | With `--dev-writes`, the server refused the startup read (401, 403, any other 4xx but 408 and 429, a redirect, no diagnostics route). |
+| 4 | With `--dev-writes`, the server could not be reached or could not answer at startup (a 5xx, a 408 or a 429). |
 | 5 | With `--dev-writes`, the server answered with something that is not the devtools wire. |
 | 130 | Interrupted. |

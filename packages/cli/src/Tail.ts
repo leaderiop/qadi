@@ -29,7 +29,7 @@ import { readCredentials } from "./Credentials.ts";
 import { argvHeaders, headerFlag } from "./Flags.ts";
 import { write, timeOf } from "./Output.ts";
 import { stateLineOf, tailLine, TailState } from "./TailLine.ts";
-import { makeUpstream, parseUpstream, probeRead, refusalOf, routeUrl, UpstreamRefused } from "./Upstream.ts";
+import { makeUpstream, parseUpstream, probeRead, refusalOf, routeUrl, streamRefusalOf } from "./Upstream.ts";
 
 /** The `--verdict` values and the dock's verdict each filters to. An orphan row has no verdict word to ask for. */
 const VERDICT_FLAGS: Record<"allow" | "deny" | "error", Verdict> = {
@@ -230,7 +230,7 @@ export const tailCommand = Command.make(
           // The live stream ends only when the source's own connection was refused: ask the server again and it said no.
           const states = yield* Effect.forEach(read.connections ?? [], (connection) => connection.current);
           const refused = Arr.findFirst(states, SourceState.$is("Refused"));
-          if (Option.isSome(refused)) return yield* new UpstreamRefused({ status: refused.value.status });
+          if (Option.isSome(refused)) return yield* streamRefusalOf(refused.value.status);
         }),
       );
       return yield* run.pipe(Effect.onInterrupt(() => state(TailState.Stopped())));

@@ -24,6 +24,7 @@ import type {
   UpstreamMalformed,
   UpstreamRedirected,
   UpstreamRefused,
+  UpstreamUnavailableStatus,
   UpstreamUnreachable,
   UsageRefused,
 } from "./Upstream.ts";
@@ -31,8 +32,9 @@ import type {
 /**
  * Every outcome a `qadi` run ends with, as a closed set a script can branch on.
  *
- * `Refused` covers 401, 403 and other terminal 4xx, and a refused redirect; `Malformed` is a body that does not
- * decode; `Usage` is a flag, an argument or a startup input the command line refuses. A defect is a bug and not an
+ * `Refused` covers 401, 403 and other terminal 4xx, and a refused redirect; `Unreachable` covers an upstream that could not
+ * be reached and one that answered a 5xx, a 408 or a 429; `Malformed` is a body that does not decode; `Usage` is a flag,
+ * an argument or a startup input the command line refuses. A defect is a bug and not an
  * outcome, so it has no row: it keeps the runtime's exit 1.
  */
 export type ExitCode = Data.TaggedEnum<{
@@ -88,6 +90,7 @@ export type CliRefusal =
   | UpstreamMalformed
   | UpstreamRedirected
   | UpstreamRefused
+  | UpstreamUnavailableStatus
   | UpstreamUnreachable
   | UsageRefused;
 
@@ -114,6 +117,7 @@ export const exitCodeOf: (refusal: CliRefusal) => ExitCode = Match.type<CliRefus
     UpstreamMalformed: () => ExitCode.Malformed(),
     UpstreamRedirected: () => ExitCode.Refused(),
     UpstreamRefused: () => ExitCode.Refused(),
+    UpstreamUnavailableStatus: () => ExitCode.Unreachable(),
     UpstreamUnreachable: () => ExitCode.Unreachable(),
     UsageRefused: () => ExitCode.Usage(),
   }),
@@ -140,6 +144,7 @@ const REFUSAL_TAGS: Record<CliRefusal["_tag"], true> = {
   UpstreamMalformed: true,
   UpstreamRedirected: true,
   UpstreamRefused: true,
+  UpstreamUnavailableStatus: true,
   UpstreamUnreachable: true,
   UsageRefused: true,
 };

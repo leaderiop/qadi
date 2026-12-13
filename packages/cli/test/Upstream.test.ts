@@ -18,7 +18,13 @@ import {
   parseUpstream,
   probeRead,
   refusalOf,
+  streamRefusalOf,
+  UpstreamMalformed,
   UpstreamRead,
+  UpstreamRedirected,
+  UpstreamRefused,
+  UpstreamUnavailableStatus,
+  UpstreamUnreachable,
   UsageRefused,
   type UpstreamUrl,
 } from "../src/Upstream.ts";
@@ -100,11 +106,24 @@ describe("probeRead", () => {
     }),
   );
 
-  for (const status of [401, 403, 500]) {
+  for (const status of [401, 403, 400, 410]) {
     it.effect(`answers Refused ${status} for a ${status}`, () =>
       Effect.gen(function* () {
         const { read } = yield* probed({ respond: () => new Response("no", { status }) });
         expect(read).toEqual(UpstreamRead.Refused({ status }));
+      }),
+    );
+  }
+
+  for (const status of [500, 502, 503, 599, 408, 429]) {
+    it.effect(`answers Unavailable ${status} for a ${status}, the statuses the stream source retries`, () =>
+      Effect.gen(function* () {
+        const { read } = yield* probed({ respond: () => new Response("<html>down</html>", { status }) });
+        expect(read).toEqual(UpstreamRead.Unavailable({ status }));
+        const refusal = refusalOf(read, FIXTURE_URL.label);
+        expect(refusal).toEqual(new UpstreamUnavailableStatus({ status }));
+        expect(refusal === undefined ? undefined : exitCodeOf(refusal)._tag).toBe("Unreachable");
+        expect(refusal === undefined ? undefined : CliError.getUserMessage(refusal)).toBe(cliText.refusals.unavailable(status));
       }),
     );
   }
@@ -422,6 +441,28 @@ describe("grantOf", () => {
     }),
   );
 
+  it.effect("fails a grant route that answers a 5xx, a 408 or a 429 as the server unavailable, never as not granted", () =>
+    Effect.gen(function* () {
+      for (const status of [500, 503, 408, 429]) {
+        const fixture = yield* fixtureUpstream({ whyNot: true, respond: (request) => (new URL(request.url).pathname === "/__why-not" ? new Response("down", { status }) : undefined) });
+        const failure = yield* Effect.flip(grantOf(makeUpstream(FIXTURE_URL, bearer(FIXTURE_TOKEN)), "whyNot").pipe(Effect.provide(fixture.fetchLayer)));
+        expect(failure).toEqual(new UpstreamUnavailableStatus({ status }));
+      }
+    }),
+  );
+
+  it.effect("fails a grant route whose request could not be made as unreachable, and answers a 403 NotGranted", () =>
+    Effect.gen(function* () {
+      const upstream = makeUpstream(FIXTURE_URL, bearer(FIXTURE_TOKEN));
+      const gone = yield* fixtureUpstream({ respond: () => new TypeError("fetch failed") });
+      expect(yield* Effect.flip(grantOf(upstream, "whyNot").pipe(Effect.provide(gone.fetchLayer)))).toEqual(
+        new UpstreamUnreachable({ label: FIXTURE_URL.label, cause: "TransportError" }),
+      );
+      const refusing = yield* fixtureUpstream({ respond: () => new Response("no", { status: 403 }) });
+      expect(yield* grantOf(upstream, "whyNot").pipe(Effect.provide(refusing.fetchLayer))).toEqual(Grant.NotGranted());
+    }),
+  );
+
   it.effect("asks each capability's own route, and a route the server does not mount is not granted", () =>
     Effect.gen(function* () {
       const fixture = yield* fixtureUpstream({ prefix: "/api" });
@@ -508,4 +549,16 @@ describe("no credential leaves the process", () => {
       expect(() => assertNoSecret(run.captured, [TOKEN])).toThrow(/in served at offset 9/);
     }),
   );
+});
+
+describe("streamRefusalOf", () => {
+  it("names a stream's terminal refusal by what it is: a redirect, a page that is no stream, or a refusal", () => {
+    expect(streamRefusalOf(302)).toEqual(new UpstreamRedirected({ status: 302 }));
+    expect(streamRefusalOf(0)).toEqual(new UpstreamRedirected({ status: 0 }));
+    expect(streamRefusalOf(308)).toEqual(new UpstreamRedirected({ status: 308 }));
+    expect(streamRefusalOf(200)).toEqual(new UpstreamMalformed({ stage: "Malformed" }));
+    expect(streamRefusalOf(204)).toEqual(new UpstreamMalformed({ stage: "Malformed" }));
+    expect(streamRefusalOf(403)).toEqual(new UpstreamRefused({ status: 403 }));
+    expect(streamRefusalOf(404)).toEqual(new UpstreamRefused({ status: 404 }));
+  });
 });

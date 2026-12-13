@@ -224,6 +224,14 @@ describe("qadi tail", () => {
       }),
     );
 
+    it.live.each([500, 503, 408, 429])("exits 4 for a %i, a server that could not answer now", (status) =>
+      Effect.gen(function* () {
+        const run = yield* refused(() => new Response("<html>down</html>", { status }));
+        expect(run.code).toBe(4);
+        expect(run.out).toEqual([]);
+      }),
+    );
+
     it.live("exits 3 when the server has no diagnostics route", () =>
       Effect.gen(function* () {
         const run = yield* refused(() => new Response(null, { status: 404 }));

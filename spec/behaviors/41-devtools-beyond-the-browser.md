@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.13                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-12-13): BEH-QD-1044: a QADI_TOKEN no header can carry is refused at startup as TokenMalformed (review WR-A-05, CCR-QD-574)<br>1.11 (2026-12-13): BEH-QD-1045: every QADI_HEADERS line is a credential whatever its name, so it never goes in clear to a remote http upstream (review CR-A-01, CCR-QD-574)<br>1.10 (2026-12-13): BEH-QD-1046, BEH-QD-1047, BEH-QD-1051, BEH-QD-1053, BEH-QD-1054 and BEH-QD-1069: every refusal sentence ends with its fix, the file stages are sentences and the port refusal takes one colon (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.13 (2026-12-13): BEH-QD-1046, BEH-QD-1047 and BEH-QD-1064: a 5xx, 408 or 429 on the probe or a grant route is Unavailable (exit 4, UpstreamUnavailable in the MCP), and a stream's redirect and non-stream 200 are named by what they are (review WR-A-02, IN-A-01, CCR-QD-574)<br>1.12 (2026-12-13): BEH-QD-1044: a QADI_TOKEN no header can carry is refused at startup as TokenMalformed (review WR-A-05, CCR-QD-574)<br>1.11 (2026-12-13): BEH-QD-1045: every QADI_HEADERS line is a credential whatever its name, so it never goes in clear to a remote http upstream (review CR-A-01, CCR-QD-574)<br>1.10 (2026-12-13): BEH-QD-1046, BEH-QD-1047, BEH-QD-1051, BEH-QD-1053, BEH-QD-1054 and BEH-QD-1069: every refusal sentence ends with its fix, the file stages are sentences and the port refusal takes one colon (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -212,16 +212,24 @@ receives none, for each status and the same origin; the request carries `redirec
 ```
 REQUIREMENT: `packages/cli/src/Upstream.ts` (private) MUST build the one `HttpClient` that carries the configured headers and no other (`makeUpstream`),
              the read probe `probeRead` (the diagnostics route's exact 200, answering `UpstreamRead`: `Granted` with the reading and the server's
-             `Deployment`, `Refused`, `Redirected`, `NoDiagnostics`, `Unreachable` or `Malformed`) and `grantOf` for each `DevtoolsCapability`
+             `Deployment`, `Refused`, `Unavailable`, `Redirected`, `NoDiagnostics`, `Unreachable` or `Malformed`) and `grantOf` for each `DevtoolsCapability`
              (`remedies`, `whoCan`, `whyNot`, through `@qadi/devtools`' `fetchGrant`), and every command and every MCP tool MUST use them. A capability is granted only on an exact 204 and read only on an exact 200: any
-             other status, a 200 where a 204 is meant included, is not granted.
+             other status, a 200 where a 204 is meant included, is not granted. A grant route that answers a 5xx, a 408 or a 429, or whose
+             request could not be made, is not a missing grant: `grantOf` fails with the read probe's refusal for it
+             (`UpstreamUnavailableStatus` or `UpstreamUnreachable`), so an outage never tells a terminal or an agent that its token lacks a
+             permission.
 
 REQUIREMENT: Each command MUST state the upstream's answer on standard error before its work: `read: granted · environment {environment}`;
              `refused {status}: this token cannot read decisions; use a token granted the decisions read` for 401 and 403;
-             `refused {status}: the server refused the stream; check that the URL points at the server's devtools prefix` for every other status that is not 200, 404 or a redirect, a 5xx included (exit 3); and `the server has no diagnostics route: the
+             `refused {status}: the server refused the stream; check that the URL points at the server's devtools prefix` for every other 4xx
+             that is not a 404 (exit 3); `unavailable {status}: the server failed, timed out or is limiting requests; retry later, or check
+             that the server is running` for a 5xx, a 408 or a 429, the statuses `@qadi/devtools`' stream source retries
+             (`Unavailable`, `UpstreamUnavailableStatus`, exit 4); and `the server has no diagnostics route: the
              dock needs it; mount devtoolsServer's diagnostics route` for a 404. A 200 whose body does not decode is `Malformed` (exit 5). A
              transport failure of this one-shot probe is `Unreachable` with the cause tag `TransportError`, `cannot reach {label}:
-             TransportError; check that the URL is right and the server is running` (exit 4).
+             TransportError; check that the URL is right and the server is running` (exit 4). A decisions stream that ends refused, before
+             its backlog or mid-run, is named by what it is (`streamRefusalOf`): a 3xx is `UpstreamRedirected` with the redirect sentence, a
+             2xx that is no event stream (a login page) is `UpstreamMalformed`, and a 4xx is `UpstreamRefused`.
 
 REQUIREMENT: The CLI MUST hold no permission table of its own: the upstream is the authority, and a client that grants itself is not a permission. A grant
              MUST be read afresh by each MCP tool call (BEH-QD-1064); `tail` holds its stream, which re-authorizes on its own.
@@ -231,9 +239,12 @@ REQUIREMENT: The CLI MUST hold no permission table of its own: the upstream is t
 but the configured upstream.
 
 **Tests.** `packages/cli/test/Upstream.test.ts`: `probeRead` against a real `devtoolsServer` (the authorization header, the declared deployment, a mounted prefix
-through the route address, `Refused 403` for a token it does not admit) and against the fixture upstream for every status (200, 204, 401, 403, 404, 3xx, 500, a
-thrown fetch), `grantOf` for each capability on exact 204 only, `refusalOf` for each answer with its sentence and exit code, and a counting fixture that sees one
-request per probe. `packages/cli/test/mcp/ToolGrant.test.ts` reads the same answers as tool refusals.
+through the route address, `Refused 403` for a token it does not admit) and against the fixture upstream for every status (200, 204, 400, 401, 403, 404, 410, 3xx,
+500, 502, 503, 599, 408, 429, a thrown fetch), `grantOf` for each capability on exact 204 only and failing for a grant route's 5xx, 408, 429 or thrown fetch,
+`refusalOf` for each answer with its sentence and exit code, `streamRefusalOf` for a redirect, a 2xx and a 4xx, and a counting fixture that sees one
+request per probe. `packages/cli/test/mcp/ToolGrant.test.ts` reads the same answers as tool refusals, and a who-can or why-not grant route that fails as
+`UpstreamUnavailable`, never `NotGranted`; `packages/cli/test/Tail.test.ts` exits 4 for a 5xx, a 408 and a 429; `packages/cli/test/mcp/ListDecisions.test.ts`
+answers a redirecting and a non-stream decisions route by their own reasons.
 
 ---
 
@@ -254,9 +265,10 @@ REQUIREMENT: Every command MUST end with one `ExitCode`, chosen by `Match.tagsEx
              teardown in `ExitCode.ts`. `Usage` (2) is a bad flag or argument (every `effect/cli` error but help asked for with nothing wrong), a
              credential on argv or in the URL, an insecure upstream, a malformed `QADI_HEADERS` line or `--header`, a duplicated credential,
              a refused or unreadable catalogue or pins file, two upstreams that share an environment, more upstreams than the dock reads,
-             and a refused `--dev-writes`. `Refused` (3) is every probe status that is not 200, 404 or a redirect (401, 403, every other
-             4xx and a 5xx), a refused redirect, a missing diagnostics route, and a decision the server does not hold. `Unreachable` (4)
-             is a transport failure, a port in use and any other listen failure. `Malformed` (5) is a body that does not decode. A refused
+             and a refused `--dev-writes`, and a `QADI_TOKEN` no header can carry. `Refused` (3) is every probe status that is 4xx but
+             404, 408 and 429 (401, 403 and every other 4xx), a refused redirect, a missing diagnostics route, and a decision the server does
+             not hold. `Unreachable` (4) is a transport failure, a 5xx, a 408 or a 429 on the probe or a grant route (the statuses the
+             stream source retries), a port in use and any other listen failure. `Malformed` (5) is a body that does not decode. A refused
              upstream of `qadi devtools` is `UpstreamAt`, whose code is its refusal's. `Interrupted` (130) is SIGINT, after the line
              `stopped`. `Ok` (0) is every other end, help with nothing wrong and an MCP session whose client closed standard input
              included. A defect has no row: `exitTeardown` leaves it, and anything else it does not design, to `Runtime.defaultTeardown`,
@@ -893,7 +905,10 @@ REQUIREMENT: Each tool MUST name its grants in the closed table `toolGrant`: `li
 REQUIREMENT: Nothing MUST be cached across calls: a revoked grant is a refusal on the very next call, in the same session. A missing grant MUST answer the tool's typed refusal,
              `NotGranted { capability }` (a 401 or a 403 on the diagnostics probe or on the stream is `NotGranted { capability: "read" }`), and a
              missing section grant the section `NotGranted { capability }` in place, never an empty list, an empty section or a partial answer.
-             Every other upstream refusal is `UpstreamUnavailable { reason, message }`, the refusal's tag and the CLI's own sentence, with no body.
+             Every other upstream refusal is `UpstreamUnavailable { reason, message }`, the refusal's tag and the CLI's own sentence, with no body:
+             a 5xx, a 408 or a 429 (`UpstreamUnavailableStatus`) or a request never answered (`UpstreamUnreachable`), on the diagnostics
+             probe or on any grant route, a section's included, is `UpstreamUnavailable` and never `NotGranted`, so an outage never tells
+             an agent its token lacks a permission it holds.
              A refused call MUST do no work: no evaluation, no backlog read beyond the probe.
 
 REQUIREMENT: The agent gets exactly the token's rights, and the README MUST say so and recommend a token that holds `devtools:read` only. The MCP holds no permission table of its own beyond
@@ -904,7 +919,8 @@ REQUIREMENT: The agent gets exactly the token's rights, and the README MUST say 
 before a probe.
 
 **Tests.** `packages/cli/test/mcp/ToolGrant.test.ts`: the whole `toolGrant` and `toolSections` tables, every capability one `NotGranted` can name, one request per
-capability held, `NotGranted read` for a token that cannot read, a section's grant asked by the tool, and `toolRefusal`'s reading of each refusal; `stryker.cli.mjs`
+capability held, `NotGranted read` for a token that cannot read, a section's grant asked by the tool, `UpstreamUnavailable` for a who-can grant route's
+5xx, 408 or 429 and a why-not grant route that cannot be reached, and `toolRefusal`'s reading of each refusal; `stryker.cli.mjs`
 mutates `ToolGrant.ts`. `packages/cli/test/mcp/ListDecisions.test.ts` and `packages/cli/test/mcp/ExplainTool.test.ts` over a counting fixture upstream: `NotGranted read`
 and no backlog read for a 403, a revocation between two calls flipping the second, a section answered `NotGranted` in place, and `UpstreamUnavailable` with the CLI's
 sentence. `packages/cli/test/mcp/WhoCanTool.test.ts` refuses `who_can` without `whoCan`.

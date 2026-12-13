@@ -111,9 +111,14 @@ export const grantedRead = (upstream: Upstream): Effect.Effect<GrantedRead, Tool
       : Effect.fail(toolRefusal(refusalOfNotGranted(read, upstream.url.label))),
   );
 
-/** Whether the upstream grants this viewer `capability` now: asked on every call, and kept by no one. */
-export const sectionGranted = (upstream: Upstream, capability: DevtoolsCapability): Effect.Effect<boolean> =>
-  Effect.map(grantOf(upstream, capability), Grant.$is("Granted"));
+/**
+ * Whether the upstream grants this viewer `capability` now: asked on every call, and kept by no one.
+ *
+ * A grant route that could not answer is `UpstreamUnavailable`, never a `false`, so an outage never tells an agent its token
+ * lacks a permission it holds.
+ */
+export const sectionGranted = (upstream: Upstream, capability: DevtoolsCapability): Effect.Effect<boolean, ToolRefusal> =>
+  grantOf(upstream, capability).pipe(Effect.map(Grant.$is("Granted")), Effect.mapError(toolRefusal));
 
 /** One capability asked of the upstream now: `read` through the diagnostics probe, the others through their grant route. */
 export const probeCapability = (upstream: Upstream, capability: Capability): Effect.Effect<void, ToolRefusal> =>
