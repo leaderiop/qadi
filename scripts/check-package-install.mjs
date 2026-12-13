@@ -1916,12 +1916,17 @@ if (binOnlyInstalled.length > 0) {
     for (const [file, text] of Object.entries(files)) writeFileSync(join(SANDBOX, "node_modules", name, file), text);
   };
   plantPackage("redis", { "index.js": "export {};\n" });
+  plantPackage("@redis/client", { "index.js": "export {};\n" });
   plantPackage("plant-effect", { "index.js": 'import "./Redis.js";\n', "Redis.js": "export {};\n" });
+  // A store directory that names a redis peer, as pnpm's do, holding a package of another name: only the last package counts.
+  plantPackage("x_redis@1/node_modules/plant-scope", { "index.js": "export {};\n" });
   for (const [label, text, refused] of [
     ["an import of redis", 'import "redis";\n', true],
     ["an import of a package that is not installed", 'import "ioredis";\n', true],
     ["a relative import of a file inside an installed redis package", 'import "./node_modules/redis/index.js";\n', true],
     ["a relative Redis.js inside a package of another name (accepted)", 'import "plant-effect";\n', false],
+    ["an import of a scoped redis client", 'import "@redis/client";\n', true],
+    ["a package of another name under a store directory that names redis (accepted)", 'import "./node_modules/x_redis@1/node_modules/plant-scope/index.js";\n', false],
   ]) {
     writeFileSync(join(SANDBOX, "plant-entry.mjs"), text);
     const planted = spawnSync("node", ["--import", hookFile, "plant-entry.mjs"], { cwd: SANDBOX, encoding: "utf8", timeout: CHILD_TIMEOUT_MS });

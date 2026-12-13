@@ -2,7 +2,7 @@
  * The why-not grant: a guarded `GET` that answers an exact 204 to a viewer the why-not policy allows.
  *
  * Why-not explains how a denied question could be allowed, which shows what a policy requires, so
- * the MCP asks for it behind its own permission (ADR-QD-248, DVMCP-02). The explanation is computed by
+ * the MCP asks for it behind its own permission (ADR-QD-249, DVMCP-02). The explanation is computed by
  * the caller over what it already holds; this route is the grant and nothing else. It takes no
  * subject, policy or resource and answers no explanation: a 204 means the viewer holds the
  * permission, a 403 means it does not, and an anonymous request is a 403 as everywhere else. There
