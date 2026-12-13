@@ -8,6 +8,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
+import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Sink from "effect/Sink";
@@ -17,7 +18,7 @@ import * as Command from "effect/cli/Command";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { exitTeardown } from "../../src/ExitCode.ts";
 import { qadiCommand } from "../../src/Program.ts";
-import { CliTestServices } from "../CliTestLayer.ts";
+import { CliTestServices, cliTestServicesWith } from "../CliTestLayer.ts";
 import { FIXTURE_TOKEN } from "./FixtureUpstream.ts";
 import type { FixtureUpstream } from "./FixtureUpstream.ts";
 
@@ -42,7 +43,12 @@ export interface SessionCall {
  * `calls` follow the handshake, and standard input stays open until the last one is answered, since closing it interrupts a
  * call that is running. A session that refuses at startup answers no message and ends with the refusal's exit code.
  */
-export const mcpSession = (fixture: FixtureUpstream, flags: ReadonlyArray<string>, calls: ReadonlyArray<SessionCall>) =>
+export const mcpSession = (
+  fixture: FixtureUpstream,
+  flags: ReadonlyArray<string>,
+  calls: ReadonlyArray<SessionCall>,
+  files?: Layer.Layer<FileSystem.FileSystem>,
+) =>
   Effect.gen(function* () {
     const answered = yield* Deferred.make<void>();
     const out: Array<string> = [];
@@ -74,7 +80,7 @@ export const mcpSession = (fixture: FixtureUpstream, flags: ReadonlyArray<string
     const server = yield* Command.runWith(qadiCommand, { version: "0.0.0" })(["mcp", fixture.text, ...flags]).pipe(
       Effect.provide(
         Layer.mergeAll(
-          CliTestServices,
+          files === undefined ? CliTestServices : cliTestServicesWith(files),
           Stdio.layerTest({ stdin, stdout: written(out), stderr: written(err) }),
           fixture.fetchLayer,
           ConfigProvider.layer(ConfigProvider.fromEnvRecord({ QADI_TOKEN: FIXTURE_TOKEN })),
