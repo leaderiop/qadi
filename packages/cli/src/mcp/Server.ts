@@ -15,15 +15,15 @@ import { CliVersion } from "../Version.ts";
 import { mcpRedactionOf, redactFlag } from "./McpRedaction.ts";
 import { mcpStderr } from "./Stdout.ts";
 import { readToolkitLayer } from "./Toolkits.ts";
-import { MCP_PREAMBLE } from "./Untrusted.ts";
+import { MCP_PREAMBLE, readAnnotations } from "./Untrusted.ts";
 
-export { MCP_PREAMBLE };
+export { MCP_PREAMBLE, readAnnotations };
 
 /**
  * What the server tells a client about itself at the handshake: the preamble every tool's description begins with too, then what
  * the server is (ADR-QD-249, DVMCP-02).
  */
-export const MCP_INSTRUCTIONS = `${MCP_PREAMBLE} This server only reads a Qadi server's records, with exactly the rights of the token it was started with. A tool's readOnlyHint and destructiveHint describe that, and clients treat tool annotations as untrusted: no write tool is registered.`;
+export const MCP_INSTRUCTIONS = `${MCP_PREAMBLE} Tool annotations describe this server's boundary and are not the boundary, and clients treat annotations as untrusted: no write tool is registered, and every tool only reads a Qadi server's records with exactly the rights of the token this server was started with.`;
 
 /**
  * The MCP server over standard input and output, reading one upstream (DVMCP-01).

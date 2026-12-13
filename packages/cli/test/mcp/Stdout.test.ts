@@ -12,10 +12,12 @@ import * as Stream from "effect/Stream";
 import * as Command from "effect/cli/Command";
 import * as TerminalCapabilities from "effect/cli/TerminalCapabilities";
 import { exitTeardown } from "../../src/ExitCode.ts";
+import { MCP_INSTRUCTIONS } from "../../src/mcp/Server.ts";
 import { mcpStderr } from "../../src/mcp/Stdout.ts";
 import { qadiCommand } from "../../src/Program.ts";
 import { CliTestServices } from "../CliTestLayer.ts";
 import { FIXTURE_TOKEN, fixtureUpstream } from "../support/FixtureUpstream.ts";
+import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
 import { stdioCapture } from "../support/SecretSearch.ts";
 
 /** Runs `effect` under the MCP's stderr guard with the streams captured, and answers what each held. */
@@ -151,59 +153,81 @@ const REQUESTS = [
   { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_decisions", arguments: {} } },
 ];
 
+/** What one `qadi mcp` session answered: its JSON-RPC messages, everything it wrote to stderr and the exit code it ended with. */
+const session = (fixture: FixtureUpstream, flags: ReadonlyArray<string> = []) =>
+  Effect.gen(function* () {
+    const answered = yield* Deferred.make<void>();
+    const out: Array<string> = [];
+    const err: Array<string> = [];
+    const written = (into: Array<string>) => () =>
+      Sink.forEach((chunk: string | Uint8Array) =>
+        Effect.gen(function* () {
+          into.push(typeof chunk === "string" ? chunk : decoder.decode(chunk));
+          if (out.join("").includes('"id":3')) yield* Deferred.succeed(answered, undefined);
+        }),
+      );
+    // The client keeps standard input open until the last answer is written, since closing it interrupts a running call.
+    const stdin = Stream.concat(
+      Stream.make(encoder.encode(`${REQUESTS.map((request) => JSON.stringify(request)).join("\n")}\n`)),
+      Stream.fromEffect(Deferred.await(answered)).pipe(Stream.drain),
+    );
+
+    // The server ends the fiber that built it, with exit code 0, when its client closes standard input, so it runs on a fiber of its own.
+    const server = yield* Command.runWith(qadiCommand, { version: "0.0.0" })(["mcp", fixture.text, ...flags]).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          CliTestServices,
+          Stdio.layerTest({ stdin, stdout: written(out), stderr: written(err) }),
+          fixture.fetchLayer,
+          ConfigProvider.layer(ConfigProvider.fromEnvRecord({ QADI_TOKEN: FIXTURE_TOKEN })),
+          Layer.succeed(TerminalCapabilities.TerminalCapabilities, { canColor: false, canAnimate: false, canPrompt: false }),
+        ),
+      ),
+      Effect.forkChild,
+    );
+    const exit = yield* Fiber.await(server);
+    let code = -1;
+    exitTeardown(exit, (number) => {
+      code = number;
+    });
+    const messages = out
+      .join("")
+      .split("\n")
+      .filter((line) => line !== "")
+      .map((line) => Schema.decodeUnknownSync(Reply)(JSON.parse(line)));
+    return { messages, err: err.join(""), code };
+  });
+
 describe("qadi mcp over standard input and output", () => {
   it.effect("answers on stdout with JSON-RPC and nothing else, and says it is starting on stderr", () =>
     Effect.gen(function* () {
       const fixture = yield* fixtureUpstream();
       yield* fixture.decide({ subject: "alice" });
-      const answered = yield* Deferred.make<void>();
-      const out: Array<string> = [];
-      const err: Array<string> = [];
-      const written = (into: Array<string>) => () =>
-        Sink.forEach((chunk: string | Uint8Array) =>
-          Effect.gen(function* () {
-            into.push(typeof chunk === "string" ? chunk : decoder.decode(chunk));
-            if (out.join("").includes('"id":3')) yield* Deferred.succeed(answered, undefined);
-          }),
-        );
-      // The client keeps standard input open until the last answer is written, since closing it interrupts a running call.
-      const stdin = Stream.concat(
-        Stream.make(encoder.encode(`${REQUESTS.map((request) => JSON.stringify(request)).join("\n")}\n`)),
-        Stream.fromEffect(Deferred.await(answered)).pipe(Stream.drain),
-      );
 
-      // The server ends the fiber that built it, with exit code 0, when its client closes standard input, so it runs on a fiber of its own.
-      const server = yield* Command.runWith(qadiCommand, { version: "0.0.0" })(["mcp", fixture.text]).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            CliTestServices,
-            Stdio.layerTest({ stdin, stdout: written(out), stderr: written(err) }),
-            fixture.fetchLayer,
-            ConfigProvider.layer(ConfigProvider.fromEnvRecord({ QADI_TOKEN: FIXTURE_TOKEN })),
-            Layer.succeed(TerminalCapabilities.TerminalCapabilities, { canColor: false, canAnimate: false, canPrompt: false }),
-          ),
-        ),
-        Effect.forkChild,
-      );
-      const exit = yield* Fiber.await(server);
-      let code = -1;
-      exitTeardown(exit, (number) => {
-        code = number;
-      });
+      const { messages, err, code } = yield* session(fixture);
 
-      const messages = out
-        .join("")
-        .split("\n")
-        .filter((line) => line !== "")
-        .map((line) => Schema.decodeUnknownSync(Reply)(JSON.parse(line)));
       expect(messages.length).toBeGreaterThanOrEqual(3);
       for (const message of messages) expect(message.jsonrpc).toBe("2.0");
       expect(messages.map((message) => message.id)).toEqual([1, 2, 3]);
       expect(JSON.stringify(messages[0])).toContain('"qadi"');
-      expect(messages[0]?.result).toMatchObject({ serverInfo: { name: "qadi", version: "0.0.0" } });
+      expect(messages[0]?.result).toMatchObject({ serverInfo: { name: "qadi", version: "0.0.0" }, instructions: MCP_INSTRUCTIONS });
       expect(JSON.stringify(messages[2])).toContain("alice");
-      expect(err.join("")).toContain(fixture.text);
+      expect(err).toContain(fixture.text);
       expect(code).toBe(0);
+    }),
+  );
+
+  it.effect("projects every record by the resource form --redact names, the id alone by default", () =>
+    Effect.gen(function* () {
+      const fixture = yield* fixtureUpstream();
+      yield* fixture.decide({ subject: "alice", resource: { ZQFIELD: "SENTINEL-1" } });
+
+      const byDefault = yield* session(fixture);
+      const whole = yield* session(fixture, ["--redact", "whole"]);
+
+      expect(JSON.stringify(byDefault.messages[2])).not.toContain("ZQFIELD");
+      expect(JSON.stringify(whole.messages[2])).toContain("ZQFIELD");
+      expect(JSON.stringify(whole.messages[2])).not.toContain("SENTINEL-1");
     }),
   );
 });

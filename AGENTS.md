@@ -1273,6 +1273,14 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
 - **In `qadi mcp`, stdout carries only JSON-RPC.** Every log line and every console write goes to stderr, and `packages/cli/src` calls no
   `console.*` (`no-ambient-console`, §6). The holder is INV-QD-511: the stdio server's `Stdout.ts` supplies the stderr console and logger, and
   `packages/cli/test/mcp/Stdout.test.ts` asserts that nothing reaches stdout after any console or log method.
+- **Every MCP tool inherits one boundary, and it is tested by generation.** A record reaches a tool only through `projected` (`mcp/McpRedaction.ts`),
+  by `mcpRedactionOf` of the resource form `--redact` names (`id` by default, loosened to `whole` or `paths:<a,b>`, never past what the upstream
+  already erased) with subject attributes always dropped; a structured input is a `jsonTextParam` (capped at `INPUT_TEXT_BOUND`) decoded in the
+  handler by `decodeInput`, which is core's `untrustedDecoder` and answers `InputRefused` naming no input text (ADR-QD-249, `UNTRUSTED_DECODE_BUDGET`
+  does not move); the server's `instructions` and every tool's `description` begin with `MCP_PREAMBLE`, and every read tool takes `readAnnotations`.
+  `packages/cli/test/mcp/McpRedaction.test.ts` plants a sentinel in every erasable position (`test/support/SentinelRecords.ts`), calls every tool the
+  toolkit registers under the default and each `--redact` form, and finds no sentinel the form does not admit; a new tool adds its row to
+  `toolArguments` there, and a missing row is a compile error.
 
 ## 14. `@qadi/promise`
 

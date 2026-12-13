@@ -13,7 +13,7 @@ import { DecisionList, ToolRefusal, VerdictWord } from "./Answers.ts";
 import type { DecisionRow } from "./Answers.ts";
 import { mcpRedaction, projected } from "./McpRedaction.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
-import { checkedId, MCP_PREAMBLE, untrusted } from "./Untrusted.ts";
+import { checkedId, MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
 
 /**
  * The parameters of `list_decisions`: three optional filters and a row limit, each bounded (ADR-QD-249).
@@ -34,19 +34,15 @@ export type ListDecisionsParameters = typeof ListDecisionsParameters.Type;
 /**
  * The `list_decisions` tool: the server's recent decisions, projected and fenced.
  *
- * It is read-only and never returns a raw record, a trace or a policy body; there is no tool that does (ADR-QD-249). The annotations
- * describe that to a client and are never the boundary, which is that no write tool is registered (ADR-QD-249).
+ * It is read-only and never returns a raw record, a trace or a policy body; there is no tool that does (ADR-QD-249). Its annotations
+ * are `readAnnotations`: they describe that to a client and are never the boundary, which is that no write tool is registered.
  */
 export const listDecisions = Tool.make("list_decisions", {
   description: `${MCP_PREAMBLE} List the recent decisions the Qadi server holds, newest last: verdict, subject, action, resource id, policy ref and environment of each, with how many were held, shown and left out. Filter by verdict, environment or text; limit defaults to ${LIST_DECISIONS_DEFAULT_LIMIT}.`,
   parameters: ListDecisionsParameters,
   success: DecisionList,
   failure: ToolRefusal,
-})
-  .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false)
-  .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, false);
+}).annotateMerge(readAnnotations);
 
 /** An epoch millisecond as an ISO 8601 instant in UTC, or `undefined` for a clock the record does not know (`NaN`). */
 const isoOf = (at: number): string | undefined =>

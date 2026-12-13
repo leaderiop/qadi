@@ -183,9 +183,7 @@ const fixtureOf = (records: ReadonlyArray<SentinelRecord>) =>
 
 /** The client over `fixture` for one form: the default projection, or the one `--redact <form>` builds. */
 const clientFor = (fixture: FixtureUpstream, form: string | undefined) =>
-  mcpClient(fixture, {
-    ...(form === undefined ? {} : { redaction: mcpRedactionOf(Option.getOrThrow(resourceRedactionOf(form))) }),
-  });
+  mcpClient(fixture, form === undefined ? {} : { redaction: mcpRedactionOf(Option.getOrThrow(resourceRedactionOf(form))) });
 
 describe("the sentinel test, over every registered tool", () => {
   it("names every tool the toolkit registers in the argument table, and reads the names from the toolkit", () => {

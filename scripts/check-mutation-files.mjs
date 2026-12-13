@@ -84,6 +84,7 @@ const EXPECTED_FLOOR = {
     "packages/cli/src/mcp/ToolGrant.ts",
     "packages/cli/src/mcp/McpRedaction.ts",
     "packages/cli/src/mcp/ListDecisions.ts",
+    "packages/cli/src/mcp/Inputs.ts",
     "packages/cli/island/Session.ts",
   ],
   "stryker.react.mjs": ["packages/react/src/SandboxSeamLive.ts", "packages/react/src/SandboxRead.ts"],
