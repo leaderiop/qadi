@@ -393,6 +393,9 @@ importers:
       '@qadi/devtools-ui':
         specifier: workspace:^
         version: link:../devtools-ui
+      fast-check:
+        specifier: 'catalog:'
+        version: 4.10.2
       react:
         specifier: 'catalog:'
         version: 19.3.1

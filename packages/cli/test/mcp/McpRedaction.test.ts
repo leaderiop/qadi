@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/cli/Command";
+import * as FastCheck from "fast-check";
 import * as TestConsole from "effect/testing/TestConsole";
 import { readBacklog } from "../../src/Backlog.ts";
 import { REDACT_PATH_BOUND, REDACT_PATHS_MAX } from "../../src/Bounds.ts";
@@ -12,11 +13,14 @@ import { exitTeardown } from "../../src/ExitCode.ts";
 import { DecisionList } from "../../src/mcp/Answers.ts";
 import { decisionListOf } from "../../src/mcp/ListDecisions.ts";
 import { mcpRedaction, mcpRedactionOf, redactFlag, resourceRedactionOf } from "../../src/mcp/McpRedaction.ts";
+import { ReadToolkit } from "../../src/mcp/Toolkits.ts";
 import { makeUpstream, parseUpstream } from "../../src/Upstream.ts";
 import { CliTestLayer } from "../CliTestLayer.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
 import { callTool, fixtureBearer, mcpClient } from "../support/McpHarness.ts";
+import { admittedBy, erasesUnder, formsFor, resourceNamesUnder, sentinelRecords, toolArguments } from "../support/SentinelRecords.ts";
+import type { SentinelRecord } from "../support/SentinelRecords.ts";
 
 const AT = Date.UTC(2026, 11, 10, 10, 2, 14, 311);
 
@@ -154,6 +158,111 @@ describe("the --redact flag on the command line", () => {
       expect(run.code).toBe(2);
       expect(run.stderr).toContain("--redact: must be whole, id or paths:<a,b>");
       expect(run.parsed).toBeUndefined();
+    }),
+  );
+});
+
+/** The seed of the sentinel samples, so a failing case is the same case on the next run. */
+const SENTINEL_SEED = 127_022;
+
+/** How many record sets each sentinel test draws: each is a server, a client per form and a call per row of the tool's argument table. */
+const SENTINEL_RUNS = 12;
+
+const samples: ReadonlyArray<ReadonlyArray<SentinelRecord>> = FastCheck.sample(sentinelRecords, {
+  numRuns: SENTINEL_RUNS,
+  seed: SENTINEL_SEED,
+});
+
+/** A fixture holding `records`, each decided as the record says. */
+const fixtureOf = (records: ReadonlyArray<SentinelRecord>) =>
+  Effect.gen(function* () {
+    const fixture = yield* fixtureUpstream();
+    for (const record of records) yield* fixture.decide(record.decide);
+    return fixture;
+  });
+
+/** The client over `fixture` for one form: the default projection, or the one `--redact <form>` builds. */
+const clientFor = (fixture: FixtureUpstream, form: string | undefined) =>
+  mcpClient(fixture, {
+    ...(form === undefined ? {} : { redaction: mcpRedactionOf(Option.getOrThrow(resourceRedactionOf(form))) }),
+  });
+
+describe("the sentinel test, over every registered tool", () => {
+  it("names every tool the toolkit registers in the argument table, and reads the names from the toolkit", () => {
+    expect(Object.keys(toolArguments).sort()).toEqual(Object.keys(ReadToolkit.tools).sort());
+  });
+
+  it.effect("plants a sentinel in every position and finds the planted words on the upstream's wire", () =>
+    Effect.gen(function* () {
+      for (const records of samples) {
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const fixture = yield* fixtureOf(records);
+            const client = yield* clientFor(fixture, "whole");
+            yield* callTool(client, "list_decisions", {});
+            const wire = fixture.bodies.join("");
+            const missing = records.flatMap((record) =>
+              record.planted.filter((p) => p.position !== "attribute" && !wire.includes(p.text)).map((p) => p.text),
+            );
+            // The upstream serves the record whole, so a sentinel it does not hold is a planting that did not happen. A subject attribute
+            // is the one position no record carries (a record holds `subjectId` only), so it is planted to show no tool can add it.
+            expect(missing).toEqual([]);
+          }),
+        );
+      }
+      expect(samples.flat().length).toBeGreaterThan(SENTINEL_RUNS);
+    }),
+  );
+
+  it.effect("finds no sentinel in any tool's answer that the default and each --redact form do not admit", () =>
+    Effect.gen(function* () {
+      for (const records of samples) {
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const fixture = yield* fixtureOf(records);
+            const planted = records.flatMap((record) => record.planted.map((p) => p.text));
+            const forms: ReadonlyArray<string | undefined> = [undefined, ...formsFor(records)];
+            for (const form of forms) {
+              const client = yield* clientFor(fixture, form);
+              const admitted = admittedBy(Option.getOrThrow(resourceRedactionOf(form ?? "id")), records);
+              for (const name of Object.keys(ReadToolkit.tools)) {
+                const table = Object.entries(toolArguments).find(([registered]) => registered === name)?.[1];
+                expect([name, table !== undefined]).toEqual([name, true]);
+                for (const args of table?.(records) ?? []) {
+                  const answer = yield* callTool(client, name, args);
+                  const leaked = planted.filter((text) => answer.raw.includes(text) && !admitted.has(text));
+                  expect([form ?? "default", name, JSON.stringify(args), leaked]).toEqual([form ?? "default", name, JSON.stringify(args), []]);
+                }
+              }
+            }
+          }),
+        );
+      }
+    }),
+  );
+
+  it.effect("shows each row the resource names its form admits, and the erasure when the form took something out", () =>
+    Effect.gen(function* () {
+      for (const records of samples) {
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const fixture = yield* fixtureOf(records);
+            for (const form of formsFor(records)) {
+              const resource = Option.getOrThrow(resourceRedactionOf(form));
+              const answer = yield* callTool(yield* clientFor(fixture, form), "list_decisions", {});
+              const list = Schema.decodeUnknownSync(DecisionList)(answer.structured);
+              expect(list.rows.length).toBe(records.length);
+              records.forEach((record, index) => {
+                const row = list.rows[index];
+                const shown = row?.resource.text.slice("⟦untrusted⟧".length, -"⟦/untrusted⟧".length) ?? "";
+                const expected = resourceNamesUnder(resource, record);
+                expect([form, shown.split(", ").filter((name) => name !== "").sort()]).toEqual([form, [...expected].sort()]);
+                expect([form, row !== undefined && "erased" in row]).toEqual([form, erasesUnder(resource, record)]);
+              });
+            }
+          }),
+        );
+      }
     }),
   );
 });

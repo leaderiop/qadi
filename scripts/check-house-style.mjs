@@ -5319,10 +5319,11 @@ const CLI_ROWS = [
   {
     prefix: CLI_TEST,
     description:
-      "@effect/vitest, vitest, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
+      "@effect/vitest, vitest, fast-check, node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
     allows: (rel, specifier) =>
       specifier === "@effect/vitest" ||
       specifier === "vitest" ||
+      specifier === "fast-check" ||
       specifier.startsWith("node:") ||
       cliPlatformSubpath(specifier) ||
       cliEffectNamespace(specifier) ||
@@ -5421,6 +5422,8 @@ const cliImportPlants = [
   { what: "`effect/*`, `@qadi/core`, `@qadi/devtools`, the `@qadi/devtools-ui` root and a relative `.ts` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Effect from "effect/Effect";\nimport * as FetchHttpClient from "effect/http/FetchHttpClient";\nimport { untrustedDecoder } from "@qadi/core";\nimport { cliText } from "@qadi/devtools";\nimport { mountDevtools } from "@qadi/devtools-ui";\nimport { readSession } from "./Session.ts";\n', refused: false },
   { what: "`vite` import in island/vite.config.ts", rel: CLI_ISLAND_CONFIG, text: 'import { defineConfig } from "vite";\n', refused: false },
   { what: "`react` import in island/vite.config.ts, where only `vite` stands", rel: CLI_ISLAND_CONFIG, text: 'import react from "react";\n', refused: true },
+  { what: "`fast-check` import in a test, the sentinel arbitraries' generator", rel: CLI_PLANT_TEST, text: 'import * as FastCheck from "fast-check";\n', refused: false },
+  { what: "`fast-check` import in src, where only a test generates", rel: CLI_PLANT_SRC, text: 'import * as FastCheck from "fast-check";\n', refused: true },
   { what: "`react` import in a test", rel: CLI_PLANT_TEST, text: 'import { useState } from "react";\n', refused: true },
   { what: "`@testing-library/react` import in a test", rel: CLI_PLANT_TEST, text: 'import { render } from "@testing-library/react";\n', refused: true },
   { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },

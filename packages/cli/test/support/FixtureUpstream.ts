@@ -115,6 +115,8 @@ export interface DecideOptions {
   readonly policy?: Policy;
   /** The roles the subject holds, for a policy that asks for one. */
   readonly roles?: ReadonlyArray<string>;
+  /** The attributes the subject carries, for a policy that reads one. */
+  readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
 /** The permission the fixture's decisions ask for. */
@@ -230,6 +232,7 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
                   id: decision.subject,
                   permissions: decision.allowed === true ? [permissionKey(DOCS_DELETE)] : [],
                   ...(decision.roles === undefined ? {} : { roles: decision.roles }),
+                  ...(decision.attributes === undefined ? {} : { attributes: decision.attributes }),
                 }),
               ),
             ),

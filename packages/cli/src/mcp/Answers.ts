@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { InputRefused } from "./Inputs.ts";
 import { Untrusted } from "./Untrusted.ts";
 
 /**
@@ -161,8 +162,11 @@ export const UpstreamUnavailable = Schema.TaggedStruct("UpstreamUnavailable", {
 });
 export type UpstreamUnavailable = typeof UpstreamUnavailable.Type;
 
-/** What a tool answers instead of its success: a missing grant, never an empty answer, or an upstream that could not answer. */
-export const ToolRefusal = Schema.Union([NotGranted, UpstreamUnavailable]);
+/**
+ * What a tool answers instead of its success: a missing grant, never an empty answer, an upstream that could not answer, or a
+ * structured input that did not decode.
+ */
+export const ToolRefusal = Schema.Union([NotGranted, UpstreamUnavailable, InputRefused]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
 /**

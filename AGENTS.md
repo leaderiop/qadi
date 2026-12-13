@@ -1232,7 +1232,7 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   under them (so no development-only subpath, no `react*`, no `node:*`), relative `.ts` paths inside `island/`, and one file of `src/`,
   `IslandContract.ts`, the session header's name and the configuration body the proxy and the page both read, so each has one definition;
   `vite` is reached by `island/vite.config.ts` alone. `test/` reaches what `src/`, `bin/` and `island/`
-  do, plus `@effect/vitest`, `vitest` and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
+  do, plus `@effect/vitest`, `vitest`, `fast-check` (the sentinel arbitraries every MCP tool test reuses, ADR-QD-249) and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
   fixture upstream serves a real `devtoolsServer` (`CLI_TEST_QADI_SUBPATHS`). A specifier that is not a string literal is refused in every
   row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
   for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
