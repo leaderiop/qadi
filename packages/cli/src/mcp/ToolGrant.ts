@@ -2,12 +2,12 @@ import { Grant } from "@qadi/devtools";
 import type { DevtoolsCapability } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as CliError from "effect/cli/CliError";
-import { grantOf, probeRead, refusalOf } from "../Upstream.ts";
+import { grantOf, probeRead, refusalOfNotGranted, UpstreamRead } from "../Upstream.ts";
 import type { Upstream, UpstreamRefusal } from "../Upstream.ts";
 import type { NotGranted, ToolRefusal } from "./Answers.ts";
 
 /** The tools the MCP server registers, a closed union: a tool plan widens it, and `toolGrant` is a compile error until it names the new tool. */
-export type ToolName = "list_decisions";
+export type ToolName = "list_decisions" | "explain";
 
 /** What a tool may need of the upstream's token: `read`, the diagnostics 200 every read route shares, or one of the devtools grants. */
 export type Capability = "read" | DevtoolsCapability;
@@ -20,6 +20,19 @@ export type Capability = "read" | DevtoolsCapability;
  */
 export const toolGrant: { readonly [T in ToolName]: ReadonlyArray<Capability> } = {
   list_decisions: ["read"],
+  explain: ["read", "whyNot", "remedies"],
+};
+
+/**
+ * The capabilities of each tool's row that gate one section of its answer, not the answer.
+ *
+ * A tool answers without a section when its grant is absent, as `NotGranted { capability }` in that section's place, and fails
+ * with it only for the capabilities of its row that are not here. `requireGrants` therefore asks for the rest, and the tool asks
+ * for these when it builds the section, so a section is never asked for before its answer is known to need it.
+ */
+export const toolSections: { readonly [T in ToolName]: ReadonlyArray<DevtoolsCapability> } = {
+  list_decisions: [],
+  explain: ["whyNot", "remedies"],
 };
 
 /** The typed refusal for a capability the token lacks; typed by the table's `Capability`, so a capability the answer cannot name is a compile error here. */
@@ -34,15 +47,35 @@ export const toolRefusal = (refusal: UpstreamRefusal): ToolRefusal =>
     ? refusedCapability("read")
     : { _tag: "UpstreamUnavailable", reason: refusal._tag, message: refusal[CliError.userMessage] };
 
+const isSection = (tool: ToolName, capability: Capability): boolean =>
+  toolSections[tool].some((section) => section === capability);
+
+/** The reading of an upstream that granted `read`: the diagnostics 200 every read route shares. */
+export type GrantedRead = Extract<UpstreamRead, { readonly _tag: "Granted" }>;
+
+/**
+ * `read` asked of the upstream now: its diagnostics reading when it is granted, and the typed refusal otherwise.
+ *
+ * It is the one place `read` is asked, so a tool that also needs what the reading holds (the port-call log of a trace) takes it
+ * from this answer and never asks twice.
+ */
+export const grantedRead = (upstream: Upstream): Effect.Effect<GrantedRead, ToolRefusal> =>
+  Effect.flatMap(probeRead(upstream), (read) =>
+    UpstreamRead.$is("Granted")(read)
+      ? Effect.succeed(read)
+      : Effect.fail(toolRefusal(refusalOfNotGranted(read, upstream.url.label))),
+  );
+
+/** Whether the upstream grants this viewer `capability` now: asked on every call, and kept by no one. */
+export const sectionGranted = (upstream: Upstream, capability: DevtoolsCapability): Effect.Effect<boolean> =>
+  Effect.map(grantOf(upstream, capability), Grant.$is("Granted"));
+
 /** One capability asked of the upstream now: `read` through the diagnostics probe, the others through their grant route. */
 export const probeCapability = (upstream: Upstream, capability: Capability): Effect.Effect<void, ToolRefusal> =>
   capability === "read"
-    ? Effect.flatMap(probeRead(upstream), (read) => {
-        const refusal = refusalOf(read, upstream.url.label);
-        return refusal === undefined ? Effect.void : Effect.fail(toolRefusal(refusal));
-      })
-    : Effect.flatMap(grantOf(upstream, capability), (grant) =>
-        Grant.$is("Granted")(grant) ? Effect.void : Effect.fail(refusedCapability(capability)),
+    ? Effect.asVoid(grantedRead(upstream))
+    : Effect.flatMap(sectionGranted(upstream, capability), (granted) =>
+        granted ? Effect.void : Effect.fail(refusedCapability(capability)),
       );
 
 /**
@@ -52,4 +85,8 @@ export const probeCapability = (upstream: Upstream, capability: Capability): Eff
  * grant is the typed `NotGranted`, never an empty answer.
  */
 export const requireGrants = (upstream: Upstream, tool: ToolName): Effect.Effect<void, ToolRefusal> =>
-  Effect.forEach(toolGrant[tool], (capability) => probeCapability(upstream, capability), { discard: true });
+  Effect.forEach(
+    toolGrant[tool].filter((capability) => !isSection(tool, capability)),
+    (capability) => probeCapability(upstream, capability),
+    { discard: true },
+  );

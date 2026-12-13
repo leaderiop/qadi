@@ -33,6 +33,8 @@ export interface Planted {
 
 /** A decision to make, with every sentinel it carries. */
 export interface SentinelRecord {
+  /** The decision's evaluation id, which `explain` is asked for. */
+  readonly evaluationId: string;
   readonly decide: DecideOptions;
   readonly planted: ReadonlyArray<Planted>;
   /** The resource's own fields, id included when it has one. */
@@ -100,8 +102,10 @@ const plant = (shape: Shape, run: number, index: number): SentinelRecord => {
     }),
     Match.exhaustive,
   );
+  const evaluationId = `ev-r${String(run)}-n${String(index)}`;
   return {
-    decide: { subject, action, at: AT + index, resource, policy: policy.policy, ...policy.extras },
+    evaluationId,
+    decide: { subject, action, at: AT + index, evaluationId, resource, policy: policy.policy, ...policy.extras },
     planted,
     resource,
   };
@@ -150,11 +154,31 @@ export const erasesUnder = (form: ResourceRedaction, record: SentinelRecord): bo
   return kept.names.length + (kept.id ? 1 : 0) < Object.keys(record.resource).length;
 };
 
-/** The sentinels an answer about `records` may hold under `form`: the subject and action always, and the resource names the row shows. */
-export const admittedBy = (form: ResourceRedaction, records: ReadonlyArray<SentinelRecord>): ReadonlySet<string> =>
+/**
+ * Whether a tool's answer holds the host-authored text of a policy, which no redaction touches (ADR-QD-235).
+ *
+ * `list_decisions` names a policy by its ref and says nothing of its body; `explain` is the policy's requirement tree, so its labels,
+ * why-not and remedies say what the policy asks. A new tool states which it is, or this table does not compile.
+ */
+export const showsPolicyText: { readonly [T in ToolName]: boolean } = {
+  list_decisions: false,
+  explain: true,
+};
+
+/**
+ * The sentinels an answer about `records` may hold under `form`: the subject and action always, the resource names the row shows,
+ * and the policy's own words when the tool shows them (`showsPolicyText`).
+ */
+export const admittedBy = (
+  form: ResourceRedaction,
+  records: ReadonlyArray<SentinelRecord>,
+  policyText: boolean,
+): ReadonlySet<string> =>
   new Set(
     records.flatMap((record) => [
-      ...record.planted.filter((p) => p.position === "subject" || p.position === "action").map((p) => p.text),
+      ...record.planted
+        .filter((p) => p.position === "subject" || p.position === "action" || (policyText && p.position === "policy"))
+        .map((p) => p.text),
       ...resourceNamesUnder(form, record),
     ]),
   );
@@ -178,6 +202,12 @@ export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
         .filter((p) => p.position !== "subject" && p.position !== "action")
         .map((p) => ({ text: p.text })),
     ),
+  ],
+  // A held id, then each planted word as an id: an agent that asks for a word as a decision must be told no more than that it is
+  // not held, so the answer to a word is never an echo of it.
+  explain: (records) => [
+    ...records.map((record) => ({ decision: record.evaluationId })),
+    ...records.flatMap((record) => record.planted.map((p) => ({ decision: p.text }))),
   ],
 };
 

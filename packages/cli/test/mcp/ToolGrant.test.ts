@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { NotGranted } from "../../src/mcp/Answers.ts";
 import type { Capability } from "../../src/mcp/ToolGrant.ts";
-import { probeCapability, requireGrants, toolGrant, toolRefusal } from "../../src/mcp/ToolGrant.ts";
+import { probeCapability, requireGrants, toolGrant, toolRefusal, toolSections } from "../../src/mcp/ToolGrant.ts";
 import {
   NoDiagnosticsRoute,
   UpstreamMalformed,
@@ -55,8 +55,16 @@ describe("toolRefusal", () => {
 });
 
 describe("toolGrant", () => {
-  it("names the one capability list_decisions needs", () => {
-    expect(toolGrant).toEqual({ list_decisions: ["read"] });
+  it("names the one capability list_decisions needs, and explain's read first and then the grant of each section", () => {
+    expect(toolGrant).toEqual({ list_decisions: ["read"], explain: ["read", "whyNot", "remedies"] });
+  });
+
+  it("names, for every tool, only capabilities of its own row as sections, and none for a tool whose answer has none", () => {
+    expect(toolSections).toEqual({ list_decisions: [], explain: ["whyNot", "remedies"] });
+    for (const [tool, sections] of Object.entries(toolSections)) {
+      const row = Object.entries(toolGrant).find(([name]) => name === tool)?.[1] ?? [];
+      for (const section of sections) expect([tool, row]).toEqual([tool, expect.arrayContaining([section])]);
+    }
   });
 
   it("holds a capability NotGranted can name for every capability a tool may ask", () => {

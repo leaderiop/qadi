@@ -19,7 +19,7 @@ import { CliTestLayer } from "../CliTestLayer.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
 import { callTool, fixtureBearer, mcpClient } from "../support/McpHarness.ts";
-import { admittedBy, erasesUnder, formsFor, resourceNamesUnder, sentinelRecords, toolArguments } from "../support/SentinelRecords.ts";
+import { admittedBy, erasesUnder, formsFor, resourceNamesUnder, sentinelRecords, showsPolicyText, toolArguments } from "../support/SentinelRecords.ts";
 import type { SentinelRecord } from "../support/SentinelRecords.ts";
 
 const AT = Date.UTC(2026, 11, 10, 10, 2, 14, 311);
@@ -224,8 +224,9 @@ describe("the sentinel test, over every registered tool", () => {
             const forms: ReadonlyArray<string | undefined> = [undefined, ...formsFor(records)];
             for (const form of forms) {
               const client = yield* clientFor(fixture, form);
-              const admitted = admittedBy(Option.getOrThrow(resourceRedactionOf(form ?? "id")), records);
+              const resource = Option.getOrThrow(resourceRedactionOf(form ?? "id"));
               for (const name of Object.keys(ReadToolkit.tools)) {
+                const admitted = admittedBy(resource, records, Object.entries(showsPolicyText).some(([tool, shown]) => tool === name && shown));
                 const table = Object.entries(toolArguments).find(([registered]) => registered === name)?.[1];
                 expect([name, table !== undefined]).toEqual([name, true]);
                 for (const args of table?.(records) ?? []) {

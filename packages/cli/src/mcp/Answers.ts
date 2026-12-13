@@ -163,10 +163,19 @@ export const UpstreamUnavailable = Schema.TaggedStruct("UpstreamUnavailable", {
 export type UpstreamUnavailable = typeof UpstreamUnavailable.Type;
 
 /**
- * What a tool answers instead of its success: a missing grant, never an empty answer, an upstream that could not answer, or a
- * structured input that did not decode.
+ * The server does not hold the decision asked for: its evaluation id is in no record of the backlog, which is no failure of the server.
+ *
+ * `held` is how many records the server answered with, so an agent can tell an id that has aged out of a full log from one that
+ * never existed in a log that holds few. The id is the agent's own and is not repeated.
  */
-export const ToolRefusal = Schema.Union([NotGranted, UpstreamUnavailable, InputRefused]);
+export const NotRetained = Schema.TaggedStruct("NotRetained", { held: Schema.Int });
+export type NotRetained = typeof NotRetained.Type;
+
+/**
+ * What a tool answers instead of its success: a missing grant, never an empty answer, a decision the server does not hold, an
+ * upstream that could not answer, or a structured input that did not decode.
+ */
+export const ToolRefusal = Schema.Union([NotGranted, NotRetained, UpstreamUnavailable, InputRefused]);
 export type ToolRefusal = typeof ToolRefusal.Type;
 
 /**

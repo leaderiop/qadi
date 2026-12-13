@@ -93,8 +93,8 @@ describe("list_decisions through the MCP machinery", () => {
 
       const { tools } = yield* client.listTools();
 
-      expect(tools.map((tool) => tool.name)).toEqual(["list_decisions"]);
-      const tool = tools[0];
+      expect(tools.map((tool) => tool.name)).toEqual(["list_decisions", "explain"]);
+      const tool = tools.find((one) => one.name === "list_decisions");
       expect(tool?.description?.startsWith(`${MCP_PREAMBLE} `)).toBe(true);
       expect(tool?.description).toBe(
         `${MCP_PREAMBLE} List the recent decisions the Qadi server holds, newest last: verdict, subject, action, resource id, policy ref and environment of each, with how many were held, shown and left out. Filter by verdict, environment or text; limit defaults to 50.`,

@@ -51,3 +51,6 @@ export const REDACT_PATH_BOUND = 128;
  * so nothing larger reaches `untrustedDecoder`, and it sits above the largest cap a field of a record carries.
  */
 export const INPUT_TEXT_BOUND = 100_000;
+
+/** The longest decision id the MCP `explain` tool accepts: as long as the id an `Untrusted` field keeps, since it is matched against evaluation ids. */
+export const DECISION_ID_BOUND = 256;
