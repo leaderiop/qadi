@@ -20,9 +20,8 @@ import { argvHeaders, headerFlag } from "../Flags.ts";
 import type { IslandConfig } from "../IslandContract.ts";
 import { Listener } from "../Listener.ts";
 import { write } from "../Output.ts";
-import { styled, terminalSafe } from "../TerminalText.ts";
-import { MAX_UPSTREAMS, TERMINAL_CELL_BOUND } from "../Bounds.ts";
-import { makeUpstream, parseUpstream, probeRead, refusalOf } from "../Upstream.ts";
+import { styled } from "../TerminalText.ts";
+import { MAX_UPSTREAMS } from "../Bounds.ts";
 import type { Upstream } from "../Upstream.ts";
 import { configRoute } from "./ConfigRoute.ts";
 import { guardRequest } from "./Guards.ts";
@@ -30,6 +29,7 @@ import { islandRoot, pageRoutes } from "./Page.ts";
 import { proxyRoutes } from "./Proxy.ts";
 import { mintSecret, secretCheck } from "./Secret.ts";
 import type { SecretCheck } from "./Secret.ts";
+import { startUpstreams, upstreamLineOf } from "./Upstreams.ts";
 
 /**
  * `--port` names a port that is already in use; `port` is the number the run was given.
@@ -109,7 +109,7 @@ const codeOf = (cause: unknown): string | undefined =>
 /**
  * `qadi devtools <url…>`: the dock on loopback, reading one or more servers (DVCLI-03).
  *
- * The first upstream is probed before anything listens, so a token that cannot read ends the run with its own exit code. The
+ * Every upstream is probed before anything listens, so a token that cannot read ends the run with its own exit code. The
  * secret is minted and printed once, in the last line on stdout, and the server writes no request log of its own: no path,
  * header or secret reaches the terminal. The listener is the bin's (`Listener`), always on `127.0.0.1`, on `--port` or a free port.
  */
@@ -141,16 +141,9 @@ export const devtoolsCommand = Command.make(
         }
         const listener = yield* Listener;
         const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
-        const [head, ...rest] = config.urls;
-        const first = yield* parseUpstream(head, headers);
-        const urls = [first, ...(yield* Effect.forEach(rest, (text) => parseUpstream(text, headers)))];
-        const probed = yield* probeRead(makeUpstream(first, headers));
-        const refusal = refusalOf(probed, first.label);
-        if (refusal !== undefined) return yield* refusal;
-        if (probed._tag === "Granted") {
-          const environment = probed.reading.log?.environment ?? "";
-          const shown = environment === "" ? cliText.blankCell : terminalSafe(environment, TERMINAL_CELL_BOUND);
-          yield* write("stderr", styled("dim", cliText.upstreamLine(1, first.label, shown), canColor));
+        const started = yield* startUpstreams(config.urls, headers);
+        for (const [index, one] of started.entries()) {
+          yield* write("stderr", styled("dim", upstreamLineOf(index + 1, one), canColor));
         }
         const secret = yield* mintSecret;
         const key = yield* Effect.flatMap(Mac.Mac, (mac) => mac.generateKey(Mac.hmacSha256)).pipe(Effect.catch(Effect.die));
@@ -174,13 +167,13 @@ export const devtoolsCommand = Command.make(
               devtoolsApp({
                 port,
                 root,
-                config: { upstreams: urls.map(({ label }) => ({ label })) },
-                upstreams: urls.map((url) => makeUpstream(url, headers)),
+                config: { upstreams: started.map(({ url }) => ({ label: url.label })) },
+                upstreams: started.map(({ upstream }) => upstream),
                 holdsSecret,
               }),
             ).pipe(Effect.provideContext(listening));
             yield* HttpServer.serveEffect(app).pipe(Effect.provideContext(listening));
-            yield* write("stdout", cliText.servingLine(urls.length, `http://${listener.host}:${port}/#s=${secret}`));
+            yield* write("stdout", cliText.servingLine(started.length, `http://${listener.host}:${port}/#s=${secret}`));
             return yield* Effect.never;
           }),
         );

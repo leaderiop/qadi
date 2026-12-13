@@ -53,6 +53,7 @@ export const startDevtools = (
   args: ReadonlyArray<string>,
   env: Record<string, string> = { QADI_TOKEN: FIXTURE_TOKEN },
   listener: Layer.Layer<Listener> = LoopbackListener,
+  fetchLayer: Layer.Layer<never> = fixture.fetchLayer,
 ): Effect.Effect<RunningDevtools> =>
   Effect.gen(function* () {
     const capture = stdioCapture();
@@ -64,7 +65,7 @@ export const startDevtools = (
           // The page is served from the real `island-dist`, so this is the one test layer with the platform's file system.
           cliTestServicesWith(NodeFileSystem.layer),
           capture.layer,
-          fixture.fetchLayer,
+          fetchLayer,
           listener,
           Crypto,
           ConfigProvider.layer(ConfigProvider.fromEnvRecord(env)),

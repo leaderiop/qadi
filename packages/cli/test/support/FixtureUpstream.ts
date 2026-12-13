@@ -84,6 +84,8 @@ export interface FixtureUpstream {
   readonly text: string;
   /** Provides the `fetch` that reaches this server; provide it around a program that makes requests. */
   readonly fetchLayer: Layer.Layer<never>;
+  /** The `fetch` {@link fetchLayer} provides, so a test can route several fixtures through one (`fixtureFetch`). */
+  readonly fetch: (input: URL | string | Request, init?: RequestInit) => Promise<Response>;
   /** Every request made, in order. */
   readonly requests: ReadonlyArray<RecordedRequest>;
   /** Every response body served, in order: the search `SecretSearch.ts` runs reads these. */
@@ -200,9 +202,12 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
         return new Response(response.body.pipeThrough(recording), { status: response.status, headers: response.headers });
       });
 
+    const stub = (input: URL | string | Request, init?: RequestInit): Promise<Response> =>
+      Effect.runPromise(answer(input, init));
     return {
       text: FIXTURE_ORIGIN + (options.prefix ?? ""),
-      fetchLayer: Layer.succeed(FetchHttpClient.Fetch, (input, init) => Effect.runPromise(answer(input, init))),
+      fetchLayer: Layer.succeed(FetchHttpClient.Fetch, stub),
+      fetch: stub,
       requests,
       bodies,
       setPermissions: (next) => {
@@ -236,4 +241,17 @@ export const fixtureUpstream = (options: FixtureUpstreamOptions = {}): Effect.Ef
         for (const controller of streams.splice(0)) controller.terminate();
       },
     };
+  });
+
+/**
+ * One `fetch` for several fixtures: a request goes to the fixture whose `text` is the start of its URL.
+ *
+ * The fixtures must be told apart by `prefix`, because they share one origin; a request no fixture owns rejects, as a
+ * network that cannot be reached does.
+ */
+export const fixtureFetch = (fixtures: ReadonlyArray<FixtureUpstream>): Layer.Layer<never> =>
+  Layer.succeed(FetchHttpClient.Fetch, (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    const owner = fixtures.find(({ text }) => url.startsWith(`${text}/`));
+    return owner === undefined ? Promise.reject(new TypeError(`no fixture owns ${url}`)) : owner.fetch(input, init);
   });
