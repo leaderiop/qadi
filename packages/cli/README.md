@@ -35,6 +35,8 @@ process listing:
 
 - `qadi devtools <url…>`: serve the devtools dock on loopback, reading one or more servers.
 
+- `qadi mcp <url>`: serve the server's decisions to an agent over MCP, read-only, on standard input and output.
+
 Each later command is documented here when it lands.
 
 ### `qadi tail <url>`
@@ -176,3 +178,36 @@ A refused catalogue prints `--catalogue <path>: <stage>`, where the stage is `Un
 | 4 | An upstream could not be reached, or the loopback port could not be opened. |
 | 5 | An upstream answered with something that is not the devtools wire. |
 | 130 | Interrupted. |
+
+### `qadi mcp <url>`
+
+```sh
+QADI_TOKEN=… qadi mcp https://api.example.com/__qadi --catalogue ./catalogue.json --pins ./pins.json
+```
+
+It speaks MCP on standard input and output and nothing else: standard output carries only JSON-RPC, and every log line goes to
+standard error. It registers seven read tools (`list_decisions`, `explain`, `check`, `simulate`, `who_can`, `run_assertions`
+and `diff_policy`) and no tool that writes. Each call asks the server for the grant it needs, so the agent holds exactly the
+rights of the token in `QADI_TOKEN`: give it a token that holds `devtools:read` and nothing more, and a section it may not read
+(why-not, remedies, who-can) is refused as that section. Text from a request or a policy reaches the agent fenced as `Untrusted`
+data, and `--redact whole|id|paths:<a,b>` (`id` by default) says how much of a record's resource it may see.
+
+**`--dev-writes`** also registers three draft tools, `draft_policy`, `draft_fixtures` and `draft_clear`, which keep named
+policy drafts and fixture rows in this process's memory (at most 16 policies, each text at most 100,000 characters) so that
+`check`, `simulate` and `diff_policy` can answer a draft the call names. A draft is read only by a call that names it, and the
+answer says which one (`measured.draft`). Nothing is written to disk and the server is never asked to store anything; the drafts
+are gone when the process ends.
+
+The flag is accepted only against a server whose diagnostics declare a development deployment, read from the server's own
+answer and never guessed from a loopback address. A production server, or one that declares no deployment, ends the command with
+exit code 2 and no tool list, and it never falls back to read-only. The mode is decided once at startup and no tool argument can
+change it. A tool's annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`) describe the boundary to the agent and are
+not the boundary: the registration is.
+
+| Flag | Meaning |
+| --- | --- |
+| `--header` | An extra request header, as `Name: value`. Never a credential: those come from the environment. |
+| `--redact <form>` | `whole`, `id` (default) or `paths:<a,b>`: how much of a record's resource the agent may see. |
+| `--catalogue <path>` | A JSON file of named policies and roles the evaluating tools name a policy by. |
+| `--pins <path>` | A pins file `run_assertions` runs. Without it, `run_assertions` answers that none was given. |
+| `--dev-writes` | Register the draft tools. Needs a development deployment; exit 2 otherwise. |

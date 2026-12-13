@@ -198,7 +198,10 @@ export const admittedBy = (
     ]),
   );
 
-/** What a call of each tool is made with, for one set of records; a tool's plan adds its row, and a missing row is a compile error. */
+/** The three tools only `--dev-writes` registers: they take no record and answer a count, so no sentinel can reach their answer. */
+type DraftToolName = "draft_policy" | "draft_fixtures" | "draft_clear";
+
+/** What a call of each read tool is made with, for one set of records; a tool's plan adds its row, and a missing row is a compile error. */
 export type ToolArguments = (records: ReadonlyArray<SentinelRecord>) => ReadonlyArray<Readonly<Record<string, unknown>>>;
 
 /**
@@ -207,7 +210,7 @@ export type ToolArguments = (records: ReadonlyArray<SentinelRecord>) => Readonly
  * A call carries each planted word of a position a form may erase as its filter text too, because an agent that cannot read an
  * erased value must not be able to find it by asking whether a record holds it.
  */
-export const toolArguments: { readonly [T in ToolName]: ToolArguments } = {
+export const toolArguments: { readonly [T in Exclude<ToolName, DraftToolName>]: ToolArguments } = {
   list_decisions: (records) => [
     {},
     { limit: 1 },

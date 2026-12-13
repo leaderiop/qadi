@@ -106,8 +106,10 @@ export const modeOf = (upstream: Upstream, devWrites: boolean) =>
 /**
  * `qadi mcp <url>`: serve the upstream's decisions to an agent over MCP, until the client closes standard input (DVMCP-01).
  *
- * The URL and the credentials are read as every command reads them. Nothing is asked of the upstream here: each tool call asks
- * for its own grants, so a server that is down at start is an answer to the first call and not a reason the agent never connects.
+ * The URL and the credentials are read as every command reads them. Without `--dev-writes` nothing is asked of the upstream here:
+ * each tool call asks for its own grants, so a server that is down at start is an answer to the first call and not a reason the
+ * agent never connects. With it the upstream is asked once for its diagnostics, because the mode is decided from the deployment
+ * the server declares, and a server that does not declare a development deployment ends the command with exit code 2.
  */
 export const mcpCommand = Command.make(
   "mcp",

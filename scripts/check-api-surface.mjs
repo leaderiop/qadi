@@ -534,21 +534,22 @@ for (const pkg of publicPackages.filter((p) => p.binOnly)) {
 // --- Tools -------------------------------------------------------------------
 //
 // A bin-only package that serves MCP tools lists them in a Tools table beside its Commands table, `| Tool | Description | Mode |`.
-// The read-only rows are read against the built read toolkit's tools, both directions, name and description: a tool no row
-// lists, a row no tool backs and a description that differs are failures (T-127-86). Rows of another mode are not read here.
+// Each mode's rows are read against the built toolkit that registers them, both directions, name and description: the
+// `read-only` rows against `ReadToolkit` (`mcp/Toolkits.js`) and the `dev-writes` rows against `DraftToolkit` (`mcp/Drafts.js`).
+// A tool no row lists, a row no tool backs and a description that differs are failures (T-127-86, T-127-101).
 
-/** The messages for every read-only tool the toolkit and the table do not agree on, both directions. */
-const toolDrift = (toolkit, rows) => {
+/** The messages for every `mode` tool the toolkit and the table do not agree on, both directions. */
+const toolDrift = (toolkit, rows, mode, toolkitName) => {
   const messages = [];
-  const documented = new Map(rows.filter((row) => row.mode === "read-only").map((row) => [row.name, row.description]));
+  const documented = new Map(rows.filter((row) => row.mode === mode).map((row) => [row.name, row.description]));
   for (const [name, description] of toolkit) {
-    if (!documented.has(name)) messages.push(`\`${name}\` is a tool of the built read toolkit and not a read-only row of the Tools table`);
+    if (!documented.has(name)) messages.push(`\`${name}\` is a tool of the built ${toolkitName} and not a ${mode} row of the Tools table`);
     else if (documented.get(name) !== description) {
-      messages.push(`\`${name}\` is described as "${description}" by the built read toolkit and as "${documented.get(name)}" by the Tools table`);
+      messages.push(`\`${name}\` is described as "${description}" by the built ${toolkitName} and as "${documented.get(name)}" by the Tools table`);
     }
   }
   for (const name of documented.keys()) {
-    if (!toolkit.has(name)) messages.push(`\`${name}\` is a read-only row of the Tools table and no tool of the built read toolkit`);
+    if (!toolkit.has(name)) messages.push(`\`${name}\` is a ${mode} row of the Tools table and no tool of the built ${toolkitName}`);
   }
   return messages;
 };
@@ -558,34 +559,44 @@ const toolDrift = (toolkit, rows) => {
   const row = (name, description, mode = "read-only") => ({ name, description, mode });
   const rows = [row("a", "A."), row("b", "B.")];
   const planted = [
-    ["an agreeing pair", rows, 0],
-    ["a row the toolkit lacks", [...rows, row("planted", "P.")], 1],
-    ["a tool the table lacks", rows.slice(0, 1), 1],
-    ["a description that differs", [rows[0], row("b", "Other.")], 1],
-    ["a row of another mode", [...rows, row("planted", "P.", "writes")], 0],
+    ["an agreeing pair", rows, "read-only", 0],
+    ["a row the toolkit lacks", [...rows, row("planted", "P.")], "read-only", 1],
+    ["a tool the table lacks", rows.slice(0, 1), "read-only", 1],
+    ["a description that differs", [rows[0], row("b", "Other.")], "read-only", 1],
+    ["a row of another mode", [...rows, row("planted", "P.", "dev-writes")], "read-only", 0],
+    ["a dev-writes row the toolkit lacks", [...rows.map((r) => row(r.name, r.description, "dev-writes")), row("planted", "P.", "dev-writes")], "dev-writes", 1],
+    ["a dev-writes tool filed as read-only", rows, "dev-writes", 2],
   ];
-  for (const [label, table, expected] of planted) {
-    const got = toolDrift(toolkit, table).length;
+  for (const [label, table, mode, expected] of planted) {
+    const got = toolDrift(toolkit, table, mode, "toolkit").length;
     if (got !== expected) fail("scripts/check-api-surface.mjs", `[tools-self-check] ${label} produced ${got} message(s), planted ${expected}`);
   }
 }
 
+/** Each toolkit the table's modes are read against: the built module, the export, its name in a message and the row mode. */
+const TOOLKITS = [
+  { module: "Toolkits.js", exported: "ReadToolkit", name: "read toolkit", mode: "read-only" },
+  { module: "Drafts.js", exported: "DraftToolkit", name: "draft toolkit", mode: "dev-writes" },
+];
+
 for (const pkg of publicPackages.filter((p) => p.binOnly)) {
   const where = `packages/${pkg.dir}`;
-  const built = join(ROOT, where, "lib", "src", "mcp", "Toolkits.js");
-  if (!existsSync(built)) continue;
-  const toolkit = (await import(pathToFileURL(built).href)).ReadToolkit;
-  if (toolkit === undefined) {
-    fail(where, `[tools-build] ${relative(ROOT, built)} exports no \`ReadToolkit\`, the tools ${pkg.name} serves read-only.`);
-    continue;
-  }
+  if (!existsSync(join(ROOT, where, "lib", "src", "mcp", "Toolkits.js"))) continue;
   const rows = toolsTableOf(overview, pkg.name);
   if (rows === undefined || rows.length === 0) {
     fail("spec/overview.md", `[tools] ${pkg.name} serves tools and its section holds no Tools table.`);
     continue;
   }
-  const tools = new Map(Object.entries(toolkit.tools).map(([name, tool]) => [name, tool.description]));
-  for (const message of toolDrift(tools, rows)) fail("spec/overview.md", `[tools] ${message}.`);
+  for (const { module, exported, name, mode } of TOOLKITS) {
+    const built = join(ROOT, where, "lib", "src", "mcp", module);
+    const toolkit = existsSync(built) ? (await import(pathToFileURL(built).href))[exported] : undefined;
+    if (toolkit === undefined) {
+      fail(where, `[tools-build] ${relative(ROOT, built)} exports no \`${exported}\`, the tools ${pkg.name} serves ${mode}.`);
+      continue;
+    }
+    const tools = new Map(Object.entries(toolkit.tools).map(([toolName, tool]) => [toolName, tool.description]));
+    for (const message of toolDrift(tools, rows, mode, name)) fail("spec/overview.md", `[tools] ${message}.`);
+  }
 }
 
 // --- Report -----------------------------------------------------------------

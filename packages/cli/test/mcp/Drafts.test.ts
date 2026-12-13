@@ -5,9 +5,11 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
+import * as Sink from "effect/Sink";
 import type * as Scope from "effect/Scope";
 import type * as McpTest from "effect/ai/McpTest";
 import { CheckAnswer, DiffAnswer, DraftsHeld, SimulateAnswer, ToolRefusal } from "../../src/mcp/Answers.ts";
+import { measuredOf } from "../../src/mcp/Drafts.ts";
 import { DRAFT_COUNT_BOUND, DRAFT_TEXT_BOUND } from "../../src/Bounds.ts";
 import { McpMode } from "../../src/mcp/Mode.ts";
 import { untrusted } from "../../src/mcp/Untrusted.ts";
@@ -179,6 +181,14 @@ describe("diff_policy naming a draft", () => {
   );
 });
 
+describe("measuredOf", () => {
+  it("states no measurement for no draft, and each distinct draft once, in the order named, as the agent's own fenced text", () => {
+    expect(measuredOf([])).toBeUndefined();
+    expect(measuredOf(["a"])).toEqual({ draft: untrusted("a", "id") });
+    expect(measuredOf(["a", "b", "a"])).toEqual({ draft: untrusted("a, b", "id") });
+  });
+});
+
 describe("the overlay's bounds and its inputs", () => {
   it.live("refuses the seventeenth named draft, replaces a held name at the bound and forgets everything on draft_clear", () =>
     withFixture((fixture) =>
@@ -285,7 +295,10 @@ const recordingFiles = (() => {
     chmod: record("chmod"),
     chown: record("chown"),
     utimes: record("utimes"),
-    sink: record("sink"),
+    sink: () => {
+      recordedWrites.push("sink");
+      return Sink.die("sink");
+    },
   });
 })();
 
