@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-250                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049 (the served island); reads ADR-QD-033, ADR-QD-059, ADR-QD-099, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.2 (2026-12-13): The bin-only rule needs an exports subpath map; every other shape is rooted (review fix WR-B-05)<br>1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -41,8 +41,9 @@ dependency, one runtime file, and a bundled island asset in `files`.**
 `bin: { "qadi": "./lib/bin/qadi.js" }` and `exports: { "./package.json": "./package.json" }`. No JavaScript is importable from the
 package, so its code is free to change and its contract is its commands, their flags and its MCP tool list (ADR-QD-249 section a).
 ADR-QD-099's rule (an `exports` map is a closed list, with no wildcard) is applied to its limit: the closed list has no code in it.
-Gate 13 (`node scripts/check-api-surface.mjs`) and `surface-diff.mjs` skip a package whose manifest has `bin` and an `exports` map
-without `"."`, by one closed rule with a self-test plant, and read the Commands and Tools tables of `spec/overview.md` instead.
+Gate 13 (`node scripts/check-api-surface.mjs`) and `surface-diff.mjs` skip a package whose manifest has `bin` and an `exports` subpath
+map (every key a subpath) without `"."`, by one closed rule with a self-test plant, a string `exports`, a `main` alone and a top-level
+conditions object being rooted, and read the Commands and Tools tables of `spec/overview.md` instead.
 
 Rejected: a root export of the `Command` or the toolkit for embedding, which invites a second host of the MCP server with its own
 mode decision that the construction-time rule cannot see.

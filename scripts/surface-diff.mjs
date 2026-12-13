@@ -278,6 +278,18 @@ const selfTest = () => {
     writeScratch(join(root, "binroot"), INDEX.base, { exportsMap: { ".": { import: "./lib/index.js" } } });
     writeFileSync(join(root, "binroot", "packages", "pkg", "package.json"), JSON.stringify({ name: "@scratch/pkg", bin: { scratch: "./lib/scratch.js" }, exports: { ".": { import: "./lib/index.js" } } }));
     refused("a package with a bin and a typeless root export is still refused", () => snapshotOf(join(root, "binroot")), ["no entry point"]);
+    // A `bin` beside a root that is no subpath map is rooted, never bin-only: a string `exports`, a `main` with no `exports`,
+    // and a top-level conditions object each still owe a typed entry (WR-B-05).
+    for (const [label, manifest] of [
+      ["a string exports", { exports: "./lib/index.js" }],
+      ["a main and no exports", { main: "./lib/index.js" }],
+      ["a top-level conditions object", { exports: { import: "./lib/index.js" } }],
+    ]) {
+      const dir = join(root, `rooted-${label.replaceAll(" ", "-")}`);
+      writeScratch(dir, INDEX.base);
+      writeFileSync(join(dir, "packages", "pkg", "package.json"), JSON.stringify({ name: "@scratch/pkg", bin: { scratch: "./lib/scratch.js" }, ...manifest }));
+      refused(`a package with a bin and ${label} is rooted, and refused for its missing typed entry`, () => snapshotOf(dir), ["@scratch/pkg", "no entry point"]);
+    }
 
     // The command line: exit codes, through the script itself.
     const files = { base: join(root, "base.json"), planted: join(root, "planted.json") };

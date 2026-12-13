@@ -439,11 +439,14 @@ for (const pkg of publicPackages) {
   }
 }
 
-// A bin-only package's entry points are its bins, one row each.
+// A bin-only package's entry points are its bins, one row each. Only the bins are checked here: a subpath the loop above
+// already refused is not refused again under a bin's words (IN-B-01).
+const binKeys = new Set();
 for (const pkg of publicPackages.filter((p) => p.binOnly)) {
-  for (const bin of pkg.bins) manifestKeys.add(`${pkg.name} bin ${bin}`);
+  for (const bin of pkg.bins) binKeys.add(`${pkg.name} bin ${bin}`);
 }
-for (const specifier of manifestKeys) {
+for (const specifier of binKeys) {
+  manifestKeys.add(specifier);
   if (!declaredEntryPoints.has(specifier)) {
     fail(
       "spec/overview.md",

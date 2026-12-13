@@ -6,9 +6,24 @@
  * package's name, so no package is exempt from a gate by being named in one.
  */
 
-/** Whether a parsed manifest is bin-only: a `bin`, and an `exports` map with no `"."` key. */
-export const isBinOnly = (manifest) =>
-  manifest.bin !== undefined && manifest.bin !== null && !Object.hasOwn(manifest.exports ?? {}, ".");
+/**
+ * Whether a parsed manifest is bin-only: a `bin`, and an `exports` subpath map (an object whose keys are all subpaths)
+ * with no `"."` key.
+ *
+ * Every other shape has a root and is read as rooted: a string `exports`, an absent one (the root is `main`), an array,
+ * and a top-level conditions object (`{ "types": …, "import": … }`, sugar for `"."`). A fail-open reading of one of those
+ * would exempt a package's root from every surface gate (WR-B-05).
+ */
+export const isBinOnly = (manifest) => {
+  const map = manifest.exports;
+  const subpaths =
+    typeof map === "object" &&
+    map !== null &&
+    !Array.isArray(map) &&
+    Object.keys(map).length > 0 &&
+    Object.keys(map).every((key) => key.startsWith("."));
+  return manifest.bin !== undefined && manifest.bin !== null && subpaths && !Object.hasOwn(map, ".");
+};
 
 /** The bin names a manifest declares: the keys of an object `bin`, or the package's unscoped name for a string one. */
 export const binNamesOf = (manifest) =>
