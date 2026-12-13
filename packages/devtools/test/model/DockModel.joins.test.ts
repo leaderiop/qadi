@@ -42,7 +42,7 @@ describe("the model's command index", () => {
       const model = yield* dockModelOf({ source: sourceFromRecords(records(2)), commands: () => supplied });
       yield* settleTurns;
 
-      const held = model.commands();
+      const held = model.commands.getSnapshot();
       assert.strictEqual(held?.byTrace.size, COMMAND_INDEX_BOUND);
       assert.isFalse(held?.byTrace.has("t19"));
       assert.isTrue(held?.byTrace.has("t20"));
@@ -57,8 +57,8 @@ describe("the model's command index", () => {
       const model = yield* dockModelOf({ source: sourceFromRecords(records(1)), commands: () => supplied });
       yield* settleTurns;
 
-      assert.strictEqual(model.commands()?.coversFrom, 77);
-      assert.strictEqual(model.commands()?.byTrace.size, 3);
+      assert.strictEqual(model.commands.getSnapshot()?.coversFrom, 77);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 3);
       assert.deepStrictEqual(model.bounds.getSnapshot().commands, row(3));
     }),
   );
@@ -68,7 +68,7 @@ describe("the model's command index", () => {
       const model = yield* dockModelOf({ source: sourceFromRecords(records(2)) });
       yield* settleTurns;
 
-      assert.isUndefined(model.commands());
+      assert.isUndefined(model.commands.getSnapshot());
       assert.deepStrictEqual(model.bounds.getSnapshot().commands, row(0));
     }),
   );
@@ -79,13 +79,13 @@ describe("the model's command index", () => {
       let supplied = commands(1);
       const model = yield* dockModelOf({ source: queuedSource(queue), commands: () => supplied });
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 1);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 1);
 
       supplied = commands(4);
       yield* Queue.offer(queue, decisionRecord({ evaluationId: "late", at: 5 }));
       yield* settleTurns;
 
-      assert.strictEqual(model.commands()?.byTrace.size, 4);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 4);
       assert.deepStrictEqual(model.bounds.getSnapshot().commands, row(4));
     }),
   );
@@ -99,31 +99,35 @@ describe("the model's command index", () => {
       supplied = commands(2);
       yield* TestClock.adjust(DEFAULT_QUESTIONS_INTERVAL_MILLIS - 1);
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 1);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 1);
 
       yield* TestClock.adjust(1);
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 2);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 2);
       assert.deepStrictEqual(model.bounds.getSnapshot().commands, row(2));
     }),
   );
 
-  it.effect("DVJOIN-02 answers the same held index on a tick that answers the same one, past the bound too", () =>
+  it.effect("DVJOIN-02 notifies its readers once per index the host answers, and not on a tick that answers the same one", () =>
     Effect.gen(function* () {
       // Past the bound, so a read that cut the same answer again would build a new index each time.
       let supplied = commands(COMMAND_INDEX_BOUND + 3);
       const model = yield* dockModelOf({ source: sourceFromRecords(records(1)), commands: () => supplied });
       yield* settleTurns;
-      const first = model.commands();
+      const first = model.commands.getSnapshot();
+      let notified = 0;
+      model.commands.subscribe(() => notified++);
 
       yield* TestClock.adjust(DEFAULT_QUESTIONS_INTERVAL_MILLIS * 3);
       yield* settleTurns;
-      assert.strictEqual(model.commands(), first);
+      assert.strictEqual(notified, 0);
+      assert.strictEqual(model.commands.getSnapshot(), first);
 
       supplied = commands(2);
       yield* TestClock.adjust(DEFAULT_QUESTIONS_INTERVAL_MILLIS);
       yield* settleTurns;
-      assert.strictEqual(model.commands(), supplied);
+      assert.strictEqual(notified, 1);
+      assert.strictEqual(model.commands.getSnapshot(), supplied);
     }),
   );
 
@@ -134,7 +138,7 @@ describe("the model's command index", () => {
       const model = yield* dockModelOf({ source: queuedSource(queue), commands: () => supplied });
       yield* settleTurns;
       const seen: Array<number | undefined> = [];
-      model.dock.subscribe(() => seen.push(model.commands()?.byTrace.size));
+      model.dock.subscribe(() => seen.push(model.commands.getSnapshot()?.byTrace.size));
 
       supplied = commands(4);
       yield* Queue.offer(queue, decisionRecord({ evaluationId: "late", at: 5 }));
@@ -156,17 +160,17 @@ describe("the model's command index", () => {
         },
       });
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 2);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 2);
 
       mode = "throws";
       yield* TestClock.adjust(DEFAULT_QUESTIONS_INTERVAL_MILLIS);
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 2);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 2);
 
       mode = "good";
       yield* TestClock.adjust(DEFAULT_QUESTIONS_INTERVAL_MILLIS);
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 2);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 2);
     }),
   );
 
@@ -175,12 +179,12 @@ describe("the model's command index", () => {
       const supplied = commands(3);
       const model = yield* dockModelOf({ source: sourceFromRecords(records(1)), commands: () => supplied });
       yield* settleTurns;
-      assert.strictEqual(model.commands()?.byTrace.size, 3);
+      assert.strictEqual(model.commands.getSnapshot()?.byTrace.size, 3);
 
       model.configure({ source: sourceFromRecords(records(1)) });
       yield* settleTurns;
 
-      assert.isUndefined(model.commands());
+      assert.isUndefined(model.commands.getSnapshot());
       assert.deepStrictEqual(model.bounds.getSnapshot().commands, row(0));
     }),
   );
@@ -192,7 +196,7 @@ describe("the model's command index", () => {
         commands: () => commands(COMMAND_INDEX_BOUND + 1),
       });
       yield* settleTurns;
-      const held = model.commands();
+      const held = model.commands.getSnapshot();
       assert.isDefined(held);
       if (held === undefined) return;
 

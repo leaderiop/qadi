@@ -739,7 +739,7 @@ const observe = (probe: DockProbe, model: DockModel): DockObserved => {
     asking: askingIds(snapshots.questions),
     tally: probe.tally(),
     directory: model.matrix.getSnapshot().directory._tag,
-    commands: model.commands()?.byTrace.size ?? 0,
+    commands: model.commands.getSnapshot()?.byTrace.size ?? 0,
   };
 };
 

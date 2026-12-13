@@ -1996,6 +1996,8 @@ describe("the stores of the model", () => {
           "coverage",
           "lens",
           "bounds",
+          // Owner-approved expectation change (2026-12-13, WR-C-01): the command index is a store member.
+          "commands",
         ]);
       }),
   );

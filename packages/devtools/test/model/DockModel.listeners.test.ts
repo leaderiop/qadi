@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The twenty-four stores of a dock, by the names the model gives them. */
+/** The twenty-six stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -88,6 +88,7 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   coverage: model.coverage,
   lens: model.lens,
   bounds: model.bounds,
+  commands: model.commands,
 });
 
 const storeNames = [
@@ -116,6 +117,7 @@ const storeNames = [
   "coverage",
   "lens",
   "bounds",
+  "commands",
 ] as const;
 type StoreName = (typeof storeNames)[number];
 
@@ -128,7 +130,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the twenty-four stores, counting what each hears. */
+/** One listener on each of the twenty-six stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -504,6 +506,8 @@ describe("a dock whose host listener throws", () => {
         coverage: 0,
         lens: 0,
         bounds: 1,
+        // Owner-approved expectation change (2026-12-13, WR-C-01): the new store's key, unheard, since no index is handed.
+        commands: 0,
       });
     }),
   );
@@ -634,6 +638,11 @@ describe("a dock whose host listener throws", () => {
 
   it.effect("DL24 with a throwing bounds listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
     throwingRow("bounds", { heard: true }),
+  );
+
+  // Owner-approved expectation change (2026-12-13, WR-C-01): the command index became a store member of the model.
+  it.effect("DL27 a commands listener is not called by a configure that hands no command index, so one that throws changes nothing about it, and every input is applied", () =>
+    throwingRow("commands", { heard: false }),
   );
 
   it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the last step's aggregate holds the services error before the hydration error", () =>

@@ -58,7 +58,7 @@ type StoreShape = Pick<ReadableStore<unknown>, "subscribe" | "getSnapshot">;
  */
 export type StoreMembers<M> = { [K in keyof M]: M[K] extends StoreShape ? K : never }[keyof M];
 
-/** The eight accumulators inside the model that report a bound and are not members of it. */
+/** The seven accumulators inside the model that report a bound and are not members of it. */
 export type ModelAccumulatorName =
   | "pendingBatch"
   | "pairIndex"
@@ -66,11 +66,10 @@ export type ModelAccumulatorName =
   | "portCalls"
   | "storedPins"
   | "coverageNodes"
-  | "candidates"
-  | "commands";
+  | "candidates";
 
 /**
- * The name of every store the model reports: each of its members that is a store, and its eight
+ * The name of every store the model reports: each of its members that is a store, and its seven
  * accumulators.
  */
 export type ModelStoreName =
@@ -99,6 +98,7 @@ export type ModelStoreName =
   | "sandboxLane"
   | "coverage"
   | "bounds"
+  | "commands"
   | ModelAccumulatorName;
 
 /** One row per store, in the order `boundsOf` writes them. */

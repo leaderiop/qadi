@@ -21,7 +21,8 @@ export interface JoinRead {
 /**
  * The join `joins` and the model's index make, or `undefined` when either half is missing.
  *
- * `index` is what the model's `commands()` holds when drawn: a record arriving is what moves the rows.
+ * `index` is the snapshot of the model's `commands` store, which a renderer subscribes to, so the rows redraw when the
+ * index moves and not only when a record arrives.
  */
 export const joinRead = (joins: Joins, index: CommandIndex | undefined): JoinRead | undefined =>
   joins.causeOf === undefined || index === undefined ? undefined : { causeOf: joins.causeOf, index };
