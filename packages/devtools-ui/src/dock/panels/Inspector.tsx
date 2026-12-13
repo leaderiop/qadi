@@ -15,9 +15,10 @@
  * origin line, with the views of the record alone: the replay, the pin, the page pause, `Why not` and `Test` take a decision into
  * a run or into evidence, and the lane stays out of both.
  */
+import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import { useMemo, useRef, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import type { EvaluationError, Obligation } from "@qadi/core";
 import {
   ExportSource,
@@ -41,10 +42,13 @@ import type {
   TimelineEntry,
   TimelineOrphan,
 } from "@qadi/devtools";
+import { copyText } from "../../Clipboard.ts";
+import type { CopyResult } from "../../Clipboard.ts";
 import {
   IDS_SEPARATOR,
   SUB_VIEW_LABELS,
   SUB_VIEW_TABLIST_LABEL,
+  TRACE_ID_TEST_ID,
   defaultLaneSubView,
   defaultSubView,
   headerLines,
@@ -60,10 +64,13 @@ import type { Joins } from "../../joins/Joins.ts";
 import { joinRead } from "../../state/CauseView.ts";
 import { laneEntryOf } from "../../state/LaneView.ts";
 import { pinEntryAnnouncement } from "../../state/PinsView.ts";
+import { traceChipOf, traceCopySentence } from "../../state/TraceChip.ts";
+import type { TraceChipView } from "../../state/TraceChip.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
 import type { PageSession } from "../../state/PageSession.ts";
 import { entryVerdictWord } from "../../state/TestExportSession.ts";
 import type { TestExportSession } from "../../state/TestExportSession.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";
@@ -72,6 +79,8 @@ import { TestExportPanel } from "./TestExportPanel.tsx";
 import { TracePanel } from "./TracePanel.tsx";
 import { WhyNotPanel } from "./WhyNotPanel.tsx";
 import { EnvironmentTag, VerdictTag } from "./VerdictTag.tsx";
+
+const TONE_CLASS: Readonly<Record<NonNullable<TraceChipView["result"]>["tone"], string>> = { muted: "qd-muted", warn: "qd-ink--error" };
 
 /** What the Inspector is drawn from. */
 export interface InspectorProps {
@@ -203,6 +212,10 @@ function Detail(props: {
   const raw = useMemo(() => (origin === undefined ? entry : { entry, origin }), [entry, origin]);
   const originLine = origin === undefined ? undefined : originLineOf(origin);
   const tabRefs = useRef(new Map<SubView, HTMLButtonElement>());
+  // The chip's last copy result is local state: the entry's own `key` resets it when another is selected. A lane entry has no chip, as it has no cause.
+  const [traceCopy, setTraceCopy] = useState<CopyResult | undefined>(undefined);
+  const traceNode = useRef<HTMLElement>(null);
+  const chip = origin === undefined ? traceChipOf(joins, entry, traceCopy) : undefined;
   return (
     <div className="qd-inspector" data-testid="qadi-inspector">
       <div className="qd-insp-header">
@@ -218,7 +231,14 @@ function Detail(props: {
         {lines.ids.map((part, at) => (
           <span key={part.label}>
             {at === 0 ? "" : IDS_SEPARATOR}
-            {part.label} <span data-testid={part.testId}>{part.value}</span>
+            {part.label}{" "}
+            {chip !== undefined && part.testId === TRACE_ID_TEST_ID ? (
+              <code ref={traceNode} tabIndex={-1} data-testid={part.testId}>
+                {part.value}
+              </code>
+            ) : (
+              <span data-testid={part.testId}>{part.value}</span>
+            )}
           </span>
         ))}
       </p>
@@ -227,6 +247,7 @@ function Detail(props: {
           {lines.cause.map((segment, at) => (segment.code ? <code key={at}>{segment.text}</code> : <span key={at}>{segment.text}</span>))}
         </p>
       )}
+      {chip !== undefined && <TraceChipRow chip={chip} idBase={idBase} traceNode={traceNode} announce={announce} onCopied={setTraceCopy} />}
       {originLine !== undefined && (
         <p className="qd-muted qd-insp-origin" data-testid="qadi-inspector-origin">
           <span className="qd-tag qd-tag--muted">{originLine.tag}</span> {originLine.text}
@@ -309,6 +330,58 @@ function Detail(props: {
           <OrphanPanel entry={entry} />
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The chip beside the ids line: the action that copies the trace id, its description, the last copy's result and, after one that
+ * did not copy, the button that selects the id for the reader to copy by hand. The ids line keeps its own text, so the action and
+ * its words sit in this row, below the ids and the cause lines, and not inside it. Copying runs `Clipboard.ts` from the click handler only.
+ */
+function TraceChipRow(props: {
+  readonly chip: TraceChipView;
+  readonly idBase: string;
+  readonly traceNode: RefObject<HTMLElement | null>;
+  readonly announce: (text: string) => void;
+  readonly onCopied: (result: CopyResult) => void;
+}): ReactElement {
+  const { chip, idBase, traceNode, announce, onCopied } = props;
+  const described = `${idBase}-trace-description`;
+  const copy = (): void => {
+    Effect.runFork(
+      Effect.tap(copyText(chip.traceId), (outcome) =>
+        Effect.sync(() => {
+          onCopied(outcome);
+          announce(traceCopySentence(outcome));
+        }),
+      ),
+    );
+  };
+  const select = (): void => {
+    const node = traceNode.current;
+    if (node === null) return;
+    globalThis.getSelection()?.selectAllChildren(node);
+    focusWithRing(node);
+  };
+  return (
+    <div className="qd-insp-trace" data-testid="qadi-inspector-trace-chip">
+      <button className="qd-button" type="button" data-testid="qadi-trace-copy" aria-describedby={described} title={chip.description} onClick={copy}>
+        {chip.action}
+      </button>
+      <span className="qd-visually-hidden" id={described}>
+        {chip.description}
+      </span>
+      {chip.fallback !== undefined && (
+        <button className="qd-button" type="button" data-testid="qadi-trace-select" onClick={select}>
+          {chip.fallback}
+        </button>
+      )}
+      {chip.result !== undefined && (
+        <span className={TONE_CLASS[chip.result.tone]} data-testid="qadi-trace-result">
+          {chip.result.sentence}
+        </span>
+      )}
     </div>
   );
 }

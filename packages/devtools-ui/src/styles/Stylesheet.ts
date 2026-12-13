@@ -209,6 +209,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-inspector-note { margin: 0; padding: var(--qd-space-sm); }`,
   `.qd-insp-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-insp-origin { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
+  `.qd-insp-trace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-ids, .qd-insp-cause, .qd-insp-erased { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); background: var(--qd-raised); border-bottom: 1px solid var(--qd-border); }`,
   `.qd-subpanel { min-width: 0; }`,

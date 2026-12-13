@@ -122,6 +122,13 @@ export interface IdPart {
 /** What separates the parts of the ids line. */
 export const IDS_SEPARATOR = dockText.ids.separator;
 
+/** The test id of the ids line's trace part, which the chip's fallback selects. */
+export const TRACE_ID_TEST_ID = "qadi-inspector-trace-id";
+
+/** The trace id `entry`'s record carries, or `undefined` when the host's tracer gave it none. */
+export const traceIdOf = (entry: TimelineEntry): string | undefined =>
+  (entry._tag === "TimelineDecision" ? entry.decision : entry.obligations).traceId;
+
 /** The header's lines below the tags; a line with nothing to say is `undefined`. */
 export interface HeaderLines {
   readonly policy: string | undefined;
@@ -140,12 +147,13 @@ export interface HeaderLines {
  */
 export const headerLines = (entry: TimelineEntry, join?: JoinRead): HeaderLines => {
   const record = entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
+  const traceId = traceIdOf(entry);
   const parts: ReadonlyArray<IdPart> = [
     { label: dockText.ids.evaluation, value: entry.evaluationId, testId: "qadi-inspector-id" },
-    ...(record.traceId === undefined ? [] : [{ label: dockText.ids.trace, value: record.traceId, testId: "qadi-inspector-trace-id" }]),
+    ...(traceId === undefined ? [] : [{ label: dockText.ids.trace, value: traceId, testId: TRACE_ID_TEST_ID }]),
     ...(record.spanId === undefined ? [] : [{ label: dockText.ids.span, value: record.spanId, testId: "qadi-inspector-span-id" }]),
   ];
-  const cause = join === undefined ? undefined : causeSegments(join.causeOf({ at: entry.at, traceId: record.traceId }, join.index));
+  const cause = join === undefined ? undefined : causeSegments(join.causeOf({ at: entry.at, traceId }, join.index));
   return { policy: policyLine(entry), ids: parts, cause, erased: erasedText(record.erased) };
 };
 
