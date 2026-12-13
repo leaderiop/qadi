@@ -56,6 +56,8 @@ import {
   subViewsOf,
 } from "../../state/InspectorView.ts";
 import type { SubView } from "../../state/InspectorView.ts";
+import type { Joins } from "../../joins/Joins.ts";
+import { joinRead } from "../../state/CauseView.ts";
 import { laneEntryOf } from "../../state/LaneView.ts";
 import { pinEntryAnnouncement } from "../../state/PinsView.ts";
 import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from "../../state/PageSession.ts";
@@ -84,6 +86,8 @@ export interface InspectorProps {
   readonly page?: PageSession | undefined;
   /** Runs the `Test` sub-view's export. */
   readonly exporter: TestExportSession;
+  /** What the dock may join; the `caused by` line exists only where it holds a join and the model an index (BEH-QD-1074). */
+  readonly joins: Joins;
 }
 
 /**
@@ -92,7 +96,7 @@ export interface InspectorProps {
  * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
-export function Inspector({ model, idBase, announce, focusPanel, page, exporter }: InspectorProps): ReactElement {
+export function Inspector({ model, idBase, announce, focusPanel, page, exporter, joins }: InspectorProps): ReactElement {
   const { selection } = useStore(model.dock);
   const lane = useStore(model.sandboxLane);
   return (
@@ -106,6 +110,7 @@ export function Inspector({ model, idBase, announce, focusPanel, page, exporter 
       focusPanel={focusPanel}
       page={page}
       exporter={exporter}
+      joins={joins}
     />
   );
 }
@@ -120,8 +125,9 @@ function Selected(props: {
   readonly focusPanel: () => void;
   readonly page: PageSession | undefined;
   readonly exporter: TestExportSession;
+  readonly joins: Joins;
 }): ReactElement {
-  const { model, selection, lane, idBase, announce, onReplay, focusPanel, page, exporter } = props;
+  const { model, selection, lane, idBase, announce, onReplay, focusPanel, page, exporter, joins } = props;
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
@@ -143,6 +149,7 @@ function Selected(props: {
         focusPanel={focusPanel}
         page={page}
         exporter={exporter}
+        joins={joins}
       />
     );
   }
@@ -167,6 +174,7 @@ function Selected(props: {
       focusPanel={focusPanel}
       page={page}
       exporter={exporter}
+      joins={joins}
     />
   );
 }
@@ -182,9 +190,11 @@ function Detail(props: {
   readonly focusPanel: () => void;
   readonly page: PageSession | undefined;
   readonly exporter: TestExportSession;
+  readonly joins: Joins;
 }): ReactElement {
-  const { model, entry, origin, idBase, announce, onReplay, focusPanel, page, exporter } = props;
-  const lines = headerLines(entry);
+  const { model, entry, origin, idBase, announce, onReplay, focusPanel, page, exporter, joins } = props;
+  // A lane entry was decided in the sandbox, never by a page Command, so it is never joined (INV-QD-502).
+  const lines = headerLines(entry, origin === undefined ? joinRead(joins, model) : undefined);
   const first = (): SubView => (origin === undefined ? defaultSubView(entry) : defaultLaneSubView());
   const [chosen, setChosen] = useState<SubView>(first);
   const available = useMemo(() => (origin === undefined ? subViewsOf(entry) : laneSubViews()), [entry, origin]);
@@ -212,6 +222,11 @@ function Detail(props: {
           </span>
         ))}
       </p>
+      {lines.cause !== undefined && (
+        <p className="qd-muted qd-insp-cause" data-testid="qadi-inspector-cause">
+          {lines.cause.map((segment, at) => (segment.code ? <code key={at}>{segment.text}</code> : <span key={at}>{segment.text}</span>))}
+        </p>
+      )}
       {originLine !== undefined && (
         <p className="qd-muted qd-insp-origin" data-testid="qadi-inspector-origin">
           <span className="qd-tag qd-tag--muted">{originLine.tag}</span> {originLine.text}

@@ -36,6 +36,8 @@ export default defineConfig({
       // Likewise the real time-travel layer; the empty one is tested directly (`test/effect-ui/TimeTravel.test.ts`).
       "#timeTravel": fileURLToPath(new URL("./src/effect-ui/TimeTravelLive.ts", import.meta.url)),
       // Likewise the live sandbox controller (`sandboxConditions` above); the off one is tested directly (`test/sandbox/SandboxOff.test.ts`).
+      // Likewise the live joins; the off ones are tested directly (`test/joins/JoinsOff.test.ts`).
+      "#joins": fileURLToPath(new URL("./src/joins/JoinsLive.ts", import.meta.url)),
     },
   },
   test: {

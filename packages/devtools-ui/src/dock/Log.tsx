@@ -39,7 +39,10 @@ import type { ChangesSession } from "../state/ChangesSession.ts";
 import type { GridSession } from "../state/GridSession.ts";
 import { laneCaptionOf, laneEntryOf, sourceSegmentOf } from "../state/LaneView.ts";
 import type { LaneSession, SourceSegment } from "../state/LaneView.ts";
+import { joinRead } from "../state/CauseView.ts";
+import type { JoinRead } from "../state/CauseView.ts";
 import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
+import type { Joins } from "../joins/Joins.ts";
 import { compareButton, markButton, pointTag, pointsReason } from "../state/PointsSession.ts";
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
 import { stopCardOf } from "../state/StopCard.ts";
@@ -65,6 +68,8 @@ export interface LogProps {
   readonly focusPanel: () => void;
   /** The id of the explanation's title, which labels its region; minted by the mount. */
   readonly titleId: string;
+  /** What the dock may join; the `cause` column exists only where it holds a join and the model an index (BEH-QD-1074). */
+  readonly joins: Joins;
 }
 
 /**
@@ -79,6 +84,8 @@ const compareRow = (props: Pick<LogProps, "changes" | "announce" | "focusPanel">
 };
 
 const COLUMNS = ["env", "subject", "action", "resource", "verdict", "ms", "pair", "id", "policy"] as const;
+/** The grid's columns while the dock has a join: the nine, then the Command that caused each record. */
+const COLUMNS_WITH_CAUSE = [...COLUMNS, "cause"] as const;
 
 const classes = (...parts: ReadonlyArray<string | false>): string => parts.filter((part) => part !== false).join(" ");
 
@@ -225,7 +232,7 @@ function LogToolbar(props: Pick<LogProps, "model" | "lane" | "points" | "changes
 }
 
 function Cell(props: {
-  readonly column: (typeof COLUMNS)[number];
+  readonly column: (typeof COLUMNS_WITH_CAUSE)[number];
   readonly children?: ReactNode;
   readonly hidden?: true;
   /** The cell's description: its hover text and, to a reader that reaches the cell, what it adds to its name. */
@@ -248,6 +255,7 @@ function Cell(props: {
 
 function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" | undefined; readonly idBase: string }): ReactElement {
   const { view, point, idBase } = props;
+  const causeDescribed = view.cause === undefined ? undefined : `${idBase}-cause`;
   const idText = idDescription(view);
   const idDescribed = idText === undefined ? undefined : `${idBase}-id`;
   const erasedDescribed = view.erasedDetail === undefined ? undefined : `${idBase}-erased`;
@@ -299,20 +307,30 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
         )}
       </Cell>
       <Cell column="policy">{view.policy}</Cell>
+      {view.cause !== undefined && (
+        <Cell column="cause" describedBy={causeDescribed} title={view.cause.description}>
+          {view.cause.cell}
+          <span className="qd-visually-hidden" id={causeDescribed}>
+            {view.cause.description}
+          </span>
+        </Cell>
+      )}
     </>
   );
 }
 
 function DecisionGrid(
-  props: Pick<LogProps, "root" | "model" | "grid" | "points" | "changes" | "announce" | "focusPanel" | "titleId"> & {
+  props: Pick<LogProps, "root" | "model" | "grid" | "points" | "changes" | "announce" | "focusPanel" | "titleId" | "joins"> & {
     /** The rows the grid draws, in the order of the session's keys: the page's, or the lane's. */
     readonly rows: ReadonlyArray<PairedEntry>;
     /** Whether the rows are the sandbox lane's, whose rows are never marked or compared. */
     readonly lane: boolean;
   },
 ): ReactElement {
-  const { root, model, grid, points, announce, titleId, rows, lane } = props;
+  const { root, model, grid, points, announce, titleId, rows, lane, joins } = props;
   const dock = useStore(model.dock);
+  // A lane row is never page traffic, so it is never joined to a Command (INV-QD-502); a page row is, when both halves of the join exist.
+  const join: JoinRead | undefined = lane ? undefined : joinRead(joins, model);
   const marked: Points = useStore(points.points);
   const keys = useStore(grid.keys);
   const window = useStore(grid.window);
@@ -386,7 +404,7 @@ function DecisionGrid(
     <div className="qd-grid-wrap">
       <div
         ref={scroller}
-        className="qd-grid"
+        className={classes("qd-grid", join !== undefined && "qd-grid--cause")}
         role="grid"
         aria-label={lane ? dockText.lane.lane : "Decisions"}
         aria-rowcount={ariaRowCount(keys.length)}
@@ -408,7 +426,7 @@ function DecisionGrid(
         }}
       >
         <div className="qd-row qd-row--header" role="row" aria-rowindex={1}>
-          {COLUMNS.map((column) => (
+          {(join === undefined ? COLUMNS : COLUMNS_WITH_CAUSE).map((column) => (
             <div key={column} role="columnheader" className={`qd-cell qd-col-${column}`}>
               {column}
             </div>
@@ -418,7 +436,7 @@ function DecisionGrid(
           {indices.flatMap((index) => {
             const row = rows[index];
             if (row === undefined) return [];
-            const view = logRowView(row);
+            const view = logRowView(row, join);
             const selected = view.key === dock.selectedKey;
             const position: CustomProperties = { "--qd-row": String(index) };
             return [
@@ -467,7 +485,7 @@ function DecisionGrid(
  * one-line notice give way to it rather than say the same words twice; the rows, if there are any, stay.
  */
 export function Log(props: LogProps): ReactElement {
-  const { root, model, grid, lane, points, changes, announce, titleId, focusPanel } = props;
+  const { root, model, grid, lane, points, changes, announce, titleId, focusPanel, joins } = props;
   const dock = useStore(model.dock);
   const explanation = useStore(model.explanation);
   const source = useStore(lane.source);
@@ -495,6 +513,7 @@ export function Log(props: LogProps): ReactElement {
             titleId={titleId}
             rows={laneRows}
             lane
+            joins={joins}
           />
         ) : (
           <p className="qd-muted" data-testid="qadi-lane-empty">
@@ -556,6 +575,7 @@ export function Log(props: LogProps): ReactElement {
               titleId={titleId}
               rows={dock.rows}
               lane={false}
+              joins={joins}
             />
           </>
         ),

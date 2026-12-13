@@ -12,6 +12,8 @@
 import { dockText, erasedText, sandboxText, whyNot } from "@qadi/devtools";
 import type { SandboxOrigin, TimelineEntry } from "@qadi/devtools";
 import type { CopyResult } from "../Clipboard.ts";
+import { causeSegments } from "./CauseView.ts";
+import type { CauseSegment, JoinRead } from "./CauseView.ts";
 import { inOrder } from "./Words.ts";
 
 /** The views the Inspector shows one entry in. */
@@ -120,10 +122,12 @@ export interface IdPart {
 /** What separates the parts of the ids line. */
 export const IDS_SEPARATOR = dockText.ids.separator;
 
-/** The header's three lines below the tags; a line with nothing to say is `undefined`. */
+/** The header's lines below the tags; a line with nothing to say is `undefined`. */
 export interface HeaderLines {
   readonly policy: string | undefined;
   readonly ids: ReadonlyArray<IdPart>;
+  /** The `caused by` line, only while the dock has a join (BEH-QD-1074); `undefined` otherwise, and the header has no such line. */
+  readonly cause: ReadonlyArray<CauseSegment> | undefined;
   readonly erased: string | undefined;
 }
 
@@ -132,16 +136,17 @@ export interface HeaderLines {
  *
  * A decision reads `policy {name#hash}` or `inline policy`; an orphan names no policy, so it has no line.
  * The trace and span parts are left out when the record has none. An orphan's span id is its own discharge
- * span's, not the decision's.
+ * span's, not the decision's. With a `join` the header also says which Command caused the record, by its trace id.
  */
-export const headerLines = (entry: TimelineEntry): HeaderLines => {
+export const headerLines = (entry: TimelineEntry, join?: JoinRead): HeaderLines => {
   const record = entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
   const parts: ReadonlyArray<IdPart> = [
     { label: dockText.ids.evaluation, value: entry.evaluationId, testId: "qadi-inspector-id" },
     ...(record.traceId === undefined ? [] : [{ label: dockText.ids.trace, value: record.traceId, testId: "qadi-inspector-trace-id" }]),
     ...(record.spanId === undefined ? [] : [{ label: dockText.ids.span, value: record.spanId, testId: "qadi-inspector-span-id" }]),
   ];
-  return { policy: policyLine(entry), ids: parts, erased: erasedText(record.erased) };
+  const cause = join === undefined ? undefined : causeSegments(join.causeOf({ at: entry.at, traceId: record.traceId }, join.index));
+  return { policy: policyLine(entry), ids: parts, cause, erased: erasedText(record.erased) };
 };
 
 const policyLine = (entry: TimelineEntry): string | undefined => {

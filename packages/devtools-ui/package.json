@@ -45,6 +45,15 @@
       },
       "development": "./lib/sandbox/SandboxLive.js",
       "default": "./lib/sandbox/SandboxOff.js"
+    },
+    "#joins": {
+      "types": "./src/joins/JoinsOff.ts",
+      "bun": {
+        "development": "./src/joins/JoinsLive.ts",
+        "default": "./src/joins/JoinsOff.ts"
+      },
+      "development": "./lib/joins/JoinsLive.js",
+      "default": "./lib/joins/JoinsOff.js"
     }
   },
   "exports": {

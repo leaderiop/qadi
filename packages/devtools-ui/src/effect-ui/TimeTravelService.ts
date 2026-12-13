@@ -5,6 +5,7 @@
  * Kept in a module of its own so the real layer, the empty one and the public entry all name one service:
  * `#timeTravel` resolves to one of two layers and neither may own the type.
  */
+import type { CommandIndex } from "@qadi/devtools";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { PauseFailed } from "../PagePause.ts";
@@ -18,9 +19,15 @@ export interface TimeTravelOptions {
 /** The recorded log's default bound, the entries `MessageLog.makeMemory` keeps (ADR-QD-246). */
 export const TIME_TRAVEL_LOG_SIZE = 1000;
 
-/** What `DevtoolsTimeTravel` provides: the page's pause. */
+/**
+ * What `DevtoolsTimeTravel` provides: the page's pause, and the Commands the page has run as the caused-by join reads them.
+ *
+ * `commands` is the recorder's own index of `CommandStarted` entries, held at the newest `COMMAND_INDEX_BOUND`, and the
+ * dock model reads it when a record arrives (BEH-QD-1075, DVJOIN-02). It is a thunk because the index grows while the page runs.
+ */
 export interface DevtoolsTimeTravelShape {
   readonly page: PagePause;
+  readonly commands: () => CommandIndex;
 }
 
 /**

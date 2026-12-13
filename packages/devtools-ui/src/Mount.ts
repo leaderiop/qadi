@@ -35,6 +35,8 @@ import type { DevtoolsCapability, DiagnosticsReading, DockModel, DockModelInputs
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import type { IslandOptions } from "./IslandOptions.ts";
+import { joins } from "./joins/Joins.ts";
+import type { Joins } from "./joins/Joins.ts";
 import { MOUNTED } from "./MountRecord.ts";
 import { DEFAULT_SHELL, validateMountOptions } from "./Options.ts";
 import type { DevtoolsHandle, MountDevtoolsOptions, ToggleKey } from "./Options.ts";
@@ -88,6 +90,11 @@ export interface IslandSessions {
    * (BEH-QD-1038), the one the binding announced and not a generic one.
    */
   readonly sandboxEnded: InheritedEnd | undefined;
+  /**
+   * What the dock may join: the cause join and the trace chip under `development`, neither elsewhere (ADR-QD-249, BEH-QD-1074).
+   * The Log's `cause` column and the Inspector's `caused by` line exist only where this holds a join and the model holds an index.
+   */
+  readonly joins: Joins;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
   /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
@@ -297,6 +304,8 @@ export const mountIsland = (
   const pause = options.page;
   // Likewise the binding's sandbox seam: a `configure` hands none, and a new subject's run reaches the same one.
   const sandboxSeam = options.sandboxSeam;
+  // Likewise the recorder's Command index: a `configure` hands none, and a new subject's run joins by the same one (ADR-QD-249).
+  const commands = options.commands;
   // Built once, before the first run, and handed to every run's model: the page's value is read at the mount, and a
   // subject rebuild starts from what the mount holds.
   const pinStorage = Effect.runSync(makePinStorage(pins));
@@ -306,6 +315,7 @@ export const mountIsland = (
     ...modelInputsOf(next),
     source: self.source(next),
     reading: reading ?? next.reading,
+    commands,
     // Not a host option (T-124-31, T-126-46): an in-process mount is granted as its read side is, and a mount with a
     // `url` only by the probe's own answers.
     grants:
@@ -472,6 +482,7 @@ export const mountIsland = (
     }, toggleKey);
     const sessions: Omit<IslandSessions, "lens" | "page" | "sandbox" | "banner" | "sandboxEnded"> = {
       ids: (name) => `${name}-${nextId++}`,
+      joins,
       preferences,
       toggles: Stream.fromPubSub(toggles),
       writePreferences: (next) => writePreferences(storage, next),

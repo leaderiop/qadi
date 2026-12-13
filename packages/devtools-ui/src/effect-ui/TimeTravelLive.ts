@@ -3,13 +3,20 @@
  * pauses them (ADR-QD-246, BEH-QD-991, BEH-QD-992, INV-QD-489).
  *
  * Resolved by `#timeTravel` under `development` only. The layer provides `MessageLog` (a ring buffer of the
- * last `size` entries, 1,000 by default), `BrowserHost.Controllables` (every root a host mounts registers
+ * last `size` entries, 1,000 by default, composed with the Command index below), `BrowserHost.Controllables` (every root a host mounts registers
  * here) and `DevtoolsTimeTravel`, whose `pauseAt(positions)` paints each registered root, at its own session's position, from the log through
  * `Controllable.pause`: Effect UI's frozen copy, which runs no Command, query, fetch, subscription or element
  * mount, so a paused page decides nothing. A host that keeps a log of its own composes this layer with
  * `MessageLog.fanout`.
+ *
+ * The same recorder keeps the page's Command index (ADR-QD-249, BEH-QD-1074): the `CommandStarted` entries it sees, by
+ * trace id, held at the newest `COMMAND_INDEX_BOUND`, which the dock model reads as `commands` to join a decision to the
+ * Command that caused it. It is one log among the recorder's, not a second recorder, and it only reads entries.
  */
+import { COMMAND_INDEX_BOUND } from "@qadi/devtools";
+import type { CommandIndex } from "@qadi/devtools";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -28,9 +35,61 @@ type Controllable = UiHtml.BrowserHost.Controllable;
 const unshownPaths = (painted: UiHtml.BrowserHost.Painted): number =>
   new Set([...painted.fellBack, ...painted.fallbacks, ...painted.skipped]).size;
 
-/** One page's recorder: the log, the roots registered with it and the pause over both. */
-const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost.Controllables, PagePause] => {
+/**
+ * The Commands a page started, as a log: the first `CommandStarted` of each trace, newest `COMMAND_INDEX_BOUND` kept.
+ *
+ * `seq` is the order the log saw them in, one count across every session, because a session numbers its own entries and
+ * the bound drops the oldest across all of them. `coversFrom` is when recording began until the bound drops a Command, then
+ * the oldest Command still held, since a decision older than that may belong to one it dropped. A trace that starts a second
+ * Command keeps the first, the one that caused the rest.
+ */
+const makeCommandIndexLog = (startedAt: number): { readonly log: MessageLog.MessageLog; readonly index: () => CommandIndex } => {
+  const held = new Map<string, { readonly name: string; readonly path: string; readonly seq: number; readonly at: number }>();
+  let seen = 0;
+  let dropped = false;
+  let snapshot: CommandIndex | undefined = undefined;
+  return {
+    log: {
+      enabled: true,
+      record: (entry) => {
+        if (entry._tag !== "CommandStarted" || held.has(entry.traceId)) return;
+        held.set(entry.traceId, { name: entry.name, path: entry.path, seq: seen++, at: entry.at });
+        if (held.size > COMMAND_INDEX_BOUND) {
+          // A Map iterates in insertion order, so its first key is the oldest Command held.
+          for (const oldest of held.keys()) {
+            held.delete(oldest);
+            break;
+          }
+          dropped = true;
+        }
+        snapshot = undefined;
+      },
+    },
+    index: () => {
+      if (snapshot === undefined) {
+        const oldest = held.values().next().value;
+        snapshot = {
+          coversFrom: dropped && oldest !== undefined ? oldest.at : startedAt,
+          byTrace: new Map([...held].map(([trace, { name, path, seq }]) => [trace, { name, path, seq }])),
+        };
+      }
+      return snapshot;
+    },
+  };
+};
+
+/** One page's recorder: the log it provides, the roots registered with it, the pause over both and the Command index. */
+const makePage = (
+  size: number,
+  startedAt: number,
+): {
+  readonly log: MessageLog.Memory;
+  readonly controllables: UiHtml.BrowserHost.Controllables;
+  readonly page: PagePause;
+  readonly commands: () => CommandIndex;
+} => {
   const log = MessageLog.makeMemory({ size });
+  const commandLog = makeCommandIndexLog(startedAt);
   const roots = new Set<Controllable>();
   let paused: ReadonlyArray<Controllable> = [];
 
@@ -84,17 +143,23 @@ const makePage = (size: number): readonly [MessageLog.Memory, UiHtml.BrowserHost
     return newest;
   };
 
-  return [log, controllables, { latest, pauseAt, resume }];
+  return {
+    // Still a memory log to a reader of `entries`: what the page records goes to both logs.
+    log: { ...MessageLog.fanoutAll([log, commandLog.log]), entries: log.entries },
+    controllables,
+    page: { latest, pauseAt, resume },
+    commands: commandLog.index,
+  };
 };
 
 /** The layer that records a page's log and offers its pause: `MessageLog`, `Controllables` and `DevtoolsTimeTravel`. */
 export const devtoolsTimeTravel = (options?: TimeTravelOptions): Layer.Layer<never> =>
   Layer.effectContext(
-    Effect.sync(() => {
-      const [log, controllables, page] = makePage(options?.size ?? TIME_TRAVEL_LOG_SIZE);
+    Effect.gen(function* () {
+      const { log, controllables, page, commands } = makePage(options?.size ?? TIME_TRAVEL_LOG_SIZE, yield* Clock.currentTimeMillis);
       return Context.make(MessageLog.MessageLog, log).pipe(
         Context.add(UiHtml.BrowserHost.Controllables, controllables),
-        Context.add(DevtoolsTimeTravel, { page }),
+        Context.add(DevtoolsTimeTravel, { page, commands }),
       );
     }),
   );

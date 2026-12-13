@@ -28,6 +28,14 @@ export interface IslandOptions extends MountDevtoolsOptions {
    */
   readonly page?: PagePause | undefined;
   /**
+   * The Commands the page has run, as its recorder holds them: the dock model's `commands` input (ADR-QD-249, BEH-QD-1075).
+   *
+   * Read once from a mount's first options and never changed by a `configure`, like `page`: only the Effect UI wrapper fills
+   * it, through `mountDevtoolsWith`, from the recorder it reads. It is no host option, so a React host and a plain page hold
+   * no index and their dock has no `cause` column.
+   */
+  readonly commands?: DockModelInputs["commands"];
+  /**
    * The binding's sandbox seam, read once from a mount's first options and never changed by a `configure` (ADR-QD-248).
    *
    * Only a binding's wrapper fills it, through `mountDevtoolsWith`, and only under `development` does anything act on it.

@@ -20,8 +20,9 @@
  * asked questions from. The body decides nothing about who may see the dock (INV-QD-479).
  *
  * The body reads `DevtoolsTimeTravel` with `Effect.serviceOption` in its own context and, when `devtoolsTimeTravel()`
- * was provided, mounts with the page's pause (ADR-QD-246, BEH-QD-992). The pause is fixed at mount, so a host that
- * adds the layer later remounts the dock; it is no arg and no `MountDevtoolsOptions` field. The decision layer's sandbox
+ * was provided, mounts with the page's pause (ADR-QD-246, BEH-QD-992) and the recorder's Command index, which the dock
+ * joins a decision to its Command by (ADR-QD-249, BEH-QD-1074). The pause and the index are fixed at mount, so a host that
+ * adds the layer later remounts the dock; they are no arg and no `MountDevtoolsOptions` field. The decision layer's sandbox
  * seam (`sandboxSeamOf(gates)`) is read at mount the same way and reaches the island the same way (ADR-QD-248).
  *
  * **The dock belongs in a root of its own.** A pause hides every root registered with the page, so a dock inside
@@ -119,12 +120,14 @@ export const devtoolsMount = Mount.make(
   { args: MountArgs },
   (node: Element, args, changes) =>
     Effect.gen(function* () {
-      const page = Option.getOrUndefined(yield* Effect.serviceOption(DevtoolsTimeTravel))?.page;
+      const timeTravel = Option.getOrUndefined(yield* Effect.serviceOption(DevtoolsTimeTravel));
+      const page = timeTravel?.page;
       const handle = yield* Effect.acquireRelease(
         Effect.sync(() =>
           mountDevtoolsWith(node, {
             ...optionsOf(args),
             page: page === undefined ? undefined : guardedPage(node, page),
+            commands: timeTravel?.commands,
             sandboxSeam: args.gates === undefined ? undefined : effectUiSandboxSeam(args.gates),
           }),
         ),

@@ -12,6 +12,8 @@ import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import { displayOfVerdict, dockText, explanationFix, explanationText, logLine } from "@qadi/devtools";
 import type { Counts, DockExplanation, LogLine, PairedEntry, Verdict } from "@qadi/devtools";
+import { causeCell } from "./CauseView.ts";
+import type { CauseCell, JoinRead } from "./CauseView.ts";
 import { PARTNER_KEY } from "./Grid.ts";
 import { treatmentOf } from "./VerdictTreatment.ts";
 import { inOrder } from "./Words.ts";
@@ -59,6 +61,8 @@ export interface LogRowView extends Omit<LogLine, "verdict"> {
   readonly pairHint: string | undefined;
   readonly differs: boolean;
   readonly continues: boolean;
+  /** The `cause` cell and its description, only while the dock has a join (BEH-QD-1074); `undefined` otherwise, and the grid has no such column. */
+  readonly cause: CauseCell | undefined;
 }
 
 /** The `id` cell's description: `trace {traceId} · span {spanId}`, a part left out when the record has none, `undefined` with neither. */
@@ -71,8 +75,12 @@ export const idDescription = (view: Pick<LogRowView, "traceId" | "spanId">): str
   return parts.length === 0 ? undefined : parts.join(separator);
 };
 
-/** The cells of `row`. */
-export const logRowView = (row: PairedEntry): LogRowView => {
+/**
+ * The cells of `row`, with the `cause` cell when `join` is given.
+ *
+ * The join reads the row's stamp and trace id and nothing else, so a row's other cells are the same with it and without it.
+ */
+export const logRowView = (row: PairedEntry, join?: JoinRead): LogRowView => {
   const line = logLine(row.entry);
   const pair = pairCue(row);
   return {
@@ -82,6 +90,7 @@ export const logRowView = (row: PairedEntry): LogRowView => {
     pairHint: pairHint(pair),
     differs: row.disagrees,
     continues: row.role === "Continuation",
+    cause: join === undefined ? undefined : causeCell(join.causeOf(line, join.index)),
   };
 };
 

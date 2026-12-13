@@ -442,10 +442,11 @@ function OpenDock(props: {
               announce={announce}
               titleId={ids.logTitle}
               focusPanel={sessions.panelFocus.request}
+              joins={sessions.joins}
             />
           )}
           {tab === "inspector" && (
-            <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} page={sessions.page} exporter={exporter} />
+            <Inspector model={model} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} page={sessions.page} exporter={exporter} joins={sessions.joins} />
           )}
           {tab === "changes" && (
             <ChangesPanel model={model} changes={changes} idBase={ids.panel} announce={announce} focusPanel={sessions.panelFocus.request} />
