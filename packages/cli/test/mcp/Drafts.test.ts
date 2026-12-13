@@ -199,6 +199,39 @@ describe("diff_policy naming a draft", () => {
     ),
   );
 
+  it.live("compares a draft named by to with no from against the newest revision it was drafted from, never NoEarlierRevision", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const decide = (policy: Policy, catalogue: typeof FIRST_CATALOGUE, id: string, at: number) =>
+          fixture.decide({
+            subject: "ed",
+            action: "docs.read",
+            resource: { id: "doc-1" },
+            policy,
+            roles: ["editor"],
+            declared: declaredPolicies(catalogue),
+            evaluationId: id,
+            at,
+          });
+        yield* decide(FIRST, FIRST_CATALOGUE, "ev-1", 1_000);
+        yield* decide(SECOND, SECOND_CATALOGUE, "ev-2", 2_000);
+        const secondRef = SECOND_CATALOGUE.refsOf(SECOND)[0] ?? "";
+        const client = yield* mcpClient(fixture, DEV);
+        yield* called(client, "draft_policy", DraftsHeld, { name: "doc-policy", policy: policyText(FIRST) });
+
+        const { answer } = yield* called(client, "diff_policy", DiffAnswer, { policy: "doc-policy", to: "doc-policy" });
+
+        expect(answer?._tag).toBe("Diffed");
+        expect(answer?._tag === "Diffed" && answer.compared).toEqual({
+          from: untrusted(secondRef, "id"),
+          to: untrusted("doc-policy", "id"),
+        });
+        expect(answer?._tag === "Diffed" && [answer.widenings.length, answer.narrowings.length]).toEqual([0, 1]);
+        expect(answer?.measured).toEqual({ draft: untrusted("doc-policy", "id") });
+      }),
+    ),
+  );
+
   it.live("answers NoEarlierRevision, still naming the draft, when the server holds no loaded policy of that name", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {

@@ -178,9 +178,13 @@ const recordedQuestions = (entries: ReadonlyArray<TimelineEntry>, older: Policy,
  * revisions, then `policyDiff` over the recorded questions.
  *
  * The backlog is read once, for the revisions and for the questions both. A revision a reference names is the catalogue's before a
- * record's (`resolvePolicy`), the newest is the catalogue's own policy of the name when it is not one already seen, and with no
- * revision before the newest there is nothing to compare (`NoEarlierRevision`). Nothing is evaluated outside `policyDiff`, which
- * runs every question sealed under fixtures and the deterministic clock (INV-QD-491), so no port route of the upstream is asked.
+ * record's (`resolvePolicy`). The chain of a name's revisions is the observed ones by first sight and then the catalogue's policy of
+ * the name, which counts as the newest: appended when no record holds it, and moved to the end when one does, so a catalogue that
+ * rolls back to an earlier revision is compared as the newest. With no `from`, the older revision is the one before the newer in that
+ * chain; a newer the chain does not hold (a catalogue name of another policy) is compared with the chain's newest, and a draft with the
+ * newest revision of its own name, the one it was drafted from. With nothing before it there is nothing to compare
+ * (`NoEarlierRevision`). Nothing is evaluated outside `policyDiff`, which runs every question sealed under fixtures and the
+ * deterministic clock (INV-QD-491), so no port route of the upstream is asked.
  */
 export const diffHandler =
   (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, drafts?: DraftOverlayShape | undefined) =>
@@ -200,16 +204,17 @@ export const diffHandler =
                 Result.map(resolvePolicy(ref, catalogue, observed), (policy): Revision => ({ label: ref, policy })),
               ),
         );
+      const chainOf = (name: string): ReadonlyArray<Revision> => {
+        const seen = observedRevisions(entries, name);
+        const declared = resolvePolicy(name, catalogue, []);
+        if (Result.isFailure(declared)) return seen;
+        const held = seen.filter((revision) => Equal.equals(revision.policy, declared.success));
+        const rest = seen.filter((revision) => !Equal.equals(revision.policy, declared.success));
+        return [...rest, ...(held.length === 0 ? [{ label: name, policy: declared.success }] : held)];
+      };
 
-      const seen = observedRevisions(entries, query.policy);
-      const declared = resolvePolicy(query.policy, catalogue, []);
-      const chain: ReadonlyArray<Revision> =
-        Result.isSuccess(declared) && !seen.some((revision) => Equal.equals(revision.policy, declared.success))
-          ? [...seen, { label: query.policy, policy: declared.success }]
-          : seen;
-
-      // The caller's own draft of the policy's name is the newest revision when no `to` was given, and the loaded policy, the
-      // newest of the chain, is the one before it.
+      const chain = chainOf(query.policy);
+      // The caller's own draft of the policy's name is the newest revision when no `to` was given.
       const drafted = query.to === undefined && drafts !== undefined ? yield* draftOf(drafts, query.policy) : undefined;
       const newer: Revision | undefined =
         drafted !== undefined
@@ -218,12 +223,12 @@ export const diffHandler =
             ? chain.at(-1)
             : yield* named(query.to);
       if (newer === undefined) return yield* Effect.fail(unknown(query.policy));
-      // The revision just before the newest one seen; `-1` (the newest is first, or is no revision seen) names none.
-      const before =
-        drafted !== undefined
-          ? chain.length - 1
-          : chain.findLastIndex((revision) => Equal.equals(revision.policy, newer.policy)) - 1;
-      const older = query.from === undefined ? chain[before] : yield* named(query.from);
+      const predecessor = (): Revision | undefined => {
+        if (newer.draft !== undefined) return (newer.draft === query.policy ? chain : chainOf(newer.draft)).at(-1);
+        const index = chain.findLastIndex((revision) => Equal.equals(revision.policy, newer.policy));
+        return index === -1 ? chain.at(-1) : chain[index - 1];
+      };
+      const older = query.from === undefined ? predecessor() : yield* named(query.from);
       const names = [older, newer].flatMap((revision) => (revision?.draft === undefined ? [] : [revision.draft]));
       if (older === undefined) return measuredAnswer<DiffAnswer>({ _tag: "NoEarlierRevision", revisions: chain.length }, names);
 

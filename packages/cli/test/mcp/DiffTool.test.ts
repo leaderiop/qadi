@@ -133,6 +133,61 @@ describe("diff_policy through the MCP machinery", () => {
     ),
   );
 
+  it.live("compares a to with no from against the revision before it in the chain, not the chain's newest", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const third = anyOf([hasRole("admin"), hasRole("editor"), hasRole("viewer")]);
+        const thirdCatalog = definePolicies({ "doc-policy": third });
+        yield* decideRevisions(fixture);
+        yield* fixture.decide({ subject: "vi", policy: third, roles: ["viewer"], declared: declaredPolicies(thirdCatalog), evaluationId: "ev-4", at: 4_000 });
+        const client = yield* mcpClient(fixture);
+        const first = FIRST_CATALOG.refsOf(FIRST)[0] ?? "";
+        const second = SECOND_CATALOG.refsOf(SECOND)[0] ?? "";
+
+        const middle = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy", to: second })).structured);
+        const oldest = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy", to: first })).structured);
+
+        expect(middle._tag === "Diffed" && middle.compared).toEqual({ from: untrusted(first, "id"), to: untrusted(second, "id") });
+        expect(oldest).toEqual({ _tag: "NoEarlierRevision", revisions: 3 });
+      }),
+    ),
+  );
+
+  it.live("compares a to the chain does not hold, a catalogue name of another policy, against the chain's newest", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        yield* decideRevisions(fixture);
+        const catalogue: CatalogueWire = { version: 1, policies: { "doc-policy-next": anyOf([hasRole("admin"), hasRole("viewer")]) }, roles: [] };
+        const client = yield* mcpClient(fixture, { catalogue });
+
+        const answer = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy", to: "doc-policy-next" })).structured);
+
+        expect(answer._tag === "Diffed" && answer.compared).toEqual({
+          from: untrusted(SECOND_CATALOG.refsOf(SECOND)[0] ?? "", "id"),
+          to: untrusted("doc-policy-next", "id"),
+        });
+      }),
+    ),
+  );
+
+  it.live("counts a catalogue that rolls back to an earlier observed revision as the newest, compared with the latest served", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        yield* decideRevisions(fixture);
+        const catalogue: CatalogueWire = { version: 1, policies: { "doc-policy": FIRST }, roles: [] };
+        const client = yield* mcpClient(fixture, { catalogue });
+
+        const answer = diffed((yield* callTool(client, "diff_policy", { policy: "doc-policy" })).structured);
+
+        expect(answer._tag === "Diffed" && answer.compared).toEqual({
+          from: untrusted(SECOND_CATALOG.refsOf(SECOND)[0] ?? "", "id"),
+          to: untrusted(FIRST_CATALOG.refsOf(FIRST)[0] ?? "", "id"),
+        });
+        expect(answer._tag === "Diffed" && [answer.widenings.length, answer.narrowings.length]).toEqual([0, 1]);
+      }),
+    ),
+  );
+
   it.live("caps an unknown policy's ref at the id bound once its controls are escaped", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {
