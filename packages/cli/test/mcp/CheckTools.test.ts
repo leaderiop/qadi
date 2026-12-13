@@ -1,4 +1,4 @@
-import { declaredPolicies, definePolicies, hasRelationship, hasRole } from "@qadi/core";
+import { declaredPolicies, definePolicies, hasRelationship, hasRole, obliged, obligation } from "@qadi/core";
 import type { CatalogueWire } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Clock from "effect/Clock";
@@ -9,7 +9,7 @@ import type * as Scope from "effect/Scope";
 import type * as McpTest from "effect/ai/McpTest";
 import { CheckAnswer, SimulateAnswer, ToolRefusal } from "../../src/mcp/Answers.ts";
 import { atOf, check, clockAt, simulateTool } from "../../src/mcp/CheckTools.ts";
-import { MCP_PREAMBLE } from "../../src/mcp/Untrusted.ts";
+import { MCP_PREAMBLE, untrusted } from "../../src/mcp/Untrusted.ts";
 import { fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream } from "../support/FixtureUpstream.ts";
 import { mcpClient } from "../support/McpHarness.ts";
@@ -37,6 +37,7 @@ const called = <S extends Schema.Top & { readonly DecodingServices: never }>(
       isError: result.isError === true,
       answer: result.isError === true ? undefined : Schema.decodeUnknownSync(schema)(result.structuredContent),
       refusal: result.isError === true ? Schema.decodeUnknownSync(Schema.fromJsonString(ToolRefusal))(text) : undefined,
+      structured: result.structuredContent,
       raw: JSON.stringify(result),
     };
   });
@@ -62,6 +63,48 @@ describe("check through the MCP machinery", () => {
         expect(answer?._tag === "Evaluated" && answer.obligations).toEqual([]);
         // Only the diagnostics probe reached the upstream: the policy came from the catalogue and the evaluation from no store.
         expect(fixture.requests.map((request) => request.url.replace(fixture.text, ""))).toEqual(["/__diagnostics"]);
+      }),
+    ),
+  );
+
+  it.live("answers an allow's visible fields and duties, fenced, and a denial's none", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const policy = obliged(obligation("audit-read", { level: 2 }, { advisory: true }), hasRole("member", { fields: ["title", "body"] }));
+        const client = yield* mcpClient(fixture, {
+          catalogue: { version: 1, policies: { limited: policy }, roles: [] },
+        });
+        const question = { policy: "limited", action: "docs.read", resource: DOC };
+
+        const allowed = yield* called(client, "check", CheckAnswer, { ...question, subject: MEMBER });
+        const denied = yield* called(client, "check", CheckAnswer, { ...question, subject: STRANGER });
+
+        expect(allowed.answer?._tag === "Evaluated" && allowed.answer.fields).toEqual({
+          _tag: "Fields",
+          names: [untrusted("title", "id"), untrusted("body", "id")],
+        });
+        expect(allowed.answer?._tag === "Evaluated" && allowed.answer.obligations).toEqual([
+          { id: untrusted("audit-read", "label"), advisory: true, attributes: untrusted('{"level":2}', "label") },
+        ]);
+        expect(denied.answer?._tag === "Evaluated" && [denied.answer.verdict, denied.answer.obligations]).toEqual(["Deny", []]);
+      }),
+    ),
+  );
+
+  it.live("refuses a subject and a resource that do not decode, naming the parameter and none of its text", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture, { catalogue: CATALOGUE });
+        const question = { policy: "doc-policy", subject: MEMBER, action: "docs.read", resource: DOC };
+
+        for (const [field, text] of [
+          ["subject", '{"id":7,"leaked":"hunter2"}'],
+          ["resource", '["hunter2"]'],
+        ] as const) {
+          const refused = yield* called(client, "check", CheckAnswer, { ...question, [field]: text });
+          expect([field, refused.refusal?._tag === "InputRefused" && refused.refusal.field]).toEqual([field, field]);
+          expect(refused.raw).not.toContain("hunter2");
+        }
       }),
     ),
   );
@@ -148,8 +191,7 @@ describe("simulate over fixture rows", () => {
         });
 
         expect(isError).toBe(false);
-        expect(answer).toEqual({ _tag: "Failed", error: expect.objectContaining({ _tag: "Untrusted" }) });
-        expect(answer?._tag).not.toBe("Evaluated");
+        expect(answer).toEqual({ _tag: "Failed", error: untrusted("MissingResourceId", "label") });
       }),
     ),
   );
@@ -169,6 +211,48 @@ describe("simulate over fixture rows", () => {
 
         expect(pinned.answer?._tag === "Evaluated" && pinned.answer.at).toBe("2026-12-10T09:02:14.000Z");
         expect(fixture.requests.length - requestsBefore).toBe(6);
+      }),
+    ),
+  );
+
+  it.live("answers no at when none was pinned, and none for a failure that was", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture, { catalogue: AUTHOR_POLICY });
+        const checked = yield* called(client, "check", CheckAnswer, {
+          policy: "author-only",
+          subject: JSON.stringify({ id: "alice" }),
+          action: "docs.edit",
+          resource: DOC,
+        });
+
+        const unpinned = yield* called(client, "simulate", SimulateAnswer, askedOf("{}"));
+        const failedPinned = yield* called(client, "simulate", SimulateAnswer, {
+          ...askedOf(ROW, { at: "2026-12-10T10:02:14Z" }),
+          resource: "{}",
+        });
+
+        expect(unpinned.structured).toEqual(checked.structured);
+        expect(Object.keys(unpinned.structured ?? {})).not.toContain("at");
+        expect(failedPinned.answer?._tag).toBe("Failed");
+        expect(Object.keys(failedPinned.structured ?? {})).not.toContain("at");
+      }),
+    ),
+  );
+
+  it.live("refuses a subject, a resource and fixtures that do not decode in simulate too, naming each", () =>
+    withFixture((fixture) =>
+      Effect.gen(function* () {
+        const client = yield* mcpClient(fixture, { catalogue: AUTHOR_POLICY });
+
+        for (const [field, text] of [
+          ["subject", '{"id":7}'],
+          ["resource", "[1]"],
+          ["fixtures", '{"history":3}'],
+        ] as const) {
+          const refused = yield* called(client, "simulate", SimulateAnswer, askedOf(ROW, { [field]: text }));
+          expect([field, refused.refusal?._tag === "InputRefused" && refused.refusal.field]).toEqual([field, field]);
+        }
       }),
     ),
   );
@@ -252,7 +336,7 @@ describe("a policy named by a held decision's ref", () => {
 });
 
 describe("the pinned clock", () => {
-  it.effect("is the instant at names for what runs under it, and the ambient clock without one", () =>
+  it.live("is the instant at names for what runs under it, and the ambient wall clock without one", () =>
     Effect.gen(function* () {
       const instant = Date.UTC(2026, 11, 10, 10, 2, 14);
 
@@ -260,7 +344,7 @@ describe("the pinned clock", () => {
       const ambient = yield* clockAt(undefined, Clock.currentTimeMillis);
 
       expect(pinned).toBe(instant);
-      expect(ambient).not.toBe(instant);
+      expect(Math.abs(ambient - Date.now())).toBeLessThan(60_000);
       expect(Option.getOrUndefined(atOf("2026-12-10T10:02:14Z"))).toBe(instant);
       expect(Option.isNone(atOf("2026-12-10T10:02:14"))).toBe(true);
     }),

@@ -213,10 +213,12 @@ export const simulateHandler =
       const subject = yield* decodeInput("subject", query.subject, SubjectText);
       const resource = yield* decodeInput("resource", query.resource, ResourceText);
       const fixtures = yield* decodeInput("fixtures", query.fixtures, FixturesText);
-      const at = query.at === undefined ? Option.none() : atOf(query.at);
-      if (query.at !== undefined && Option.isNone(at)) {
+      // `Some(None)` is an `at` that was given and is no instant; `None` is no `at` at all.
+      const given = Option.fromUndefinedOr(query.at).pipe(Option.map(atOf));
+      if (Option.exists(given, Option.isNone)) {
         return yield* Effect.fail<ToolRefusal>({ _tag: "InputRefused", field: "at", reason: "Malformed" });
       }
+      const at = Option.flatten(given);
       const policy = yield* policyOf(upstream, using, catalogue, query.policy);
       const outcome = yield* clockAt(
         Option.getOrUndefined(at),

@@ -36,6 +36,14 @@ describe("resolvePolicy", () => {
     }
   });
 
+  it("reads only a decision's ref: an obligation record naming the same ref is no policy", () => {
+    const obligation: StoredRecord = JSON.parse(
+      JSON.stringify({ environment: "Server", record: { _tag: "Obligation", policy: MEMBER, policyRef: REF } }),
+    );
+
+    expect(Result.isFailure(resolvePolicy(REF, undefined, [obligation]))).toBe(true);
+  });
+
   it("never reads an inherited member of the catalogue as a name", () => {
     for (const ref of ["toString", "constructor", "__proto__", "hasOwnProperty"]) {
       expect(Result.isFailure(resolvePolicy(ref, CATALOGUE, []))).toBe(true);
