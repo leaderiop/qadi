@@ -9,6 +9,7 @@ import * as CliError from "effect/cli/CliError";
 import { CredentialOnArgv, DuplicateCredential, HeaderFlagMalformed, HeadersMalformed } from "../src/Credentials.ts";
 import { EXIT_NUMBERS, ExitCode, exitCodeOf, exitTeardown, type CliRefusal } from "../src/ExitCode.ts";
 import { ListenFailed, PortInUse, TooManyUpstreams } from "../src/devtools/Serve.ts";
+import { DuplicateEnvironment, UpstreamAt } from "../src/devtools/Upstreams.ts";
 import { DecisionNotRetained } from "../src/Explain.ts";
 import { qadiCommand } from "../src/Program.ts";
 import {
@@ -73,6 +74,12 @@ describe("exitCodeOf", () => {
     [new ListenFailed({ port: 80, cause: "EACCES" }), "Unreachable"],
     [new TooManyUpstreams({ given: 17, max: 16 }), "Usage"],
     [new UpstreamMalformed({ stage: "Malformed" }), "Malformed"],
+    [new DuplicateEnvironment({ i: 1, j: 2, environment: "server" }), "Usage"],
+    [new UpstreamAt({ index: 2, refusal: new UpstreamRefused({ status: 403 }) }), "Refused"],
+    [new UpstreamAt({ index: 2, refusal: new UpstreamRedirected({ status: 302 }) }), "Refused"],
+    [new UpstreamAt({ index: 2, refusal: new NoDiagnosticsRoute() }), "Refused"],
+    [new UpstreamAt({ index: 3, refusal: new UpstreamUnreachable({ label: "https://api.example.test", cause: "TransportError" }) }), "Unreachable"],
+    [new UpstreamAt({ index: 3, refusal: new UpstreamMalformed({ stage: "NotJson" }) }), "Malformed"],
   ];
 
   it("maps each refusal to its code", () => {
