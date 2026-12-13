@@ -20,6 +20,9 @@ export const perFileFloor = [
   "packages/cli/src/devtools/Proxy.ts",
   "packages/cli/src/devtools/Upstreams.ts",
   "packages/cli/src/mcp/Untrusted.ts",
+  "packages/cli/src/mcp/ToolGrant.ts",
+  "packages/cli/src/mcp/McpRedaction.ts",
+  "packages/cli/src/mcp/ListDecisions.ts",
   "packages/cli/island/Session.ts",
 ];
 
@@ -36,9 +39,9 @@ export const perFileFloor = [
  * `IslandContract.ts` holds no mutable logic: it is one schema and one decoder call, which its tests pin), the proxy's request guards
  * (`devtools/Guards.ts`: which Host, Origin and method are refused, with which status) and the per-run secret
  * (`devtools/Secret.ts`: its length and alphabet, and that only the whole secret matches) and the proxy (`devtools/Proxy.ts`: which
- * index and path are forwarded, which headers cross each way), the catalogue read (`Files.ts`: which stage each refused file is, and that no byte of it is kept) and the upstream admission (`devtools/Upstreams.ts`: which upstream is refused first, with which place, and which two collide on an environment). Each later plan adds the pure
+ * index and path are forwarded, which headers cross each way), the catalogue read (`Files.ts`: which stage each refused file is, and that no byte of it is kept) and the upstream admission (`devtools/Upstreams.ts`: which upstream is refused first, with which place, and which two collide on an environment), and the MCP's tool-grant table (`mcp/ToolGrant.ts`: which capability each tool asks for, in which order, and which refusal each failure is), its redaction (`mcp/McpRedaction.ts`: what of a record an agent may see) and `list_decisions` (`mcp/ListDecisions.ts`: the filters, the limit, and which count is held, shown and dropped). Each later plan adds the pure
  * modules it writes here and to `perFileFloor` and to `EXPECTED_FLOOR` in `scripts/check-mutation-files.mjs`
- * together: the tool-grant table and the mode computation.
+ * together: the mode computation.
  *
  * Left out on purpose: `bin/qadi.ts`, which only composes the Node layers and hands the teardown to the runtime,
  * `src/Program.ts`, the command tree that each command's own module joins, and the stdio server, which is
@@ -93,6 +96,9 @@ export default {
     "packages/cli/src/devtools/Proxy.ts",
     "packages/cli/src/devtools/Upstreams.ts",
     "packages/cli/src/mcp/Untrusted.ts",
+    "packages/cli/src/mcp/ToolGrant.ts",
+    "packages/cli/src/mcp/McpRedaction.ts",
+    "packages/cli/src/mcp/ListDecisions.ts",
     "packages/cli/island/Session.ts",
   ],
 
