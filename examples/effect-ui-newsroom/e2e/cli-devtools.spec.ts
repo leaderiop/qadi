@@ -18,13 +18,18 @@ import { cliText, dockText, sandboxText } from "@qadi/devtools";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
 import { SESSION_COOKIE } from "../src/server/session.ts";
-import { startDevtools } from "./support/QadiProcess.ts";
+import { startEdgeUpstream } from "./support/EdgeUpstream.ts";
+import type { EdgeUpstream } from "./support/EdgeUpstream.ts";
+import { runDevtools, startDevtools } from "./support/QadiProcess.ts";
 import type { RunningQadi } from "./support/QadiProcess.ts";
 
 const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 
 /** The production server the Playwright config starts. */
 const UPSTREAM = "http://localhost:3221";
+
+/** The development server it starts beside it: it reports environment `Server` too. */
+const DEVELOPMENT_UPSTREAM = "http://localhost:3222";
 
 /** The request header the proxy compares with the link's secret, as `qadi devtools` names it. */
 const SESSION_HEADER = "x-qadi-session";
@@ -113,11 +118,16 @@ const openServed = async (page: Page, link: string): Promise<Locator> => {
 /** Every `qadi` this case started, stopped at its end by its own pid. */
 const started: Array<RunningQadi> = [];
 
+/** Every edge upstream this case started. */
+const edges: Array<EdgeUpstream> = [];
+
 test.afterEach(async () => {
+  // The bin first: its stream to an edge upstream is a connection the upstream's close would otherwise wait for.
   for (const run of started.splice(0)) {
     await run.stop();
     expect(run.alive(), `qadi ${run.pid} is gone`).toBe(false);
   }
+  for (const edge of edges.splice(0)) await edge.stop();
 });
 
 test.describe("qadi devtools in front of the newsroom's production server (DVCLI-02, DVCLI-03)", () => {
@@ -164,13 +174,17 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     expect(new URL(page.url()).hash).toBe("");
 
     // A reload has no fragment, so there is no session: the page says so, draws no dock and asks the proxy for nothing.
-    const asked: Array<string> = [];
-    page.on("request", (made) => asked.push(new URL(made.url()).pathname));
+    // The old document's last in-flight probes may still be recorded: only what follows the reload's own document request counts.
+    const asked: Array<{ readonly path: string; readonly type: string }> = [];
+    page.on("request", (made) => asked.push({ path: new URL(made.url()).pathname, type: made.resourceType() }));
     await page.reload();
     await expect(page.getByText(cliText.page.noSession)).toBeVisible();
     await page.waitForLoadState("networkidle");
     await expect(dockOf(page)).toHaveCount(0);
-    expect(asked.filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
+    const reloaded = asked.findIndex((made) => made.type === "document");
+    expect(reloaded, "the control: the reload's own document request was seen").toBeGreaterThanOrEqual(0);
+    const fromReload = asked.slice(reloaded).map((made) => made.path);
+    expect(fromReload.filter((path) => path.startsWith("/u/") || path.startsWith("/qadi-cli/"))).toEqual([]);
 
     // A request that carries no session header is refused with no body, a request that carries it is served: the refusal is the header's.
     const route = `${qadi.origin}/u/0/__diagnostics`;
@@ -266,5 +280,34 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     });
     expect([refused.status(), await refused.text()]).toEqual([403, ""]);
     expect(Object.keys(refused.headers()).filter((name) => name.startsWith("access-control-"))).toEqual([]);
+  });
+
+  test("two upstreams that report different environments share one dock: the strip lists both and each is streamed once", async ({ page, request }) => {
+    const edge = await startEdgeUpstream();
+    edges.push(edge);
+    const qadi = await startDevtools([UPSTREAM, edge.url], await editorHeaders(request));
+    started.push(qadi);
+    const streams = watchStreams(page);
+    const dock = await openServed(page, qadi.link);
+
+    // The upstreams item says how many there are and whose grants the dock holds, and its description names both, in the order they were given.
+    const item = dock.locator(".qd-strip-item--upstreams");
+    await expect(item).toContainText(cliText.upstreamsStrip(2));
+    await expect(item).toContainText(cliText.upstreamsDescription([UPSTREAM, edge.url]));
+    await expect(page).toHaveTitle(cliText.pageTitle(2));
+
+    // One event stream per upstream, each by its own index; a stream opened twice would show here after the dock has settled.
+    await expect.poll(() => [...streams()].sort()).toEqual(["/u/0/__decisions", "/u/1/__decisions"]);
+    await page.waitForTimeout(1_000);
+    expect([...streams()].sort()).toEqual(["/u/0/__decisions", "/u/1/__decisions"]);
+  });
+
+  test("two upstreams that report the same environment are refused at startup with exit code 2", async ({ request }) => {
+    // The production and the development server of this suite both report `Server`.
+    const refused = await runDevtools([UPSTREAM, DEVELOPMENT_UPSTREAM], await editorHeaders(request));
+    expect(refused.code).toBe(2);
+    expect(refused.stderr).toContain(cliText.duplicateEnvironment(1, 2, "Server"));
+    // Nothing was served: no link was printed, so there is nothing to open.
+    expect(refused.stdout).toBe("");
   });
 });

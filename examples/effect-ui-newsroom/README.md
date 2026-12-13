@@ -214,6 +214,17 @@ sandbox (the binding's own entries read a sandbox-first value of their own, `qad
 
 Open the dock with `Alt+Shift+Q`, or from its pill once it has loaded.
 
+### The dock through `qadi devtools`
+
+The same production server can be read from outside the page. `@qadi/cli` is a development dependency here, so
+`pnpm exec qadi devtools http://localhost:3221 --port 0` (with the session cookie in `QADI_HEADERS`, for example
+`Cookie: qadi_session=editor`, never a flag) serves the production dock on `127.0.0.1` and prints the link, whose
+fragment is the run's key. The page reads the key once and drops it from the address, holds no cookie of its own, and
+the proxy refuses a page from any other origin. Each upstream must report its own environment: this app's production and
+development servers both report `Server`, so naming both is refused with exit code 2, and a second upstream that reports
+`Edge` shares the one dock. `e2e/cli-devtools.spec.ts` drives all of it in Chromium against the e2e build (the second
+upstream is `e2e/support/EdgeUpstream.ts`, the bin is `e2e/support/QadiProcess.ts`).
+
 ---
 
 ## What building it found
