@@ -329,6 +329,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-fault-live { flex: 1 1 100%; min-width: 0; }`,
   `@container (width < 560px) { .qd-fault-port { flex-basis: 100%; } }`,
   `.qd-strip-item--faults { font-variant-numeric: tabular-nums; }`,
+  `.qd-strip-item--upstreams { font-variant-numeric: tabular-nums; }`,
   `.qd-strip-action { min-height: var(--qd-space-xl); padding: 0 var(--qd-space-sm); }`,
   // The Sandbox tab (ADR-QD-248): its sections a column `--qd-space-lg` apart; the on row and a hold row wrap by item, and a segment wraps
   // between buttons, never inside one.

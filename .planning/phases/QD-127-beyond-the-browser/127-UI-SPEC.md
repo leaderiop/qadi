@@ -98,7 +98,7 @@ standing rule: take the cleanest and most complete option consistent with 122 to
 |----------|-------|
 | Tool | none. Unchanged from 122 to 126: the dock is an island in an open shadow root with one constant stylesheet (`ISLAND_CSS`). There is no `components.json`, no Tailwind and no registry. The terminal surface has no design system: its "styles" are the closed SGR set under Color. |
 | Preset | not applicable |
-| Component library | none. Existing classes are reused before any new one: `.qd-chip`, `.qd-button`, `.qd-strip-action`, `.qd-insp-ids`, `.qd-muted`, `.qd-ink--error`, `.qd-cell`, `.qd-col-policy`, `.qd-strip-item`, `.qd-strip-dot--muted`, `.qd-visually-hidden`. New classes: `.qd-chip-action` (the same declarations as `.qd-strip-action`; the planner may write one rule for both), `.qd-col-cause`, `.qd-insp-cause`, `.qd-insp-trace-result` and `.qd-strip-item--upstreams`. |
+| Component library | none. Existing classes are reused before any new one: `.qd-chip`, `.qd-button`, `.qd-strip-action`, `.qd-insp-ids`, `.qd-muted`, `.qd-ink--error`, `.qd-cell`, `.qd-col-policy`, `.qd-strip-item`, `.qd-strip-dot--muted`, `.qd-visually-hidden`. New classes, as built: `.qd-insp-trace` (the chip's row), `.qd-col-cause`, `.qd-insp-cause` and `.qd-strip-item--upstreams`; `.qd-chip`, `.qd-chip-action` and `.qd-insp-trace-result` were not needed once the chip became a row of its own (Layout and Components). |
 | Icon library | none. No glyph is added. The terminal reuses the dock's text glyphs `✓ ✕ ○ !` for explanation and why-not leaves, each paired with its words. |
 | Font | The dock: 122's system monospace stack, unchanged. The terminal: the user's terminal font. The CLI sets none. |
 
@@ -138,22 +138,20 @@ never a raw px literal for spacing.
 
 | Token | Value | Usage in this phase |
 |-------|-------|---------------------|
-| `--qd-space-xs` | 4px | The gap inside the chip (between `trace`, the id and the action); the bottom margin of the cause line and the copy-result line (as `.qd-insp-ids`); the gap inside the upstreams strip item (as `.qd-strip-item`) |
-| `--qd-space-sm` | 8px | The chip's leading inline padding (as `.qd-chip`); the chip action's inline padding (as `.qd-strip-action`) |
+| `--qd-space-xs` | 4px | The bottom margin of the cause line and the chip's row (as `.qd-insp-ids`); the gap inside the upstreams strip item (as `.qd-strip-item`) |
+| `--qd-space-sm` | 8px | The gap between the chip row's parts (the action, `Select trace id` and the result), as built |
 | `--qd-space-md` | 12px (inherited from 122 on purpose, not a new step) | none new |
 | `--qd-space-lg` | 16px | The gap between strip items (as `.qd-strip`, unchanged) |
-| `--qd-space-xl` | 24px | The chip action's minimum height |
-| `--qd-space-2xl` | 32px | The `Select trace id` button's height (as `.qd-button`) |
+| `--qd-space-xl` | 24px | none new (as built, the chip's action is a 32px `.qd-button`) |
+| `--qd-space-2xl` | 32px | The chip action's and `Select trace id`'s height (as `.qd-button`) |
 | `--qd-space-3xl` | 48px | none new |
 
 **Exceptions** (inherited, none new):
 
 | Value | Where | Why |
 |-------|-------|-----|
-| 24px (`--qd-space-xl`) | The chip action's height | This is 126's strip-action exception. The ids line is one 18px text line, and a 32px button would make it two and a half lines tall in a 230px panel. 24px meets WCAG 2.2 SC 2.5.8 (24 by 24). (decided autonomously) |
 | 12px | Row and card padding | Inherited `--qd-space-md` exception of 122 to 126. |
-| 10px | `.qd-chip`'s border radius | The existing chip shape: a radius, not spacing. |
-| 1px | The chip's border, the grid's hairlines | Hairlines (122). |
+| 1px | The grid's hairlines | Hairlines (122). |
 | `minmax(0, 1fr)` | The `cause` column's track | The `policy` column's track (124): a fraction of the grid, not a fixed size. |
 
 **The terminal.** Spacing is counted in character cells, not CSS, and the steps are 1 and 2 cells:
@@ -196,7 +194,7 @@ blinks.
 | Role | Value | Usage |
 |------|-------|-------|
 | Dominant (60%) | `--qd-surface` (`#14161a` dark, `#f7f8fa` light) | The Inspector panel, the Log grid's body, the cause cells |
-| Secondary (30%) | `--qd-raised` (`#1c1f26` dark, `#eceff3` light) | The chip's fill (`.qd-chip`); the chip action and `Select trace id` (`.qd-button`) |
+| Secondary (30%) | `--qd-raised` (`#1c1f26` dark, `#eceff3` light) | The chip action and `Select trace id` (`.qd-button`) |
 | Accent (10%) | `--qd-accent` (`#4ea1ff` dark, `#0b57c9` light) | 122's reserved list only, with nothing added (below) |
 | Destructive | `--qd-deny` / `--qd-deny-solid` | Deny facts only. This phase adds no deny use and no destructive action. |
 | Caution (semantic) | `--qd-warn` | The copy results `Unavailable` and `Refused` (`.qd-ink--error`) |
@@ -219,9 +217,8 @@ The join is a fact about the record's context, not a "where am I" signal.
 
 | Element | Treatment | Pinned pair (dark / light) |
 |---------|-----------|----------------------------|
-| The chip | `--qd-raised` fill, 1px `--qd-border`, inherits the ids line's `--qd-muted` text | `muted` on `raised` 5.34 / 6.81 (126) |
 | The chip action and `Select trace id` | `.qd-button`: `--qd-text` on `--qd-raised`, 1px `--qd-border-strong` | `text` on `raised` (122); boundary `border-strong` on `raised` (122) |
-| The focus ring on the chip action | accent, 2px, offset 2px; it sits on `--qd-raised` inside the chip | `accent` on `raised` 6.18 / 5.65 (126) |
+| The focus ring on the chip action | accent, 2px, offset 2px; it sits on `--qd-surface` around the button | `accent` on `surface` (122) |
 | Copy result `Copied` | `--qd-muted` | `muted` on `surface` 5.87 / 7.39 |
 | Copy results `Unavailable` and `Refused` | `--qd-warn` (`.qd-ink--error`) | `warn` on `surface` 8.02 / 6.51 |
 | `cause` cells, all three states, and the cause line | `--qd-muted` (as `.qd-col-id, .qd-col-policy`) | `muted` on `surface` 5.87 / 7.39; on the selected row as `id` and `policy` are today |
@@ -279,7 +276,7 @@ The voice is 122's: plain, cause first, one fix, no marketing, no exclamation ma
 
 | Element | Copy |
 |---------|------|
-| Chip content | `trace` then the full trace id in `<code>`. It is the ids line's existing `trace {traceId}` part, now drawn as a chip in development. |
+| Chip content | The ids line's existing `trace {traceId}` part, unchanged, the id in `<code>`; the chip is the row of its action under the ids and cause lines. |
 | Action (`dockText.joins.copyTrace`) | `Copy for Effect DevTools` |
 | Action description (`aria-describedby` a visually hidden span, mirrored in `title`) | `Effect DevTools receives this trace when the app that made the decision provides Effect's DevTools layer.` |
 | Result `Copied` (visible and announced) | `Trace id copied. In Effect DevTools, open the Tracer and find the trace with this id.` |
@@ -297,7 +294,7 @@ no open-trace request). No word on screen says the chip opens anything.
 | `causedBy` answer | `cause` cell (visible) | Cell description and Inspector line |
 |-------------------|------------------------|--------------------------------------|
 | `Command { name, path }` | `{name} ({path})`, e.g. `Publish (Article/editor)` | `caused by Command {name} ({path})`, e.g. `caused by Command Publish (Article/editor)` |
-| `NoCommandRecorded` | `none recorded` | `no command recorded for this trace` |
+| `NoCommandRecorded` | `none recorded` | `no recorded command began this trace` |
 | `NotRecording` | `not covered` | `the command index does not cover this decision: it started after it, or dropped its oldest entries to make room` |
 
 - **The header and the line.** The column header is `cause`. In the Inspector, the line's prefix is `caused by`.
@@ -490,18 +487,26 @@ write nothing upstream, and `devtools` forwards only `GET`s (D-18). No confirmat
   - **Why not the row.** A Log row is one roving focus target in a virtualised grid (122). A control inside a row would
     add a tab stop per row and break the grid pattern.
   - **The cost.** The chip is one Enter away from any row, and 124 already repeats every id in full there.
-- **Markup.** In `.qd-insp-ids`, the `trace {traceId}` part becomes
-  `<span class="qd-chip qd-trace-chip" data-testid="qadi-trace-chip">`. It holds:
-  - the word `trace`;
-  - the id in `<code data-testid="qadi-inspector-trace-id" tabindex="-1">`, which keeps 124's test id, is
-    `overflow-wrap: anywhere` and is selectable;
-  - the action `<button class="qd-button qd-chip-action" type="button">`.
+- **Markup, as built and reviewed (amended in the phase's review fix, UI fixes 4 and 5).** The ids line keeps 124's text and
+  DOM: `trace {traceId}` stays in it, the id in `<code data-testid="qadi-inspector-trace-id" tabindex="-1">`, and no button or
+  hidden span sits inside it. The chip is a row of its own, `<div class="qd-insp-trace" data-testid="qadi-inspector-trace-chip">`,
+  directly under the ids line and the `caused by` line. It holds:
+  - the action `<button class="qd-button" type="button" data-testid="qadi-trace-copy">`, at `.qd-button`'s 32px;
+  - its description, a visually hidden span the action's `aria-describedby` names, mirrored in `title`;
+  - `Select trace id` (`.qd-button`), after `Unavailable` or `Refused` only;
+  - the copy result, a `<span data-testid="qadi-trace-result">`, muted or warn by result.
 
-  The chip is `inline-flex; flex-wrap: wrap; max-width: 100%; vertical-align: middle`, with `gap: var(--qd-space-xs)`.
+  The row is `display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm)`, with `.qd-insp-ids`' bottom margin.
+  Why it is not the chip drawn earlier (plan 33's recorded reason): the ids line's text is pinned by `InspectorViews.test.ts`
+  and by the cause line's `directly under the ids line` test, and the off join must read exactly as 124 did, so nothing may be
+  added inside the ids line. A row under it keeps both, and 32px is the ordinary button height there, so 126's 24px
+  strip-action exception is not needed. `.qd-chip`, `.qd-trace-chip`, `.qd-chip-action` and `.qd-insp-trace-result` are not
+  used.
 - **The copy.** The action goes through `src/Clipboard.ts`'s `copyText`, from the click handler only (§13b). The chip is
   the third caller, beside Raw JSON and the test export, and the planner adds it to that AGENTS.md §13 sentence.
-- **The result line.** `<p class="qd-insp-trace-result">` sits directly under the ids line, muted or warn by result. It
-  persists until the next copy or a new selection, and is announced politely.
+- **The result.** The copy result sits in the chip's row after the buttons, muted or warn by result; at 280px the row wraps
+  after the buttons, so the sentence takes a line of its own and is never truncated. It persists until the next copy or a new
+  selection, and is announced politely.
 - **`Select trace id`.** It renders beside the action only after `Unavailable` or `Refused`. It selects the id's text
   with `globalThis.getSelection()?.selectAllChildren(code)` and moves focus to the `<code>` with the ring.
   - This is the island's third Selection API call, after `RawJsonPanel.tsx` and `TestExportPanel.tsx`. The planner adds it
@@ -579,8 +584,8 @@ The page around it is the browser's canvas in the viewer's scheme, with no other
 
 | Surface | 320px bottom dock at a 1280px viewport (container about 1250px, panel about 230px) | 280px side dock (container under 400px) |
 |---------|------------------------------------------------------------------------------------|------------------------------------------|
-| Ids line with the chip | One line. The evaluation id (about 36 characters), the trace chip (32 hex characters and the 24px action, about 190px) and the span id total about 1,000px. | Wraps between parts. The chip wraps inside itself: the id breaks anywhere, and the action drops under it. Nothing passes the dock's right edge. |
-| Copy result line | One line | Wraps; never truncated |
+| Ids line | One line, as 124 drew it | Wraps between parts; the id breaks anywhere. Nothing passes the dock's right edge. |
+| The chip's row (action, `Select trace id`, result) | One line | Wraps after the buttons, so the result takes its own line; never truncated |
 | Cause line | One line | Wraps; never truncated |
 | Log grid | Ten columns while an index is held; `cause` ellipsized | `env`, `subject`, `action`, `resource`, `verdict` only (122/124); `cause` hidden |
 | Upstreams strip item | One item on the strip's line | Wraps onto its own strip line |
@@ -589,7 +594,7 @@ The page around it is the browser's canvas in the viewer's scheme, with no other
 1. **The plain-page production build** (`examples/plain-page`, vite preview, 1280×800). Select a row whose record carries
    a trace id:
    - `qadi-inspector-trace-id` has the id;
-   - there is no `qadi-trace-chip`, no button named `Copy for Effect DevTools` and no `qadi-inspector-cause`;
+   - there is no `qadi-inspector-trace-chip`, no button named `Copy for Effect DevTools` and no `qadi-inspector-cause`;
    - the Log header has nine column headers.
 2. **The newsroom production build.** The same three absences in an Effect UI host.
 3. **The newsroom development e2e** (never on 3211 or 3212):
@@ -653,7 +658,7 @@ Applicable state considerations resolved: 31 covered, 5 backstop, 2 unresolved.
 | error | Copy unavailable or refused | ✅ covered | The warn sentence plus `Select trace id`, which selects the id and focuses it. |
 | partial | Production build | ✅ covered | No chip markup and no action; the ids line is byte-identical to 124's. |
 | populated | Cause, `Command` | ✅ covered | The cell reads `{name} ({path})`, and the description and Inspector line read `caused by Command {name} ({path})`. |
-| partial | Cause, `NoCommandRecorded` | ✅ covered | The cell reads `none recorded`, the line `no command recorded for this trace`; never blank, never `no cause`. |
+| partial | Cause, `NoCommandRecorded` | ✅ covered | The cell reads `none recorded`, the line `no recorded command began this trace`; never blank, never `no cause`. |
 | partial | Cause, `NotRecording` | ✅ covered | The cell reads `not covered`; the line says the index started after the decision or dropped its oldest entries. |
 | empty | No command index (React host, plain page, production, CLI dock) | ✅ covered | No `cause` column and no cause line; nine columns stay. |
 | overflow | Long command name or path | ✅ covered | The cell ellipsizes, and the description, `title` and Inspector line hold the whole text, wrapping. |

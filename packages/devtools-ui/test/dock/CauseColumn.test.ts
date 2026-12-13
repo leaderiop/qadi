@@ -7,6 +7,7 @@ import { CausedBy, dockText, entryKey } from "@qadi/devtools";
 import type { CommandIndex } from "@qadi/devtools";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
+import { declarationsOf } from "../styles/cssRule.ts";
 import { inAct } from "./act.ts";
 import { bodyRows, cellsOf, decisionRecord, goTo, mountOpen } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
@@ -168,5 +169,9 @@ describe("the cause column's stylesheet (BEH-QD-1074)", () => {
     expect(track).toBeLessThan(narrow);
     expect(ISLAND_CSS).toContain(".qd-col-policy, .qd-col-cause { display: none; }");
     expect(ISLAND_CSS).toContain(".qd-insp-ids, .qd-insp-cause, .qd-insp-erased {");
+  });
+
+  it("keeps the upstreams strip item's digits aligned, as the faults item's are (`2 upstreams`, `1 of 2`)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-strip-item--upstreams", {}).get("font-variant-numeric")).toBe("tabular-nums");
   });
 });
