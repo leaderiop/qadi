@@ -1,3 +1,4 @@
+import type { Redaction } from "@qadi/core";
 import * as Layer from "effect/Layer";
 import * as McpServer from "effect/ai/McpServer";
 import * as Toolkit from "effect/ai/Toolkit";
@@ -12,8 +13,11 @@ import { listDecisions, listDecisionsHandler } from "./ListDecisions.ts";
  */
 export const ReadToolkit = Toolkit.make(listDecisions);
 
-/** The read toolkit registered with the MCP server, its handlers reading `upstream` and asking it for their grants on every call. */
-export const readToolkitLayer = (upstream: Upstream) =>
+/**
+ * The read toolkit registered with the MCP server, its handlers reading `upstream`, asking it for their grants on every call and
+ * projecting every record they read by `using`.
+ */
+export const readToolkitLayer = (upstream: Upstream, using: Redaction) =>
   McpServer.toolkit(ReadToolkit).pipe(
-    Layer.provide(ReadToolkit.toLayer({ list_decisions: listDecisionsHandler(upstream) })),
+    Layer.provide(ReadToolkit.toLayer({ list_decisions: listDecisionsHandler(upstream, using) })),
   );

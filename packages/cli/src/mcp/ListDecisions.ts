@@ -1,4 +1,4 @@
-import type { StoredRecord } from "@qadi/core";
+import type { Redaction, StoredRecord } from "@qadi/core";
 import { applyFilters, DEFAULT_TIMELINE_CAPACITY, emptyTimeline, ingestAll, logLine } from "@qadi/devtools";
 import type { Filters, TimelineEntry } from "@qadi/devtools";
 import * as DateTime from "effect/DateTime";
@@ -11,7 +11,7 @@ import { LIST_DECISIONS_DEFAULT_LIMIT, LIST_DECISIONS_MAX_LIMIT, TOOL_FILTER_BOU
 import type { Upstream } from "../Upstream.ts";
 import { DecisionList, ToolRefusal, VerdictWord } from "./Answers.ts";
 import type { DecisionRow } from "./Answers.ts";
-import { projected } from "./McpRedaction.ts";
+import { mcpRedaction, projected } from "./McpRedaction.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
 import { checkedId, MCP_PREAMBLE, untrusted } from "./Untrusted.ts";
 
@@ -73,17 +73,18 @@ const rowOf = (entry: TimelineEntry): DecisionRow => {
 /**
  * The answer to one `list_decisions` call over the records the upstream held.
  *
- * Every record is projected by the MCP's own redaction first (`projected`), and only then folded into the dock's timeline and
+ * Every record is projected by `using` first (`projected`, the MCP's own redaction unless the operator loosened its resource), and only then folded into the dock's timeline and
  * filtered by the dock's own `applyFilters`, so a filter can never match text the projection took out and an agent cannot use
  * one to probe it. The newest `limit` matching rows are answered in the log's order.
  */
 export const decisionListOf = (
   backlog: ReadonlyArray<StoredRecord>,
   query: ListDecisionsParameters,
+  using: Redaction = mcpRedaction,
 ): DecisionList => {
   const timeline = ingestAll(
     emptyTimeline({ capacity: Math.max(DEFAULT_TIMELINE_CAPACITY, backlog.length) }),
-    backlog.map((stored) => projected(stored)),
+    backlog.map((stored) => projected(stored, using)),
   );
   const filters: Filters = { text: query.text ?? "", environment: query.environment, verdict: query.verdict };
   const matched = applyFilters(timeline.entries, filters);
@@ -99,16 +100,16 @@ export const decisionListOf = (
 };
 
 /**
- * The handler of `list_decisions` for one upstream: the grants first, then one read of the backlog, then {@link decisionListOf}.
+ * The handler of `list_decisions` for one upstream: the grants first, then one read of the backlog, then {@link decisionListOf} under `using`.
  *
  * A token that lacks `read` is answered `NotGranted`, and an upstream that cannot answer is answered `UpstreamUnavailable`, both
  * before or instead of any record (T-127-88).
  */
 export const listDecisionsHandler =
-  (upstream: Upstream) =>
+  (upstream: Upstream, using: Redaction) =>
   (query: ListDecisionsParameters): Effect.Effect<DecisionList, ToolRefusal> =>
     Effect.gen(function* () {
       yield* requireGrants(upstream, "list_decisions");
       const backlog = yield* readBacklog(upstream).pipe(Effect.scoped, Effect.mapError(toolRefusal));
-      return decisionListOf(backlog, query);
+      return decisionListOf(backlog, query, using);
     });

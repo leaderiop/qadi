@@ -37,3 +37,17 @@ export const LIST_DECISIONS_MAX_LIMIT = 200;
 
 /** The longest `environment` or `text` filter an MCP tool accepts: as long as an id, since it is matched against ids and labels. */
 export const TOOL_FILTER_BOUND = 256;
+
+/** The most field paths `qadi mcp --redact paths:<a,b>` names: a resource's own fields are few, and each path is a name the operator typed. */
+export const REDACT_PATHS_MAX = 32;
+
+/** The longest one `--redact` path: a dotted field path, longer than any a policy reads and short enough that a flag stays a line. */
+export const REDACT_PATH_BOUND = 128;
+
+/**
+ * The most characters of structured tool input an MCP tool accepts, in the parameter's own schema.
+ *
+ * A subject, a resource, fixture rows or a draft policy arrive as JSON text (ADR-QD-249). The cap is checked before the handler runs,
+ * so nothing larger reaches `untrustedDecoder`, and it sits above the largest cap a field of a record carries.
+ */
+export const INPUT_TEXT_BOUND = 100_000;

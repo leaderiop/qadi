@@ -1,3 +1,4 @@
+import type { Redaction } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as McpProtocol from "effect/ai/McpProtocol";
@@ -11,6 +12,7 @@ import { stateLineOf, TailState } from "../TailLine.ts";
 import { makeUpstream, parseUpstream } from "../Upstream.ts";
 import type { Upstream } from "../Upstream.ts";
 import { CliVersion } from "../Version.ts";
+import { mcpRedactionOf, redactFlag } from "./McpRedaction.ts";
 import { mcpStderr } from "./Stdout.ts";
 import { readToolkitLayer } from "./Toolkits.ts";
 import { MCP_PREAMBLE } from "./Untrusted.ts";
@@ -28,16 +30,21 @@ export const MCP_INSTRUCTIONS = `${MCP_PREAMBLE} This server only reads a Qadi s
  *
  * It speaks the two stateful protocol revisions the stdio transport admits, registers the read toolkit at construction and
  * stops with its client (`onStdinEnd: "interrupt"`, so a handler that hangs cannot outlive the client). `mcpStderr` is provided
- * with it, so stdout carries only JSON-RPC: every log line and console write goes to stderr.
+ * with it, so stdout carries only JSON-RPC: every log line and console write goes to stderr. Every handler projects the records it
+ * reads by `redaction` (ADR-QD-235).
  */
-export const mcpLayer = (options: { readonly upstream: Upstream; readonly version: string }) =>
+export const mcpLayer = (options: {
+  readonly upstream: Upstream;
+  readonly version: string;
+  readonly redaction: Redaction;
+}) =>
   McpServer.layerStdio({
     name: "qadi",
     version: options.version,
     protocols: [McpProtocol.v2025_11_25, McpProtocol.v2025_06_18],
     onStdinEnd: "interrupt",
     instructions: MCP_INSTRUCTIONS,
-    registrations: readToolkitLayer(options.upstream),
+    registrations: readToolkitLayer(options.upstream, options.redaction),
   }).pipe(Layer.provideMerge(mcpStderr));
 
 /**
@@ -48,14 +55,16 @@ export const mcpLayer = (options: { readonly upstream: Upstream; readonly versio
  */
 export const mcpCommand = Command.make(
   "mcp",
-  { url: Argument.String("url"), header: headerFlag },
+  { url: Argument.String("url"), header: headerFlag, redact: redactFlag },
   (config) =>
     Effect.gen(function* () {
       const headers = [...(yield* readCredentials), ...(yield* argvHeaders(config.header))];
       const url = yield* parseUpstream(config.url, headers);
       const { version } = yield* CliVersion;
       yield* write("stderr", stateLineOf(TailState.Connecting({ label: url.label }), false));
-      return yield* Layer.launch(mcpLayer({ upstream: makeUpstream(url, headers), version }));
+      return yield* Layer.launch(
+        mcpLayer({ upstream: makeUpstream(url, headers), version, redaction: mcpRedactionOf(config.redact) }),
+      );
     }),
 ).pipe(
   Command.withDescription(
