@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 127
 current_phase_name: Beyond the browser
-current_plan: 28
+current_plan: 29
 status: executing
-stopped_at: Completed 127-27-PLAN.md
-last_updated: "2026-12-13T03:38:50.977Z"
+stopped_at: Completed 127-28-PLAN.md
+last_updated: "2026-12-13T03:51:29.580Z"
 last_activity: 2026-12-11
 last_activity_desc: Phase 126 complete, transitioned to Phase 127
-state_head: 36f5e7c7be7731287447bcc0d620d1aedee6f58b
+state_head: 466ca6fae8dfd592da01308707f700b88159e77d
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 232
-  completed_plans: 221
+  completed_plans: 222
   percent: 78
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 127 — Beyond the browser
-Current Plan: 28
+Current Plan: 29
 Total Plans in Phase: 34
 Status: Ready to execute
 Last activity: 2026-12-11 — Phase 126 complete, transitioned to Phase 127
@@ -1281,6 +1281,7 @@ Progress: [████████░░] 78%
 | Phase 127 P25 | 1h30 | 3 tasks | 30 files |
 | Phase QD-127 P26 | 75min | 3 tasks | 19 files |
 | Phase 127 P27 | 2h | 3 tasks | 29 files |
+| Phase 127 P28 | 15 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2472,6 +2473,7 @@ Progress: [████████░░] 78%
 - [Phase QD-127]: diff_policy compares the two newest observed revisions of a name over the recorded questions it can seed, asks read alone and runs sealed; the answer always carries its limits
 - [Phase 127]: 27: the MCP mode is decided once from --dev-writes and the upstream's own diagnostics deployment; Production and Undeclared exit 2 and never fall back to read-only
 - [Phase 127]: 27: a draft shadows a same-named catalogue policy only for a call that names it, and the answer states measured.draft; the draft bounds are Bounds.ts constants, not ModelBounds rows
+- [Phase 127]: Plan 28: boundedCall is curried over the bounds, takes a rate token before a permit and puts only the handler under the 10 s deadline; fixed window of 60 a minute, fail closed when the limiter cannot count; deadline, rate and cap are CLI constants in Bounds.ts, not a ModelBounds row
 
 ### Pending Todos
 
@@ -2604,8 +2606,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T03:38:50.076Z
-Stopped at: Completed 127-27-PLAN.md
+Last session: 2026-12-13T03:51:28.659Z
+Stopped at: Completed 127-28-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
