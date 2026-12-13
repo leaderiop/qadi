@@ -508,7 +508,7 @@ export const dockText: DockText = {
     }),
     description: CausedBy.$match({
       Command: ({ name, path }) => `caused by Command ${name} (${path})`,
-      NoCommandRecorded: () => "no command recorded for this trace",
+      NoCommandRecorded: () => "no recorded command began this trace",
       NotRecording: () =>
         "the command index does not cover this decision: it started after it, or dropped its oldest entries to make room",
       Untraced: () => "this decision carries no trace id, so no command can be joined to it",

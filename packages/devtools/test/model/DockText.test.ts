@@ -350,7 +350,7 @@ describe("the joins' words are the UI-SPEC's (DVJOIN-01, DVJOIN-02, INV-QD-516)"
     expect(joins.cell(command)).toBe("Publish (Article/editor)");
     expect(joins.description(command)).toBe("caused by Command Publish (Article/editor)");
     expect(joins.cell(CausedBy.NoCommandRecorded())).toBe("none recorded");
-    expect(joins.description(CausedBy.NoCommandRecorded())).toBe("no command recorded for this trace");
+    expect(joins.description(CausedBy.NoCommandRecorded())).toBe("no recorded command began this trace");
     expect(joins.cell(CausedBy.NotRecording())).toBe("not covered");
     expect(joins.description(CausedBy.NotRecording())).toBe(
       "the command index does not cover this decision: it started after it, or dropped its oldest entries to make room",

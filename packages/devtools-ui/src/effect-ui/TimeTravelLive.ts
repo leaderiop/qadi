@@ -9,7 +9,7 @@
  * mount, so a paused page decides nothing. A host that keeps a log of its own composes this layer with
  * `MessageLog.fanout`.
  *
- * The same recorder keeps the page's Command index (ADR-QD-249, BEH-QD-1074): the `CommandStarted` entries it sees, by
+ * The same recorder keeps the page's Command index (ADR-QD-249, BEH-QD-1074): the Command that began each trace, by
  * trace id, held at the newest `COMMAND_INDEX_BOUND`, which the dock model reads as `commands` to join a decision to the
  * Command that caused it. It is one log among the recorder's, not a second recorder, and it only reads entries.
  */
@@ -35,41 +35,89 @@ type Controllable = UiHtml.BrowserHost.Controllable;
 const unshownPaths = (painted: UiHtml.BrowserHost.Painted): number =>
   new Set([...painted.fellBack, ...painted.fallbacks, ...painted.skipped]).size;
 
+/** A Command run's own key: the session, and the step and place in it that issued the run. */
+const runOf = (entry: { readonly session: string; readonly issued: MessageLog.Issued }): string =>
+  `${entry.session}\u0000${String(entry.issued.seq)}\u0000${String(entry.issued.index)}`;
+
 /**
- * The Commands a page started, as a log: the first `CommandStarted` of each trace, newest `COMMAND_INDEX_BOUND` kept.
+ * The Commands a page started, as a log: the Command that began each trace, newest `COMMAND_INDEX_BOUND` kept.
+ *
+ * A Command is held only when it is its trace's root (its `CommandStarted` has no `parentSpanId`). One that continues an
+ * earlier trace through `Command.withParentSpan` did not begin it, so a decision made in that trace before it ran is not
+ * named for it; a trace no recorded Command began reads `none recorded`. A trace that runs a second Command keeps the first.
  *
  * `seq` is the order the log saw them in, one count across every session, because a session numbers its own entries and
- * the bound drops the oldest across all of them. `coversFrom` is when recording began until the bound drops a Command, then
- * the oldest Command still held, since a decision older than that may belong to one it dropped. A trace that starts a second
- * Command keeps the first, the one that caused the rest.
+ * the bound drops the oldest across all of them. `coversFrom` is when recording began until the bound drops a Command.
+ * After that a decision may belong to a dropped Command until that Command's last run under its trace has ended, so
+ * `coversFrom` is out of reach while a dropped trace still runs, and then the latest time a dropped trace's last run ended.
+ * Runs are followed only under a trace held or dropped while running, from `CommandStarted` to their one end entry
+ * (`CommandEnded`, `CommandInterrupted` or a `Failed` naming the run), so what is followed is the runs in flight.
  */
 const makeCommandIndexLog = (startedAt: number): { readonly log: MessageLog.MessageLog; readonly index: () => CommandIndex } => {
   const held = new Map<string, { readonly name: string; readonly path: string; readonly seq: number; readonly at: number }>();
+  // Each followed run's trace, the runs in flight under each followed trace, and when a held trace's last run ended.
+  const runs = new Map<string, string>();
+  const inFlight = new Map<string, number>();
+  const endedAt = new Map<string, number>();
+  // Traces dropped from `held` while a run under them had not ended.
+  const droppedRunning = new Set<string>();
   let seen = 0;
   let dropped = false;
+  // The latest end of a dropped trace's last run: no decision after it can be a dropped Command's.
+  let droppedUntil = startedAt;
   let snapshot: CommandIndex | undefined = undefined;
+
+  const follow = (entry: MessageLog.CommandStarted) => {
+    runs.set(runOf(entry), entry.traceId);
+    inFlight.set(entry.traceId, (inFlight.get(entry.traceId) ?? 0) + 1);
+  };
+  const end = (run: string, at: number) => {
+    const trace = runs.get(run);
+    if (trace === undefined) return;
+    runs.delete(run);
+    const left = (inFlight.get(trace) ?? 1) - 1;
+    if (left > 0) {
+      inFlight.set(trace, left);
+      return;
+    }
+    inFlight.delete(trace);
+    if (droppedRunning.delete(trace)) {
+      droppedUntil = Math.max(droppedUntil, at);
+      snapshot = undefined;
+    } else if (held.has(trace)) endedAt.set(trace, at);
+  };
+  const dropOldest = () => {
+    // A Map iterates in insertion order, so its first entry is the oldest Command held.
+    const oldest = held.entries().next().value;
+    if (oldest === undefined) return;
+    const [trace, command] = oldest;
+    held.delete(trace);
+    if (inFlight.has(trace)) droppedRunning.add(trace);
+    else droppedUntil = Math.max(droppedUntil, endedAt.get(trace) ?? command.at);
+    endedAt.delete(trace);
+    dropped = true;
+  };
+
   return {
     log: {
       enabled: true,
       record: (entry) => {
-        if (entry._tag !== "CommandStarted" || held.has(entry.traceId)) return;
+        if (entry._tag === "CommandEnded" || entry._tag === "CommandInterrupted") return end(runOf(entry), entry.at);
+        if (entry._tag === "Failed") return entry.issued === undefined ? undefined : end(runOf({ session: entry.session, issued: entry.issued }), entry.at);
+        if (entry._tag !== "CommandStarted") return;
+        if (held.has(entry.traceId) || droppedRunning.has(entry.traceId)) return follow(entry);
+        // A Command that continues a trace begun elsewhere did not cause the decisions made in it before it ran.
+        if (entry.parentSpanId !== undefined) return;
         held.set(entry.traceId, { name: entry.name, path: entry.path, seq: seen++, at: entry.at });
-        if (held.size > COMMAND_INDEX_BOUND) {
-          // A Map iterates in insertion order, so its first key is the oldest Command held.
-          for (const oldest of held.keys()) {
-            held.delete(oldest);
-            break;
-          }
-          dropped = true;
-        }
+        follow(entry);
+        if (held.size > COMMAND_INDEX_BOUND) dropOldest();
         snapshot = undefined;
       },
     },
     index: () => {
       if (snapshot === undefined) {
-        const oldest = held.values().next().value;
         snapshot = {
-          coversFrom: dropped && oldest !== undefined ? oldest.at : startedAt,
+          coversFrom: droppedRunning.size > 0 ? Number.POSITIVE_INFINITY : dropped ? droppedUntil : startedAt,
           byTrace: new Map([...held].map(([trace, { name, path, seq }]) => [trace, { name, path, seq }])),
         };
       }

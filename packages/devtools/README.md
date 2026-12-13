@@ -1140,7 +1140,7 @@ const index: CommandIndex = {
 
 export const cause = CausedBy.$match(causedBy({ at: 1_000, traceId: trace }, index), {
   Command: ({ name, path }) => `caused by Command ${name} (${path})`,
-  NoCommandRecorded: () => "no command recorded for this trace",
+  NoCommandRecorded: () => "no recorded command began this trace",
   NotRecording: () => "not covered",
   Untraced: () => "no trace",
 });
