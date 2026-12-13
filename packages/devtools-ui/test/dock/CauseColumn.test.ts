@@ -50,12 +50,12 @@ describe("the Log's cause column (BEH-QD-1074)", () => {
     for (const row of bodyRows(dock)) expect(cellsOf(row)).toHaveLength(10);
   });
 
-  it("says the Command and its path, none recorded or not covered, each described by a hidden span", async () => {
+  it("says the Command and its path, none recorded, not covered or no trace, each described by a hidden span", async () => {
     const dock = await mountOpen(records(), { commands: () => index });
     const states: ReadonlyArray<readonly [string, CausedBy]> = [
       ["ev-cmd", publish],
       ["ev-miss", CausedBy.NoCommandRecorded()],
-      ["ev-none", CausedBy.NoCommandRecorded()],
+      ["ev-none", CausedBy.Untraced()],
       ["ev-old", CausedBy.NotRecording()],
     ];
 

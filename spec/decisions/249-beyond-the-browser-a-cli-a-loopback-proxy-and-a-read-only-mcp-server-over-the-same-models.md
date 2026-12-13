@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.7                                                                |
+> | Revision       | 1.8                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.8 (2026-12-13): Section f and As built: a trace-less record answers Untraced, and the coverage clock limit (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -482,7 +482,7 @@ recorder that `devtoolsTimeTravel` already installs also keeps a bounded index f
 from `CommandStarted` entries (which carry `traceId` and `spanId`). The index is built in `devtools-ui/src/effect-ui/`, which may
 import `effect/ui`, and handed to the model as plain data through a new `DockModelInputs.commands?: CommandIndex`, so no `effect/ui`
 import reaches `packages/devtools/src/model`. A pure function in `@qadi/devtools`, `causedBy(entry, commands)`, answers `Command {
-name, path } | NoCommandRecorded | NotRecording`; the log row and the inspector show "caused by Command Publish (Article/editor)", and
+name, path } | NoCommandRecorded | NotRecording | Untraced`; the log row and the inspector show "caused by Command Publish (Article/editor)", and
 a miss reads "no command recorded for this trace", never "no cause". A record evaluated in a command's span shares its trace,
 including a server decision made inside an HTTP request a command sent (Effect's `HttpClient` propagates the trace context and the
 server's tracer middleware adopts it); a query refetch after an invalidation runs in the query's own fiber and does not join, and reads
@@ -715,8 +715,9 @@ the statement of the phase's public surface.
 
 - (−) Only the Effect UI time-travel recorder builds a Command index, so the cause column and the `caused by` line exist on an Effect UI
   host in development only; a React host and a plain page draw the chip and no join.
-- (−) A record with no trace id (a host whose tracer writes none) reads `none recorded`, the same state as a trace no Command started,
-  and a row drawn before its Command reaches the index reads `none recorded` until the dock redraws it on the next record or questions
+- (−) A record with no trace id (a host whose tracer writes none) reads `no trace` (`Untraced`), a fact about the record and not a miss
+  of the index, so it is never worded as a trace no Command started (review fix, WR-B-01). A record's time is its server's clock and
+  `coversFrom` the page's, so the coverage boundary is exact only where the two share a machine's clock, as in development; a row drawn before its Command reaches the index reads `none recorded` until the dock redraws it on the next record or questions
   interval.
 - (−) The MCP's rate window and its drafts live in the process: a restart forgets the minute and every draft.
 - (−) The proxy passes an upstream's own status through, a 3xx included with no `Location`, and a 5xx on a CLI probe is a refusal

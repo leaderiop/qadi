@@ -497,8 +497,9 @@ the chip nor the column, and the Log reads exactly as it did.
   indexes the Commands the page runs by the trace id each started, and `devtoolsMount` hands that index to the dock. The Log
   then gains a tenth column, `cause`, after `policy`, and the Inspector a `caused by` line under the ids: `caused by Command
   {name} ({path})` when the decision ran under a Command's trace, `none recorded` when no recorded Command started that trace
-  (a query refetched after a Command's invalidation runs under its own trace and reads so), and `not covered` for a decision
-  older than the index can speak for. The join is by trace id alone, never by a time window, and it changes no verdict, row or
+  (a query refetched after a Command's invalidation runs under its own trace and reads so), `not covered` for a decision
+  older than the index can speak for, and `no trace` for a decision whose record carries no trace id, which nothing can be
+  joined to. The join is by trace id alone, never by a time window, and it changes no verdict, row or
   order. A React host and a plain page hand no index, so their Log keeps nine columns and no `caused by` line.
 
 A sandbox lane entry is never joined: it was decided in the sandbox, not by the app. The model's side of the join,

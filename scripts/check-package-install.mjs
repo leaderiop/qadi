@@ -2767,7 +2767,8 @@ expect("a planned remedy run verifies the denial's remedies", RemedyReport.$is("
 const commands: CommandIndex = { coversFrom: 10, byTrace: new Map([["trace-save", { name: "SaveDraft", path: "/drafts", seq: 1 }]]) };
 const joined: CausedBy = causedBy({ at: 20, traceId: "trace-save" }, commands);
 expect("a record is joined to the Command whose trace it carries", CausedBy.$is("Command")(joined) && joined.name === "SaveDraft", true);
-expect("a record with no trace id names no Command", causedBy({ at: 20 }, commands)._tag, "NoCommandRecorded");
+expect("a record with no trace id is untraced, not a miss of the index", causedBy({ at: 20 }, commands)._tag, "Untraced");
+expect("an unindexed trace the index covers names no Command recorded", causedBy({ at: 20, traceId: "trace-other" }, commands)._tag, "NoCommandRecorded");
 expect("a record older than the index is not read as uncaused", causedBy({ at: 5, traceId: "trace-other" }, commands)._tag, "NotRecording");
 expect("the model holds the newest five hundred Commands", COMMAND_INDEX_BOUND, 500);
 expect("the catalogue's wire schema reads a catalogue", Schema.is(CatalogueWire)({ version: 1, policies: {}, roles: [] }), true);

@@ -846,9 +846,10 @@ the model reads when a record arrives and on the questions interval, and holds i
 `@qadi/devtools-ui/effect-ui` builds the index from the page's `MessageLog` and `devtoolsMount` hands it over, so an Effect UI
 host adds nothing.
 
-`causedBy(record, index)` is pure and answers one of three states, never a blank and never "no cause": `Command { name, path }`
-for an indexed trace, `NotRecording` for a record older than the index can speak for, and `NoCommandRecorded` otherwise, a
-record with no trace id included. The join is presentation only: a model given `commands` publishes the same timeline, rows and
+`causedBy(record, index)` is pure and answers one of four states, never a blank and never "no cause": `Command { name, path }`
+for an indexed trace, `Untraced` for a record with no trace id (nothing can be joined to it), `NotRecording` for a record older
+than the index can speak for, and `NoCommandRecorded` otherwise. A record's time is its server's clock and `coversFrom` the
+page's, so the boundary is exact where the two share a machine's clock, as in development. The join is presentation only: a model given `commands` publishes the same timeline, rows and
 verdicts as one without it. The words are `dockText.joins`.
 
 ```typescript
@@ -865,6 +866,7 @@ export const cause = CausedBy.$match(causedBy({ at: 1_000, traceId: trace }, ind
   Command: ({ name, path }) => `caused by Command ${name} (${path})`,
   NoCommandRecorded: () => "no command recorded for this trace",
   NotRecording: () => "not covered",
+  Untraced: () => "no trace",
 });
 
 // Hold the thunk at module scope: the model reads it again when its identity changes.

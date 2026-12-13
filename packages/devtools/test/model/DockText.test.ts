@@ -355,11 +355,13 @@ describe("the joins' words are the UI-SPEC's (DVJOIN-01, DVJOIN-02, INV-QD-516)"
     expect(joins.description(CausedBy.NotRecording())).toBe(
       "the command index does not cover this decision: it started after it, or dropped its oldest entries to make room",
     );
+    expect(joins.cell(CausedBy.Untraced())).toBe("no trace");
+    expect(joins.description(CausedBy.Untraced())).toBe("this decision carries no trace id, so no command can be joined to it");
   });
 
   it("no output of any joins word is blank or says `no cause`, in any case, over names and paths of any text", () => {
     const outputs = (name: string, path: string): ReadonlyArray<string> => {
-      const states = [CausedBy.Command({ name, path }), CausedBy.NoCommandRecorded(), CausedBy.NotRecording()];
+      const states = [CausedBy.Command({ name, path }), CausedBy.NoCommandRecorded(), CausedBy.NotRecording(), CausedBy.Untraced()];
       return [
         joins.cause,
         joins.copyTrace,

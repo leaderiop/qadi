@@ -1260,8 +1260,8 @@ test("reading catalogue text answers a catalogue or the stage that refused it, a
   >();
 });
 
-test("a decision's cause is a Command, none recorded or not covered, read from a record's stamp and trace id alone (DVJOIN-02, INV-QD-516)", () => {
-  expect<CausedBy["_tag"]>().type.toBe<"Command" | "NoCommandRecorded" | "NotRecording">();
+test("a decision's cause is a Command, none recorded, not covered or untraced, read from a record's stamp and trace id alone (DVJOIN-02, INV-QD-516)", () => {
+  expect<CausedBy["_tag"]>().type.toBe<"Command" | "NoCommandRecorded" | "NotRecording" | "Untraced">();
   expect<Extract<CausedBy, { readonly _tag: "Command" }>>().type.toBe<{
     readonly _tag: "Command";
     readonly name: string;

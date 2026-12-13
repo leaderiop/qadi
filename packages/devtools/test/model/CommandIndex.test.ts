@@ -38,11 +38,12 @@ describe("causedBy", () => {
     assert.deepStrictEqual(causedBy({ at: Number.NaN, traceId: "t1" }, held), CausedBy.Command({ name: "Publish", path: "Article/editor" }));
   });
 
-  it("answers NoCommandRecorded for a record with no trace, whatever the index covers", () => {
-    assert.deepStrictEqual(causedBy({ at: 2_000 }, held), CausedBy.NoCommandRecorded());
-    assert.deepStrictEqual(causedBy({ at: 0 }, held), CausedBy.NoCommandRecorded());
-    assert.deepStrictEqual(causedBy({ at: 2_000, traceId: undefined }, held), CausedBy.NoCommandRecorded());
-    assert.deepStrictEqual(causedBy({ at: 0, traceId: "" }, held), CausedBy.NoCommandRecorded());
+  it("answers Untraced for a record with no trace, whatever the index covers: a fact about the record, never a miss of the index", () => {
+    assert.deepStrictEqual(causedBy({ at: 2_000 }, held), CausedBy.Untraced());
+    assert.deepStrictEqual(causedBy({ at: 0 }, held), CausedBy.Untraced());
+    assert.deepStrictEqual(causedBy({ at: 2_000, traceId: undefined }, held), CausedBy.Untraced());
+    assert.deepStrictEqual(causedBy({ at: 0, traceId: "" }, held), CausedBy.Untraced());
+    assert.deepStrictEqual(causedBy({ at: Number.NaN }, index(Number.POSITIVE_INFINITY)), CausedBy.Untraced());
   });
 
   it("answers an empty index NoCommandRecorded for a later record and NotRecording for an earlier one", () => {

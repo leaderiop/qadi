@@ -10,7 +10,7 @@ import { logRowView } from "../../src/state/LogRow.ts";
 import { decisionRecord } from "../support/records.ts";
 
 const command = CausedBy.Command({ name: "test/Publish", path: "/Article" });
-const states: ReadonlyArray<CausedBy> = [command, CausedBy.NoCommandRecorded(), CausedBy.NotRecording()];
+const states: ReadonlyArray<CausedBy> = [command, CausedBy.NoCommandRecorded(), CausedBy.NotRecording(), CausedBy.Untraced()];
 
 const index: CommandIndex = { coversFrom: 100, byTrace: new Map([["t-1", { name: "test/Publish", path: "/Article", seq: 0 }]]) };
 const join: JoinRead = { causeOf: causedBy, index };
@@ -55,6 +55,7 @@ describe("the caused-by join as state (BEH-QD-1074, INV-QD-516)", () => {
     ]);
     expect(causeSegments(CausedBy.NoCommandRecorded())).toEqual([{ text: dockText.joins.description(CausedBy.NoCommandRecorded()), code: false }]);
     expect(causeSegments(CausedBy.NotRecording()).every((segment) => !segment.code)).toBe(true);
+    expect(causeSegments(CausedBy.Untraced())).toEqual([{ text: dockText.joins.description(CausedBy.Untraced()), code: false }]);
   });
 });
 
@@ -69,7 +70,7 @@ describe("a row and a header with a join (BEH-QD-1074)", () => {
 
   it("has no cause without a join, and the four states with one", () => {
     expect(rows.map((row) => logRowView(row).cause)).toEqual([undefined, undefined, undefined, undefined]);
-    expect(rows.map((row) => logRowView(row, join).cause?.cell)).toEqual(["not covered", "test/Publish (/Article)", "none recorded", "none recorded"]);
+    expect(rows.map((row) => logRowView(row, join).cause?.cell)).toEqual(["not covered", "test/Publish (/Article)", "none recorded", "no trace"]);
   });
 
   it("changes no other cell of a row", () => {
@@ -90,8 +91,8 @@ describe("a row and a header with a join (BEH-QD-1074)", () => {
     expect({ ...joined, cause: undefined }).toEqual(without);
   });
 
-  it("reads a record with no trace id as no command recorded, whatever the index covers", () => {
+  it("reads a record with no trace id as untraced, whatever the index covers, never as a miss of the index", () => {
     const lines = headerLines(entryOf(decisionRecord({ at: 5 })), join);
-    expect(lines.cause?.map((segment) => segment.text).join("")).toBe(dockText.joins.description(CausedBy.NoCommandRecorded()));
+    expect(lines.cause?.map((segment) => segment.text).join("")).toBe(dockText.joins.description(CausedBy.Untraced()));
   });
 });

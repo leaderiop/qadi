@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-41                                    |
-> | Revision       | 1.8                                            |
+> | Revision       | 1.9                                            |
 > | Effective Date | 2026-12-10                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
+> | Change History | 1.9 (2026-12-13): BEH-QD-1074: a record with no trace id answers Untraced and reads no trace, and the coverage boundary's clock limit is stated (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.8 (2026-12-13): BEH-QD-1043: qadi mcp's description is true in both modes, read-only unless --dev-writes adds the draft tools (DVMCP-03, CCR-QD-573)<br>1.7 (2026-12-13): BEH-QD-1043 to BEH-QD-1075 rewritten as built: each Tests paragraph names the test files that hold it, and every sentence the code differs from now says what the code does (the query and fragment dropped, a 5xx a refusal, TooLong, the proxy's own Cache-Control, the exact Host, the page opening the dock, the preamble, the tool answers, the bounds, the joins' views) (CCR-QD-573)<br>1.6 (2026-12-13): BEH-QD-1075: the model exposes commands(), and an index cut to the bound answers NotRecording for a dropped trace (DVJOIN-02, CCR-QD-579)<br>1.5 (2026-12-13): BEH-QD-1073 to BEH-QD-1075: the trace-id chip, the caused-by join and the model's command index, written before their built code (DVJOIN-01, DVJOIN-02, CCR-QD-579)<br>1.4 (2026-12-11): BEH-QD-1049: --json writes the stored-record envelope at the sink wire's current version, not a version named in the text (DVCLI-01)<br>1.3 (2026-12-11): BEH-QD-1048: the retry line's wait and resume id are sourceFromStream's onRetry (DVCLI-01)<br>1.2 (2026-12-11): BEH-QD-1050: a capped cell holds at most the cap in code points, the ellipsis included (CCR-QD-573)<br>1.1 (2026-12-10): BEH-QD-1044 to BEH-QD-1072: the thirty behaviours written as decided before the code, with the probe's edges stated (CCR-QD-573)<br>1.0 (2026-12-10): BEH-QD-1043 and the document's opening, written as decided before the code (ADR-QD-249, ADR-QD-250, CCR-QD-573) |
 
 _Previous: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -1272,17 +1272,19 @@ packed island's default conditions (check 3e) and loads `JoinsOff.js` alone unde
 ```ts
 // @qadi/devtools, model/CommandIndex.ts
 interface CommandIndex { readonly coversFrom: number; readonly byTrace: ReadonlyMap<string, { name: string; path: string; seq: number }> }
-type CausedBy = Command { name, path } | NoCommandRecorded | NotRecording
+type CausedBy = Command { name, path } | NoCommandRecorded | NotRecording | Untraced
 const causedBy: (record: { at: number; traceId?: string }, index: CommandIndex) => CausedBy
 ```
 
 ```
-REQUIREMENT: causedBy MUST answer `Command { name, path }` when the record's trace id is indexed, `NotRecording` when it is not indexed and the record is older than
-             `coversFrom`, and `NoCommandRecorded` otherwise, a record with no trace id included. It MUST read the record's stamp and trace id and nothing else, MUST NOT join by
+REQUIREMENT: causedBy MUST answer `Untraced` when the record carries no trace id, whatever the index covers, `Command { name, path }` when the record's trace id is
+             indexed, `NotRecording` when it is not indexed and the record is older than `coversFrom`, and `NoCommandRecorded` otherwise. The record's stamp is the
+             deciding process's clock and `coversFrom` the page's, so the boundary is exact only where the two share a clock, as a development server and its
+             page on one machine do; a skew between two machines moves it by that skew. It MUST read the record's stamp and trace id and nothing else, MUST NOT join by
              a time window or by any field but the trace id, and MUST be pure and decide nothing (INV-QD-478).
 
-REQUIREMENT: The cell MUST read `{name} ({path})`, `none recorded` or `not covered`, and its description and the Inspector's line `caused by Command {name} ({path})`,
-             `no command recorded for this trace` or the not-covered sentence. No state MUST be blank and no output of `dockText.joins` MUST read `no cause`, in any case.
+REQUIREMENT: The cell MUST read `{name} ({path})`, `none recorded`, `not covered` or `no trace`, and its description and the Inspector's line `caused by Command
+             {name} ({path})`, `no command recorded for this trace`, the not-covered sentence or `this decision carries no trace id, so no command can be joined to it`. No state MUST be blank and no output of `dockText.joins` MUST read `no cause`, in any case.
 
 REQUIREMENT: The premise MUST hold in the newsroom before the join is built on it: the `CommandStarted` entry of a `PublishArticle` run and the server's publish decision record
              carry one trace id, with no tracer added to `appLayer` (`examples/effect-ui-newsroom/test/CommandTrace.test.ts`). It held. A query refetch

@@ -21,13 +21,13 @@ describe("the live joins (INV-QD-516)", () => {
     expect(resolved).toBe(joins);
   });
 
-  it("answers the Command, no Command recorded and not covered, and never a blank", () => {
+  it("answers the Command, no Command recorded, not covered and untraced, and never a blank", () => {
     const index: CommandIndex = { coversFrom: 100, byTrace: new Map([["t-1", { name: "test/Publish", path: "/Article", seq: 0 }]]) };
     const answer = (at: number, traceId: string | undefined) => joins.causeOf?.({ at, traceId }, index);
 
     expect(answer(200, "t-1")).toEqual(CausedBy.Command({ name: "test/Publish", path: "/Article" }));
     expect(answer(200, "t-2")).toEqual(CausedBy.NoCommandRecorded());
-    expect(answer(200, undefined)).toEqual(CausedBy.NoCommandRecorded());
+    expect(answer(200, undefined)).toEqual(CausedBy.Untraced());
     expect(answer(50, "t-2")).toEqual(CausedBy.NotRecording());
   });
 });

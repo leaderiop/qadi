@@ -3,7 +3,7 @@
  *
  * A host that records its Commands (an Effect UI page, through `devtoolsTimeTravel`) hands the model a
  * {@link CommandIndex} as plain data, so no `effect/ui` type reaches this package. {@link causedBy} reads a
- * record against it and answers one of three worded states, never a blank and never "no cause": a decision
+ * record against it and answers one of four worded states, never a blank and never "no cause": a decision
  * whose trace no recorded Command started is an answer about the recording, not a claim about the decision
  * (INV-QD-516). The join is presentation only and changes no verdict, row or inspector state (INV-QD-478).
  *
@@ -41,12 +41,15 @@ export const COMMAND_INDEX_BOUND = 500;
  *
  * `NoCommandRecorded` and `NotRecording` are different facts: the first is a miss inside the span the index
  * covers, the second a record the index cannot speak for because it began after the record, or dropped its
- * oldest entries to make room.
+ * oldest entries to make room. `Untraced` is a fact about the record and not the index: it carries no trace id,
+ * as every record made under core's native tracer does (ADR-QD-234), so nothing can be joined to it and the
+ * index was never asked.
  */
 export type CausedBy = Data.TaggedEnum<{
   Command: { readonly name: string; readonly path: string };
   NoCommandRecorded: {};
   NotRecording: {};
+  Untraced: {};
 }>;
 
 export const CausedBy = Data.taggedEnum<CausedBy>();
@@ -54,18 +57,23 @@ export const CausedBy = Data.taggedEnum<CausedBy>();
 /**
  * The Command that caused `record`, or why none is named.
  *
- * Pure. A record with no trace id has nothing to join on and answers `NoCommandRecorded`, whatever the index
- * covers; a trace the index holds answers its Command; an unindexed trace answers `NotRecording` when the record
- * is not at or after `coversFrom` (older, or of unknown time) and `NoCommandRecorded` otherwise.
+ * Pure. A record with no trace id has nothing to join on and answers `Untraced`, whatever the index covers; a
+ * trace the index holds answers its Command; an unindexed trace answers `NotRecording` when the record is not at or
+ * after `coversFrom` (older, or of unknown time) and `NoCommandRecorded` otherwise.
+ *
+ * The record's `at` is the clock of the process that decided and `coversFrom` the page's, so the boundary is exact
+ * only where the two share a clock, as a development server and its page on one machine do; a skew between two
+ * machines moves the boundary by that skew, and BEH-QD-1074 states it as the join's limit.
  */
 export const causedBy = (
   record: { readonly at: number; readonly traceId?: string | undefined },
   index: CommandIndex,
 ): CausedBy => {
-  if (record.traceId === undefined || record.traceId === "") return CausedBy.NoCommandRecorded();
+  if (record.traceId === undefined || record.traceId === "") return CausedBy.Untraced();
   const command = index.byTrace.get(record.traceId);
   if (command !== undefined) return CausedBy.Command({ name: command.name, path: command.path });
-  // A stamp that is not a number (an unknown time) is not shown to be inside the span the index covers.
+  // A stamp that is not a number (an unknown time) is not shown to be inside the span the index covers. Both sides are
+  // epoch milliseconds of a wall clock, one clock on one machine; the doc above states the limit across two.
   return record.at >= index.coversFrom ? CausedBy.NoCommandRecorded() : CausedBy.NotRecording();
 };
 
