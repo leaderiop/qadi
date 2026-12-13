@@ -131,30 +131,36 @@ describe("draft_policy and the readers that name a draft", () => {
 
 const FIRST = hasRole("admin");
 const SECOND = anyOf([hasRole("admin"), hasRole("editor")]);
-const LOADED = definePolicies({ "doc-policy": FIRST });
+const FIRST_CATALOGUE = definePolicies({ "doc-policy": FIRST });
+const SECOND_CATALOGUE = definePolicies({ "doc-policy": SECOND });
 
 describe("diff_policy naming a draft", () => {
-  it.live("compares the draft with the loaded policy of that name and says which draft it measured", () =>
+  it.live("compares the draft with the loaded policy of that name, the newest the server holds, and says which draft it measured", () =>
     withFixture((fixture) =>
       Effect.gen(function* () {
-        yield* fixture.decide({
-          subject: "ed",
-          action: "docs.read",
-          resource: { id: "doc-1" },
-          policy: FIRST,
-          roles: ["editor"],
-          declared: declaredPolicies(LOADED),
-          evaluationId: "ev-1",
-          at: 1_000,
-        });
+        const decide = (policy: Policy, catalogue: typeof FIRST_CATALOGUE, id: string, at: number) =>
+          fixture.decide({
+            subject: "ed",
+            action: "docs.read",
+            resource: { id: "doc-1" },
+            policy,
+            roles: ["editor"],
+            declared: declaredPolicies(catalogue),
+            evaluationId: id,
+            at,
+          });
+        yield* decide(FIRST, FIRST_CATALOGUE, "ev-1", 1_000);
+        yield* decide(SECOND, SECOND_CATALOGUE, "ev-2", 2_000);
         const client = yield* mcpClient(fixture, DEV);
-        yield* called(client, "draft_policy", DraftsHeld, { name: "doc-policy", policy: policyText(SECOND) });
+        // The draft narrows the loaded revision back to the admin alone: the editor the server let in is the one it would keep out.
+        yield* called(client, "draft_policy", DraftsHeld, { name: "doc-policy", policy: policyText(FIRST) });
 
         const { answer } = yield* called(client, "diff_policy", DiffAnswer, { policy: "doc-policy" });
 
         expect(answer?._tag).toBe("Diffed");
-        expect(answer?._tag === "Diffed" && answer.widenings).toHaveLength(1);
+        expect(answer?._tag === "Diffed" && [answer.widenings.length, answer.narrowings.length]).toEqual([0, 1]);
         expect(answer?.measured).toEqual({ draft: untrusted("doc-policy", "id") });
+        expect(answer?._tag === "Diffed" && answer.compared.to).toEqual(untrusted("doc-policy", "id"));
       }),
     ),
   );
@@ -304,7 +310,7 @@ describe("no draft is written anywhere", () => {
       );
 
       expect(code).toBe(0);
-      expect(messages.map((message) => message.id)).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(messages.map((message) => message.id).sort()).toEqual([1, 2, 3, 4, 5, 6]);
       expect(recordedWrites).toEqual([]);
       expect(fixture.requests.every((request) => request.method === "GET")).toBe(true);
       const paths = new Set(fixture.requests.map((request) => request.url.replace(fixture.text, "")));

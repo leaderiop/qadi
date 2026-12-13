@@ -258,10 +258,20 @@ const ObligationRow = Schema.Struct({
   attributes: Untrusted,
 });
 
+/**
+ * What a question was measured under when it was a draft: the draft's name, fenced because an agent wrote it (DVMCP-03).
+ *
+ * It is `@qadi/devtools`' `MeasuredUnder.draft` as an answer states it, absent for a question over a policy the host declared or
+ * a held decision named, so an answer measured under a draft is never read as one over the loaded policy.
+ */
+export const MeasuredAnswer = Schema.Struct({ draft: Untrusted });
+export type MeasuredAnswer = typeof MeasuredAnswer.Type;
+
 /** An evaluation that failed: a failure is never a denial (INV-QD-006), so it names the error's tag and nothing else. */
-const FailedAnswer = Schema.TaggedStruct("Failed", { error: Untrusted });
+const FailedAnswer = Schema.TaggedStruct("Failed", { error: Untrusted, measured: Schema.optionalKey(MeasuredAnswer) });
 
 const evaluatedFields = {
+  measured: Schema.optionalKey(MeasuredAnswer),
   verdict: Schema.Literals(["Allow", "Deny"]),
   fields: VisibleFieldsAnswer,
   obligations: Schema.Array(ObligationRow),
@@ -417,9 +427,10 @@ const Compared = Schema.Struct({ from: Untrusted, to: Untrusted });
  * reads as a claim that nothing widened (INV-QD-495). `summary` is the dock's own sentence, built from counts alone.
  */
 export const DiffAnswer = Schema.Union([
-  Schema.TaggedStruct("Identical", { compared: Compared, message: Schema.String }),
-  Schema.TaggedStruct("NoEarlierRevision", { revisions: Schema.Int }),
+  Schema.TaggedStruct("Identical", { compared: Compared, message: Schema.String, measured: Schema.optionalKey(MeasuredAnswer) }),
+  Schema.TaggedStruct("NoEarlierRevision", { revisions: Schema.Int, measured: Schema.optionalKey(MeasuredAnswer) }),
   Schema.TaggedStruct("Diffed", {
+    measured: Schema.optionalKey(MeasuredAnswer),
     compared: Compared,
     summary: Schema.String,
     widenings: Schema.Array(DiffRowAnswer),

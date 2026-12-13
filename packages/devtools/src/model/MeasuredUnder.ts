@@ -36,6 +36,14 @@ export interface MeasuredUnder<Q = unknown> {
   readonly withDirectory: boolean;
   /** The time the run started, read from `Clock`. */
   readonly ranAt: number;
+  /**
+   * The name of the in-memory draft the run was measured under, absent for a run over the host's own policies.
+   *
+   * A host with no dock (the CLI's MCP server under `--dev-writes`) measures a question against a policy an agent drafted, and
+   * its answer says so through this field, so a result over a draft is never read as one over the loaded policy (DVMCP-03).
+   * It is not a stale reason: a draft is not a dock input, and `staleReasonsOf` never compares it.
+   */
+  readonly draft?: string | undefined;
 }
 
 /** What changed since a result was measured, and the closed list a stale line names. */
@@ -92,6 +100,7 @@ export interface MeasuredParts<Q> {
   readonly grants: Grants;
   readonly catalogue: Catalogue;
   readonly withDirectory: boolean;
+  readonly draft?: string | undefined;
 }
 
 /** The measurement for a run that starts now: `ranAt` is read from `Clock`, so a deterministic clock pins it. */
@@ -107,5 +116,7 @@ export const measuredUnder = Effect.fn("qadi.devtools.measuredUnder")(function* 
     catalogue: parts.catalogue,
     withDirectory: parts.withDirectory,
     ranAt,
+    // Spread only when named, so a measurement over the host's own policies keeps exactly the fields it always had.
+    ...(parts.draft === undefined ? {} : { draft: parts.draft }),
   };
 });

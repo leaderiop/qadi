@@ -31,7 +31,7 @@ const Reply = Schema.Struct({
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** One request after the handshake: its method and parameters. Each is numbered from 2, in order. */
+/** One request after the handshake: its method and parameters. Each is numbered from 2, in order, and all are sent at once. */
 export interface SessionCall {
   readonly method: string;
   readonly params: Readonly<Record<string, unknown>>;
@@ -40,8 +40,9 @@ export interface SessionCall {
 /**
  * What a session answered: its JSON-RPC messages, everything written to stderr and the exit code it ended with.
  *
- * `calls` follow the handshake, and standard input stays open until the last one is answered, since closing it interrupts a
- * call that is running. A session that refuses at startup answers no message and ends with the refusal's exit code.
+ * `calls` follow the handshake, and standard input stays open until every one is answered, since closing it interrupts a
+ * call that is running. The server runs calls concurrently, so a test that needs one call to finish before the next reads
+ * a single call's answer per session. A session that refuses at startup answers no message and ends with the refusal's exit code.
  */
 export const mcpSession = (
   fixture: FixtureUpstream,
@@ -58,7 +59,10 @@ export const mcpSession = (
       Sink.forEach((chunk: string | Uint8Array) =>
         Effect.gen(function* () {
           into.push(typeof chunk === "string" ? chunk : decoder.decode(chunk));
-          if (out.join("").includes(`"id":${String(lastId)}`)) yield* Deferred.succeed(answered, undefined);
+          const text = out.join("");
+          if (Array.from({ length: lastId }, (_, index) => index + 1).every((id) => text.includes(`"id":${String(id)}`))) {
+            yield* Deferred.succeed(answered, undefined);
+          }
         }),
       );
     const requests = [

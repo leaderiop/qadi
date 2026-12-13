@@ -15,9 +15,11 @@ import { ACTION_BOUND, AT_TEXT_BOUND, POLICY_REF_BOUND } from "../Bounds.ts";
 import { explanationNodeOf } from "../Explain.ts";
 import type { Upstream } from "../Upstream.ts";
 import { CheckAnswer, SimulateAnswer, ToolRefusal } from "./Answers.ts";
+import { measuredAnswer } from "./Drafts.ts";
+import type { DraftOverlayShape } from "./Drafts.ts";
 import { decodeInput, FixturesText, jsonTextParam } from "./Inputs.ts";
 import { projected } from "./McpRedaction.ts";
-import { resolvePolicy } from "./PolicyRef.ts";
+import { draftOf, resolvePolicy } from "./PolicyRef.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
 import { MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
 
@@ -127,6 +129,25 @@ export const policyOf = (upstream: Upstream, using: Redaction, catalogue: Catalo
   });
 
 /**
+ * The policy `ref` names and the draft it came from: the caller's own draft first, when it names one, else {@link policyOf}.
+ *
+ * `draft` is `ref` itself when the policy is the overlay's, and `undefined` for a policy the catalogue or a held decision
+ * declared, so the answer can say which it was measured under (DVMCP-03). Under `ReadOnly` there is no overlay, so it is always `undefined`.
+ */
+export const draftedPolicyOf = (
+  upstream: Upstream,
+  using: Redaction,
+  catalogue: CatalogueWire | undefined,
+  ref: string,
+  drafts: DraftOverlayShape | undefined,
+) =>
+  Effect.gen(function* () {
+    const draft = yield* draftOf(drafts, ref);
+    if (draft !== undefined) return { policy: draft, draft: ref };
+    return { policy: yield* policyOf(upstream, using, catalogue, ref), draft: undefined };
+  });
+
+/**
  * The answer one evaluation makes: the verdict, what an allow permits and owes, the top of the explanation, or `Failed`.
  *
  * Only `simulate`'s own outcome is read: an allow's fields and duties and the root of its tree, a denial's tree, and the tag of
@@ -181,14 +202,15 @@ const questionOf = (
  * server's records are read for a policy, and the evaluation is `@qadi/devtools`' `simulate` and nothing else (ADR-QD-004).
  */
 export const checkHandler =
-  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined) =>
+  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, drafts?: DraftOverlayShape | undefined) =>
   (query: CheckParameters): Effect.Effect<CheckAnswer, ToolRefusal> =>
     Effect.gen(function* () {
       yield* requireGrants(upstream, "check");
       const subject = yield* decodeInput("subject", query.subject, SubjectText);
       const resource = yield* decodeInput("resource", query.resource, ResourceText);
-      const policy = yield* policyOf(upstream, using, catalogue, query.policy);
-      return answerOf(policy, yield* simulate(policy, questionOf(subject, query.action, resource)));
+      const { policy, draft } = yield* draftedPolicyOf(upstream, using, catalogue, query.policy, drafts);
+      const answer = answerOf(policy, yield* simulate(policy, questionOf(subject, query.action, resource)));
+      return measuredAnswer(answer, draft === undefined ? [] : [draft]);
     });
 
 /**
@@ -198,7 +220,7 @@ export const checkHandler =
  * and nothing of it is repeated.
  */
 export const simulateHandler =
-  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined) =>
+  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, drafts?: DraftOverlayShape | undefined) =>
   (query: SimulateParameters): Effect.Effect<SimulateAnswer, ToolRefusal> =>
     Effect.gen(function* () {
       yield* requireGrants(upstream, "simulate");
@@ -211,12 +233,14 @@ export const simulateHandler =
         return yield* Effect.fail<ToolRefusal>({ _tag: "InputRefused", field: "at", reason: "Malformed" });
       }
       const at = Option.flatten(given);
-      const policy = yield* policyOf(upstream, using, catalogue, query.policy);
+      const { policy, draft } = yield* draftedPolicyOf(upstream, using, catalogue, query.policy, drafts);
+      // A policy that is the caller's draft is asked over the draft's fixture rows too, for each kind the call's own rows leave out.
+      const held = draft === undefined || drafts === undefined ? undefined : yield* drafts.fixtures;
       const outcome = yield* clockAt(
         Option.getOrUndefined(at),
-        simulate(policy, questionOf(subject, query.action, resource, fixtures)),
+        simulate(policy, questionOf(subject, query.action, resource, { ...held, ...fixtures })),
       );
-      const answer = answerOf(policy, outcome);
+      const answer = measuredAnswer(answerOf(policy, outcome), draft === undefined ? [] : [draft]);
       return answer._tag === "Failed" || Option.isNone(at)
         ? answer
         : { ...answer, at: DateTime.formatIso(DateTime.makeUnsafe(at.value)) };

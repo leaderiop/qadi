@@ -35,7 +35,9 @@ import type { Upstream } from "../Upstream.ts";
 import { DiffAnswer, ToolRefusal } from "./Answers.ts";
 import type { DiffRowAnswer } from "./Answers.ts";
 import { projected } from "./McpRedaction.ts";
-import { resolvePolicy } from "./PolicyRef.ts";
+import { measuredAnswer } from "./Drafts.ts";
+import type { DraftOverlayShape } from "./Drafts.ts";
+import { draftOf, resolvePolicy } from "./PolicyRef.ts";
 import { requireGrants, toolRefusal } from "./ToolGrant.ts";
 import { MCP_PREAMBLE, readAnnotations, untrusted } from "./Untrusted.ts";
 
@@ -59,7 +61,8 @@ export type DiffParameters = typeof DiffParameters.Type;
  *
  * It asks both revisions the questions the server's held decisions asked and reports where the answers differ, through
  * `@qadi/devtools`' `policyDiff`, so a widening is a witnessed pair of evaluations and never a reading of the policy text
- * (INV-QD-494). It runs sealed and reads no store.
+ * (INV-QD-494). It runs sealed and reads no store. Under `--dev-writes`, a `policy` (or a `from` or `to`) that names a draft compares
+ * the draft: against the loaded policy of that name by default.
  */
 export const diffPolicy = Tool.make("diff_policy", {
   description: `${MCP_PREAMBLE} Compare two revisions of one policy over the questions the server's held decisions asked, answered by the evaluator the server itself runs, sealed and over no stored data. Name the policy; by default its newest revision is compared with the one before it (the catalogue's policy of that name counts as the newest), or give from and to as name#hash refs or catalogue names. Answers the widenings (what the newer revision newly allows) and the narrowings apart, the failures, which are never denials, and always the limits: only the recorded questions were asked, so no widening found is not a proof that none exists.`,
@@ -68,10 +71,11 @@ export const diffPolicy = Tool.make("diff_policy", {
   failure: ToolRefusal,
 }).annotateMerge(readAnnotations);
 
-/** One revision of a policy: the reference it is named by, and the policy. */
+/** One revision of a policy: the reference it is named by, and the policy; `draft` is that name when the overlay's draft is the revision. */
 interface Revision {
   readonly label: string;
   readonly policy: Policy;
+  readonly draft?: string;
 }
 
 /** The name a `name#hash` ref carries: everything before its last `#`. */
@@ -203,7 +207,7 @@ const recordedQuestions = (entries: ReadonlyArray<TimelineEntry>, older: Policy,
  * runs every question sealed under fixtures and the deterministic clock (INV-QD-491), so no port route of the upstream is asked.
  */
 export const diffHandler =
-  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined) =>
+  (upstream: Upstream, using: Redaction, catalogue: CatalogueWire | undefined, drafts?: DraftOverlayShape | undefined) =>
   (query: DiffParameters): Effect.Effect<DiffAnswer, ToolRefusal> =>
     Effect.gen(function* () {
       yield* requireGrants(upstream, "diff_policy");
@@ -211,9 +215,14 @@ export const diffHandler =
       const observed = backlog.map((stored) => projected(stored, using));
       const entries = ingestAll(emptyTimeline({ capacity: Math.max(DEFAULT_TIMELINE_CAPACITY, observed.length) }), observed).entries;
       const unknown = (ref: string): ToolRefusal => ({ _tag: "UnknownPolicy", ref: untrusted(ref, "id") });
+      // A name the caller gave is the overlay's draft before it is a catalogue's policy or a held decision's ref, and says so.
       const named = (ref: string): Effect.Effect<Revision, ToolRefusal> =>
-        Effect.fromResult(
-          Result.map(resolvePolicy(ref, catalogue, observed), (policy): Revision => ({ label: ref, policy })),
+        Effect.flatMap(draftOf(drafts, ref), (draft) =>
+          draft !== undefined
+            ? Effect.succeed<Revision>({ label: ref, policy: draft, draft: ref })
+            : Effect.fromResult(
+                Result.map(resolvePolicy(ref, catalogue, observed), (policy): Revision => ({ label: ref, policy })),
+              ),
         );
 
       const seen = observedRevisions(entries, query.policy);
@@ -223,13 +232,25 @@ export const diffHandler =
           ? [...seen, { label: query.policy, policy: declared.success }]
           : seen;
 
-      const newer = query.to === undefined ? chain.at(-1) : yield* named(query.to);
+      // The caller's own draft of the policy's name is the newest revision when no `to` was given, and the loaded policy, the
+      // newest of the chain, is the one before it.
+      const drafted = query.to === undefined && drafts !== undefined ? yield* draftOf(drafts, query.policy) : undefined;
+      const newer: Revision | undefined =
+        drafted !== undefined
+          ? { label: query.policy, policy: drafted, draft: query.policy }
+          : query.to === undefined
+            ? chain.at(-1)
+            : yield* named(query.to);
       if (newer === undefined) return yield* Effect.fail(unknown(query.policy));
       // The revision just before the newest one seen; `-1` (the newest is first, or is no revision seen) names none.
-      const before = chain.findLastIndex((revision) => Equal.equals(revision.policy, newer.policy)) - 1;
+      const before =
+        drafted !== undefined
+          ? chain.length - 1
+          : chain.findLastIndex((revision) => Equal.equals(revision.policy, newer.policy)) - 1;
       const older = query.from === undefined ? chain[before] : yield* named(query.from);
-      if (older === undefined) return { _tag: "NoEarlierRevision", revisions: chain.length };
+      const names = [older, newer].flatMap((revision) => (revision?.draft === undefined ? [] : [revision.draft]));
+      if (older === undefined) return measuredAnswer<DiffAnswer>({ _tag: "NoEarlierRevision", revisions: chain.length }, names);
 
       const questions = yield* recordedQuestions(entries, older.policy, newer.policy);
-      return answerOf(yield* policyDiff(older.policy, newer.policy, questions), older, newer);
+      return measuredAnswer(answerOf(yield* policyDiff(older.policy, newer.policy, questions), older, newer), names);
     });

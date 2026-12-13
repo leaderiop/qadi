@@ -1,4 +1,5 @@
 import { Policy } from "@qadi/core";
+import type { MeasuredUnder } from "@qadi/devtools";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -10,10 +11,10 @@ import * as Toolkit from "effect/ai/Toolkit";
 import { DRAFT_COUNT_BOUND, DRAFT_TEXT_BOUND, POLICY_REF_BOUND } from "../Bounds.ts";
 import type { Upstream } from "../Upstream.ts";
 import { DraftsHeld, ToolRefusal } from "./Answers.ts";
-import type { DraftsFull } from "./Answers.ts";
+import type { DraftsFull, MeasuredAnswer } from "./Answers.ts";
 import { decodeInput, FixturesText } from "./Inputs.ts";
 import { requireGrants } from "./ToolGrant.ts";
-import { MCP_PREAMBLE } from "./Untrusted.ts";
+import { MCP_PREAMBLE, untrusted } from "./Untrusted.ts";
 
 /**
  * What a client is told of a draft tool: it changes the overlay, destroys nothing, gives the same state for the same call and
@@ -169,3 +170,28 @@ export const draftHandlers = (upstream: Upstream, overlay: DraftOverlayShape) =>
       return yield* overlay.clear;
     }),
 });
+
+/**
+ * What an answer states when it was measured under drafts: `@qadi/devtools`' `MeasuredUnder.draft` as an answer carries it, the
+ * names fenced because an agent wrote them, and `undefined` when none was drafted.
+ *
+ * The tool-facing form is a field of the answer, so a caller spreads `{ measured }` only when this is not `undefined`.
+ */
+export const measuredOf = (names: ReadonlyArray<string>): MeasuredAnswer | undefined => {
+  if (names.length === 0) return undefined;
+  const draft: NonNullable<MeasuredUnder["draft"]> = [...new Set(names)].join(", ");
+  return { draft: untrusted(draft, "id") };
+};
+
+/**
+ * `answer` with the drafts it was measured under stated, or unchanged when none was (DVMCP-03).
+ *
+ * The one place an answer gains `measured`, so no tool states a draft its own way.
+ */
+export const measuredAnswer = <A extends { readonly measured?: MeasuredAnswer }>(
+  answer: A,
+  names: ReadonlyArray<string>,
+): A => {
+  const measured = measuredOf(names);
+  return measured === undefined ? answer : { ...answer, measured };
+};

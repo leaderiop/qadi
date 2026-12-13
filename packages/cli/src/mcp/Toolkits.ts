@@ -9,6 +9,7 @@ import { assertionsHandler, runAssertions } from "./Assertions.ts";
 import { check, checkHandler, simulateHandler, simulateTool } from "./CheckTools.ts";
 import { diffHandler, diffPolicy } from "./DiffTool.ts";
 import { DraftOverlay, DraftOverlayLive, draftHandlers, DraftToolkit } from "./Drafts.ts";
+import type { DraftOverlayShape } from "./Drafts.ts";
 import { explain, explainHandler } from "./ExplainTool.ts";
 import { listDecisions, listDecisionsHandler } from "./ListDecisions.ts";
 import { whoCanHandler, whoCanTool } from "./WhoCanTool.ts";
@@ -32,20 +33,24 @@ export const DevWritesToolkit = Toolkit.merge(ReadToolkit, DraftToolkit);
 /**
  * The handlers of the seven read tools, reading `upstream`, asking it for their grants on every call and projecting every record
  * they read by `using`.
+ *
+ * `drafts` is the overlay `check`, `simulate` and `diff_policy` read a draft from when the caller names one, and `undefined` under
+ * `ReadOnly`, where no overlay exists to read.
  */
 const readHandlers = (
   upstream: Upstream,
   using: Redaction,
   catalogue: CatalogueWire | undefined,
   pins: ReadonlyArray<Pin> | undefined,
+  drafts: DraftOverlayShape | undefined,
 ) => ({
   list_decisions: listDecisionsHandler(upstream, using),
   explain: explainHandler(upstream, using),
-  check: checkHandler(upstream, using, catalogue),
-  simulate: simulateHandler(upstream, using, catalogue),
+  check: checkHandler(upstream, using, catalogue, drafts),
+  simulate: simulateHandler(upstream, using, catalogue, drafts),
   who_can: whoCanHandler(upstream, using, catalogue),
   run_assertions: assertionsHandler(upstream, catalogue, pins),
-  diff_policy: diffHandler(upstream, using, catalogue),
+  diff_policy: diffHandler(upstream, using, catalogue, drafts),
 });
 
 /**
@@ -62,7 +67,7 @@ export const readToolkitLayer = (
   pins?: ReadonlyArray<Pin>,
 ) =>
   McpServer.toolkit(ReadToolkit).pipe(
-    Layer.provide(ReadToolkit.toLayer(readHandlers(upstream, using, catalogue, pins))),
+    Layer.provide(ReadToolkit.toLayer(readHandlers(upstream, using, catalogue, pins, undefined))),
   );
 
 /**
@@ -81,7 +86,7 @@ export const devWritesToolkitLayer = (
       DevWritesToolkit.toLayer(
         Effect.gen(function* () {
           const overlay = yield* DraftOverlay;
-          return { ...readHandlers(upstream, using, catalogue, pins), ...draftHandlers(upstream, overlay) };
+          return { ...readHandlers(upstream, using, catalogue, pins, overlay), ...draftHandlers(upstream, overlay) };
         }),
       ),
     ),

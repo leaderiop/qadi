@@ -1,7 +1,9 @@
 import type { Policy, StoredRecord } from "@qadi/core";
 import type { CatalogueWire } from "@qadi/devtools";
+import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import type { UnknownPolicy } from "./Answers.ts";
+import type { DraftOverlayShape } from "./Drafts.ts";
 import { untrusted } from "./Untrusted.ts";
 
 /** The policy a catalogue declares under `name`, never an inherited member such as `toString`. */
@@ -29,3 +31,12 @@ export const resolvePolicy = (
   }
   return Result.fail({ _tag: "UnknownPolicy", ref: untrusted(ref, "id") });
 };
+
+/**
+ * The draft `ref` names in `drafts`, or `undefined`: no overlay (`ReadOnly`), no draft of that name, or a name that is not one.
+ *
+ * A draft is read only by the exact name the caller gave and is asked before the catalogue, so a caller who drafts a catalogue
+ * policy's name measures its draft and the answer says so (`measured.draft`). Nothing lists the overlay.
+ */
+export const draftOf = (drafts: DraftOverlayShape | undefined, ref: string): Effect.Effect<Policy | undefined> =>
+  drafts === undefined ? Effect.succeed(undefined) : drafts.policy(ref);

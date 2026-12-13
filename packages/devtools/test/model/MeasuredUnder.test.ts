@@ -188,3 +188,26 @@ describe("measuredUnder reads Clock when the run starts (BEH-QD-1025)", () => {
     }),
   );
 });
+
+describe("measuredUnder records the draft a question was measured under (DVMCP-03)", () => {
+  const parts = {
+    question: { action: "read" },
+    source: MeasuredSource.Fixtures(),
+    faults: NO_FAULTS,
+    grants: grantsOf(() => Grant.NotGranted()),
+    catalogue: catalogueBuilt(),
+    withDirectory: false,
+  };
+
+  it.effect("keeps the draft the caller names, and holds no key at all when none was named", () =>
+    Effect.gen(function* () {
+      const drafted = yield* measuredUnder({ ...parts, draft: "d1" });
+      const plain = yield* measuredUnder(parts);
+
+      assert.strictEqual(drafted.draft, "d1");
+      assert.isFalse(Object.hasOwn(plain, "draft"));
+      // A draft is not a dock input: it is never a reason a held result is stale.
+      assert.deepStrictEqual(staleReasonsOf(drafted, plain), []);
+    }),
+  );
+});
