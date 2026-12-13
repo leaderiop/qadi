@@ -28,6 +28,7 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@playwright/test": "1.65.0",
+    "@qadi/cli": "workspace:*",
     "@qadi/testing": "workspace:*",
     "@types/node": "^22.12.0",
     "happy-dom": "catalog:",
