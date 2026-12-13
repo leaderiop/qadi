@@ -1139,7 +1139,7 @@ stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-
 like §13a, so no later section renumbers.
 
 - **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
-  `react*` nor `effect/ui*`; `banner/`, the sandbox banner's host, and `sandbox/`, the sandbox controller, are held to the same set as `state/` (no `react*`, no `effect/ui*`, and `sandbox/` not `@qadi/effect-ui` either, so what it holds is the same under either binding, ADR-QD-248); `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), the `@qadi/effect-ui` root and nothing else of that package (an optional peer, ADR-QD-248), and no React; and
+  `react*` nor `effect/ui*`; `banner/`, the sandbox banner's host, and `sandbox/`, the sandbox controller, are held to the same set as `state/` (no `react*`, no `effect/ui*`, and `sandbox/` not `@qadi/effect-ui` either, so what it holds is the same under either binding, ADR-QD-248); `joins/`, the caused-by join and the trace chip's live and off builds, is held to the same set too (no `react*`, no `effect/ui*`), so the join is the same under either binding (ADR-QD-249); `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), the `@qadi/effect-ui` root and nothing else of that package (an optional peer, ADR-QD-248), and no React; and
   every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
   either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
   directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
@@ -1160,6 +1160,27 @@ like §13a, so no later section renumbers.
   state, and a lane entry is never a page record (INV-QD-502). The run controller's `faults` is a closed `FaultArming`, `Armable` only
   from `SandboxLive.ts` and `Refused` from `SandboxOff.ts`, so a production dock draws no fault control and arms nothing (INV-QD-501); the
   headless `@qadi/devtools` `FaultsSession` has no build condition, as the sandbox model has none.
+- **The joins resolve through `#joins`, to the live joins only under `development`.** `@qadi/devtools-ui`'s `imports` map binds `#joins` as
+  `#sandbox` is bound: `joins/JoinsLive.ts` under `development` (and bun's), `joins/JoinsOff.ts`, joins marked off with no cause join and no
+  chip, under every other condition and for types, so a production bundle holds neither the trace chip nor the caused-by join and the
+  Inspector's trace id reads as plain text (INV-QD-516, BEH-QD-1073, BEH-QD-1074). `src/` reaches the live module only through `#joins`.
+  Four layers hold it: the `sandbox-dev-only` rule, which also refuses a reach of `JoinsLive` by any other path (a relative import, a dynamic
+  `import()`, a packed `lib/joins/JoinsLive.js`, another package's test) and plants each on every run; gate 14
+  (`node scripts/check-package-install.mjs`, check 3e for the `qadi-joins-live` marker in no static closure of the default conditions and
+  check 3m for `JoinsOff.js` alone under them and `JoinsLive.js` under `development`); the build-output sentinel
+  (`scripts/check-bundle-sentinel.mjs`, `qadi-joins-live` in no chunk); and the production browser specs (nine Log columns, no `caused by`
+  line, no chip). The joins present and decide nothing (INV-QD-478): `causedBy` reads a record's trace id and stamp only, never by a time
+  window, and no state is blank or says `no cause`. Only the Effect UI time-travel recorder keeps the Command index the join reads, as one
+  more `MessageLog` in its fanout held at `COMMAND_INDEX_BOUND`, so a React host and a plain page draw the chip and no join. A sandbox lane
+  entry is never joined and shows no chip (INV-QD-502). The chip's one action copies the trace id through `src/Clipboard.ts` (§13) and
+  never claims to open Effect DevTools.
+- **A CLI-served dock names its upstreams on the strip, and the labels never reach the model.** `MountDevtoolsOptions.upstreams` (the
+  eighteenth option, at most `MAX_UPSTREAMS`, 16, validated by name like every other option) is held in a mount store that `configure`
+  rewrites and handed to `stripItems` through `StripInput.upstreams`, never to `modelInputsOf`: two or more labels draw the `upstreams`
+  item after `source`, muted, in `cliText.upstreamsStrip`'s words with `cliText.upstreamsDescription` as its hidden description mirrored in
+  `title`, and none or one draws nothing, so a host page's strip is unchanged (BEH-QD-1059, ADR-QD-249). `qadi devtools` passes the
+  labels from its configuration route; the CLI cannot import `@qadi/devtools-ui`, so `packages/cli/test/Bounds.test.ts` reads this
+  package's `MAX_UPSTREAMS` from its source and holds the CLI's own equal to it.
 - **The sandbox banner is one host on `body`, outside the dock's root, and the dock yields to it.** `banner/BannerHost.ts` draws the
   region `Devtools sandbox` (`popover="manual"`, `showPopover`) and writes its height as the custom property `--qd-banner-block`
   through the CSSOM; the dock's and the overlay's hosts read it, so the dock never sits under the banner in any placement, and its
@@ -1244,10 +1265,12 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 (`node scripts/check-package-install.mjs`, check 3l) see it. Under
   that condition `@qadi/devtools-ui`'s `#mount` is the on-demand mount and `#sandbox` and `#timeTravel` are their off modules, so the
   page holds no sandbox, no fault control and no recorder, and `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, which holds
-  the renderer behind its dynamic import and refuses the sandbox's live build marker. The page reads the session secret from the link's
+  the renderer behind its dynamic import and refuses the sandbox's and the joins' live build markers (`qadi-sandbox-live`, `qadi-joins-live`).
+  The page reads the session secret from the link's
   fragment once, drops it with `history.replaceState`, keeps it in a closure and never in storage, and sends it as `x-qadi-session` on every
   request; it names only files inside `island-dist/`, loads no script from another origin and builds nothing under `development`
-  (T-127-72, T-127-73, T-127-74).
+  (T-127-72, T-127-73, T-127-74). The on-demand mount is dormant until a chord or `open()`, and a served page has no chord to wait for, so
+  `island/main.ts` calls `open()` once after mounting.
 - **The bin's `node:*` reaches are counted: `CLI_BIN_BUDGET`.** A reach is counted per file, exactly, and checked in both
   directions (`[cli-bin-budget]`), the name each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and this table is
   checked against the budget (`[cli-bin-budget-table]`). Its one row is the dock's loopback listener: the bin provides `Listener`
@@ -1273,6 +1296,23 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
 - **In `qadi mcp`, stdout carries only JSON-RPC.** Every log line and every console write goes to stderr, and `packages/cli/src` calls no
   `console.*` (`no-ambient-console`, §6). The holder is INV-QD-511: the stdio server's `Stdout.ts` supplies the stderr console and logger, and
   `packages/cli/test/mcp/Stdout.test.ts` asserts that nothing reaches stdout after any console or log method.
+- **`qadi mcp` is read-only by construction.** The mode is decided once, before the server layer is built, by `decideMode` (`mcp/Mode.ts`)
+  from the `--dev-writes` flag and the `Deployment` the upstream's own diagnostics body declares, never from its address: `ReadOnly`
+  registers `ReadToolkit`'s seven read tools and nothing else, and `DevWrites`, which needs the flag and `Development` both, adds
+  `DraftToolkit`'s three tools over an in-memory overlay that writes nothing to a disk, the server or a catalogue. The flag against a server
+  that is not development is `DevWritesRefused`, exit 2, never a quiet fall back. No tool argument, request or later answer changes the
+  mode, there is no `mode` argument, and `listChanged` is never sent (INV-QD-512). The annotations describe this boundary to the client and
+  are not it. A tool's grants are `ToolGrant.ts`'s closed `toolGrant` and `toolSections`, asked of the upstream on every call and cached
+  never (INV-QD-513); a tool reads through `@qadi/devtools`' sealed `simulate`, `whoCan`, `runPins` and `policyDiff` over `McpSource`, which
+  has no `Live` member by type, and calls no port route (INV-QD-515). A new tool widens the closed `ToolName` with its `toolGrant` row, joins
+  its toolkit in `Toolkits.ts`, and takes a Tools-table row in `spec/overview.md`, which gate 13 (`node scripts/check-api-surface.mjs`)
+  reads against the built toolkits.
+- **Every bound of the CLI lives in `src/Bounds.ts`, each with its reason.** `packages/cli/test/Bounds.test.ts` pins the exported set, so a
+  bound declared anywhere else, or a new one without its pin, fails there. Every MCP call, read or draft, runs through `boundedCall`
+  (`mcp/CallBounds.ts`): a fixed window of `CALL_RATE_PER_MINUTE` (60) shared by every tool and checked first, then a `Semaphore` of
+  `CALL_CONCURRENCY` (4), then the handler under `CALL_DEADLINE_MILLIS` (10,000), answering `RateLimited` or `TimedOut`; a limiter that
+  cannot count refuses, because a bound that fails open is no bound. Each call writes one `mcp call` line to stderr at `Warning` with the
+  tool, the duration, the outcome tag and each argument's length, never its text (INV-QD-514).
 - **Every MCP tool inherits one boundary, and it is tested by generation.** A record reaches a tool only through `projected` (`mcp/McpRedaction.ts`),
   by `mcpRedactionOf` of the resource form `--redact` names (`id` by default, loosened to `whole` or `paths:<a,b>`, never past what the upstream
   already erased) with subject attributes always dropped; a structured input is a `jsonTextParam` (capped at `INPUT_TEXT_BOUND`) decoded in the
@@ -1379,16 +1419,27 @@ which a consumer cannot reach.
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
 in every public package that depends on it, and the optional host peers as `workspace:^` too: `@qadi/http` is an optional peer
-of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`), and `@qadi/react` and `@qadi/effect-ui` are optional peers of `@qadi/devtools-ui`, each also a `workspace:^` development dependency, marked optional in `peerDependenciesMeta`, and the second reached only by the island's `./effect-ui` entry (gate 14, `node scripts/check-package-install.mjs`, check 3k, imports the packed root and `./react` with it refused) (currently ten: `@qadi/http`,
-`promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql` and
-`predicate-prisma` — check each package's `package.json` for the current set
-rather than trusting this count to stay in sync). `workspace:^` publishes a
+of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`), and `@qadi/react` and `@qadi/effect-ui` are optional peers of `@qadi/devtools-ui`, each also a `workspace:^` development dependency, marked optional in `peerDependenciesMeta`, and the second reached only by the island's `./effect-ui` entry (gate 14, `node scripts/check-package-install.mjs`, check 3k, imports the packed root and `./react` with it refused) (currently eleven: `@qadi/http`,
+`promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql`,
+`predicate-prisma` and `cli` — check each package's `package.json` for the current set
+rather than trusting this count to stay in sync). `@qadi/cli` takes `@qadi/core`, `@qadi/http` and `@qadi/devtools` as `workspace:^`
+regular dependencies, and is the one public package with `effect` (`~4.2.0`) and `@effect/platform-node` (`4.2.0`) as regular
+dependencies rather than a `catalog:peer` peer, because it is an application whose `npx` install has no host to supply them (§13c,
+ADR-QD-250). `workspace:^` publishes a
 caret range rather than `workspace:*`'s exact pin, so a consumer's own
 compatible `@qadi/core` continues to satisfy it without installing a second,
 separately-resolved copy (see the CHANGELOG entries at commit `2ac15c3`).
 `pnpm` resolves them when packing; `npm` copies them into the tarball
 verbatim and the result cannot be installed at all (`EUNSUPPORTEDPROTOCOL`). The gate
 fails if either protocol reaches a tarball, so this cannot rot into folklore.
+
+**A bin-only package is run as a user runs it.** `@qadi/cli` publishes one `bin`, `qadi` (`./lib/bin/qadi.js`), and an `exports` map of
+`./package.json` alone, so there is no root to import and checks 3 and 3b leave it out. Gate 14's check 3l
+(`node scripts/check-package-install.mjs`) packs and installs it instead: the bin's first line is `#!/usr/bin/env node`, a mode-755
+link to it runs, every command of `spec/overview.md`'s Commands table answers `--help` with exit 0 and its description, offline and
+with no `redis`-named package resolved, the tarball holds one `package.json` and no `workspace:` or `catalog:` in it, and
+`island-dist/index.html` is in the tarball with every file it names and nothing outside `island-dist` or on another origin. Its
+`engines.node` (`>=22.19.0`, `@effect/platform-node`'s floor) is read there too, above the workspace's own.
 
 **A new public package goes in `tsconfig.build.json`.** It is a *different* project
 graph from `tsconfig.json`: the latter includes tests and the acceptance suite and is
