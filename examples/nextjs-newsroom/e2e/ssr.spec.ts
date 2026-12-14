@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext } from "@playwright/test";
 import { TOGGLE_CHORD, dock, filteredRowCount, openDock } from "./dock.ts";
+import { quietFor } from "./support/Waits.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -350,7 +351,7 @@ test.describe("regressions found by driving the app", () => {
       if (request.url().includes("/api/ports/AttributeResolver")) portCalls += 1;
     });
     // Settle first, so nothing in flight is counted as a consequence of the click.
-    await page.waitForTimeout(1_500);
+    await quietFor(page, 1_500, "the port requests the page's own load started have been answered, so none is counted as the click's");
     portCalls = 0;
 
     await page.click('[data-testid="invalidate"]');

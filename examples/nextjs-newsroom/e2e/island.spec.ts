@@ -8,6 +8,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { TOGGLE_CHORD, dock, openDock, pill } from "./dock.ts";
+import { pageHydrated } from "./support/Waits.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -79,7 +80,7 @@ test.describe("the dock island", () => {
   test("mounting and opening the dock leaves the page's scroll height alone", async ({ context, page }) => {
     await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
     const scrollHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
 
     const collapsed = await scrollHeight();

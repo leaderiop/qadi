@@ -9,6 +9,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { TOGGLE_CHORD, dock, openDock, pill, shadowHostCount } from "./dock.ts";
+import { pageHydrated, quietFor } from "./support/Waits.ts";
 
 const as = (user: string) => [{
   name: "qadi-newsroom-user",
@@ -24,7 +25,7 @@ test.describe("the Next production build loads the dock through the probe (DVPRE
   }) => {
     await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
 
     // Dormant: no element holds a shadow root, so there is no island host content, no pill and no region.
     expect(await shadowHostCount(page)).toBe(0);
@@ -98,13 +99,13 @@ test.describe("a subject without devtools:read gets no dock (DVPRE-04, ADR-QD-24
     await context.addCookies(as("yasmine"));
     const network = watchNetwork(page);
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
 
     await probeOnce(page, network.probes);
 
     expect(network.probes.map((probe) => probe.status)).toEqual([403]);
     // The refusal is settled, and a request that was going to follow it has had its time to start.
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a request that would follow the 403 has had its time to start");
     await expect(dock(page)).toHaveCount(0);
     await expect(pill(page)).toHaveCount(0);
     expect(await shadowHostCount(page)).toBe(0);
@@ -119,7 +120,7 @@ test.describe("what the network and the page's globals see (DVPRE-04, DVPRE-03)"
     await context.addCookies(as("hakim"));
     const network = watchNetwork(page);
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
 
     await openDock(page);
     const seen = await network.scripts();
@@ -142,10 +143,10 @@ test.describe("what the network and the page's globals see (DVPRE-04, DVPRE-03)"
     await context.addCookies(as("yasmine"));
     const network = watchNetwork(page);
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
 
     await probeOnce(page, network.probes);
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a request that would follow the 403 has had its time to start");
     const seen = await network.scripts();
 
     expect(network.probes.map((probe) => probe.status)).toEqual([403]);
@@ -156,7 +157,7 @@ test.describe("what the network and the page's globals see (DVPRE-04, DVPRE-03)"
   test("hakim: the page's global names and symbols are the same after the dock loaded", async ({ context, page }) => {
     await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
     const before = await globals(page);
 
     await openDock(page);
@@ -175,11 +176,11 @@ test.describe("what the network and the page's globals see (DVPRE-04, DVPRE-03)"
     await context.addCookies(as("yasmine"));
     const network = watchNetwork(page);
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
     const before = await globals(page);
 
     await probeOnce(page, network.probes);
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a request that would follow the 403 has had its time to start");
     const after = await globals(page);
 
     expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
@@ -196,7 +197,7 @@ test.describe("a production build holds no sandbox (ADR-QD-248, INV-QD-501, T-12
     await context.addCookies(as("hakim"));
     const network = watchNetwork(page);
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
     await openDock(page);
     await dock(page).getByRole("tab", { name: /^Sandbox/ }).click();
 
@@ -224,7 +225,7 @@ test.describe("a production build arms no port fault (ADR-QD-248, INV-QD-501, DV
   }) => {
     await context.addCookies(as("hakim"));
     await page.goto("/newsroom");
-    await page.waitForLoadState("networkidle");
+    await pageHydrated(page);
     await openDock(page);
 
     /** Every control of the port-fault disclosure, the list and the strip's reset, by test id and by name. */
