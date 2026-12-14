@@ -14,9 +14,9 @@
  *
  * Back on Access, `Who can` opens its view, `Run who can` ends on its summary heading, and a row's disclosure opens and closes. A run
  * of three candidates ends within one chunk, so a stop needs a held run: in development a `Slow` fault armed on the attribute port
- * holds the matrix and the who-can run, and `Stop matrix` and `Stop who can` are pressed, each giving focus back to its run button;
- * the strip's `Reset faults` disarms it. A production page has no fault and no other way to hold a run, so there the stops are left
- * out (ledger L-114) and the journey asserts the run finished without them.
+ * holds the matrix and the who-can run, and the strip's `Reset faults` disarms it; in production, which has no fault, the page's
+ * animation frames are held (`support/Frames.ts`), so the run waits after its one chunk. In both builds `Stop matrix` and
+ * `Stop who can` are pressed, each giving focus back to its run button (ledger L-114).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -26,6 +26,7 @@ import { allowWhoCan, dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
 import { backToSectionTab, isFocused, named, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
+import { holdFrames } from "../support/Frames.ts";
 import { tabShown } from "../support/Waits.ts";
 
 test.use({ backlog: 0 });
@@ -126,11 +127,19 @@ const resetFaults = async (page: Page, journey: Journey): Promise<void> => {
   await journey.step(`Enter on ${dockText.faults.reset}`);
 };
 
-/** A held run (development, under `Slow`): Enter on `run`, Tab to `stop`, Enter; focus goes back to `run`. */
-const runAndStop = async (page: Page, journey: Journey, run: Locator, stop: Locator, runName: string, stopName: string): Promise<void> => {
+/** A held run (under `Slow` in development, its frames held in production): Enter on `run`, Tab to `stop`, Enter; focus goes back to `run`. */
+const runAndStop = async (
+  page: Page,
+  journey: Journey,
+  run: Locator,
+  stop: Locator,
+  runName: string,
+  stopName: string,
+  held: string,
+): Promise<void> => {
   await page.keyboard.press("Enter");
   await expect(stop).toBeVisible();
-  await journey.step(`Enter on ${runName} under Slow`);
+  await journey.step(`Enter on ${runName} ${held}`);
   await tabTo(page, journey, stop, stopName);
   await page.keyboard.press("Enter");
   await expect(stop).toHaveCount(0);
@@ -139,7 +148,7 @@ const runAndStop = async (page: Page, journey: Journey, run: Locator, stop: Loca
 };
 
 test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVVER-01)", () => {
-  test("the toolbar, the form, Run matrix to its heading, the grid's keys clear of its sticky headers, Open in Simulator, Who can and its rows; the stops in development", async ({
+  test("the toolbar, the form, Run matrix to its heading, the grid's keys clear of its sticky headers, Open in Simulator, Who can and its rows; the stops in both builds", async ({
     page,
     backlog,
   }) => {
@@ -214,22 +223,28 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
       "Run: 3 candidates × 2 actions × 2 resources = 12 evaluations, no I/O. Source: fixtures, because no snapshot is held.",
     );
 
-    // Run matrix: in development first held under Slow and stopped; then a run to its summary heading.
+    // Run matrix: first held (under Slow in development, its frames held in production) and stopped; then a run to its summary heading.
     const runMatrix = panel.getByTestId("qadi-access-run-button");
     const stopMatrix = button(panel, dockText.matrix.stop);
     if (development) {
       await armSlow(page, journey, panel);
       await pressUntil(page, journey, "Tab", dockText.matrix.run(false), () => isFocused(runMatrix), { limit: 60 });
-      await runAndStop(page, journey, runMatrix, stopMatrix, dockText.matrix.run(false), dockText.matrix.stop);
+      await runAndStop(page, journey, runMatrix, stopMatrix, dockText.matrix.run(false), dockText.matrix.stop, "under Slow");
       await resetFaults(page, journey);
+    } else {
+      await pressUntil(page, journey, "Tab", dockText.matrix.run(false), () => isFocused(runMatrix), { limit: 60 });
+      const frames = await holdFrames(page);
+      await runAndStop(page, journey, runMatrix, stopMatrix, dockText.matrix.run(false), dockText.matrix.stop, "with its frames held");
+      await frames.release();
     }
-    await pressUntil(page, journey, "Tab", dockText.matrix.run(false), () => isFocused(runMatrix), { limit: 60 });
+    // The stop gave focus back to Run matrix in production; in development Reset faults gave it to the tabpanel.
+    if (development) await pressUntil(page, journey, "Tab", dockText.matrix.run(false), () => isFocused(runMatrix), { limit: 60 });
+    await expect(runMatrix).toBeFocused();
     await expect(runMatrix).toHaveText(dockText.matrix.run(false));
     await page.keyboard.press("Enter");
     const summary = panel.getByTestId("qadi-matrix-summary");
     await expect(summary).toHaveText("12 cells: 4 allowed, 8 denied.");
     await expect(summary).toBeFocused();
-    // Left out in production (ledger L-114): no fault holds the run, so Stop matrix is never drawn long enough to reach.
     await expect(stopMatrix).toHaveCount(0);
     await journey.step("Enter on Run matrix ends on its summary heading");
     await journey.scanned("the matrix finished");
@@ -306,12 +321,17 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await expect(disclosure).toBeFocused();
     await journey.step("Space closes the row");
 
+    // A second who-can run, held (under Slow in development, its frames held in production) and stopped.
     if (development) {
-      // A second who-can run, held under Slow and stopped; then the fault is reset.
       await armSlow(page, journey, panel);
       await pressUntil(page, journey, "Tab", dockText.whoCan.run(false), () => isFocused(runWhoCan), { limit: 60 });
-      await runAndStop(page, journey, runWhoCan, stopWhoCan, dockText.whoCan.run(false), dockText.whoCan.stop);
+      await runAndStop(page, journey, runWhoCan, stopWhoCan, dockText.whoCan.run(false), dockText.whoCan.stop, "under Slow");
       await resetFaults(page, journey);
+    } else {
+      await pressUntil(page, journey, "Shift+Tab", dockText.whoCan.run(false), () => isFocused(runWhoCan), { limit: 60 });
+      const frames = await holdFrames(page);
+      await runAndStop(page, journey, runWhoCan, stopWhoCan, dockText.whoCan.run(false), dockText.whoCan.stop, "with its frames held");
+      await frames.release();
     }
 
     await journey.finish();
