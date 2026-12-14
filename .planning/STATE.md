@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 128-04-PLAN.md
-last_updated: "2026-12-14T02:32:23.757Z"
+stopped_at: Completed 128-05-PLAN.md
+last_updated: "2026-12-14T02:40:08.736Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 9a70289aaf0e62069978dac20bcab6930530f460
+state_head: ea0e0b72f4886deeb4850cd89546f6116a113043
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 236
+  completed_plans: 237
   percent: 87
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1297,6 +1297,7 @@ Progress: [█████████░] 87%
 | Phase 128 P02 | 10min | 3 tasks | 7 files |
 | Phase 128 P03 | 17 min | 3 tasks | 11 files |
 | Phase 128 P04 | 5min | 3 tasks | 4 files |
+| Phase 128 P05 | 5min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2510,6 +2511,7 @@ Progress: [█████████░] 87%
 - [Phase 128]: 128-03: each example's only waitForTimeout is quietFor(page, millis, reason) in e2e/support/Waits.ts; the connected-stream sentence is a literal there (dockText holds none)
 - [Phase 128]: e2e-waits reads every examples/*/e2e tree (prefixes derived) and every examples/*/playwright*.config.ts; it is the one house-style rule that reads examples/*
 - [Phase 128]: E2E_QUIET_BUDGET allows one waitForTimeout per example, inside quietFor in e2e/support/Waits.ts; retries must be the literal 0 in specs and configs, never per project or through describe.configure
+- [Phase 128]: 128-05: the bundle sentinel's --development mode requires qadi-sandbox-live in any chunk and applies neither the lazy-renderer rule nor the absent list (the eager mount loads the renderer statically)
 
 ### Pending Todos
 
@@ -2642,8 +2644,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T02:32:22.188Z
-Stopped at: Completed 128-04-PLAN.md
+Last session: 2026-12-14T02:40:06.236Z
+Stopped at: Completed 128-05-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
