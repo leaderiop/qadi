@@ -198,19 +198,28 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
 
 
 /**
- * A node a scrolling area has scrolled out of sight, decided in view rather than accepted (DVVER-02).
+ * A node a scrolling area has scrolled out of sight, or cut at its edge, decided in view rather than accepted (DVVER-02).
  *
- * axe treats the content of a scrolling area as visible, since a person can scroll to it, and reports a node scrolled wholly out
- * of the area's client box `partially obscured`, because nothing is drawn there for it to read a background from. Such a node is
- * not accepted: the scan scrolls it into view (`scrollIntoView`, nearest edge, instantly), runs the same rules on it and on every
- * other such node now in view, and puts every scroll position back. A node is decided when axe passes or fails it there; one that
- * is still undecided, or that will not come into view, fails. A node inside a grid is never scrolled to, because scrolling a grid
- * moves the log's own position, and is left to the rows above.
+ * axe treats the content of a scrolling area as visible, since a person can scroll to it, and leaves a colour-contrast result
+ * undecided for a node the area has scrolled wholly or partly out of its client box (`partially obscured`, `partially overlaps
+ * other elements`), because the part out of view has no drawn background to read. Such a node is not accepted: the scan scrolls it
+ * into view (`scrollIntoView`, nearest edge, instantly), runs the same rules on it and on every other such node now wholly in view,
+ * and puts every scroll position back. A node is decided when axe passes or fails it there; one that is still undecided, or that
+ * will not come wholly into view, fails. A node inside a grid that scrolls (the log) is never scrolled to, because scrolling that
+ * grid moves the log's own position, and is left to the rows above; a node only the viewport cuts is not either, because the
+ * page's scroll does not move the island.
  */
-const SCROLLED_OUT = { rule: "color-contrast", summary: /partially obscured/ } as const;
+const IN_VIEW = { rule: "color-contrast" } as const;
 
-/** Whether each target is a node scrolled wholly out of a scrolling ancestor's client box, outside every grid. */
-const scrolledOut = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+/** Where a node stands against the client boxes of its scrolling ancestors and the viewport. */
+type View = "in" | "cut" | "out" | "fixed";
+
+/**
+ * Each target's view: `in` wholly inside every scrolling ancestor's client box and the viewport; `out` wholly outside a scrolling
+ * ancestor's; `cut` straddling one's edge; `fixed` when no scroll can bring it into view (it is inside a grid that scrolls, only
+ * the viewport cuts it, or it cannot be found).
+ */
+const viewsOf = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<View>> =>
   page.evaluate((all) => {
     const resolve = (selectors: ReadonlyArray<string>): Element | null => {
       let scope: Document | ShadowRoot | null = document;
@@ -227,23 +236,32 @@ const scrolledOut = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>):
       const root = element.getRootNode();
       return root instanceof ShadowRoot ? root.host : null;
     };
-    return all.map((selectors) => {
+    return all.map((selectors): "in" | "cut" | "out" | "fixed" => {
       const node = resolve(selectors);
-      if (node === null) return false;
+      if (node === null) return "fixed";
       const box = node.getBoundingClientRect();
-      let out = false;
+      let view: "in" | "cut" | "out" = "in";
       for (let up = parentOf(node); up !== null; up = parentOf(up)) {
-        if (up.getAttribute("role") === "grid") return false;
         const style = getComputedStyle(up);
+        const scrollsY = style.overflowY !== "visible" && up.scrollHeight > up.clientHeight;
+        const scrollsX = style.overflowX !== "visible" && up.scrollWidth > up.clientWidth;
+        if (!scrollsY && !scrollsX) continue;
+        if (up.getAttribute("role") === "grid") return "fixed";
         const rect = up.getBoundingClientRect();
         const top = rect.top + up.clientTop;
         const left = rect.left + up.clientLeft;
-        const scrollsY = style.overflowY !== "visible" && up.scrollHeight > up.clientHeight;
-        const scrollsX = style.overflowX !== "visible" && up.scrollWidth > up.clientWidth;
-        if (scrollsY && (box.bottom <= top || box.top >= top + up.clientHeight)) out = true;
-        if (scrollsX && (box.right <= left || box.left >= left + up.clientWidth)) out = true;
+        const bottom = top + up.clientHeight;
+        const right = left + up.clientWidth;
+        const outY = scrollsY && (box.bottom <= top || box.top >= bottom);
+        const outX = scrollsX && (box.right <= left || box.left >= right);
+        const cutY = scrollsY && (box.top < top - 0.5 || box.bottom > bottom + 0.5);
+        const cutX = scrollsX && (box.left < left - 0.5 || box.right > right + 0.5);
+        if (outY || outX) view = "out";
+        else if ((cutY || cutX) && view === "in") view = "cut";
       }
-      return out;
+      if (view !== "in") return view;
+      const inViewport = box.top >= -0.5 && box.left >= -0.5 && box.bottom <= innerHeight + 0.5 && box.right <= innerWidth + 0.5;
+      return inViewport ? "in" : "fixed";
     });
   }, targets);
 
@@ -284,9 +302,9 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
       return positions;
     }, first);
     try {
-      const out = await scrolledOut(page, pending);
-      const batch = pending.filter((_, index) => out[index] === false);
-      if (!batch.includes(first)) lines.push(`incomplete ${SCROLLED_OUT.rule}: ${first.join(" >> ")} (it does not come into view)`);
+      const views = await viewsOf(page, pending);
+      const batch = pending.filter((_, index) => views[index] === "in");
+      if (!batch.includes(first)) lines.push(`incomplete ${IN_VIEW.rule}: ${first.join(" >> ")} (it does not come wholly into view)`);
       const builder = new AxeBuilder({ page }).withTags(TAGS);
       for (const [host, inner, ...deeper] of batch) {
         // Every node the scan reads is inside an island root, so its target names a host and a selector in that root.
@@ -296,15 +314,15 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
       for (const selectors of batch) {
         const where = selectors.join(" >> ");
         const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly failureSummary?: string | undefined }> }>) =>
-          list.filter((rule) => rule.id === SCROLLED_OUT.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
+          list.filter((rule) => rule.id === IN_VIEW.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
         const failed = of(results?.violations ?? []);
         const undecided = of(results?.incomplete ?? []).filter(
-          (node) => !INCOMPLETE_ACCEPTED.some((row) => row.rule === SCROLLED_OUT.rule && where.includes(row.target) && row.summary.test(node.failureSummary ?? "")),
+          (node) => !INCOMPLETE_ACCEPTED.some((row) => row.rule === IN_VIEW.rule && where.includes(row.target) && row.summary.test(node.failureSummary ?? "")),
         );
-        for (const node of failed) lines.push(`${SCROLLED_OUT.rule} in view: ${where} (${node.failureSummary ?? ""})`);
-        for (const node of undecided) lines.push(`incomplete ${SCROLLED_OUT.rule} in view: ${where} (${node.failureSummary ?? ""})`);
+        for (const node of failed) lines.push(`${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
+        for (const node of undecided) lines.push(`incomplete ${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
         if (failed.length === 0 && undecided.length === 0 && of(results?.passes ?? []).length === 0) {
-          lines.push(`incomplete ${SCROLLED_OUT.rule}: ${where} (not decided in view)`);
+          lines.push(`incomplete ${IN_VIEW.rule}: ${where} (not decided in view)`);
         }
       }
       pending = pending.filter((selectors) => selectors !== first && !batch.includes(selectors));
@@ -372,16 +390,16 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
           )
         : [];
     const left = open.filter((node, index) => !(cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")));
-    const out =
-      incomplete.id === SCROLLED_OUT.rule
-        ? await scrolledOut(
+    const views =
+      incomplete.id === IN_VIEW.rule
+        ? await viewsOf(
             page,
             left.map((node) => selectorsOf(node.target)),
           )
         : [];
     const toDecide: Array<ReadonlyArray<string>> = [];
     left.forEach((node, index) => {
-      if (out[index] === true && SCROLLED_OUT.summary.test(node.failureSummary ?? "")) toDecide.push(selectorsOf(node.target));
+      if (views[index] === "out" || views[index] === "cut") toDecide.push(selectorsOf(node.target));
       else undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`);
     });
     undecided.push(...(await decidedInView(page, toDecide)));

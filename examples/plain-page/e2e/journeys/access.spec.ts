@@ -297,6 +297,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await expect(whoSummary).toBeFocused();
     await expect(stopWhoCan).toHaveCount(0);
     await journey.step("Enter on Run who can ends on its summary heading");
+    await journey.scanned("who can finished");
     const disclosure = whoCan.getByTestId("qadi-whocan-disclosure").first();
     await pressUntil(page, journey, "Tab", "the first row's disclosure", () => isFocused(disclosure), { limit: 40 });
     await expect(disclosure).toHaveAttribute("aria-expanded", "false");
@@ -304,6 +305,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await expect(disclosure).toHaveAttribute("aria-expanded", "true");
     await expect(disclosure).toBeFocused();
     await journey.step("Enter opens the row");
+    await journey.scanned("a who-can row open");
     await page.keyboard.press("Space");
     await expect(disclosure).toHaveAttribute("aria-expanded", "false");
     await expect(disclosure).toBeFocused();

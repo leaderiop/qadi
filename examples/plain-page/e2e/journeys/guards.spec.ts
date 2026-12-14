@@ -55,6 +55,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await expect(panel.getByTestId("qadi-instance")).toHaveCount(2);
     await expect(show).toHaveCount(1);
     await expect(panel.getByTestId("qadi-instance-no-decision")).toHaveText("this gate reported no decision id");
+    await journey.scanned("the Guards tab with its question and two guards");
 
     const stops = await walkStops(page, journey, "Guards");
     const names = await stops.evaluate((all) => all.map((element) => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim()));
@@ -80,6 +81,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await page.keyboard.press("Enter");
     await expect(highlight).toBeFocused();
     await journey.step("Enter on highlight 2");
+    await journey.scanned("two guards highlighted");
 
     // Show decision: the Log's tabpanel, with the linked record's row selected.
     await page.keyboard.press("Tab");
@@ -89,6 +91,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await tabShown(page, /^Log/);
     await expect.poll(async () => (await focusedInDock(page))?.role, { message: "focus after Show decision" }).toBe("tabpanel");
     await journey.step("Enter on Show decision lands on the Log's tabpanel");
+    await journey.scanned("the Log with the linked record's row selected");
     // The row is selected, but the grid still follows its tail and its stop stays on the newest row, so the selected row is neither
     // in view nor the stop (ledger L-115). The journey reaches it by the grid's own keys and reads it there.
     await pressUntil(page, journey, "Tab", "the grid's row", isRow);

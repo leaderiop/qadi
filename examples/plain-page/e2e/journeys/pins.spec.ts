@@ -90,6 +90,7 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
     await toSection(page, journey, "ArrowRight", pins.tab);
     const cards = dock(page).getByTestId("qadi-pin");
     await expect(cards).toHaveCount(3);
+    await journey.scanned("the Pins tab with three cards");
     const tally = dock(page).locator(".qd-pins-tally");
     const first = cards.first();
 
@@ -103,6 +104,7 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
     await press(page, journey, "Enter", button(expectation, pins.allow), pins.allow);
     await expect(button(expectation, pins.allow)).toHaveAttribute("aria-pressed", "true");
     await expect(tally).toHaveText(TALLY.fails);
+    await journey.scanned("a pin whose expectation fails");
     await reach(page, journey, "Tab", button(expectation, pins.deny), pins.deny);
     await press(page, journey, "Space", button(expectation, pins.deny), pins.deny);
     await expect(button(expectation, pins.deny)).toHaveAttribute("aria-pressed", "true");
@@ -121,6 +123,7 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
     await page.keyboard.press("Enter");
     await expect(label).toBeFocused();
     await journey.step(`Enter on ${pins.renamePin}`);
+    await journey.scanned("the label editor open");
     await page.keyboard.type("first question");
     await page.keyboard.press("Enter");
     await expect(rename).toBeFocused();
@@ -231,6 +234,7 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
     await toSection(page, journey, "ArrowRight", pins.tab);
     const refusal = dock(page).getByTestId("qadi-pins-refusal");
     await expect(refusal).toBeVisible();
+    await journey.scanned("the Pins tab refusing a store it could not read");
 
     const clear = button(refusal, pins.clearStored);
     await reach(page, journey, "Tab", clear, pins.clearStored);
@@ -240,6 +244,7 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
     await expect(keep).toBeFocused();
     await expect(refusal).toContainText(pins.clearConfirm);
     await journey.step(`Enter on ${pins.clearStored}: focus on ${pins.keepStored}`);
+    await journey.scanned(`${pins.clearStored} asking, ${pins.keepStored} focused`);
     await page.keyboard.press("Enter");
     await expect(clear).toBeFocused();
     await expect(refusal).not.toContainText(pins.clearConfirm);

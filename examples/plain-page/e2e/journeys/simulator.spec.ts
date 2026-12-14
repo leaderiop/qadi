@@ -76,6 +76,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
 
     await toSection(page, journey, "ArrowRight", "Simulator");
     await pressUntil(page, journey, "Tab", "the Simulator tabpanel", (who) => who?.role === "tabpanel");
+    await journey.scanned("the Simulator's empty form");
 
     // The controls row: Policy, the three sources, the faults disclosure in development, the clocks, pairs, run, what if, Pin question.
     const policy = dock(page).getByRole("combobox", { name: "Policy", exact: true });
@@ -107,6 +108,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
       await expect(button(page, hideFaults)).toHaveAttribute("aria-expanded", "true");
       await expect(dock(page).getByRole("group", { name: dockText.faults.group("AttributeResolver") })).toBeVisible();
       await journey.step(`Enter on ${showFaults}`);
+      await journey.scanned("the Simulator's port faults shown");
       await page.keyboard.press("Enter");
       await expect(button(page, showFaults)).toBeFocused();
       await expect(button(page, showFaults)).toHaveAttribute("aria-expanded", "false");
@@ -195,6 +197,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await expect(result.locator(".qd-verdict").first()).toHaveText(/deny/i);
     await expect(button(page, "run")).toBeFocused();
     await journey.step("Enter on run shows the result");
+    await journey.scanned("the Simulator's result");
 
     // what if: under the remedies grant, the remedy rows and the footnote, read and never focused.
     await tabTo(page, journey, button(page, "what if"), "what if");
@@ -209,6 +212,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await expect(footnote).toContainText("no remedy could be built for");
     await expect(footnote).toContainText("team");
     await expect(rows.locator("button, input, select, textarea, [tabindex]")).toHaveCount(0);
+    await journey.scanned("the what-if table");
 
     // Pin question keeps focus, and says so.
     await tabTo(page, journey, button(page, dockText.pins.pinQuestion), dockText.pins.pinQuestion);
@@ -244,12 +248,14 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
       await page.keyboard.press("Enter");
       await expect(fail).toHaveAttribute("aria-pressed", "true");
       await journey.step("Enter on Fail for AttributeResolver");
+      await journey.scanned("a fault armed on the attribute port");
       await pressUntil(page, journey, "Shift+Tab", "run", named("run"));
       await page.keyboard.press("Enter");
       await expect(result.locator(".qd-verdict").first()).toHaveText(/error/i);
       await expect(dock(page).getByTestId("qadi-simulator-error")).toContainText("AttributeResolveError");
       await expect(button(page, "run")).toBeFocused();
       await journey.step("Enter on run fails under the armed fault");
+      await journey.scanned("a failed run's group");
       const none = attributeFaults.getByRole("button", { name: dockText.faults.none, exact: true });
       await pressUntil(page, journey, "Tab", "the attribute port's None", () => isFocused(none));
       await page.keyboard.press("Enter");

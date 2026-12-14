@@ -79,6 +79,7 @@ const production = async (page: Page, journey: Journey): Promise<void> => {
     await expect(dock(page).getByRole("group", { name: /^Fault for / })).toHaveCount(0);
     await expect(dock(page).getByTestId("qadi-faults-toggle")).toHaveCount(0);
     await expect(page.locator("body > .qd-banner-host")).toHaveCount(0);
+    await journey.scanned("the Sandbox tab's one sentence");
 
     // The panel holds no control: the Tab after it leaves for the separator.
     await page.keyboard.press("Tab");
@@ -91,6 +92,7 @@ const development = async (page: Page, journey: Journey): Promise<void> => {
     const polite = await listenPolitely(page);
     const panel = await toSandboxPanel(page, journey);
     await expect(panel.getByTestId("qadi-sandbox")).toHaveAttribute("data-qd-sandbox-build", "qadi-sandbox-live");
+    await journey.scanned("the Sandbox tab, nothing started");
 
     // Start sandbox: refused, because the page handed the dock no sandbox (ledger L-112). Enter starts nothing.
     const start = button(panel, dockText.sandbox.start);
@@ -102,6 +104,7 @@ const development = async (page: Page, journey: Journey): Promise<void> => {
     await expect(panel.getByTestId("qadi-sandbox-off")).toBeVisible();
     await expect(page.locator("body > .qd-banner-host")).toHaveCount(0);
     await journey.step(`Enter on the refused ${dockText.sandbox.start}`);
+    await journey.scanned(`the refused ${dockText.sandbox.start}, no banner drawn`);
 
     // Decide as: Yourself refused and described, Another subject pressed.
     const decide = panel.getByRole("group", { name: dockText.sandbox.decideAs, exact: true });
@@ -163,6 +166,7 @@ const development = async (page: Page, journey: Journey): Promise<void> => {
     await expect(strip).toContainText("1 port fault");
     await expect(dock(page).locator(".qd-strip-item").first()).toHaveClass(/qd-strip-item--faults/);
     await journey.step(`Enter on ${dockText.faults.fail} for AttributeResolver`);
+    await journey.scanned("a fault armed, the strip leading with it");
     for (const kind of [dockText.faults.kill, dockText.faults.timeout, dockText.faults.slow]) {
       await tabTo(page, journey, button(faults, kind), kind);
     }
