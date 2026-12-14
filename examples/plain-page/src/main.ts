@@ -3,11 +3,12 @@
  *
  * The page mounts the island with `mountDevtools` over a fixed set of records, a catalogue of two roles and two policies
  * (what the Access tab asks about) and one gate registry holding a guard that stands for the marker inside the host
- * widget's own shadow root. It exposes nothing global. Three query parameters let a spec read the page three ways:
+ * widget's own shadow root. It exposes nothing global. Four query parameters let a spec read the page four ways:
  * `hostile=off` drops the hostile stylesheet (the reference the dock's computed styles are compared with),
  * `mount=button` leaves the mounting to a host button (so a host element's styles are read before and after), and
  * `gate=linked` adds a second guard, linked to a record of the page, with the questions asked and an invalidate (the Guards tab's
- * controls), so the page without it keeps its one guard and one lens box.
+ * controls), so the page without it keeps its one guard and one lens box, and `widget=button` puts a button inside the widget's
+ * marker, so a keyboard can pick the guard inside the widget's shadow root (the lens journey).
  *
  * The mount is the one call a host writes. In a production build it is Dormant until the toggle chord's probe of
  * `/api/__diagnostics` answers 200, which the preview server decides (`vite.config.ts`).
@@ -164,6 +165,8 @@ if (params.get("hostile") === "off") {
   for (const link of document.querySelectorAll('link[rel="stylesheet"]')) link.remove();
 }
 
+// Before the element upgrades, so its root is built with the button.
+document.querySelector("host-widget")?.toggleAttribute("focusable", params.get("widget") === "button");
 defineHostWidget();
 const widget = document.querySelector("host-widget");
 const marker = widget instanceof HostWidget ? widget.marker : undefined;

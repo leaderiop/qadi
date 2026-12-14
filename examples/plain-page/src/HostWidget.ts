@@ -2,7 +2,8 @@
  * A host component with its own open shadow root, holding the marker a registered guard stands for.
  *
  * The lens must find a guard inside a shadow root it does not own, so the marker is not reachable by a
- * selector from the page's document: only by descending into this root.
+ * selector from the page's document: only by descending into this root. With the `focusable` attribute the
+ * marker holds a button, so a keyboard can reach a guarded element inside the root and pick it (Enter clicks it).
  */
 export const MARKER_TEXT = "Widget action";
 
@@ -15,7 +16,12 @@ export class HostWidget extends HTMLElement {
     const root = this.attachShadow({ mode: "open" });
     const marker = document.createElement("span");
     marker.setAttribute("data-testid", "widget-marker");
-    marker.textContent = MARKER_TEXT;
+    if (this.hasAttribute("focusable")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = MARKER_TEXT;
+      marker.append(button);
+    } else marker.textContent = MARKER_TEXT;
     root.append(marker);
     this.marker = marker;
   }
