@@ -1,0 +1,34 @@
+# Plan 128-27 (the fix wave): the files each part changed. Base: 128-27-base.sha (98a22a2cd).
+# The orchestrator split the wave into four sequential parts (A styles and layout, B focus/ARIA/words,
+# C test determinism, D performance and the close); each part appends its section. Source files of part A: 2.
+
+## Part A — styles and layout
+# rows fixed: L-119 (e6abfdf8c); L-103 (cf4969bb4); L-120, L-113, L-100, L-101, L-102, L-111 (2cb659455);
+#             L-07, L-10, L-13, L-16, L-123 (97e3bcb25)
+# rows recorded: L-15, L-62, L-124
+# rows open, reported to the owner (a pre-phase pin outside approvals 1 to 6): L-121 (LogColumns.test.ts:171-178), L-08 (ShellStyles.test.ts:140)
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/test/styles/ForcedColours.test.ts
+packages/devtools-ui/test/styles/Reflow.test.ts
+packages/devtools-ui/test/styles/UiReviewFixes.test.ts
+packages/devtools-ui/test/dock/PolicyRail.test.ts
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/changes.spec.ts
+examples/plain-page/e2e/journeys/forced-colours.spec.ts
+examples/plain-page/e2e/journeys/inspector.spec.ts
+examples/plain-page/e2e/journeys/narrow.spec.ts
+examples/plain-page/e2e/journeys/pins.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/sandbox.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/effect-ui-newsroom/e2e/dev/sandbox-keyboard.spec.ts
+examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts
+AGENTS.md
+spec/behaviors/36-devtools-island.md
+spec/README.md
+spec/traceability.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+.planning/phases/QD-128-verification/128-27-base.sha
+.planning/phases/QD-128-verification/128-27-files.txt

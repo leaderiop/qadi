@@ -122,6 +122,8 @@ over one.
 | 12px (`--qd-space-md`) | The tablists' edge shade width (Reflow R5) | The shade's width equals `.qd-tab`'s inline padding (`0 var(--qd-space-md)`), so it never lies under a tab's text and needs no contrast row against text. It is the same 12px exception, used once more, and no new value. |
 | 1px, 2px, 3px | Border and outline widths in the forced-colours rules | Line widths, not spacing: 1px hairlines (122), the 2px ring and underline (122), the 3px selection bar (122's `inset 3px`, 126's matrix rule). |
 | `36px` pill height, `200px` rail, `130px` sim label, `280px` popover, `160px` explorer JSON | Existing rules | Pre-existing literals. The review (D-21) reads each and records it or moves it to a token; none is added. |
+| `200px` rail, `130px` sim label, `160px` explorer JSON, `10px` chip radius | Existing rules | Recorded by the fix wave (ledger L-15): content measures (the rail holds a policy name, the label column the Simulator's longest field label, the JSON box about eight lines) and a pill radius, which is not spacing. None is on the 4px scale, and moving any to a `calc` over a token would restate the same width under another name. |
+| `96px` stop reason, `96px` trace lane, the Log's fixed tracks (`64px`, `72px`, `56px`, `88px`, `96px`) | Existing rules | Recorded by the fix wave (ledger L-15): each is pinned as its literal by a test that predates the phase (`StopCardStyles.test.ts`, `TracePanel.test.ts`, `LogColumns.test.ts`), so expressing it on the scale changes a pre-phase expectation; the Log's tracks wait on the owner with L-121. The fix wave's own floors and bounds are `calc` over `--qd-space-3xl` and add no literal. |
 
 ---
 
