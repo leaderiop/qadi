@@ -3,9 +3,11 @@
  *
  * The page mounts the island with `mountDevtools` over a fixed set of records, a catalogue of two roles and two policies
  * (what the Access tab asks about) and one gate registry holding a guard that stands for the marker inside the host
- * widget's own shadow root. It exposes nothing global. Two query parameters let a spec read the page two ways:
- * `hostile=off` drops the hostile stylesheet (the reference the dock's computed styles are compared with), and
- * `mount=button` leaves the mounting to a host button (so a host element's styles are read before and after).
+ * widget's own shadow root. It exposes nothing global. Three query parameters let a spec read the page three ways:
+ * `hostile=off` drops the hostile stylesheet (the reference the dock's computed styles are compared with),
+ * `mount=button` leaves the mounting to a host button (so a host element's styles are read before and after), and
+ * `gate=linked` adds a second guard, linked to a record of the page, with the questions asked and an invalidate (the Guards tab's
+ * controls), so the page without it keeps its one guard and one lens box.
  *
  * The mount is the one call a host writes. In a production build it is Dormant until the toggle chord's probe of
  * `/api/__diagnostics` answers 200, which the preview server decides (`vite.config.ts`).
@@ -181,6 +183,31 @@ if (writer !== undefined && marker !== undefined) {
   });
 }
 
+/**
+ * With `gate=linked`, a second guard over the host's `Linked action` button: a `Cannot` asking the same question as the widget's,
+ * linked to the page's record `ev-1` (an allow, so it renders `Allowed`), which gives the Guards tab its `Show decision`. The page
+ * then also hands the question asked, so the tab lists it with its two guards and `highlight 2`, and an invalidate, so it offers
+ * `invalidate all`; the invalidate does nothing visible and counts its calls on the button's `data-invalidated`.
+ */
+const linked = params.get("gate") === "linked";
+const linkedAction = document.querySelector<HTMLElement>('[data-testid="linked-action"]');
+if (linked && writer !== undefined && linkedAction !== null) {
+  writer.register({
+    id: "linked-action",
+    binding: "react",
+    kind: "Cannot",
+    policy: GatePolicy.Body({ policy }),
+    state: "Allowed",
+    decisionId: "ev-1",
+    resource: undefined,
+    element: linkedAction,
+  });
+}
+const asked = [{ policy }];
+const onInvalidate = (): void => {
+  if (linkedAction !== null) linkedAction.dataset["invalidated"] = String(Number(linkedAction.dataset["invalidated"] ?? "0") + 1);
+};
+
 const records = [...Array.from({ length: 40 }, (_, index) => record(index)), ...pair];
 const host = document.querySelector("#dock-mount");
 // A page served under `style-src 'nonce-…'` stamps the nonce on its entry script; the dock's `<style>` fallback carries it.
@@ -194,6 +221,7 @@ const mount = (): void => {
     capacity: 10_000,
     gates,
     catalogue,
+    ...(linked ? { questions: () => asked, onInvalidate } : {}),
     ...(nonce === undefined || nonce === "" ? {} : { shell: { styleNonce: nonce } }),
   });
 };

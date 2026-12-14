@@ -8,7 +8,7 @@
  *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
-import type { Locator, Page } from "@playwright/test";
+import type { JSHandle, Locator, Page } from "@playwright/test";
 import { TOGGLE_CHORD, allowProbe, dockHost, focusedInDock, pill } from "../dock.ts";
 import type { Who } from "../dock.ts";
 import { expect, rowsFor, test } from "./Fixture.ts";
@@ -21,13 +21,14 @@ export const onSelectedTab = (page: Page): Promise<void> =>
   expect.poll(() => focusedInDock(page)).toMatchObject({ role: "tab", selected: "true" });
 
 /**
- * Loads the page with the judge installed and Tabs from its start to a host control: the host field first, then the button
- * after it. The chord is pressed from the button, because the island leaves the chord to an editable field (`ToggleKey.ts`).
+ * Loads the page at `path` (its root unless a journey needs one of `main.ts`' query parameters) with the judge installed and Tabs
+ * from its start to a host control: the host field first, then the button after it. The chord is pressed from the button, because
+ * the island leaves the chord to an editable field (`ToggleKey.ts`).
  */
-export const fromTheHost = async (page: Page): Promise<Journey> => {
+export const fromTheHost = async (page: Page, path = "/"): Promise<Journey> => {
   const journey = await startJourney(page);
   await allowProbe(page);
-  await page.goto("/");
+  await page.goto(path);
   if (test.info().project.name === "development") await expect(pill(page)).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByTestId("host-input")).toBeFocused();
@@ -38,9 +39,9 @@ export const fromTheHost = async (page: Page): Promise<Journey> => {
   return journey;
 };
 
-/** Opens the dock from the host with the chord and waits for the backlog, focus on the selected tab. */
-export const openFromTheHost = async (page: Page, backlog: number): Promise<Journey> => {
-  const journey = await fromTheHost(page);
+/** Opens the dock from the host (the page at `path`) with the chord and waits for the backlog, focus on the selected tab. */
+export const openFromTheHost = async (page: Page, backlog: number, path = "/"): Promise<Journey> => {
+  const journey = await fromTheHost(page, path);
   await page.keyboard.press(TOGGLE_CHORD);
   await tabShown(page, /^Log/);
   await backlogLoaded(page, rowsFor(backlog));
@@ -154,4 +155,58 @@ export const backToLogRow = async (page: Page, journey: Journey): Promise<void> 
   await expect.poll(async () => (await focusedInDock(page))?.label ?? "").toMatch(/^Log/);
   await journey.step("Home to the Log tab");
   await pressUntil(page, journey, "Tab", "the grid's row", isRow);
+};
+
+/** The dock's own tabpanel (the one `data-focus="panel"` marks), and its tabbable elements in DOM order, itself first. */
+export const tabStops = (page: Page): Promise<JSHandle<ReadonlyArray<HTMLElement>>> =>
+  dockHost(page).evaluateHandle((host) => {
+    const panel = host.shadowRoot?.querySelector<HTMLElement>('[role="tabpanel"][data-focus="panel"]');
+    if (panel === null || panel === undefined) return [];
+    const candidates = [panel, ...panel.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")];
+    return candidates.filter(
+      (element) =>
+        element.tabIndex >= 0 &&
+        element.getAttribute("tabindex") !== "-1" &&
+        !element.matches(":disabled") &&
+        element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== "hidden",
+    );
+  });
+
+/** Whether the dock's focused element is stop `index` of `stops`. */
+export const onStop = (stops: JSHandle<ReadonlyArray<HTMLElement>>, index: number): Promise<boolean> =>
+  stops.evaluate((all, at) => {
+    const element = all[at];
+    const root = element?.getRootNode();
+    return root instanceof ShadowRoot && root.activeElement === element;
+  }, index);
+
+/** What a stop is called in a step: its accessible name, else its text, else its role. */
+export const stopName = (stops: JSHandle<ReadonlyArray<HTMLElement>>, index: number): Promise<string> =>
+  stops.evaluate((all, at) => {
+    const element = all[at];
+    return (element?.getAttribute("aria-label") ?? element?.textContent ?? element?.getAttribute("role") ?? "").trim().slice(0, 40);
+  }, index);
+
+/**
+ * From the tab whose name starts with `tab` (focus on it), for a tab enumerated rather than listed (moved here from
+ * `roles-services.spec.ts` once the Guards journey needed it), Tabs to the tabpanel and then through every collected stop, one Tab
+ * each, then once more to the separator. Answers the stops for the spec to press.
+ */
+export const walkStops = async (page: Page, journey: Journey, tab: string): Promise<JSHandle<ReadonlyArray<HTMLElement>>> => {
+  const stops = await tabStops(page);
+  const count = await stops.evaluate((all) => all.length);
+  expect(count, `the ${tab} tabpanel has at least one stop, itself`).toBeGreaterThanOrEqual(1);
+  expect(await stops.evaluate((all) => all[0]?.getAttribute("role")), "the first stop is the tabpanel").toBe("tabpanel");
+  // The toolbar's controls lie between the tab and its panel.
+  await pressUntil(page, journey, "Tab", `the ${tab} tabpanel`, () => onStop(stops, 0));
+  for (let index = 1; index < count; index += 1) {
+    await page.keyboard.press("Tab");
+    expect(await onStop(stops, index), `Tab reaches stop ${String(index + 1)} of ${String(count)} in DOM order`).toBe(true);
+    await journey.step(`Tab to ${await stopName(stops, index)}`);
+  }
+  await page.keyboard.press("Tab");
+  await expect.poll(async () => (await focusedInDock(page))?.role, { message: `the Tab after the ${tab} panel's last stop` }).toBe("separator");
+  await journey.step("Tab past the panel's last stop to the separator");
+  return stops;
 };

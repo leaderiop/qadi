@@ -15,64 +15,9 @@
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
-import type { JSHandle, Page } from "@playwright/test";
-import { dock, dockHost, focusedInDock } from "../dock.ts";
+import { dock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
-import type { Journey } from "../support/Journey.ts";
-import { openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
-
-/** The dock's own tabpanel (the one `data-focus="panel"` marks), and its tabbable elements in DOM order, itself first. */
-const tabStops = (page: Page): Promise<JSHandle<ReadonlyArray<HTMLElement>>> =>
-  dockHost(page).evaluateHandle((host) => {
-    const panel = host.shadowRoot?.querySelector<HTMLElement>('[role="tabpanel"][data-focus="panel"]');
-    if (panel === null || panel === undefined) return [];
-    const candidates = [panel, ...panel.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]")];
-    return candidates.filter(
-      (element) =>
-        element.tabIndex >= 0 &&
-        element.getAttribute("tabindex") !== "-1" &&
-        !element.matches(":disabled") &&
-        element.getClientRects().length > 0 &&
-        getComputedStyle(element).visibility !== "hidden",
-    );
-  });
-
-/** Whether the dock's focused element is stop `index` of `stops`. */
-const onStop = (stops: JSHandle<ReadonlyArray<HTMLElement>>, index: number): Promise<boolean> =>
-  stops.evaluate((all, at) => {
-    const element = all[at];
-    const root = element?.getRootNode();
-    return root instanceof ShadowRoot && root.activeElement === element;
-  }, index);
-
-/** What a stop is called in a step: its accessible name, else its text, else its role. */
-const stopName = (stops: JSHandle<ReadonlyArray<HTMLElement>>, index: number): Promise<string> =>
-  stops.evaluate((all, at) => {
-    const element = all[at];
-    return (element?.getAttribute("aria-label") ?? element?.textContent ?? element?.getAttribute("role") ?? "").trim().slice(0, 40);
-  }, index);
-
-/**
- * From the tab whose name starts with `tab` (focus on it), Tabs to the tabpanel and then through every collected stop, one Tab
- * each, then once more to the separator. Answers the stops for the spec to press.
- */
-const walkStops = async (page: Page, journey: Journey, tab: string): Promise<JSHandle<ReadonlyArray<HTMLElement>>> => {
-  const stops = await tabStops(page);
-  const count = await stops.evaluate((all) => all.length);
-  expect(count, `the ${tab} tabpanel has at least one stop, itself`).toBeGreaterThanOrEqual(1);
-  expect(await stops.evaluate((all) => all[0]?.getAttribute("role")), "the first stop is the tabpanel").toBe("tabpanel");
-  // The toolbar's controls lie between the tab and its panel.
-  await pressUntil(page, journey, "Tab", `the ${tab} tabpanel`, () => onStop(stops, 0));
-  for (let index = 1; index < count; index += 1) {
-    await page.keyboard.press("Tab");
-    expect(await onStop(stops, index), `Tab reaches stop ${String(index + 1)} of ${String(count)} in DOM order`).toBe(true);
-    await journey.step(`Tab to ${await stopName(stops, index)}`);
-  }
-  await page.keyboard.press("Tab");
-  await expect.poll(async () => (await focusedInDock(page))?.role, { message: `the Tab after the ${tab} panel's last stop` }).toBe("separator");
-  await journey.step("Tab past the panel's last stop to the separator");
-  return stops;
-};
+import { onStop, openFromTheHost, toSection, walkStops } from "../support/Open.ts";
 
 test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01)", () => {
   test("J-ROLES: every stop of the Roles tabpanel once in DOM order; Enter and Space on a role chip show that role and keep focus", async ({
