@@ -119,6 +119,7 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | L-96 | 127-UI-SPEC "No new key is added … keyboard journeys are Phase 128's"; 127-CONTEXT deferrals (keyboard journeys and axe on the served page; the website pages for the CLI and the MCP server) | spec row | A keyboard pass and axe on the page `qadi devtools` serves; the website pages for the CLI and the MCP server | open | CONTEXT D-07 and D-25 |
 | L-97 | 127-VERIFICATION human verification 1 to 3 (the Effect DevTools trace, the terminal and served-dock look, a third-party MCP client) | spec row | Three human checks of phase 127 | recorded: passed by the owner on 2026-12-14 | None |
 | L-98 | 127-UI-REVIEW visual-check ledger (served page, cause cell and caused-by line, terminal output goldens, cause column width, cause column under 720px, chip row placement, refusal tone) | minor | Cited or checked from code in 127's review | recorded: cited or checked; their defects are L-84 to L-90 | None |
+| L-99 | 128-08 J-LOG (`examples/plain-page/e2e/journeys/log.spec.ts`), both builds | WARNING | `Clear filters` on the filtered-empty card loses focus: Enter clears the filters, the card and its button unmount, and the dock's root holds no focused element (the document's focus is on `body`); the step `Enter on Clear filters` is left out of J-LOG | open | Fix wave (plan 27): focus lands in the Log after the rows return (for example the filter or the grid's tab-stop row), and J-LOG's `Enter on Clear filters` step is added back |
 
 ## The carried items of 128-CONTEXT `<specifics>`
 
@@ -149,6 +150,6 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | status | rows |
 |--------|------|
 | fixed (with a commit) | 41 |
-| open | 42 |
+| open | 43 |
 | recorded (with a reason) | 15 |
-| total | 98 |
+| total | 99 |

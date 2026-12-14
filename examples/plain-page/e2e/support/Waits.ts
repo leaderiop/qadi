@@ -12,7 +12,7 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { dock, grid, tab } from "../dock.ts";
+import { dock, dockHost, grid, tab } from "../dock.ts";
 
 /**
  * The status strip's sentence for a connected stream. `@qadi/devtools`' `dockText` holds no such sentence: the
@@ -43,9 +43,40 @@ export const tabShown = async (page: Page, name: RegExp): Promise<void> => {
   await expect(dock(page).locator(`[role="tabpanel"][id="${panel}"]`)).toBeVisible();
 };
 
-/** The dock's polite region holds `sentence`: the run it announces has finished. */
+/**
+ * The dock's polite region holds `sentence`: the run it announces has finished. The region is the island's, beside the open
+ * dock's `region` rather than inside it, so it is found from the island's host.
+ */
 export const runFinished = async (page: Page, sentence: string): Promise<void> => {
-  await expect(dock(page).locator('[aria-live="polite"]', { hasText: sentence })).not.toHaveCount(0);
+  await expect(dockHost(page).locator('[aria-live="polite"]', { hasText: sentence })).not.toHaveCount(0);
+};
+
+/** What {@link listenPolitely} answers: a wait for a sentence the polite region said since the listening began. */
+export interface PoliteListener {
+  readonly heard: (sentence: string) => Promise<void>;
+}
+
+/**
+ * Records every text the dock's polite region holds from now on, so a spec can wait for an action's sentence even when the
+ * region's next summary of arriving records replaces it at once (the announcer replaces a user's action result with the
+ * next record summary, `state/Announcer.ts`). Call it once the dock is open; the region lives as long as the open dock.
+ */
+export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
+  const said = await dockHost(page)
+    .locator('[aria-live="polite"]')
+    .evaluateHandle((region) => {
+      const texts: Array<string> = [];
+      new MutationObserver(() => texts.push(region.textContent ?? "")).observe(region, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      return texts;
+    });
+  return {
+    heard: (sentence) =>
+      expect.poll(() => said.evaluate((texts) => texts.slice()), { message: `the polite region said ${sentence}` }).toContain(sentence),
+  };
 };
 
 /** The lens is on: its toggle is pressed and the overlay's host is on the page. */
