@@ -267,6 +267,42 @@ const measuresSelfTest = () => {
       want: 0,
       lines: [line("F1", "frame_p95_ms", "33.4", "<=", "33.4", "PASS", "rate_50")],
     },
+    {
+      name: "59 presses painted against 60 is an equals miss and exits 1",
+      edit: (run) => (run.cpu_4x_rate_500.presses_painted = 59),
+      want: 1,
+      lines: [line("F5", "presses_painted", "59", "==", "60", "MISS", "cpu_4x_rate_500")],
+    },
+    {
+      name: "a judged measure with no value in its scope is a miss and exits 1",
+      edit: (run) => delete run.rate_50.keypress_to_paint_p95_ms,
+      want: 1,
+      lines: [line("F1", "keypress_to_paint_p95_ms", "absent", "<=", "100", "MISS", "rate_50")],
+    },
+    {
+      name: "a run naming a measure the reader does not know is refused with exit 2",
+      edit: (run) => (run.rate_50.frame_p99_ms = 1),
+      want: 2,
+      says: "rate_50 names a measure this reader does not know: frame_p99_ms",
+    },
+    {
+      name: "a criterion naming a measure the reader does not know is refused with exit 2",
+      criteria: (feed) => ((feed.criteria[0].measures[0].name = "frame_p99_ms"), feed),
+      want: 2,
+      says: "F1 names a measure this reader does not know: frame_p99_ms",
+    },
+    {
+      name: "a scope present in two run files is refused with exit 2",
+      extra: (run) => [{ file: "again-rate_50.json", body: { rate_50: run.rate_50 } }],
+      want: 2,
+      says: "scope rate_50 is in two run files",
+    },
+    {
+      name: "a record whose value would miss a bound prints RECORDED and the exit stays 0",
+      edit: (run) => (run.cpu_4x_rate_500.frame_p95_ms = 999),
+      want: 0,
+      lines: [line("F5", "frame_p95_ms", "999", "-", "-", "RECORDED", "cpu_4x_rate_500")],
+    },
   ];
   const dir = mkdtempSync(join(tmpdir(), "criteria-measures-self-test-"));
   let results;
@@ -285,10 +321,11 @@ const measuresSelfTest = () => {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-  const failures = cases.flatMap(({ name, want, count, lines = [] }, i) => {
-    const { status, stdout } = results[i];
+  const failures = cases.flatMap(({ name, want, count, lines = [], says }, i) => {
+    const { status, stdout, stderr } = results[i];
     const printed = stdout.split("\n").filter((l) => l !== "");
     if (status !== want) return [`${name}: exit ${status}, wanted ${want}`];
+    if (says !== undefined && !stderr.includes(says)) return [`${name}: refused for another reason: ${stderr.trim()}`];
     if (count !== undefined && printed.length !== count) return [`${name}: printed ${printed.length} lines, wanted ${count}`];
     const absent = lines.filter((l) => !printed.includes(l));
     return absent.length === 0 ? [] : [`${name}: no line ${JSON.stringify(absent[0])}`];
