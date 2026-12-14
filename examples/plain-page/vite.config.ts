@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import type { Connect, PreviewServer, Plugin } from "vite";
 import type { DiagnosticsWire } from "@qadi/devtools";
+import { backlogFrames, backlogRecords, parseFixture } from "./fixture/Backlog.ts";
 
 /**
  * The page is built by Vite and served by `vite preview` under a strict style policy.
@@ -15,7 +16,9 @@ import type { DiagnosticsWire } from "@qadi/devtools";
  * header is never relaxed to make the page render: a page that needs it relaxed is the finding.
  *
  * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__decisions`), so the
- * production build can load the dock on demand. This is example server code under Node, not library source.
+ * production build can load the dock on demand. With the `qadi-fixture` cookie the decisions route serves a spec's
+ * deterministic backlog (`fixture/Backlog.ts`); without it, or with a value outside its grammar, an empty log. This is
+ * example server code under Node, not library source.
  */
 const PORT = 3231;
 
@@ -41,6 +44,7 @@ const WHO_CAN_DENY = /(?:^|;\s*)qadi-who-can=deny(?:;|$)/;
 
 const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
   const path = new URL(req.url ?? "/", "http://host").pathname;
+  const fixture = path === "/api/__decisions" ? parseFixture(req.headers.cookie) : undefined;
   if (path === "/api/__diagnostics") {
     res.setHeader("Cache-Control", "no-store");
     if (ALLOWED.test(req.headers.cookie ?? "")) {
@@ -59,6 +63,10 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
     res.setHeader("Cache-Control", "private, no-store");
     res.statusCode = 403;
     res.end();
+  } else if (fixture !== undefined) {
+    // A spec's backlog (`fixture/Backlog.ts`): its records, then `synced`, then held open like the empty log below.
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    res.write(backlogFrames(backlogRecords(fixture)));
   } else if (path === "/api/__decisions") {
     // An empty log as the real route serves one: no record, the one `synced` frame, then held open until the page
     // goes. Without `synced` the client waits out its sync timeout before it shows any record of its own.

@@ -137,6 +137,8 @@ const mount = (): void => {
   mountDevtools(host, {
     url: "/api",
     source: sourceFromRecords(records),
+    // The journeys load a 5,000-record backlog over the stream beside these 42 (5,042 rows); the log keeps them all.
+    capacity: 10_000,
     gates,
     catalogue,
     ...(nonce === undefined || nonce === "" ? {} : { shell: { styleNonce: nonce } }),
