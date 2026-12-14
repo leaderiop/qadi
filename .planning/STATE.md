@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 17
+current_plan: 18
 status: executing
-stopped_at: Completed 128-16-PLAN.md
-last_updated: "2026-12-14T06:50:19.630Z"
+stopped_at: Completed 128-17-PLAN.md
+last_updated: "2026-12-14T07:04:29.456Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 13789df29dc447888efca34dc08f8636f6eeabfc
+state_head: daeaee26da8f6537f7d289080f0fcceb217ae2ef
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 248
+  completed_plans: 249
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 17
+Current Plan: 18
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1309,6 +1309,7 @@ Progress: [█████████░] 89%
 | Phase 128 P14 | 29 min | 3 tasks | 23 files |
 | Phase 128 P15 | 9 min | 3 tasks | 11 files |
 | Phase 128 P16 | 13 min | 3 tasks | 6 files |
+| Phase 128 P17 | 12 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2548,6 +2549,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-15: a line colour counts as forced-colours state when the rule gives the line no width or style; five unlisted colour selectors (.qd-row--header, .qd-button:hover, .qd-button--destructive, .qd-card--empty, .qd-tag--muted) are Table C
 - [Phase 128]: 128-16: J-FC is the arbiter of Table A and found no replaced system colour in Chromium; Stylesheet.ts and ForcedColours.test.ts unchanged
 - [Phase 128]: 128-16: the journey judge's ring check reads the page's (forced-colors: active) media per step and expects the computed Highlight under it
+- [Phase 128]: 128-17: the Log's id and cause cells' description spans are aria-hidden, so Chromium's tree holds the sentence once (as the description, not again in the name); the erased mark's span stays in the resource cell's content
 
 ### Pending Todos
 
@@ -2681,8 +2683,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T06:50:17.927Z
-Stopped at: Completed 128-16-PLAN.md
+Last session: 2026-12-14T07:04:27.802Z
+Stopped at: Completed 128-17-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
