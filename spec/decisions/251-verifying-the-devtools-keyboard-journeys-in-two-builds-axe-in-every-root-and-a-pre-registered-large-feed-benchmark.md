@@ -1,0 +1,390 @@
+# ADR-QD-251 — Verifying the devtools: keyboard journeys in two builds, axe in every root, and a pre-registered large-feed benchmark
+
+> **Document Control**
+>
+> | Property       | Value                                                              |
+> | -------------- | ------------------------------------------------------------------ |
+> | Document ID    | QADI-ADR-251                                                       |
+> | Revision       | 1.0                                                                |
+> | Effective Date | 2026-12-14                                                         |
+> | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
+> | Author         | Qadi Engineering                                                   |
+> | Classification | Architecture Decision Record                                       |
+> | Change History | 1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+
+---
+
+## Context
+
+Phases 120 to 127 built the devtools: the model, the island and its eleven tabs, the presets and on-demand loading, explaining,
+policy work, exploring and the sandbox, the CLI and the MCP server. Each phase proved its own claims with unit tests, DOM tests and a
+few browser specs. None proved the whole dock in a real browser by keyboard alone, on a large feed, in both builds a host ships.
+The milestone's last phase owns that proof (DVVER-01 to DVVER-05):
+
+- **DVVER-01**: every tab of the dock, and every sub-view, popover and control a tab holds, reached by keyboard alone, on a
+  5,000-record backlog, in a development and a production build, inside `pnpm check`.
+- **DVVER-02**: zero axe violations inside every root the island draws, in every state the journeys reach.
+- **DVVER-03**: the large-feed benchmark that [ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md)
+  carried here as a known gap: its spike harness, rebuilt as a permanent harness, judged by criteria fixed before it exists.
+- **DVVER-04**: one review of the whole dock, starting from every finding the earlier reviews left open.
+- **DVVER-05**: the website pages and the spec reconciled with what shipped.
+
+ADR-QD-242's Measured section ends with a carried gap: the React renderer met every unthrottled bound of its C1, and two items went
+forward, the 4x CPU throttle record at 500 records/s (focus lost on some frames, 16 of 60 presses never painting a new row) and the
+`rate_500` frame p95 that sat exactly on its bound. This record says how that gap is judged.
+
+This record decides how the devtools are verified. It adds no feature, route, public name or option: the public surface at the end
+of the phase equals the surface at its start (`node scripts/surface-diff.mjs compare`).
+
+## Decision
+
+**The dock is verified by keyboard journeys in two builds of one strict-policy host, with axe scanning every root the island draws
+in every state a journey reaches, and by a browser benchmark judged against criteria committed before its harness.**
+
+### a. The hosts
+
+The plain page (`examples/plain-page`) runs the every-tab keyboard journeys in both builds. It mounts through `mountDevtools`
+directly, under the strict style policy (`style-src 'self'`) and the hostile stylesheet, and its preview already stands in for the
+devtools routes. The island is one mount whatever the host (`packages/devtools-ui/test/host-kinds/HostKinds.test.tsx` shows a plain
+page, a React render and an Effect UI element leave the same mount record), so one host covers the dock and the other hosts cover
+their wrappers.
+
+The Effect UI newsroom carries what only it has, in both of its projects: the time-travel pause by keyboard, the "caused by
+Command" join, and one cross-host pass that opens every tab once through `devtoolsMount` with axe at each, so `effect/ui`'s
+development checks run with the dock mounted. The CLI-served page (`qadi devtools`) gets axe and a keyboard pass in
+`cli-devtools.spec.ts`. The Next newsroom gets no new spec: its wrapper hands its options to the one mount, which `HostKinds.test.tsx`
+and its existing `island.spec.ts` already show.
+
+Rejected: running every journey in every host, which triples the gate's browser time for one shared island; the Effect UI newsroom
+as the only host, because its log capacity is 500 and its records are not deterministic per test; a Next development journey, which
+would need the owner's tunnel port and would show nothing the plain page's development project does not.
+
+### b. The two builds
+
+The plain page gains a development build and a development project. `pnpm build:dev` builds with `vite build --mode development
+--outDir dist-dev` under explicit `resolve.conditions` that include `development`, because `#mount`, `#sandbox`, `#timeTravel` and
+`#joins` are package `imports` conditions, and a `NODE_ENV` define does not reach a condition (ADR-QD-242's harness note). A
+second preview on `127.0.0.1:3232` serves `dist-dev` under the same policy and the same middleware. `playwright.config.ts` holds two
+projects, `production` (the existing `chromium` project, renamed so a report says which build failed) and `development`, each with
+its own `baseURL` and the same journeys.
+
+The production bundle sentinel stays (`node scripts/check-bundle-sentinel.mjs dist`). The development bundle is checked the other
+way: it must carry the sandbox's live marker, so a development project that silently served the production modules fails.
+
+Rejected: a second example for the development build, because two copies of the hostile page drift; `vite dev`, because a dev server
+transforms per request and is not what a host ships.
+
+### c. The fixture: a per-test backlog over the real stream
+
+A test sets one cookie, `qadi-fixture`, naming its namespace, its backlog size and a seed. The preview's `/api/__decisions` route
+then serves that backlog through the real wire encoding (`@qadi/core`'s `encodeStoredRecordString` for each frame's data and
+`effect/encoding/Sse`'s encoder for the frame text, the calls the real route makes), then one `synced` frame, and holds the stream
+open as the real route does. Without the cookie the route answers exactly as it does today, one `synced` frame and no record, so no
+existing spec changes.
+
+The backlog is deterministic: record `i` of a namespace and a seed is the same record on every run, generated in the shape of
+`packages/devtools/bench/Backlog.bench.ts` (a seeded mulberry32, one record in ten the second environment's copy, 2% obligation
+records) from `@qadi/core`'s public constructors. Evaluation ids and subject ids carry the namespace, so an assertion names a row
+without counting the page's other rows. A Playwright fixture (`test.extend`) derives the namespace from the test's id and sets the
+cookie; every journey takes it. Playwright already isolates storage per context, so pins and preferences do not leak between tests,
+and the namespace keeps a test's rows its own. The page's in-page records (40 decisions and a pair) stay, so the expected row count
+is the backlog plus 42: 5,042 on a 5,000-record backlog. In the Effect UI newsroom, whose server log every test shares, a journey
+names its rows by the article and persona its own actions used.
+
+Rejected: generating the backlog in the page with `sourceFromRecords`, which never touches the stream decode or the per-frame
+batching a real backlog goes through; one shared backlog for every test, which would make one test's assertion depend on test order.
+
+### d. Waits are named states, and a house-style rule refuses the rest
+
+Each example's e2e support exports the states a spec may wait for, each a function over a `Page` that resolves when the page shows
+it: the backlog loaded (`aria-rowcount` equals the expected count), the stream connected (the status strip's connection sentence
+from `dockText`), a tab shown, a run finished (its announcement), the lens on, the dock dormant. A spec waits only through these or
+through Playwright's web-first `expect(...)` assertions. An absence ("nothing is fetched after a 403") needs time to pass, so each
+example has one `quietFor(page, millis, reason)` helper, modelled on the Effect UI newsroom's `decideQuiet.ts`, and it holds the
+example's only `waitForTimeout`.
+
+A new syntax-tree rule, `e2e-waits`, in `scripts/check-house-style.mjs` reads `examples/*/e2e/**` and the examples' Playwright
+configs. It refuses the string `networkidle` in any form and any `waitForTimeout` outside the one helper, whose calls are counted per
+file in `E2E_QUIET_BUDGET` and checked in both directions with an AGENTS.md section 6 table. It refuses a `playwright*.config.ts`
+under `examples/` whose `retries` is not the literal `0`, or that sets `retries` per project or through `test.describe.configure`.
+It plants a violation of each form into a scratch copy on every run and requires each to be refused. It is the first house-style
+rule that reads an example, and the rule's own doc comment says why.
+
+The thirty-two existing `networkidle` and `waitForTimeout` call sites in the three examples' specs move to named states. That changes
+how a spec waits, never what it asserts. The Next newsroom's specs are run from an uncommitted copy of its config on ports 3299 and
+3298, never on its committed ports.
+
+Rejected: a lint-comment convention, which nothing enforces; keeping `networkidle` where no stream is open, because the dock opens a
+stream on every page that mounts it, and a rule with exceptions by page cannot be checked.
+
+### e. What the journeys cover, and what a production build is asserted not to have
+
+Every tab, by keyboard only, in `TAB_ORDER` (`log`, `inspector`, `changes`, `policies`, `roles`, `services`, `simulator`, `pins`,
+`access`, `sandbox`, `questions` labelled Guards), reached by Tab from the page, the toggle chord and the tablist's arrow keys; within
+each tab every control the phase UI specifications list for it, operated with Enter, Space, the arrows, Home, End and Escape. A
+journey never uses a pointer: a count of trusted `pointerdown` events must stay zero, so a step that needs a pointer fails.
+
+Inside the tabs: the Log grid's roving focus to the last of 5,042 rows (End, PageDown) with `aria-rowindex` read back; the
+Inspector's five sub-views, the sequence toggle and the copy actions; the point buttons and the Changes list; the Policies explorer,
+the diff and the replay with Stop; Pins with an expectation and the tally; the Access matrix grid's keys and who-can; in development
+the Sandbox's enter and leave, a fault armed and reset, and the banner; the lens, the pick popover's order on a linked gate, and
+Escape's focus return. After every step the journey reads `shadowRoot.activeElement` and its computed outline (at least 2 px, the
+measure of ADR-QD-242's C4), and a step that leaves focus on the host or nowhere fails. Under every journey a
+`securitypolicyviolation` listener and the console are read: zero violations and zero errors, in both builds. The same tab pass runs
+at a 320 px viewport (the 400% zoom reflow width of a 1,280 px window) and in the 280 px side dock. With a host `<dialog>` open
+through `showModal()`, the behaviour ADR-QD-242's "Host modals" records holds in both builds: the dock is inert and closing the
+dialog restores it. That is re-pinned as accepted, not changed.
+
+A production build's differences are asserted, never skipped: the Sandbox tab holds its one sentence and no fault control, no
+banner host is on `body`, the Log has nine columns and no caused-by line, and the routes a production preset does not mount read as
+their absence sentences.
+
+The newsroom's journeys (section a): in its development project, the time-travel pause reached and released by keyboard at a past
+log point, the page paused and resumed, the cause cell and the Inspector's caused-by line read by keyboard, axe at each; in both
+projects, the cross-host pass. The CLI page's pass covers every tab of the production dock `qadi devtools` serves, in both schemes,
+reusing the suite's spawned bin and its port-0 rule.
+
+INV-QD-518 is the invariant: every tab and every control the dock draws is reached by keyboard alone, with focus visible and never
+lost, in both builds.
+
+### f. The journeys join `pnpm check` through the existing example step
+
+The plain page's `check` script gains `build:dev`, the development sentinel and both projects. The Effect UI newsroom's `check`
+already runs both of its projects. No step is added to `pnpm check`, so `check:pr` (derived by `scripts/run-check.mjs`) runs the
+journeys without growing. The definitions-of-done rows for the two examples are reworded for what they now prove, in the same commit
+as the script edit, and gate 11 (`node scripts/check-dod-table.mjs`) passes on that commit.
+
+The plain page's step may grow by at most four minutes on the reference machine. Its duration at the phase's base commit
+(`7931441274f992c8408e71432cc9b6abd2304b96`) was 29 seconds of wall time for `pnpm --filter @qadi/example-plain-page check`
+(46 tests), recorded in plan 01's summary; each plan that grows it measures before and after, and a larger cost is a finding the
+plan reduces (shared pages per describe, fewer redundant reloads) before it merges.
+
+Rejected: a new `pnpm e2e` step, which lengthens `check:pr` and adds a definitions-of-done row for what an existing row already runs.
+
+### g. Chromium only
+
+[ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md) section h measured
+Chromium 158, Firefox 159 and WebKit 27.2 on the claims that differ by engine (how a style policy treats an adopted sheet and a
+`<style>` in an open shadow root) and found the three identical. Every engine is a browser install in `pnpm check`. The journeys run
+in Chromium only. Rejected: a Firefox or WebKit project, recorded for the day an engine-specific defect is found.
+
+### h. Axe in every root, in every state
+
+Axe scans through `AxeBuilder.include({ fromShadowDom: [host, ...] })` into each root the island draws: the dock, the lens overlay
+and the sandbox banner (its own host on `body`). The tags are `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`, unchanged.
+The page around the dock is never scanned: the hostile page breaks rules on purpose. The states are the pill; every tab, sub-view and
+popover; the 5,042-row log scrolled to its middle and its end; the empty and error explanations (no source, connected but silent,
+refused 403, sink absent, another process's log); a run in progress and finished; the sandbox on with its banner; in both schemes and
+both builds.
+
+The acceptance rule stays as `examples/plain-page/e2e/a11y.spec.ts` has it: a violation fails, and an `incomplete` result fails unless
+`INCOMPLETE_ACCEPTED` names it with a reason or the measured scroll-edge rule accepts it. No rule is disabled and no scope narrowed to
+make a state pass. The scan moves out of `a11y.spec.ts` into the plain page's e2e support as one helper every journey calls, and the
+Effect UI newsroom and the CLI spec use the same shape. INV-QD-517 is the invariant: the island's roots carry no axe violation at the
+five tags, in any state the journeys reach, in either build.
+
+Forced colours is not an axe state (axe judges author colours); it is judged by its own journey and its stylesheet test (section i).
+
+### i. Four accessibility corrections
+
+The journeys and the earlier reviews name four defects. Each is a behaviour of `spec/behaviors/36-devtools-island.md`:
+
+- **Forced colours, BEH-QD-1076.** Every state the dock shows by colour has a `@media (forced-colors: active)` rule in system
+  colours (`Highlight`, `CanvasText`, `ButtonText`, borders and outline styles): the selected log row, the `aria-pressed` fill, the
+  selected tab's underline, the verdict tag fills and the status dots join the rules that exist (the lens outlines, the matrix cell,
+  the coverage swatches, the banner). A closed table in the stylesheet test lists every class whose state is drawn by colour and
+  requires a rule for each, so a class added without one fails; a journey under `page.emulateMedia({ forcedColors: "active" })`
+  reads the computed style of each state. INV-QD-519 is the invariant, enforced by that test.
+- **One description carrier, BEH-QD-1077.** An element's description is carried once, by `aria-describedby` naming a span in its
+  own root. Where a `title` carries the same text it is dropped; a `title` stays only where it carries different text (the full
+  value of an ellipsized cell) and no description names it. A test refuses any element whose `title` equals the text its
+  `aria-describedby` names, and a journey reads Chromium's accessibility tree for the id and cause cells and finds the sentence
+  once. Rejected: `title` as the only carrier, because a description from `title` is announced inconsistently across screen readers
+  and the hidden span already exists for every case.
+- **Reflow, BEH-QD-1078.** At 320 px and in the 280 px side dock no root scrolls sideways; both tablists carry a CSS-only overflow
+  cue at the edge that has more (a background-attachment edge shade in the tokens, safe under the strict policy), and the focused
+  tab is wholly in view with its ring not clipped.
+- **Focus on open, BEH-QD-1079.** Opening the dock focuses the selected tab after the renderer's first commit, whatever the
+  backlog. The ten-frame count (`FOCUS_FRAMES`) and its `shortcut:` comment go; a renderer that never commits moves nothing. The
+  on-demand mount keeps its rule that a viewer who moved to a host field during the probe keeps it.
+
+### j. The benchmark harness
+
+The harness rebuilds ADR-QD-242's spike harness against the plain page. It lives in `examples/plain-page/bench/`, with its own
+Playwright config (`playwright.bench.config.ts`: one worker, Chromium headless, no retries) against the production build on a third
+preview, `127.0.0.1:3233`, so it measures the shipped mount end to end under the strict policy.
+
+The preview's decisions route, in a bench mode the bench cookie `qadi-bench` selects, serves the 5,000-record backlog of section c
+and then streams live records at 50 and at 500 records/s for 10 s each, deterministic (record `i` is the same in every run), through
+the real wire encoding and `sourceFromStream`. The measures are ADR-QD-242's: one in-page `requestAnimationFrame` sampler (the frame
+delta, the row elements in every open root, the focused row's index), a `longtask` observer, and keypress-to-paint from an
+ArrowDown's `keydown` timestamp to the end of the first frame whose focused row differs; 60 scroll steps of 2,000 px and 60
+ArrowDown presses, 80 ms apart. Two are added: open-to-interactive (the chord's `keydown` to the selected tab focused on a 5,042-row
+log) and the JS heap after a forced collection (CDP `HeapProfiler.collectGarbage`, then `Runtime.getHeapUsage`), read after the
+backlog and after the 500 records/s run. The judged runs are unthrottled and, where the criteria say, under a 4x CPU throttle through
+CDP `Emulation.setCPUThrottlingRate`. The development build is measured and recorded, never judged: React's development checks are
+not what a viewer's production dock runs.
+
+Rejected: a `vitest bench` of the island's state functions, because the model's benches already cover the pure work and frame and
+input latency exist only in a browser; `@vitest/browser`, a new dependency, where the requirements rule out bumping the test tools.
+
+### k. The pre-registered criteria
+
+The criteria are fixed here and committed as data in `examples/plain-page/bench/feed.criteria.json` in the same commit as this
+record, before any harness file exists. **Git order is the proof**: a criterion fixed after a measurement proves nothing (the rule
+of ADR-QD-242 section 2). **Bounds are inclusive**: a measured value exactly equal to a bound passes. **No bound is retuned after a
+measurement; a miss is a miss.** **A measure with no value is a miss**, never a pass, and the reader prints it as `MISS`.
+
+The inputs, the same for every criterion: a backlog of 5,000; rates of 50 and 500 records/s; 10 s per run; 60 scroll steps of
+2,000 px; 60 ArrowDown presses, 80 ms apart; CPU throttle rates 1 and 4. The measure vocabulary is closed: `frame_p95_ms` (ms),
+`keypress_to_paint_p95_ms` (ms), `longest_task_ms` (ms), `max_row_elements` (count), `focus_kept` (boolean),
+`open_to_interactive_ms` (ms), `heap_growth_ratio` (ratio) and `presses_painted` (count).
+
+- **F1**, unthrottled, after the 5,000-record backlog, at 50 and at 500 records/s: ADR-QD-242's C1 bounds, kept.
+- **F2**, open to interactive on 5,042 rows, unthrottled.
+- **F3**, bounded memory: the heap after the 500 records/s run is at most 1.5 times the heap after the backlog. Every model store
+  is bounded (DVMOD-03), so growth past that is a leak.
+- **F4**, under a 4x throttle at 50 records/s: the known gap ADR-QD-242 carried here.
+- **F5**, under a 4x throttle at 500 records/s: every one of the 60 presses paints a new focused row and focus is kept. Input is
+  never dropped, even when frames are slow; that run's frame p95 and latency are recorded, not judged.
+
+One row per measure and per record; the table and the JSON state the same measures, bounds, units and scopes.
+
+| Criterion | Measure | Operator | Bound | Unit | Scope | Judged |
+| --------- | ------- | -------- | ----- | ---- | ----- | ------ |
+| F1 | `frame_p95_ms` | `<=` | 33.4 | ms | `rate_50` | judged |
+| F1 | `keypress_to_paint_p95_ms` | `<=` | 100 | ms | `rate_50` | judged |
+| F1 | `longest_task_ms` | `<=` | 200 | ms | `rate_50` | judged |
+| F1 | `max_row_elements` | `<=` | 100 | count | `rate_50` | judged |
+| F1 | `focus_kept` | `==` | true | boolean | `rate_50` | judged |
+| F1 | `frame_p95_ms` | `<=` | 33.4 | ms | `rate_500` | judged |
+| F1 | `keypress_to_paint_p95_ms` | `<=` | 100 | ms | `rate_500` | judged |
+| F1 | `longest_task_ms` | `<=` | 200 | ms | `rate_500` | judged |
+| F1 | `max_row_elements` | `<=` | 100 | count | `rate_500` | judged |
+| F1 | `focus_kept` | `==` | true | boolean | `rate_500` | judged |
+| F2 | `open_to_interactive_ms` | `<=` | 1000 | ms | `backlog_5000` | judged |
+| F3 | `heap_growth_ratio` | `<=` | 1.5 | ratio | `rate_500` | judged |
+| F4 | `frame_p95_ms` | `<=` | 66.8 | ms | `cpu_4x_rate_50` | judged |
+| F4 | `keypress_to_paint_p95_ms` | `<=` | 200 | ms | `cpu_4x_rate_50` | judged |
+| F4 | `focus_kept` | `==` | true | boolean | `cpu_4x_rate_50` | judged |
+| F5 | `presses_painted` | `==` | 60 | count | `cpu_4x_rate_500` | judged |
+| F5 | `focus_kept` | `==` | true | boolean | `cpu_4x_rate_500` | judged |
+| F5 | `frame_p95_ms` | none | none | ms | `cpu_4x_rate_500` | recorded, not judged |
+| F5 | `keypress_to_paint_p95_ms` | none | none | ms | `cpu_4x_rate_500` | recorded, not judged |
+| F2 | `open_to_interactive_ms` | none | none | ms | `dev_backlog_5000` | recorded, not judged |
+| F1 | `frame_p95_ms` | none | none | ms | `dev_rate_50` | recorded, not judged |
+| F1 | `keypress_to_paint_p95_ms` | none | none | ms | `dev_rate_50` | recorded, not judged |
+| F1 | `longest_task_ms` | none | none | ms | `dev_rate_50` | recorded, not judged |
+| F1 | `max_row_elements` | none | none | count | `dev_rate_50` | recorded, not judged |
+| F1 | `focus_kept` | none | none | boolean | `dev_rate_50` | recorded, not judged |
+| F1 | `frame_p95_ms` | none | none | ms | `dev_rate_500` | recorded, not judged |
+| F1 | `keypress_to_paint_p95_ms` | none | none | ms | `dev_rate_500` | recorded, not judged |
+| F1 | `longest_task_ms` | none | none | ms | `dev_rate_500` | recorded, not judged |
+| F1 | `max_row_elements` | none | none | count | `dev_rate_500` | recorded, not judged |
+| F1 | `focus_kept` | none | none | boolean | `dev_rate_500` | recorded, not judged |
+| F3 | `heap_growth_ratio` | none | none | ratio | `dev_rate_500` | recorded, not judged |
+
+The records are the `records` array of the JSON, each carrying `recorded_not_judged: true`: they are printed and never judged. A
+development scope (`dev_backlog_5000`, `dev_rate_50`, `dev_rate_500`) records every measure its production scope judges.
+
+**The owner's flag on these bounds.** The phase's context flagged them for the owner: "the bounds are this file's, set before
+measurement. The owner may change any before the ADR commit; after it, only by a superseding ADR." F1 keeps ADR-QD-242's bounds;
+F2 to F5 are new. The flag is settled under the owner's standing rule (decided autonomously): the bounds are accepted as written, and
+from this commit on a bound changes only by a record that supersedes this one.
+
+### l. The reader
+
+`pnpm bench` runs the harness. The root `bench` script becomes `vitest bench --run && pnpm --filter @qadi/example-plain-page bench`,
+and the example's `bench` script builds, serves and runs the harness, which writes its run files into the git-ignored
+`examples/plain-page/bench/results/`. The reader is the existing criteria reader: `scripts/bench/criteria.mjs` gains a `--measures`
+input (a run file of named measures with scopes, the shape of ADR-QD-242's `results.json`) beside its `vitest --outputJson` input,
+judged by the same rules extended to a measure (at most and equals, over a closed measure table) and printing ADR-QD-242's line format
+(criterion, measure, value, operator, bound, `PASS` or `MISS`, scope; a record has no verdict). Its `--self-test` grows the measures
+cases: a pass, a miss of each kind, a bound met exactly, a measure the criteria do not name and a criterion naming an unknown measure.
+
+`pnpm bench` stays out of `pnpm check` (ADR-QD-034: a timing threshold on a shared runner fails for reasons unrelated to the
+change). The reader's self-test is in it, as gate 34 (`node scripts/bench/criteria.mjs --self-test`); that row's text changes and
+the step stays one. Rejected: a second reader script, because two readers of one criteria form drift.
+
+### m. A miss is a finding
+
+The plan that first runs the harness records every printed line in this record's Measured section (the host, the versions, the git
+blob of the criteria file, the lines), as ADR-QD-242 did. A miss of F1, F2, F3 or F5 is a defect: the phase fixes it (per-frame batch
+bounds, yielding, a virtual window) and re-runs. A miss that cannot be fixed inside the phase is recorded as a known gap and goes to
+the owner before the phase closes. A miss of F4 is recorded with its cause, and fixed if the cause is the island's.
+
+### n. The planner's choices
+
+Each with its reason:
+
+- **The fixture cookie** is `qadi-fixture`, its fields joined by `|`: `ns:<ns>|backlog:<n>|seed:<s>`, with an optional
+  `mode:<explanation>` field that selects an empty or error explanation. A `;` ends a cookie value in the `Cookie` header and `,` is
+  not a cookie octet, so neither can join fields.
+- **The bench cookie** is `qadi-bench`: `backlog:<n>|rate:<n>|seconds:<n>|seed:<s>`, by the same rule.
+- **The modules**: `examples/plain-page/fixture/Backlog.ts` (the deterministic generator), `e2e/support/Waits.ts`,
+  `e2e/support/Fixture.ts`, `e2e/support/Journey.ts` and `e2e/support/Axe.ts`, the journeys in `e2e/journeys/*.spec.ts`,
+  `bench/feed.measure.ts` and `playwright.bench.config.ts`, and the git-ignored `bench/results/`. One support module per concern, so
+  the house-style rule and a reader find each by its name.
+- **The development build** is `NODE_ENV=development vite build --mode development --outDir dist-dev` with `resolve.conditions`
+  `["module", "browser", "development"]`. Vite keeps `NODE_ENV` at `production` under `--mode development` alone, so React's and
+  `effect`'s development checks would stay off without it.
+- **The development sentinel** is `node scripts/check-bundle-sentinel.mjs --development`, a second mode of the existing script, not
+  a second script: it requires `qadi-sandbox-live` in some chunk and skips the lazy-renderer rule, which the eager development mount
+  does not meet by design.
+- **The reader's measures form** is `--measures`, with a closed measure table, so a run file that names an unknown measure is a
+  refusal and not a silent pass.
+- **INV-QD-518** is assigned to keyboard reachability (section e); INV-QD-517 is axe (section h) and INV-QD-519 forced colours
+  (section i).
+- **The renderer's first-commit signal** is a `Deferred` named `committed` on `IslandInput`, completed by the `Dock`'s first layout
+  effect. The renderer already owns that moment, and the mount reads it through the existing render input, so `mount/` imports no
+  framework.
+- **The pointer guard** of section e counts trusted `pointerdown` events during a journey, which must stay zero.
+- **The review's screenshots** come from one throwaway script kept outside the repository: a one-time read, not a pixel-golden gate.
+
+## Consequences
+
+- (+) Every claim of the devtools milestone is exercised in a real browser by keyboard, in the two builds a host ships, inside
+  `pnpm check`, without a new step.
+- (+) A wait in an example reads a state, and the rule that refuses the rest plants its own violations, so it cannot rot into a
+  convention.
+- (+) The benchmark's bounds are on record before anything can measure them, and the reader that judges them is the one the model's
+  benches already use.
+- (+) ADR-QD-242's carried gap is judged against bounds, not left as a record.
+- (−) The plain page's step grows (bounded at four minutes over its 29-second base).
+- (−) Only Chromium is driven; an engine-specific defect is found by a person, not the gate.
+- (−) `pnpm bench` needs a browser and a free `127.0.0.1:3233`, and its numbers are this host's: a bound is judged on the reference
+  machine, and a run elsewhere is a record.
+
+## What enforces it
+
+As decided, before it is built: the `e2e-waits` rule and `E2E_QUIET_BUDGET` in `scripts/check-house-style.mjs`, with an AGENTS.md
+section 6 table checked in both directions and planted violations on every run; the journeys in the plain page's two projects, run
+by its `check` script through gate 17 (`pnpm --filter @qadi/example-plain-page check`), and the newsroom's, run by gate 16
+(`pnpm --filter @qadi/example-effect-ui check`), with the definitions-of-done table read by gate 11 (`node scripts/check-dod-table.mjs`);
+the shared axe helper (INV-QD-517); the forced-colours table in the stylesheet test (INV-QD-519); the production and development
+bundle sentinels (`node scripts/check-bundle-sentinel.mjs`); the reader's self-test, gate 34 (`node scripts/bench/criteria.mjs --self-test`);
+and `node scripts/surface-diff.mjs compare` against the phase's base snapshot, which must report no change.
+
+## Measured
+
+Plan 25 of phase 128 fills this section with the harness's first printed run against the criteria above.
+
+## Amendments
+
+- **ADR-QD-242.** Its "Known gap carried to the large-feed benchmark" is judged here: the 4x throttle at 50 records/s is F4, the
+  input never dropped at 500 records/s is F5, and the `rate_500` frame p95 that sat on its bound is judged again under F1. Plan 25
+  writes ADR-QD-242's revision pointing at this record's measured lines.
+- **ADR-QD-034.** `pnpm bench` stays a tool and not a gate. Its note gains that a bench reader may read named measures from a browser
+  harness (the `--measures` form of section l) as well as `vitest bench` output; plan 02 writes that revision.
+
+## Related
+
+[ADR-QD-034](./034-the-switch-exception-is-measured.md),
+[ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md),
+[ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md),
+[ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md),
+[ADR-QD-246](./246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md),
+[ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md),
+[ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md),
+[ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and
+[ADR-QD-250](./250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).

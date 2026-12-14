@@ -1,0 +1,363 @@
+{
+  "host": "macOS development host; Chromium from Playwright 1.65.0, headless, one worker, no retries; Vite 8.1.5 production build of examples/plain-page served on 127.0.0.1:3233 (development build recorded only); the repository pinned versions only, no bump",
+  "judged_on": "production",
+  "bounds": "inclusive",
+  "missing": "a measure with no value is a miss",
+  "records_rule": "a records entry is printed and never judged",
+  "rule": "every judged measure of F1 to F5 passes; a miss is a finding, never a retuned bound",
+  "measure_names": [
+    "frame_p95_ms",
+    "keypress_to_paint_p95_ms",
+    "longest_task_ms",
+    "max_row_elements",
+    "focus_kept",
+    "open_to_interactive_ms",
+    "heap_growth_ratio",
+    "presses_painted"
+  ],
+  "criteria": [
+    {
+      "id": "F1",
+      "title": "Interactive at 50 and 500 records/s after the 5,000-record backlog, unthrottled",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60,
+        "press_interval_ms": 80,
+        "cpu_throttle": [
+          1,
+          4
+        ]
+      },
+      "measures": [
+        {
+          "name": "frame_p95_ms",
+          "op": "<=",
+          "bound": 33.4,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "keypress_to_paint_p95_ms",
+          "op": "<=",
+          "bound": 100,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "longest_task_ms",
+          "op": "<=",
+          "bound": 200,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "max_row_elements",
+          "op": "<=",
+          "bound": 100,
+          "unit": "count",
+          "scope": "rate_50"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "rate_50"
+        },
+        {
+          "name": "frame_p95_ms",
+          "op": "<=",
+          "bound": 33.4,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "keypress_to_paint_p95_ms",
+          "op": "<=",
+          "bound": 100,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "longest_task_ms",
+          "op": "<=",
+          "bound": 200,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "max_row_elements",
+          "op": "<=",
+          "bound": 100,
+          "unit": "count",
+          "scope": "rate_500"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "rate_500"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "title": "Open to interactive on 5,042 rows, unthrottled",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60,
+        "press_interval_ms": 80,
+        "cpu_throttle": [
+          1,
+          4
+        ]
+      },
+      "measures": [
+        {
+          "name": "open_to_interactive_ms",
+          "op": "<=",
+          "bound": 1000,
+          "unit": "ms",
+          "scope": "backlog_5000"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "title": "Bounded memory: the heap after the 500 records/s run against the heap after the backlog",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60,
+        "press_interval_ms": 80,
+        "cpu_throttle": [
+          1,
+          4
+        ]
+      },
+      "measures": [
+        {
+          "name": "heap_growth_ratio",
+          "op": "<=",
+          "bound": 1.5,
+          "unit": "ratio",
+          "scope": "rate_500"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "title": "Interactive under a 4x CPU throttle at 50 records/s",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60,
+        "press_interval_ms": 80,
+        "cpu_throttle": [
+          1,
+          4
+        ]
+      },
+      "measures": [
+        {
+          "name": "frame_p95_ms",
+          "op": "<=",
+          "bound": 66.8,
+          "unit": "ms",
+          "scope": "cpu_4x_rate_50"
+        },
+        {
+          "name": "keypress_to_paint_p95_ms",
+          "op": "<=",
+          "bound": 200,
+          "unit": "ms",
+          "scope": "cpu_4x_rate_50"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "cpu_4x_rate_50"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "title": "No press dropped under a 4x CPU throttle at 500 records/s",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60,
+        "press_interval_ms": 80,
+        "cpu_throttle": [
+          1,
+          4
+        ]
+      },
+      "measures": [
+        {
+          "name": "presses_painted",
+          "op": "==",
+          "bound": 60,
+          "unit": "count",
+          "scope": "cpu_4x_rate_500"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "cpu_4x_rate_500"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "criterion": "F5",
+      "name": "frame_p95_ms",
+      "unit": "ms",
+      "scope": "cpu_4x_rate_500",
+      "recorded_not_judged": true,
+      "note": "a production run at this scope, printed and never judged"
+    },
+    {
+      "criterion": "F5",
+      "name": "keypress_to_paint_p95_ms",
+      "unit": "ms",
+      "scope": "cpu_4x_rate_500",
+      "recorded_not_judged": true,
+      "note": "a production run at this scope, printed and never judged"
+    },
+    {
+      "criterion": "F2",
+      "name": "open_to_interactive_ms",
+      "unit": "ms",
+      "scope": "dev_backlog_5000",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "frame_p95_ms",
+      "unit": "ms",
+      "scope": "dev_rate_50",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "keypress_to_paint_p95_ms",
+      "unit": "ms",
+      "scope": "dev_rate_50",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "longest_task_ms",
+      "unit": "ms",
+      "scope": "dev_rate_50",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "max_row_elements",
+      "unit": "count",
+      "scope": "dev_rate_50",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "focus_kept",
+      "unit": "boolean",
+      "scope": "dev_rate_50",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "frame_p95_ms",
+      "unit": "ms",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "keypress_to_paint_p95_ms",
+      "unit": "ms",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "longest_task_ms",
+      "unit": "ms",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "max_row_elements",
+      "unit": "count",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F1",
+      "name": "focus_kept",
+      "unit": "boolean",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F3",
+      "name": "heap_growth_ratio",
+      "unit": "ratio",
+      "scope": "dev_rate_500",
+      "recorded_not_judged": true,
+      "note": "the development build, measured and recorded, never judged"
+    }
+  ]
+}

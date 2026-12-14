@@ -826,3 +826,7 @@ entries:
     file: "250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md"
     title: "The CLI is an application: effect as a dependency, the runtime in one bin, and a bundled island"
     status: "Accepted — amends ADR-QD-049"
+  - id: "ADR-QD-251"
+    file: "251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md"
+    title: "Verifying the devtools: keyboard journeys in two builds, axe in every root, and a pre-registered large-feed benchmark"
+    status: "Accepted — amends ADR-QD-242, ADR-QD-034"
