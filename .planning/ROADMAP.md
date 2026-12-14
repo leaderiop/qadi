@@ -1261,7 +1261,7 @@ Plans:
 **Notes**:
   - Standard patterns once the host route is fixed. Both a development and a production project are required (the production build runs with `effect/ui` development checks off; the development project exercises them), with namespaced fixtures per test, `retries: 0` in the gate, named wait states, and never `networkidle` on a stream.
   - Joining `pnpm check` is an edit to `check` and `spec/process/definitions-of-done.md` together (gate 11); prefer folding it into the existing `pnpm example` step so `check:pr` is not lengthened. Expect four or more earlier phases to read stale as later phases edit their files, and budget the re-verifies.
-**Plans**: 7/40 plans executed
+**Plans**: 8/40 plans executed
 
 **Wave 1**
 - [x] 128-01-PLAN.md — Records: base sha, surface snapshot and timing baseline, ADR-QD-251 with the pre-registered `feed.criteria.json`, the UI ledger
@@ -1285,7 +1285,7 @@ Plans:
 - [x] 128-07-PLAN.md — The journeys' step judge (seen failing) and the shell journeys: open, tabs, toolbar, host modal
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 128-08-PLAN.md — Journeys: Log on 5,042 rows, the Inspector's five sub-views, Changes
+- [x] 128-08-PLAN.md — Journeys: Log on 5,042 rows, the Inspector's five sub-views, Changes
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 128-09-PLAN.md — Journeys: Policies (diff, replay, coverage), Roles, Services
@@ -1397,4 +1397,4 @@ Plans:
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
 | 126. Exploring | 38/38 | Complete    | 2026-12-11 |
 | 127. Beyond the browser | 38/38 | Complete    | 2026-12-14 |
-| 128. Verification | 7/40 | In Progress | - |
+| 128. Verification | 8/40 | In Progress | - |
