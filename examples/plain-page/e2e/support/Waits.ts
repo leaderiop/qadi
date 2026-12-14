@@ -51,9 +51,12 @@ export const runFinished = async (page: Page, sentence: string): Promise<void> =
   await expect(dockHost(page).locator('[aria-live="polite"]', { hasText: sentence })).not.toHaveCount(0);
 };
 
-/** What {@link listenPolitely} answers: a wait for a sentence the polite region said since the listening began. */
+/**
+ * What {@link listenPolitely} answers: a wait for a sentence the polite region said since the listening began, or for any
+ * one of several (a copy says one of three results, whichever the browser allowed).
+ */
 export interface PoliteListener {
-  readonly heard: (sentence: string) => Promise<void>;
+  readonly heard: (sentence: string | ReadonlyArray<string>) => Promise<void>;
 }
 
 /**
@@ -74,8 +77,14 @@ export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
       return texts;
     });
   return {
-    heard: (sentence) =>
-      expect.poll(() => said.evaluate((texts) => texts.slice()), { message: `the polite region said ${sentence}` }).toContain(sentence),
+    heard: (sentence) => {
+      const any: ReadonlyArray<string> = typeof sentence === "string" ? [sentence] : sentence;
+      return expect
+        .poll(async () => (await said.evaluate((texts) => texts.slice())).some((text) => any.includes(text)), {
+          message: `the polite region said ${any.join(" or ")}`,
+        })
+        .toBe(true);
+    },
   };
 };
 

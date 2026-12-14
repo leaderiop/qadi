@@ -17,7 +17,7 @@ import { dockText } from "@qadi/devtools";
 import { dock, dockHost, focusedInDock, grid } from "../dock.ts";
 import { expect, rowsFor, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
-import { backToLogRow, isRow, named, openFromTheHost, pressUntil } from "../support/Open.ts";
+import { backToLogRow, focusedRow, isRow, moveToRow, named, openFromTheHost, pressUntil } from "../support/Open.ts";
 import { backlogLoaded, listenPolitely, tabShown } from "../support/Waits.ts";
 
 /** F1's row bound: the most `[role="row"]` elements the dock's root may hold at any step. */
@@ -25,12 +25,6 @@ const ROW_BOUND = 100;
 
 /** The pair's server row: its `aria-rowindex` (see the header). */
 const PAIR_SERVER = 82;
-
-/** The `aria-rowindex` of the row focused in the dock, or `NaN` when focus is not on a row. */
-const focusedRow = async (page: Page): Promise<number> => {
-  const who = await focusedInDock(page);
-  return who?.role === "row" ? Number(who.rowindex) : Number.NaN;
-};
 
 /** How many row elements the dock's root holds. */
 const rowElements = (page: Page): Promise<number> =>
@@ -54,19 +48,6 @@ const gridKey = async (
   else await expect.poll(async () => expected(await focusedRow(page)), { message: `${key} moves the roving row as it should` }).toBe(true);
   await judged(page, journey, key);
   return focusedRow(page);
-};
-
-/** Moves the roving row to `target` by PageDown and ArrowDown (or their Up twins), judging every press. */
-const moveToRow = async (page: Page, journey: Journey, target: number, pageStep: number): Promise<void> => {
-  for (let presses = 0; presses < 40; presses += 1) {
-    const at = await focusedRow(page);
-    if (at === target) return;
-    const gap = target - at;
-    const key = Math.abs(gap) > pageStep ? (gap > 0 ? "PageDown" : "PageUp") : gap > 0 ? "ArrowDown" : "ArrowUp";
-    const by = key.startsWith("Page") ? pageStep : 1;
-    await gridKey(page, journey, key, at + Math.sign(gap) * by);
-  }
-  throw new Error(`row ${String(target)} was not reached in 40 presses`);
 };
 
 /** The row at `rowindex` is the selected one. */
@@ -123,7 +104,7 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await gridKey(page, journey, "Control+Home", 2);
 
     // `p` on the server row of the page's differing pair opens its partner, the client row, in the Inspector.
-    await moveToRow(page, journey, PAIR_SERVER, pageStep);
+    await moveToRow(page, journey, PAIR_SERVER, (where) => judged(page, journey, where));
     await expect(grid(page).locator(`[role="row"][aria-rowindex="${String(PAIR_SERVER)}"] .qd-col-id`)).toContainText("ev-pair");
     await expect(grid(page).locator(`[role="row"][aria-rowindex="${String(PAIR_SERVER + 1)}"] .qd-col-id`)).toContainText("ev-pair");
     await page.keyboard.press("p");

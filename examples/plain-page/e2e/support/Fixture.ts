@@ -13,7 +13,7 @@ import { test as base } from "@playwright/test";
 import { FIXTURE_COOKIE, fixtureValue } from "../../fixture/Backlog.ts";
 
 export { expect } from "@playwright/test";
-export { evaluationIdOf } from "../../fixture/Backlog.ts";
+export { INSPECTED_DENIAL, evaluationIdOf } from "../../fixture/Backlog.ts";
 
 /** The records `main.ts` merges beside the stream: 40 decisions and one pair. */
 const PAGE_RECORDS = 42;

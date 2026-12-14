@@ -4,6 +4,7 @@
  * A judge that never fails passes any page, so each check is first seen to pass on the clean page and then to reject the
  * one fault it exists for: focus dropped to the document's body, the ring taken off the focused element, the focused element
  * moved out of its scroller's box, an inline `<style>` the page's strict policy refuses, and one trusted pointer press. The pointer press below is the only pointer any journey uses.
+ * An excuse (`Journey.excuse`, for a failure the ledger holds open) is seen to excuse its one line and leave the rest judged.
  *
  * Each page carries the probe's cookie, as every journey's does: without it the development build's diagnostics read is
  * refused with a 403, which the console reports as an error and `finish` would rightly reject.
@@ -62,6 +63,13 @@ test.describe("the journey judge rejects what it exists to catch (DVVER-01)", ()
     await expect(journey.step("the tab moved out of view")).rejects.toThrow(/wholly in view/);
     await plant("translate", "");
     await journey.step("the tab moved back");
+
+    // An excuse names one line and no other: excusing the ring's line still rejects the border box past the same boxes.
+    journey.excuse({ line: "the ring box against", ledger: "a planted excuse" });
+    await plant("translate", "0 -400px");
+    await expect(journey.step("the tab moved out of view, its ring excused")).rejects.toThrow(/the border box against/);
+    await plant("translate", "");
+    await journey.step("the tab moved back, its ring excused");
   });
 
   test("finish rejects an inline style element the page's policy refuses", async ({ page }) => {

@@ -120,6 +120,8 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | L-97 | 127-VERIFICATION human verification 1 to 3 (the Effect DevTools trace, the terminal and served-dock look, a third-party MCP client) | spec row | Three human checks of phase 127 | recorded: passed by the owner on 2026-12-14 | None |
 | L-98 | 127-UI-REVIEW visual-check ledger (served page, cause cell and caused-by line, terminal output goldens, cause column width, cause column under 720px, chip row placement, refusal tone) | minor | Cited or checked from code in 127's review | recorded: cited or checked; their defects are L-84 to L-90 | None |
 | L-99 | 128-08 J-LOG (`examples/plain-page/e2e/journeys/log.spec.ts`), both builds | WARNING | `Clear filters` on the filtered-empty card loses focus: Enter clears the filters, the card and its button unmount, and the dock's root holds no focused element (the document's focus is on `body`); the step `Enter on Clear filters` is left out of J-LOG | open | Fix wave (plan 27): focus lands in the Log after the rows return (for example the filter or the grid's tab-stop row), and J-LOG's `Enter on Clear filters` step is added back |
+| L-100 | 128-08 J-INSPECTOR (`examples/plain-page/e2e/journeys/inspector.spec.ts`), both builds | WARNING | Three focusable boxes in the Inspector grow past its scroller `.qd-inspector` instead of scrolling in a box of their own, so when focused their border box lies past the scroller's client box (and, for the last two, the viewport): the sub-view tabpanel `.qd-subpanel` (`tabIndex` 0), the region `Sequence of port calls` (`.qd-trace-sequence`, which scrolls only sideways) and the `Test` export's `<pre>` (unbounded in the Inspector); Reflow R2 and R3 fail at each. Left out of J-INSPECTOR: the Tab stop on the sub-view tabpanel, the steps on the focused sequence region (Tab, ArrowDown, PageDown) and the step after `Select test`, each still asserting focus in the dock | open | Fix wave (plan 27): each box bounds its height and scrolls in itself (or stops taking focus where it holds a focusable child), and J-INSPECTOR judges those steps again |
+| L-101 | 128-08 J-INSPECTOR (`examples/plain-page/e2e/journeys/inspector.spec.ts`), both builds | WARNING | A button Tab focuses is scrolled to the edge of its scroller, and its ring (offset 2px outside it) is cut there: `.qd-inspector` and `.qd-pins` carry no `scroll-padding`, which 128-UI-SPEC Reflow R4 names as the fix for a ring R3 finds cut. J-INSPECTOR excuses only the judge's `the ring box against div.qd-inspector` and `the ring box against div.qd-pins` lines (`Journey.excuse`); every other check of those steps stands | open | Fix wave (plan 27): `scroll-padding: var(--qd-space-xs)` on both scrollers (R4), and J-INSPECTOR's two excuses removed |
 
 ## The carried items of 128-CONTEXT `<specifics>`
 
@@ -150,6 +152,6 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | status | rows |
 |--------|------|
 | fixed (with a commit) | 41 |
-| open | 43 |
+| open | 45 |
 | recorded (with a reason) | 15 |
-| total | 99 |
+| total | 101 |

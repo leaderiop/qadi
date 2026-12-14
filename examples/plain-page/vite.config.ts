@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import type { Connect, PreviewServer, Plugin } from "vite";
 import type { DiagnosticsWire } from "@qadi/devtools";
-import { backlogFrames, backlogRecords, parseFixture } from "./fixture/Backlog.ts";
+import { backlogFrames, backlogRecords, diagnosticsReading, parseFixture } from "./fixture/Backlog.ts";
 
 /**
  * The page is built by Vite and served by `vite preview` under a strict style policy.
@@ -17,8 +17,9 @@ import { backlogFrames, backlogRecords, parseFixture } from "./fixture/Backlog.t
  *
  * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__decisions`), so the
  * production build can load the dock on demand. With the `qadi-fixture` cookie the decisions route serves a spec's
- * deterministic backlog (`fixture/Backlog.ts`); without it, or with a value outside its grammar, an empty log. This is
- * example server code under Node, not library source.
+ * deterministic backlog (`fixture/Backlog.ts`) and the allowed diagnostics route a reading with that backlog's port calls;
+ * without it, or with a value outside its grammar, an empty log and the smallest reading. This is example server code under
+ * Node, not library source.
  */
 const PORT = 3231;
 
@@ -48,8 +49,10 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
   if (path === "/api/__diagnostics") {
     res.setHeader("Cache-Control", "no-store");
     if (ALLOWED.test(req.headers.cookie ?? "")) {
+      // A spec's fixture adds its backlog's port calls; without one, the smallest reading.
+      const reading = parseFixture(req.headers.cookie);
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(READING));
+      res.end(JSON.stringify(reading === undefined ? READING : diagnosticsReading(reading)));
     } else {
       res.statusCode = 403;
       res.end();

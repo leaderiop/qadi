@@ -13,6 +13,11 @@
  * copy of the evaluation before it, and every fiftieth decision has an obligation record on its own evaluation and
  * environment, which folds into its row and adds none. Ids carry the namespace, so a spec names its own rows.
  *
+ * Every tenth decision (not a copy) carries a deterministic trace id and span id, as a record evaluated under a real tracer
+ * does. Decision {@link INSPECTED_DENIAL} and its client copy are a denial under a two-leaf `allOf` whose second leaf was never
+ * asked, so its Why not lists a branch the trace leaves unmeasured. And the diagnostics route answers, under the same cookie,
+ * a reading whose port-call log holds the calls of decision 0's evaluation ({@link diagnosticsReading}).
+ *
  * Example code under Node, read by `vite.config.ts` and by the specs; never packed. Not a library decode site: the cookie
  * only chooses which of these records are served, and a value outside the grammar is the route's ordinary answer.
  */
@@ -23,12 +28,15 @@ import {
   Deny,
   ObligationRecord,
   StoredRecord,
+  allOf,
   encodeStoredRecordString,
   hasPermission,
+  hasRole,
   makeSubjectId,
   permission,
 } from "@qadi/core";
 import type { AllowingTrace, DenyingTrace } from "@qadi/core";
+import type { DiagnosticsWire } from "@qadi/devtools";
 import * as Sse from "effect/encoding/Sse";
 import * as Result from "effect/Result";
 
@@ -95,6 +103,33 @@ const denyTrace: DenyingTrace = {
 /** One decision in ten is the client's copy of the evaluation before it. */
 const isCopy = (i: number): boolean => i % 10 === 1;
 
+/** One decision in ten, never a copy, carries a trace id and a span id. */
+const isTraced = (i: number): boolean => i % 10 === 0;
+
+/** Decision `i`'s trace id: 32 hex digits, the same on every run. */
+export const traceIdOf = (i: number): string => `7ace${String(i).padStart(28, "0")}`;
+
+/** Decision `i`'s span id: 16 hex digits, the same on every run. */
+const spanIdOf = (i: number): string => `5ba7${String(i).padStart(12, "0")}`;
+
+/**
+ * The decision whose Why not offers to evaluate its branches: a denial under `allOf([doc:read, role editor])` whose trace
+ * stops at the first leaf, so the second was never asked. It is traced and carries no obligation record. Its trace is the one
+ * the evaluator writes for a subject holding nothing, reason for reason, so the Simulator's replay of it reproduces it and
+ * evaluating its branches is calibrated.
+ */
+export const INSPECTED_DENIAL = 20;
+
+const inspectedPolicy = allOf([policy, hasRole("editor")]);
+const LACKS_READ = "subject lacks permission 'doc:read'";
+const inspectedTrace: DenyingTrace = {
+  policyTag: "AllOf",
+  allowed: false,
+  reason: LACKS_READ,
+  children: [{ policyTag: "HasPermission", allowed: false, reason: LACKS_READ, children: [], obligations: [] }],
+  obligations: [],
+};
+
 /**
  * When decision `i` was made: 50 ms apart from 45, so no backlog record shares a time with the page's own records
  * (1,000 to 1,039 and 2,000, 2,001) and the log's order never depends on which source arrived first.
@@ -112,12 +147,15 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
   for (let i = 0; i < fixture.backlog; i += 1) {
     // A copy is the same evaluation seen by the client: the same subject and verdict, so it draws nothing.
     if (!isCopy(i)) drawn = { subject: `u-${fixture.ns}-${String(Math.floor(random() * 8))}`, allowed: random() < 0.7 };
-    const evaluationId = evaluationIdOf(fixture.ns, isCopy(i) ? i - 1 : i);
+    const evaluation = isCopy(i) ? i - 1 : i;
+    const inspected = evaluation === INSPECTED_DENIAL;
+    const evaluationId = evaluationIdOf(fixture.ns, evaluation);
     const environment = isCopy(i) ? "Client" : "Server";
     const subjectId = makeSubjectId(drawn.subject);
-    const decision = drawn.allowed
-      ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
-      : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: denyTrace });
+    const decision =
+      drawn.allowed && !inspected
+        ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
+        : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: inspected ? inspectedTrace : denyTrace });
     out.push(
       new StoredRecord({
         environment,
@@ -125,10 +163,11 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
           evaluationId,
           at: atOf(i),
           subjectId,
-          policy,
+          policy: inspected ? inspectedPolicy : policy,
           action: "read",
           resource: { id: `doc-${String(i)}` },
           outcome: new Decided({ decision }),
+          ...(isTraced(i) ? { traceId: traceIdOf(i), spanId: spanIdOf(i) } : {}),
         }),
       }),
     );
@@ -167,4 +206,37 @@ export const backlogFrames = (records: ReadonlyArray<StoredRecord>): string => {
     data: JSON.stringify({ backlog: data.length }),
   });
   return frames.join("") + synced;
+};
+
+/** How many port calls decision 0's evaluation made: enough messages that the sequence view scrolls. */
+const PORT_CALLS = 12;
+
+/**
+ * The diagnostics reading the route answers a page whose fixture holds a backlog: no wiring, no activity, and a port-call log
+ * whose one evaluation is decision 0's, with {@link PORT_CALLS} attribute reads under its span. A page with no backlog reads
+ * the smallest reading, as without the cookie.
+ */
+export const diagnosticsReading = (fixture: BacklogFixture): DiagnosticsWire => {
+  const base: DiagnosticsWire = { wiring: { _tag: "NotHanded" }, activity: [] };
+  if (fixture.backlog === 0) return base;
+  const at = atOf(0);
+  return {
+    ...base,
+    portCalls: {
+      calls: Array.from({ length: PORT_CALLS }, (_, call) => ({
+        _tag: "AttributeResolver" as const,
+        span: "qadi.attribute",
+        at: at + call * 0.25,
+        durationMillis: 0.2,
+        outcome: { _tag: "Answered" as const },
+        traceId: traceIdOf(0),
+        spanId: `ca11${String(call).padStart(12, "0")}`,
+        parentSpanId: spanIdOf(0),
+        fields: { attribute: `attribute-${String(call)}`, resolved: true },
+      })),
+      evaluations: [{ spanId: spanIdOf(0), at, durationMillis: 1, outcome: { _tag: "Answered" } }],
+      dropped: 0,
+      capacity: 100,
+    },
+  };
 };

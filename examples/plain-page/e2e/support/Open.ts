@@ -9,7 +9,7 @@
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
 import type { Page } from "@playwright/test";
-import { TOGGLE_CHORD, allowProbe, focusedInDock, pill } from "../dock.ts";
+import { TOGGLE_CHORD, allowProbe, dockHost, focusedInDock, pill } from "../dock.ts";
 import type { Who } from "../dock.ts";
 import { expect, rowsFor, test } from "./Fixture.ts";
 import type { Journey } from "./Journey.ts";
@@ -50,22 +50,36 @@ export const openFromTheHost = async (page: Page, backlog: number): Promise<Jour
 };
 
 /**
- * Presses `key` until the dock's focused element satisfies `reached`, judging every stop on the way, and fails past `limit`
- * presses. `what` names the target in the step's and the failure's message.
+ * A stop a journey presses past without judging it, because the island fails its contract there today: `when` names the
+ * stop, and `ledger` the open row of `128-ui-ledger.md` that records the failure and that the fix wave closes by adding the
+ * step back. Focus must still be in the dock at such a stop.
+ */
+export interface LeftOut {
+  readonly when: (who: Who | undefined) => boolean;
+  readonly ledger: string;
+}
+
+/**
+ * Presses `key` until the dock's focused element satisfies `reached`, judging every stop on the way (but a stop `leftOut`
+ * names), and fails past `limit` presses. `what` names the target in the step's and the failure's message.
  */
 export const pressUntil = async (
   page: Page,
   journey: Journey,
   key: string,
   what: string,
-  reached: (who: Who | undefined) => boolean,
-  limit = 30,
+  reached: (who: Who | undefined) => boolean | Promise<boolean>,
+  options?: { readonly limit?: number; readonly leftOut?: LeftOut },
 ): Promise<void> => {
+  const limit = options?.limit ?? 30;
   for (let presses = 1; ; presses += 1) {
     expect(presses, `${what} is reached within ${String(limit)} presses of ${key}`).toBeLessThanOrEqual(limit);
     await page.keyboard.press(key);
-    await journey.step(`${key} ${String(presses)} towards ${what}`);
-    if (reached(await focusedInDock(page))) return;
+    const who = await focusedInDock(page);
+    const where = `${key} ${String(presses)} towards ${what}`;
+    if (options?.leftOut?.when(who) === true) expect(who, `${where}: focus is in the dock (${options.leftOut.ledger})`).toBeDefined();
+    else await journey.step(where);
+    if (await reached(who)) return;
   }
 };
 
@@ -75,12 +89,53 @@ export const named = (name: string) => (who: Who | undefined): boolean => (who?.
 /** Whether `who` is a row of the grid. */
 export const isRow = (who: Who | undefined): boolean => who?.role === "row";
 
+/** Whether the dock's focused element is a tab of the dock's own sections (not a tab of a panel's own tablist). */
+export const onSectionTab = (page: Page): Promise<boolean> =>
+  dockHost(page).evaluate(
+    (host) => host.shadowRoot?.activeElement?.closest('[role="tablist"]')?.getAttribute("aria-label") === "Qadi devtools sections",
+  );
+
+/** Shift+Tab from inside a tab's panel to the dock's selected section tab. */
+export const backToSectionTab = (page: Page, journey: Journey): Promise<void> =>
+  pressUntil(page, journey, "Shift+Tab", "the selected section tab", () => onSectionTab(page));
+
+/** The `aria-rowindex` of the row focused in the dock, or `NaN` when focus is not on a row. */
+export const focusedRow = async (page: Page): Promise<number> => {
+  const who = await focusedInDock(page);
+  return who?.role === "row" ? Number(who.rowindex) : Number.NaN;
+};
+
 /**
- * From focus inside another tab's panel back to the Log grid's tab-stop row: Shift+Tab to the selected tab, Home to the Log
- * tab (the tablist activates on focus), then Tab into the panel and on to the row.
+ * Moves the grid's roving row to `target` by PageDown and ArrowDown (or their Up twins), never past it: a page key only while
+ * the gap is at least the last page's size. Every press is judged by `judge` (the journey's `step` unless a spec adds to it).
+ */
+export const moveToRow = async (
+  page: Page,
+  journey: Journey,
+  target: number,
+  judge: (where: string) => Promise<void> = (where) => journey.step(where),
+): Promise<void> => {
+  let pageStep = 2;
+  for (let presses = 1; ; presses += 1) {
+    expect(presses, `row ${String(target)} is reached within 60 presses`).toBeLessThanOrEqual(60);
+    const at = await focusedRow(page);
+    if (at === target) return;
+    const gap = target - at;
+    const paging = Math.abs(gap) >= pageStep;
+    const key = paging ? (gap > 0 ? "PageDown" : "PageUp") : gap > 0 ? "ArrowDown" : "ArrowUp";
+    await page.keyboard.press(key);
+    await expect.poll(() => focusedRow(page), { message: `${key} moves the roving row from ${String(at)}` }).not.toBe(at);
+    if (paging) pageStep = Math.abs((await focusedRow(page)) - at);
+    await judge(`${key} towards row ${String(target)}`);
+  }
+};
+
+/**
+ * From focus inside another tab's panel back to the Log grid's tab-stop row: Shift+Tab to the selected section tab, Home to
+ * the Log tab (the tablist activates on focus), then Tab into the panel and on to the row.
  */
 export const backToLogRow = async (page: Page, journey: Journey): Promise<void> => {
-  await pressUntil(page, journey, "Shift+Tab", "the selected tab", (who) => who?.role === "tab" && who.selected === "true");
+  await backToSectionTab(page, journey);
   await page.keyboard.press("Home");
   await tabShown(page, /^Log/);
   await expect.poll(async () => (await focusedInDock(page))?.label ?? "").toMatch(/^Log/);

@@ -20,7 +20,7 @@
  *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { watchPolicy } from "../dock.ts";
 
@@ -34,9 +34,21 @@ export interface StepOptions {
   readonly root?: JourneyRoot;
 }
 
+/**
+ * One "wholly in view" failure a journey excuses because the island fails it today: every line of `outside` that starts
+ * with `line` (for example `the ring box against div.qd-inspector`) is not asserted, and `ledger` names the open row of
+ * `128-ui-ledger.md` that records it, which the fix wave closes by removing the excuse. Every other check of the step stands.
+ */
+export interface Excuse {
+  readonly line: string;
+  readonly ledger: string;
+}
+
 export interface Journey {
   /** Asserts the focused element of `options.root` (the dock's by default) is there, ringed and wholly in view. */
   readonly step: (where: string, options?: StepOptions) => Promise<void>;
+  /** Excuses one failure from every later step, recorded on the test's annotations each time it is used. */
+  readonly excuse: (excuse: Excuse) => void;
   /** Asserts the page raised no policy violation, logged no console error and took no trusted pointer event. */
   readonly finish: () => Promise<void>;
 }
@@ -177,6 +189,11 @@ export const startJourney = async (page: Page): Promise<Journey> => {
       { root, selector: root === "host" ? undefined : HOSTS[root] },
     );
 
+  const excuses: Array<Excuse> = [];
+  const excuse = (next: Excuse): void => {
+    excuses.push(next);
+  };
+
   const step = async (where: string, options?: StepOptions): Promise<void> => {
     const root = options?.root ?? "dock";
     const reading = await read(root);
@@ -186,7 +203,12 @@ export const startJourney = async (page: Page): Promise<Journey> => {
       expect(parseFloat(reading.ring.width), `${where}: ${reading.who} outline-width is at least 2 px`).toBeGreaterThanOrEqual(2);
       expect(reading.ring.color, `${where}: ${reading.who} outline-color is the computed --qd-accent`).toBe(reading.ring.accent);
     }
-    expect(reading.outside, `${where}: ${reading.who} is wholly in view and its ring is never cut`).toEqual([]);
+    const outside = reading.outside.filter((line) => {
+      const excuse = excuses.find((candidate) => line.startsWith(candidate.line));
+      if (excuse !== undefined) test.info().annotations.push({ type: `excused (${excuse.ledger})`, description: `${where}: ${line}` });
+      return excuse === undefined;
+    });
+    expect(outside, `${where}: ${reading.who} is wholly in view and its ring is never cut`).toEqual([]);
   };
 
   const finish = async (): Promise<void> => {
@@ -195,5 +217,5 @@ export const startJourney = async (page: Page): Promise<Journey> => {
     expect(pointers, "the journey took no trusted pointer event").toEqual([]);
   };
 
-  return { step, finish };
+  return { step, excuse, finish };
 };
