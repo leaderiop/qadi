@@ -6086,6 +6086,122 @@ const policyWalkPlants = [
 }
 
 // ---------------------------------------------------------------------------
+// ADR-QD-251 — an example's e2e waits on named states, never on the network going quiet or on a
+// fixed sleep. `networkidle` never settles while the dock holds its decision stream open, and a
+// sleep passes or fails by the host's load, so either turns a failing claim into a flaky one. In
+// every `.ts` file under an `examples/*/e2e/` directory, read from the syntax tree
+// (`scripts/lib/e2e-waits-scan.mjs`) so a comment names nothing, `networkidle` in any string or
+// template part is refused, and so is a `waitForTimeout` outside a function bound to `quietFor`,
+// the one absence window each example's `e2e/support/Waits.ts` declares. The `waitForTimeout`s
+// inside `quietFor` are counted per file and allowed only where AGENTS.md section 6's
+// `E2E quiet window` table lists the file. Checked in both directions; every run plants one
+// violation per form into a scratch copy and requires each refused (`[e2e-waits-self-check]`).
+// ---------------------------------------------------------------------------
+const E2E_WAITS_SCAN = join(ROOT, "scripts", "lib", "e2e-waits-scan.mjs");
+// Every example that has an e2e tree, so a new example is read without an edit here.
+const E2E_WAITS_PREFIXES = readdirSync(join(ROOT, "examples"))
+  .filter((example) => existsSync(join(ROOT, "examples", example, "e2e")))
+  .map((example) => `examples/${example}/e2e/`);
+/** @type {Readonly<Record<string, number>>} */
+const E2E_QUIET_BUDGET = {
+  // The plain page's `quietFor`: the windows in which nothing may be fetched or drawn.
+  "examples/plain-page/e2e/support/Waits.ts": 1,
+  // The Effect UI newsroom's `quietFor`, beside `decideQuiet`, the quiet on a named request path.
+  "examples/effect-ui-newsroom/e2e/support/Waits.ts": 1,
+  // The Next.js newsroom's `quietFor`: the windows after a refusal in which nothing is fetched.
+  "examples/nextjs-newsroom/e2e/support/Waits.ts": 1,
+};
+const E2E_WAITS_PLANT = "examples/plain-page/e2e/P.ts";
+// A plant is one file the reading must answer with exactly the forms in `refused`, and with `quiet`
+// windows inside `quietFor` (0 when absent); an empty `refused` is a control it must pass.
+const e2eWaitsPlants = [
+  { what: "`networkidle` as a `waitForLoadState` argument", rel: E2E_WAITS_PLANT, text: 'await page.waitForLoadState("networkidle");\n', refused: ["networkidle"] },
+];
+/** The refused forms of one file's reading, one entry per finding. */
+const e2eWaitsFindings = ({ networkidle, stray }) => [
+  ...networkidle.map((line) => ({ form: "networkidle", line })),
+  ...stray.map((line) => ({ form: "waitForTimeout", line })),
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "e2e-waits-"));
+  try {
+    const real = E2E_WAITS_PREFIXES.flatMap((prefix) =>
+      listEffectUiFiles(join(ROOT, prefix)).map((file) => relative(ROOT, file)),
+    );
+    if (real.length === 0) {
+      throw new Error(`the walk of ${E2E_WAITS_PREFIXES.join(" and ") || "examples/*/e2e/"} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...e2eWaitsPlants.map(({ rel, text }) => ({ rel, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(E2E_WAITS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { form, line } of e2eWaitsFindings(parsed[i])) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [e2e-waits] ${form === "networkidle" ? "`networkidle` names a wait" : "`waitForTimeout` outside `quietFor`"}.\n` +
+            `    An e2e wait is a named state from the example's e2e/support/Waits.ts, and an absence window its one ` +
+            `\`quietFor\` (ADR-QD-251, AGENTS.md section 6).`,
+        );
+      }
+      const { quiet } = parsed[i];
+      const budget = E2E_QUIET_BUDGET[rel] ?? 0;
+      if (quiet === budget) return;
+      failures += 1;
+      console.error(
+        `${rel}  [e2e-waits] holds ${quiet} \`waitForTimeout\`(s) inside \`quietFor\` where E2E_QUIET_BUDGET allows ${budget}.\n` +
+          `    Update E2E_QUIET_BUDGET in scripts/check-house-style.mjs and section 6's E2E quiet window table, ` +
+          `with the reason, so they agree.`,
+      );
+    });
+    for (const rel of Object.keys(E2E_QUIET_BUDGET)) {
+      if (real.includes(rel)) continue;
+      failures += 1;
+      console.error(`${rel}  [e2e-waits] is in E2E_QUIET_BUDGET but is no file of an example's e2e tree.`);
+    }
+    e2eWaitsPlants.forEach((plant, j) => {
+      if (!E2E_WAITS_PREFIXES.some((prefix) => plant.rel.startsWith(prefix))) {
+        failures += 1;
+        console.error(
+          `${plant.rel}  [e2e-waits-self-check] a planted ${plant.what} lies under no prefix of E2E_WAITS_PREFIXES, ` +
+            `so the walk would not read a file like it.`,
+        );
+      }
+      const reading = parsed[real.length + j];
+      const found = e2eWaitsFindings(reading).map(({ form }) => form);
+      if (isDeepStrictEqual(found, plant.refused) && reading.quiet === (plant.quiet ?? 0)) return;
+      failures += 1;
+      console.error(
+        `${JSON.stringify(plant.text)}  [e2e-waits-self-check] the syntax-tree reading found ` +
+          `${JSON.stringify(found)} and ${reading.quiet} quiet window(s) in a planted ${plant.what}, ` +
+          `expected ${JSON.stringify(plant.refused)} and ${plant.quiet ?? 0}.`,
+      );
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/e2e-waits-scan.mjs  [e2e-waits-scan] could not read the examples' e2e files ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
 // ADR-QD-245 / INV-QD-483 — nothing global. A write to a property of a global object, or a
 // `Symbol.for` key, would let any script on the page enumerate what a package registered, so
 // `packages/*/src` makes neither, read from the syntax tree (`scripts/lib/global-write-scan.mjs`).
