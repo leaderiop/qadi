@@ -10,8 +10,7 @@
  * tabbable elements collected in DOM order through the dock's root, each reached by exactly one Tab, the next Tab on the separator.
  * No stop is a `note`, and no `note` the panel draws is tabbable. Then, back by Shift+Tab: `invalidate all` calls the page's
  * invalidate and keeps focus; `highlight 2` keeps focus; and `Show decision` lands on the Log's tabpanel with the `ev-1` row
- * selected. The Log keeps following its tail, so the selected row is neither in view nor the grid's stop (ledger L-115): the
- * journey reaches it by the grid's keys (Control+Home, then ArrowDown) and reads its `aria-selected` there.
+ * selected, the grid anchored on it and its stop on it, so the first Tab into the grid lands on that row (ledger L-115).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -19,7 +18,7 @@ import type { Locator, Page } from "@playwright/test";
 import { dock, focusedInDock, grid } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
-import { focusedRow, isFocused, isRow, moveToRow, openFromTheHost, pressUntil, toSection, walkStops } from "../support/Open.ts";
+import { focusedRow, isFocused, isRow, openFromTheHost, pressUntil, toSection, walkStops } from "../support/Open.ts";
 import { tabShown } from "../support/Waits.ts";
 
 test.use({ backlog: 0 });
@@ -92,14 +91,11 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await expect.poll(async () => (await focusedInDock(page))?.role, { message: "focus after Show decision" }).toBe("tabpanel");
     await journey.step("Enter on Show decision lands on the Log's tabpanel");
     await journey.scanned("the Log with the linked record's row selected");
-    // The row is selected, but the grid still follows its tail and its stop stays on the newest row, so the selected row is neither
-    // in view nor the stop (ledger L-115). The journey reaches it by the grid's own keys and reads it there.
+    // The grid is anchored on the selected row, which is in view and the grid's stop, so the first Tab into the grid lands on it
+    // (ledger L-115).
     await pressUntil(page, journey, "Tab", "the grid's row", isRow);
-    expect((await focusedInDock(page))?.label ?? "", "the grid's stop after Show decision is not the linked row (L-115)").not.toContain(LINKED_DECISION);
-    await page.keyboard.press("Control+Home");
-    await expect.poll(() => focusedRow(page), { message: "Control+Home moves the stop to the oldest row" }).toBe(2);
-    await journey.step("Control+Home to the oldest row");
-    await moveToRow(page, journey, 3);
+    expect((await focusedInDock(page))?.label ?? "", "the grid's stop after Show decision is the linked row").toContain(LINKED_DECISION);
+    await expect.poll(() => focusedRow(page), { message: "the stop is the linked row, the second oldest" }).toBe(3);
     const linkedRow = grid(page).locator('[role="row"][aria-rowindex="3"]');
     await expect(linkedRow).toContainText(LINKED_DECISION);
     await expect(linkedRow).toHaveAttribute("aria-selected", "true");

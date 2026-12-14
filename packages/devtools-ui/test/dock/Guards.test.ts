@@ -121,6 +121,22 @@ describe("a guard whose decision the log holds (DVISL-07, ADR-QD-243)", () => {
     expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
   });
 
+  it("anchors the grid on the decision Show decision selected: the grid's stop, the row selected, and the tail no longer followed (ledger L-115)", async () => {
+    const records = Array.from({ length: 60 }, (_, index) => stored(`e${String(index)}`, index + 1));
+    const { page, dock } = await openGuards(records);
+    await inAct(() => page.register("g1", element(), { state: "Allowed", decisionId: "e1" }));
+    await inAct(() => Promise.resolve());
+
+    await inAct(() => byTestId(panel(dock.root), "qadi-show-decision")[0]?.click());
+
+    // The second oldest of sixty rows: rendered and the grid's one stop, because the grid is anchored on it, not on its tail.
+    const selected = dock.root.querySelectorAll<HTMLElement>('[role="grid"] [role="row"][aria-selected="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.tabIndex).toBe(0);
+    expect(selected[0]?.textContent).toContain("e1");
+    expect(dock.root.activeElement).toBe(dock.within.getByRole("tabpanel"));
+  });
+
   it("states the model's reason, in plain text with no Show decision, when the log does not hold it", async () => {
     const { page, dock } = await openGuards([stored("e1", 1)]);
     await inAct(() => page.register("g1", element(), { state: "Allowed", decisionId: "from-the-server" }));

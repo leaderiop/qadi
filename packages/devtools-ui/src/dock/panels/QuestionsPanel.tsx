@@ -29,6 +29,7 @@ import { Locatability, locatability } from "../../lens/Geometry.ts";
 import type { IslandSessions } from "../../Mount.ts";
 import { DecisionLink, decisionLinkOf, highlightControl, resourceText } from "../../state/GuardsView.ts";
 import { treatmentOf } from "../../state/VerdictTreatment.ts";
+import type { GridSession } from "../../state/GridSession.ts";
 import { useStore } from "../Store.ts";
 import { DiagnosticsNotice } from "./DiagnosticsNotice.tsx";
 
@@ -36,6 +37,8 @@ import { DiagnosticsNotice } from "./DiagnosticsNotice.tsx";
 export interface QuestionsPanelProps {
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  /** The Log's grid, which `Show decision` anchors on the row it selects (ledger L-115). */
+  readonly grid: Pick<GridSession, "focusRow">;
 }
 
 const NO_COUNTS_YET = "no counts read yet.";
@@ -65,13 +68,14 @@ function Flag({ flag, testId }: { readonly flag: FlagText; readonly testId: stri
 interface Rows {
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  readonly grid: Pick<GridSession, "focusRow">;
   readonly timeline: Timeline;
   readonly picked: string | undefined;
 }
 
 /** One guard, and whether the reader just picked it off the page. */
 function InstanceRow({ instance, rows }: { readonly instance: GateInstance; readonly rows: Rows }): ReactElement {
-  const { model, sessions, timeline } = rows;
+  const { model, sessions, grid, timeline } = rows;
   const picked = rows.picked === instance.id;
   const node = useRef<HTMLDivElement | null>(null);
   const state = displayOfGateState(instance.state);
@@ -110,6 +114,8 @@ function InstanceRow({ instance, rows }: { readonly instance: GateInstance; read
             data-testid="qadi-show-decision"
             onClick={() => {
               model.dock.select(entryKey);
+              // The grid's stop and anchor, so the row is drawn and the next Tab lands on it, not on the tail (ledger L-115).
+              grid.focusRow(entryKey);
               model.dock.setTab("log");
               sessions.panelFocus.request();
             }}
@@ -307,7 +313,7 @@ const hydrationBlock: (view: HydrationView) => ReactNode = Match.type<HydrationV
 );
 
 /** The Guards tab: the registry's note, the flagged groups, the questions, the hydration block and `invalidate all`. */
-export function QuestionsPanel({ model, sessions }: QuestionsPanelProps): ReactElement {
+export function QuestionsPanel({ model, sessions, grid }: QuestionsPanelProps): ReactElement {
   const read = useStore(model.questions);
   const lens = useStore(model.lens);
   const timeline = useStore(model.timeline);
@@ -317,6 +323,7 @@ export function QuestionsPanel({ model, sessions }: QuestionsPanelProps): ReactE
   const rows: Rows = {
     model,
     sessions,
+    grid,
     timeline,
     picked: lens._tag === "Idle" ? lens.picked : undefined,
   };
