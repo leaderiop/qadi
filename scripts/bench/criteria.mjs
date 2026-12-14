@@ -127,6 +127,73 @@ const status = (args) => {
   }
 };
 
+/**
+ * The measures form's cases, judged against the pre-registered browser criteria themselves
+ * (`examples/plain-page/bench/feed.criteria.json`, ADR-QD-251), so no bound is restated here.
+ * Every failing case is printed before the exit, and the number that passed is returned.
+ */
+const measuresSelfTest = () => {
+  const feedFile = fileURLToPath(new URL("../../examples/plain-page/bench/feed.criteria.json", import.meta.url));
+  const FEED = JSON.parse(readFileSync(feedFile, "utf8"));
+  const judged = FEED.criteria.flatMap((c) => c.measures.map((m) => ({ criterion: c.id, ...m })));
+  // A run meeting every judged bound with room to spare, and a value for every record.
+  const passingRun = () => {
+    const run = {};
+    for (const m of judged) (run[m.scope] ??= {})[m.name] = m.op === "<=" ? m.bound / 2 : m.bound;
+    for (const r of FEED.records) (run[r.scope] ??= {})[r.name] = r.name === "focus_kept" ? true : 1;
+    return run;
+  };
+  const line = (...cells) => cells.join("\t");
+  const cases = [
+    {
+      name: "a run meeting every F1 to F5 bound exits 0, one line per measure and record",
+      want: 0,
+      count: judged.length + FEED.records.length,
+      lines: [line("F1", "frame_p95_ms", "16.7", "<=", "33.4", "PASS", "rate_50")],
+    },
+    {
+      name: "a frame p95 of 33.5 ms at rate_50 is an atMost miss and exits 1",
+      edit: (run) => (run.rate_50.frame_p95_ms = 33.5),
+      want: 1,
+      lines: [line("F1", "frame_p95_ms", "33.5", "<=", "33.4", "MISS", "rate_50")],
+    },
+    {
+      name: "a frame p95 of exactly 33.4 ms at rate_50 meets its inclusive bound and exits 0",
+      edit: (run) => (run.rate_50.frame_p95_ms = 33.4),
+      want: 0,
+      lines: [line("F1", "frame_p95_ms", "33.4", "<=", "33.4", "PASS", "rate_50")],
+    },
+  ];
+  const dir = mkdtempSync(join(tmpdir(), "criteria-measures-self-test-"));
+  let results;
+  try {
+    results = cases.map((c, i) => {
+      const run = passingRun();
+      c.edit?.(run);
+      const criteriaFile = join(dir, `criteria-${i}.json`);
+      writeFileSync(criteriaFile, JSON.stringify(c.criteria?.(structuredClone(FEED)) ?? FEED));
+      // One run file per scope, as a harness writing each scope's measures would.
+      const files = [...Object.entries(run).map(([scope, measures]) => ({ file: `${i}-${scope}.json`, body: { [scope]: measures } })), ...(c.extra?.(run) ?? [])];
+      for (const { file, body } of files) writeFileSync(join(dir, file), JSON.stringify(body));
+      const args = [fileURLToPath(import.meta.url), "--measures", criteriaFile, ...files.map((x) => join(dir, x.file))];
+      return spawnSync(process.execPath, args, { encoding: "utf8", timeout: 60_000 });
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  const failures = cases.flatMap(({ name, want, count, lines = [] }, i) => {
+    const { status, stdout } = results[i];
+    const printed = stdout.split("\n").filter((l) => l !== "");
+    if (status !== want) return [`${name}: exit ${status}, wanted ${want}`];
+    if (count !== undefined && printed.length !== count) return [`${name}: printed ${printed.length} lines, wanted ${count}`];
+    const absent = lines.filter((l) => !printed.includes(l));
+    return absent.length === 0 ? [] : [`${name}: no line ${JSON.stringify(absent[0])}`];
+  });
+  for (const f of failures) console.error(`self-test FAILED: ${f}`);
+  if (failures.length > 0) process.exit(1);
+  return cases.length;
+};
+
 const selfTest = () => {
   const PAIR = (n) => `one decision into a full store :: pair index, N = ${n}`;
   const ORACLE = (n) => `the oracle's pairing, before :: pairedEntries, N = ${n}`;
@@ -215,6 +282,7 @@ const selfTest = () => {
     }
     passed++;
   });
+  passed += measuresSelfTest();
   console.log(`self-test: ${passed} passed`);
 };
 
