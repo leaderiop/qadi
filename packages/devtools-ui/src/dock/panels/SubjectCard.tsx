@@ -6,8 +6,8 @@
  * chip's remove button are `dockText.fields`', and the card's heading, its id label and its fields' names arrive as props from the
  * panel that draws it, never written here (WR-B-07). Every string reaches the DOM as a text node.
  */
-import { useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import { dockText } from "@qadi/devtools";
 import type { ChipAdded, FieldView } from "@qadi/devtools";
 
@@ -18,6 +18,23 @@ interface Buffer {
 }
 
 const EMPTY_BUFFER: Buffer = { text: "", error: undefined };
+
+/**
+ * The ref of a chip editor's input, scrolled back into its scroller's view when the chips change while it holds focus.
+ *
+ * A chip added in a narrow dock can wrap the row and move the input past its scroller's edge, and the browser does not scroll
+ * a focused element that layout moved, so the viewer would type into a field they cannot see (BEH-QD-1078, R2).
+ */
+export const useInputInView = (chips: number): RefObject<HTMLInputElement | null> => {
+  const input = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    const node = input.current;
+    // Focus is read through the island's own root, where the input lives (the document's focus is the host).
+    const root = node?.getRootNode();
+    if (node !== null && root instanceof ShadowRoot && root.activeElement === node) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [chips]);
+  return input;
+};
 
 /**
  * One field: its chips as the session read them, and a typing buffer.
@@ -35,6 +52,7 @@ export function FieldEditor(props: {
 }): ReactElement {
   const { field, testId, add: commit, remove } = props;
   const [buffer, setBuffer] = useState<Buffer>(EMPTY_BUFFER);
+  const input = useInputInView(field.chips.length);
 
   const add = (): void => {
     const added = commit(buffer.text);
@@ -53,6 +71,7 @@ export function FieldEditor(props: {
         </span>
       ))}
       <input
+        ref={input}
         className="qd-input"
         aria-label={dockText.fields.add(field.label)}
         placeholder={field.placeholder}

@@ -1103,8 +1103,10 @@ state-management layer of its own. The rules that keep it that way:
   makes one `scrollIntoView` call, from a ref, to bring a picked row into view, `dock/Shell.tsx`
   makes the second, on a tab's focus, to bring the focused tab into the tablist's view, and
   `dock/panels/Inspector.tsx` makes the third, on a sub-tab's focus, to bring the focused sub-tab into the sub-tablist's
-  view, and `dock/panels/MatrixGrid.tsx` makes the fourth, from a ref, to bring the roving cell into the grid's own scroll box
-  on a key that moves it; all four are `block: "nearest"` (the last three with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
+  view, `dock/panels/MatrixGrid.tsx` makes the fourth, from a ref, to bring the roving cell into the grid's own scroll box
+  on a key that moves it, and `dock/panels/SubjectCard.tsx`'s `useInputInView` makes the fifth, from a ref, to bring a chip
+  editor's focused input back into its scroller's view after a chip wrapped its row (the Access form's chips and the subject
+  card both use it, BEH-QD-1078); all five are `block: "nearest"` (the last four with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
   directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
   so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`

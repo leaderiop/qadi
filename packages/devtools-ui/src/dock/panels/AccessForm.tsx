@@ -28,7 +28,7 @@ import {
 } from "../../state/AccessView.ts";
 import type { ChipsView, DirectoryView, FormView, MatrixDraft, MatrixSnapshot } from "../../state/AccessView.ts";
 import { useStore } from "../Store.ts";
-import { SubjectCard } from "./SubjectCard.tsx";
+import { SubjectCard, useInputInView } from "./SubjectCard.tsx";
 
 /** What the form is drawn from, and the commands it forwards. */
 export interface AccessFormProps {
@@ -55,6 +55,7 @@ function Chips(props: {
 }): ReactElement {
   const { view, testId, onAdd, onRemove } = props;
   const [text, setText] = useState("");
+  const input = useInputInView(view.chips.length);
   return (
     <div className="qd-sim-row" data-testid={testId}>
       <span className="qd-muted qd-small qd-sim-label">{view.label}</span>
@@ -67,6 +68,7 @@ function Chips(props: {
         </span>
       ))}
       <input
+        ref={input}
         className="qd-input"
         aria-label={view.add}
         value={text}

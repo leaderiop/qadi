@@ -106,17 +106,20 @@ const SHELL_FORCED: ReadonlyArray<string> = [
  * A scrolling tablist's edge shade, on each side that has more tabs (BEH-QD-1078, R5).
  *
  * Five layers, top first: a `--qd-raised` cover at each end that scrolls with the content (`local`), over a
- * `--qd-border-strong` shade at each end that stays with the box (`scroll`), over the tablist's own fill. A cover hides its
- * shade exactly when that end is reached, so no script, observer or class toggle is needed. The shade is `--qd-space-md`
- * wide, a tab's inline padding, so it never lies under a tab's text. Forcing drops it, and the platform scrollbar is the cue.
+ * `--qd-border-strong` shade at each end that stays with the box (`scroll`), over the tablist's own `--qd-raised` fill. A
+ * cover hides its shade exactly when that end is reached, so no script, observer or class toggle is needed. The shade is
+ * `--qd-space-md` wide, a tab's inline padding, so it never lies under a tab's text. Forcing drops it, and the platform
+ * scrollbar is the cue. The fill stays the `background` shorthand, which the sub-tablist's earlier pin reads, and the four
+ * gradient layers are its longhands after it.
  */
 const OVERFLOW_CUE = [
-  "linear-gradient(to right, var(--qd-raised), var(--qd-raised)) left / var(--qd-space-xl) 100% no-repeat local",
-  "linear-gradient(to right, var(--qd-raised), var(--qd-raised)) right / var(--qd-space-xl) 100% no-repeat local",
-  "linear-gradient(to right, var(--qd-border-strong), transparent) left / var(--qd-space-md) 100% no-repeat scroll",
-  "linear-gradient(to left, var(--qd-border-strong), transparent) right / var(--qd-space-md) 100% no-repeat scroll",
-  "var(--qd-raised)",
-].join(", ");
+  "background: var(--qd-raised)",
+  "background-image: linear-gradient(to right, var(--qd-raised), var(--qd-raised)), linear-gradient(to right, var(--qd-raised), var(--qd-raised)), linear-gradient(to right, var(--qd-border-strong), transparent), linear-gradient(to left, var(--qd-border-strong), transparent)",
+  "background-position: left, right, left, right",
+  "background-size: var(--qd-space-xl) 100%, var(--qd-space-xl) 100%, var(--qd-space-md) 100%, var(--qd-space-md) 100%",
+  "background-repeat: no-repeat",
+  "background-attachment: local, local, scroll, scroll",
+].join("; ");
 
 /**
  * The shell's rules (DVISL-02, DVISL-04, DVISL-06): the pill, the dock in each placement, its
@@ -155,7 +158,7 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-button:hover { background: var(--qd-surface); }`,
   `.qd-button[aria-pressed="true"] { background: var(--qd-accent); color: var(--qd-on-accent); font-weight: 600; }`,
   `.qd-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }`,
-  `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; background: ${OVERFLOW_CUE}; }`,
+  `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; ${OVERFLOW_CUE}; }`,
   `.qd-tab { min-height: 32px; padding: 0 var(--qd-space-md); background: transparent; color: var(--qd-muted); border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; white-space: nowrap; cursor: pointer; }`,
   `.qd-tab[aria-selected="true"] { background: var(--qd-surface); color: var(--qd-text); font-weight: 600; border-bottom-color: var(--qd-accent); }`,
   `.qd-tab-count { font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; color: var(--qd-muted); }`,
@@ -211,7 +214,7 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-filter { display: inline-flex; align-items: center; gap: var(--qd-space-xs); }`,
   `.qd-label { font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; color: var(--qd-muted); }`,
   `.qd-input { min-height: 32px; padding: 0 var(--qd-space-sm); background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; }`,
-  `.qd-segment { display: inline-flex; gap: var(--qd-space-xs); }`,
+  `.qd-segment { display: inline-flex; flex-wrap: wrap; gap: var(--qd-space-xs); }`,
   `.qd-muted { color: var(--qd-muted); }`,
   `.qd-log-toolbar .qd-input { width: 144px; }`,
   `.qd-log-toolbar > .qd-points-reason { flex: 1 1 0; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
@@ -281,13 +284,13 @@ const PANEL_FORCED: ReadonlyArray<string> = [
  * text counterpart of `qd-verdict--{tone}`, named by `VerdictTreatment` and never by a colour.
  */
 const PANEL_RULES: ReadonlyArray<string> = [
-  `.qd-inspector { flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); }`,
+  `.qd-inspector { flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); scroll-padding: var(--qd-space-xs); }`,
   `.qd-inspector-note { margin: 0; padding: var(--qd-space-sm); }`,
   `.qd-insp-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-insp-origin { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-trace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-ids, .qd-insp-cause, .qd-insp-erased { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
-  `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); background: ${OVERFLOW_CUE}; border-bottom: 1px solid var(--qd-border); }`,
+  `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); ${OVERFLOW_CUE}; border-bottom: 1px solid var(--qd-border); }`,
   `.qd-subpanel { min-width: 0; }`,
   `.qd-subpanel:focus-visible, .qd-subpanel[data-programmatic-focus], .qd-raw-json:focus-visible, .qd-raw-json[data-programmatic-focus] { outline-offset: -2px; }`,
   `.qd-whynot { display: flex; flex-direction: column; gap: var(--qd-space-lg); min-width: 0; }`,
@@ -309,7 +312,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-insp-panel { margin-bottom: var(--qd-space-sm); padding: var(--qd-space-sm) var(--qd-space-md); border: 1px solid var(--qd-border); border-radius: 4px; overflow-wrap: anywhere; }`,
   `.qd-insp-panel--error { border-color: var(--qd-warn); }`,
   `.qd-button--destructive { color: var(--qd-deny); background: var(--qd-raised); border-color: var(--qd-deny); }`,
-  `.qd-pins { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); overflow-y: auto; }`,
+  `.qd-pins { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); overflow-y: auto; scroll-padding: var(--qd-space-xs); }`,
   `.qd-pins-header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); padding: var(--qd-space-sm); background: var(--qd-raised); border-bottom: 1px solid var(--qd-border); }`,
   `.qd-pins-tally, .qd-pins-draft-tally { margin: 0; }`,
   `.qd-pins-draft-tally { flex-basis: 100%; }`,
@@ -463,6 +466,8 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-matrix-pane p { margin: 0; overflow-wrap: anywhere; }`,
   `.qd-matrix-pane-title { overflow-wrap: anywhere; }`,
   `@container (width >= 720px) { .qd-matrix-body { display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--qd-space-3xl) * 8); align-items: start; gap: var(--qd-space-sm); } }`,
+  // Below 400px a panel's padding steps down to sm, so the matrix box holds its 144px row header and one whole 112px column (BEH-QD-1078, R2).
+  `@container (width < 400px) { .qd-panel { padding: var(--qd-space-sm); } }`,
   `@container (width < 400px) { .qd-matrix-scroll { scroll-padding-left: calc(var(--qd-space-3xl) * 3); } .qd-matrix-rowhead { min-width: calc(var(--qd-space-3xl) * 3); max-width: calc(var(--qd-space-3xl) * 3); } }`,
   // Led by the line, not an explorer rule: the rail's own `< 560px` line is pinned as the only line that starts with one.
   `@container (width < 560px) { .qd-access-line { overflow: visible; text-overflow: clip; white-space: normal; } }`,

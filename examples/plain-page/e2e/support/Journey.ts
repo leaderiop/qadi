@@ -22,6 +22,9 @@
  * `scanned(where)` runs the one axe scan of `support/Axe.ts` over every root the island draws in the state the journey has
  * reached, in both colour schemes.
  *
+ * `noSidewaysScroll(page, where)` reads Reflow R1 after a step of the narrow journeys: the document and the dock's root do not
+ * scroll sideways, but in the four declared scrollers.
+ *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
 import { expect, test } from "@playwright/test";
@@ -236,4 +239,43 @@ export const startJourney = async (page: Page): Promise<Journey> => {
   const scanned = (where: string): Promise<void> => scanBoth(page, where);
 
   return { step, scanned, excuse, finish };
+};
+
+/** The four horizontal scrollers Reflow R1 declares; what each holds is measured against it, never against the dock. */
+const SIDEWAYS_SCROLLERS = [".qd-tablist", ".qd-subtabs", ".qd-matrix-scroll", ".qd-trace-sequence"];
+
+/**
+ * Reflow R1 after a step (BEH-QD-1078): the document does not scroll sideways, no element of the dock's root ends past the
+ * dock's right edge, and nothing in the root scrolls sideways but the four declared scrollers. A declared scroller's own box is
+ * measured against the dock; what it holds is its own to scroll. `where` names the step in a failure.
+ */
+export const noSidewaysScroll = async (page: Page, where: string): Promise<void> => {
+  const reading = await page.evaluate((scrollers) => {
+    const declared = scrollers.join(", ");
+    const documentWidth = { scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth };
+    const root = document.querySelector(`#dock-mount > div`)?.shadowRoot;
+    const dock = root?.querySelector(".qd-dock");
+    if (root === null || root === undefined || dock === null || dock === undefined) {
+      return { documentWidth, past: ["no open dock in the island's root"], sideways: [] };
+    }
+    const edge = dock.getBoundingClientRect().right;
+    const name = (element: Element): string => `${element.tagName.toLowerCase()}.${element.getAttribute("class") ?? ""}`;
+    const past: Array<string> = [];
+    const sideways: Array<string> = [];
+    for (const element of root.querySelectorAll("*")) {
+      const scroller = element.parentElement?.closest(declared);
+      if (scroller !== null && scroller !== undefined) continue;
+      const rect = element.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (rect.right > edge + 0.5) past.push(`${name(element)} ends at ${rect.right.toFixed(1)}, past the dock's ${edge.toFixed(1)}`);
+      const overflow = getComputedStyle(element).overflowX;
+      if ((overflow === "auto" || overflow === "scroll") && !element.matches(declared) && element.scrollWidth > element.clientWidth + 1) {
+        sideways.push(`${name(element)} scrolls sideways (${String(element.scrollWidth)} > ${String(element.clientWidth)})`);
+      }
+    }
+    return { documentWidth, past, sideways };
+  }, SIDEWAYS_SCROLLERS);
+  expect(reading.documentWidth.scrollWidth, `${where}: the document does not scroll sideways`).toBe(reading.documentWidth.clientWidth);
+  expect(reading.past, `${where}: nothing of the dock ends past its right edge`).toEqual([]);
+  expect(reading.sideways, `${where}: only the four declared scrollers scroll sideways`).toEqual([]);
 };
