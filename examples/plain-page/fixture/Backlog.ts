@@ -26,7 +26,8 @@
  *
  * The benchmark's own cookie, `qadi-bench=backlog:<n>|rate:<r>|seconds:<s>|seed:<k>` ({@link parseBench}), asks for a feed
  * instead: the same records under the namespace `bench`, `n` of them as the backlog, then live `message` frames at `r` records
- * per second for `s` seconds ({@link streamBench}), as a `devtoolsServer` stream sends what arrives after `synced`.
+ * per second for `s` seconds ({@link streamBench}), as a `devtoolsServer` stream sends what arrives after `synced`, from the
+ * moment the harness asks for the live phase.
  *
  * Example code under Node, read by `vite.config.ts` and by the specs; never packed. Not a library decode site: the cookie
  * only chooses which of these records are served, and a value outside the grammar is the route's ordinary answer.
@@ -396,33 +397,47 @@ export const parseBench = (cookieHeader: string | undefined): BenchFeed | undefi
 /** How often the live writer wakes: every record at 50 records/s and under, a batch of what is owed above it. */
 const LIVE_TICK_MS = 20;
 
+/** A feed being streamed: `start` begins its live phase (once; a second call does nothing), `stop` ends it. */
+export interface BenchStream {
+  readonly start: () => void;
+  readonly stop: () => void;
+}
+
 /**
- * Streams a feed through `write`: the `backlog` records as backlog frames, then `synced`, then live `message` frames, decision
- * `backlog + k` (with its obligation record, when it has one) at `k / rate` seconds after `synced`, for `seconds`; then the stream
- * is held open. Record `i` is the same on every run: the whole feed is one backlog's records, drawn with the feed's seed, split at
- * decision `backlog`. Answers the stop the route calls when the response closes, which clears the live writer's timer.
+ * Streams a feed through `write`: the `backlog` records as backlog frames and `synced` at once, then, from `start`, live
+ * `message` frames, decision `backlog + k` (with its obligation record, when it has one) at `k / rate` seconds, for `seconds`;
+ * the stream is held open after. Record `i` is the same on every run: the whole feed is one backlog's records, drawn with the
+ * feed's seed, split at decision `backlog`. The live phase waits for `start` so that it runs while the harness measures, not
+ * while a throttled page is still drawing its backlog; `stop`, which the route calls when the response closes, clears the timer.
  */
-export const streamBench = (feed: BenchFeed, write: (text: string) => void): (() => void) => {
+export const streamBench = (feed: BenchFeed, write: (text: string) => void): BenchStream => {
   const groups = recordGroups({ ns: BENCH_NS, backlog: feed.backlog + feed.rate * feed.seconds, seed: feed.seed });
   const backlog = encodedData(groups.slice(0, feed.backlog).flat());
   write(framesOf(backlog));
   const live = groups.slice(feed.backlog);
-  const started = performance.now();
   let seq = backlog.length;
   let sent = 0;
-  const tick = (): void => {
-    const owed = Math.min(live.length, Math.floor(((performance.now() - started) / 1_000) * feed.rate) + 1);
-    const frames: Array<string> = [];
-    for (; sent < owed; sent += 1) {
-      for (const text of encodedData(live[sent] ?? [])) {
-        seq += 1;
-        frames.push(recordFrame("message", seq, text));
-      }
-    }
-    if (frames.length > 0) write(frames.join(""));
-    if (sent >= live.length) clearInterval(timer);
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const stop = (): void => clearInterval(timer);
+  return {
+    start: () => {
+      if (timer !== undefined) return;
+      const started = performance.now();
+      const tick = (): void => {
+        const owed = Math.min(live.length, Math.floor(((performance.now() - started) / 1_000) * feed.rate) + 1);
+        const frames: Array<string> = [];
+        for (; sent < owed; sent += 1) {
+          for (const text of encodedData(live[sent] ?? [])) {
+            seq += 1;
+            frames.push(recordFrame("message", seq, text));
+          }
+        }
+        if (frames.length > 0) write(frames.join(""));
+        if (sent >= live.length) stop();
+      };
+      timer = setInterval(tick, Math.min(LIVE_TICK_MS, 1_000 / feed.rate));
+      tick();
+    },
+    stop,
   };
-  const timer = setInterval(tick, Math.min(LIVE_TICK_MS, 1_000 / feed.rate));
-  tick();
-  return () => clearInterval(timer);
 };

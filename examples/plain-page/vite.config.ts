@@ -17,7 +17,7 @@ import { backlogFrames, backlogRecords, diagnosticsReading, modeReading, parseBe
  *
  * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__remedies`, `/api/__decisions`), so the
  * production build can load the dock on demand. With the benchmark's `qadi-bench` cookie the decisions route serves its feed, a
- * backlog then live records at a rate (`streamBench`). With the `qadi-fixture` cookie the decisions route serves a spec's
+ * backlog then, once the harness posts `/api/__bench-live`, live records at a rate (`streamBench`). With the `qadi-fixture` cookie the decisions route serves a spec's
  * deterministic backlog (`fixture/Backlog.ts`) and the allowed diagnostics route a reading with that backlog's port calls;
  * without it, or with a value outside its grammar, an empty log and the smallest reading. A fixture with a `mode:` asks for a
  * state the dock explains instead of a backlog: the decisions route refused with a 403 (`refused`), or connected with no record
@@ -52,11 +52,23 @@ const WHO_CAN_DENY = /(?:^|;\s*)qadi-who-can=deny(?:;|$)/;
  */
 const REMEDIES_ALLOW = /(?:^|;\s*)qadi-remedies=allow(?:;|$)/;
 
+/**
+ * The live phases of the benchmark's open feeds, each waiting for the harness's go (`POST /api/__bench-live`, which starts every
+ * waiting one). The benchmark runs one page at a time, so one go starts the one feed it is measuring.
+ */
+const benchStarts = new Set<() => void>();
+
 const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
   const path = new URL(req.url ?? "/", "http://host").pathname;
   const fixture = path === "/api/__decisions" ? parseFixture(req.headers.cookie) : undefined;
   const bench = path === "/api/__decisions" ? parseBench(req.headers.cookie) : undefined;
-  if (path === "/api/__diagnostics") {
+  if (path === "/api/__bench-live" && req.method === "POST" && parseBench(req.headers.cookie) !== undefined) {
+    // The harness's go: every waiting feed starts its live phase now.
+    for (const start of benchStarts) start();
+    benchStarts.clear();
+    res.statusCode = 204;
+    res.end();
+  } else if (path === "/api/__diagnostics") {
     res.setHeader("Cache-Control", "no-store");
     if (ALLOWED.test(req.headers.cookie ?? "")) {
       // A spec's fixture adds its backlog's port calls, or its mode's reading; without one, the smallest reading.
@@ -86,11 +98,15 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
     res.statusCode = 403;
     res.end();
   } else if (bench !== undefined) {
-    // The benchmark's feed (`bench/feed.measure.ts`): its backlog, `synced`, then live records at its rate, then held open.
-    // The live writer's timer is cleared when the response closes, so a page that goes stops its feed.
+    // The benchmark's feed (`bench/feed.measure.ts`): its backlog and `synced`, then, on the harness's go, live records at its
+    // rate, then held open. The live writer's timer is cleared when the response closes, so a page that goes stops its feed.
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
-    const stop = streamBench(bench, (text) => void res.write(text));
-    res.on("close", stop);
+    const feed = streamBench(bench, (text) => void res.write(text));
+    benchStarts.add(feed.start);
+    res.on("close", () => {
+      benchStarts.delete(feed.start);
+      feed.stop();
+    });
   } else if (fixture?.mode === "refused") {
     // The decision stream refusing this viewer, as a guarded route answers one without the permission: a 403, no body.
     res.setHeader("Cache-Control", "private, no-store");

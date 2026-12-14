@@ -3,13 +3,16 @@
  *
  * ADR-QD-242's spike harness, rebuilt against the shipped mount. The feed is the preview's real stream (`fixture/Backlog.ts`'
  * `streamBench`, chosen by the `qadi-bench` cookie): a 5,000-record backlog through the wire encoding, `synced`, then live
- * records at 50 or 500 records/s for 10 s, record `i` the same on every run. Each scope gets a fresh page.
+ * records at 50 or 500 records/s for 10 s, record `i` the same on every run. The live phase starts when the harness posts
+ * `/api/__bench-live`, once the backlog is drawn and a row focused, so the run is measured under it on a throttled page too.
+ * Each scope gets a fresh page.
  *
  * The measures are the ones ADR-QD-242 defined, taken in the page. One `requestAnimationFrame` sampler records each frame's
  * delta, the `[role="row"]` elements in every open root, and the dock's focused row, beside a `longtask` observer. Keypress to
  * paint runs from an ArrowDown's `keydown` timestamp to the end of the first frame whose focused row differs from the one the
  * key was pressed on, the end of a frame being a `MessageChannel` task posted from its callback. During a rate scope the
- * harness focuses the grid's oldest row, then writes the grid's `scrollTop` 60 times, 2,000 px further up from the tail each
+ * harness focuses a row 200 rows down from the grid's oldest (past the 42 rows a 500 records/s phase pushes out of the
+ * page's 10,000-record log), then writes the grid's `scrollTop` 60 times, 2,000 px further up from the tail each
  * time, 80 ms apart, then presses ArrowDown 60 times, 80 ms apart start to start. Open to interactive runs from the toggle
  * chord's `keydown` to the end of the first frame where the selected tab is focused over 5,042 rows. The heap is Chromium's
  * used JS heap after a forced collection (`HeapProfiler.collectGarbage`, then `Runtime.getHeapUsage`), after the backlog and
@@ -58,14 +61,26 @@ type Scope =
   | { readonly _tag: "Run"; readonly name: string; readonly rate: number; readonly throttle: number; readonly heap: boolean };
 
 const SCOPES: Readonly<Record<Build, ReadonlyArray<Scope>>> = {
-  production: [{ _tag: "Run", name: "rate_50", rate: 50, throttle: 1, heap: false }],
-  development: [],
+  production: [
+    { _tag: "Open", name: "backlog_5000" },
+    { _tag: "Run", name: "rate_50", rate: 50, throttle: 1, heap: false },
+    { _tag: "Run", name: "rate_500", rate: 500, throttle: 1, heap: true },
+    { _tag: "Run", name: "cpu_4x_rate_50", rate: 50, throttle: 4, heap: false },
+    { _tag: "Run", name: "cpu_4x_rate_500", rate: 500, throttle: 4, heap: false },
+  ],
+  development: [
+    { _tag: "Open", name: "dev_backlog_5000" },
+    { _tag: "Run", name: "dev_rate_50", rate: 50, throttle: 1, heap: false },
+    { _tag: "Run", name: "dev_rate_500", rate: 500, throttle: 1, heap: true },
+  ],
 };
 
 /** What the in-page sampler answers at the end of a run. */
 interface Sampled {
+  /** The frame deltas of the run, in ms. */
   readonly frames: ReadonlyArray<number>;
   readonly maxRows: number;
+  /** Every frame of the run found a grid row focused. */
   readonly focusKept: boolean;
   /** Each press's keypress-to-paint in ms, `null` for a press whose row never changed. */
   readonly presses: ReadonlyArray<number | null>;
@@ -95,9 +110,11 @@ const install = (): void => {
     for (const element of root.querySelectorAll("*")) if (element.shadowRoot !== null) count += rowElements(element.shadowRoot);
     return count;
   };
+  // A row is named by its record (environment and evaluation id), not by its index, which moves when older rows are evicted.
   const focusedRow = (): string | null => {
     const active = dockRoot()?.activeElement;
-    return active?.getAttribute("role") === "row" ? active.getAttribute("aria-rowindex") : null;
+    if (active?.getAttribute("role") !== "row") return null;
+    return `${active.querySelector(".qd-col-env")?.textContent ?? ""}|${active.querySelector(".qd-col-id")?.textContent ?? ""}`;
   };
   // The end of the current frame: a task posted from its callback runs once the frame has been painted.
   const afterPaint = (done: (end: number) => void): void => {
@@ -112,9 +129,7 @@ const install = (): void => {
   let sampling = false;
   let windowStart = 0;
   let lastFrame: number | undefined;
-  let frames: Array<number> = [];
-  let maxRows = 0;
-  let focusKept = true;
+  let frames: Array<{ at: number; delta: number; rows: number; focused: boolean }> = [];
   let presses: Array<{ at: number; from: string | null; landing: boolean; paintedAt: number | undefined }> = [];
   const longTasks: Array<{ start: number; duration: number }> = [];
   new PerformanceObserver((list) => {
@@ -143,11 +158,9 @@ const install = (): void => {
       }
     }
     if (sampling) {
-      if (lastFrame !== undefined) frames.push(now - lastFrame);
-      lastFrame = now;
-      maxRows = Math.max(maxRows, rowElements(document));
       const row = focusedRow();
-      if (row === null) focusKept = false;
+      frames.push({ at: now, delta: lastFrame === undefined ? Number.NaN : now - lastFrame, rows: rowElements(document), focused: row !== null });
+      lastFrame = now;
       const landed = presses.filter((press) => !press.landing && row !== null && press.from !== row);
       if (landed.length > 0) {
         for (const press of landed) press.landing = true;
@@ -170,20 +183,20 @@ const install = (): void => {
       windowStart = performance.now();
       lastFrame = undefined;
       frames = [];
-      maxRows = 0;
-      focusKept = true;
       presses = [];
     },
     stop: () => {
       sampling = false;
-      const windowEnd = performance.now();
+      // The run ends at the last press or the last paint, whichever is later; the wait for a press that never paints is not part of it.
+      const runEnd = presses.reduce((last, press) => Math.max(last, press.at, press.paintedAt ?? 0), windowStart);
+      const run = frames.filter((frame) => frame.at <= runEnd);
       const longest = longTasks
-        .filter((task) => task.start + task.duration > windowStart && task.start < windowEnd)
+        .filter((task) => task.start + task.duration > windowStart && task.start < runEnd)
         .reduce((most, task) => Math.max(most, task.duration), 0);
       return {
-        frames,
-        maxRows,
-        focusKept: focusKept && focusedRow() !== null,
+        frames: run.flatMap((frame) => (Number.isNaN(frame.delta) ? [] : [frame.delta])),
+        maxRows: run.reduce((most, frame) => Math.max(most, frame.rows), 0),
+        focusKept: run.every((frame) => frame.focused),
         presses: presses.map((press) => (press.paintedAt === undefined ? null : press.paintedAt - press.at)),
         longestTask: longest,
       };
@@ -232,7 +245,10 @@ const openByChord = async (page: Page): Promise<void> => {
   await expect.poll(() => focusedInDock(page), { timeout: 60_000 }).toMatchObject({ role: "tab", selected: "true" });
 };
 
-/** From the selected tab, Tab to the grid's row and then Control+Home to its oldest row. */
+/** The row the presses start from: far enough from the oldest that the log's capacity never evicts it during a run. */
+const START_ROW = 200;
+
+/** From the selected tab, Tab to the grid's row, Control+Home to its oldest row, then PageDown to {@link START_ROW} or past it. */
 const focusOldestRow = async (page: Page): Promise<void> => {
   for (let presses = 1; (await focusedInDock(page))?.role !== "row"; presses += 1) {
     expect(presses, "a grid row is reached within 30 presses of Tab").toBeLessThanOrEqual(30);
@@ -240,6 +256,12 @@ const focusOldestRow = async (page: Page): Promise<void> => {
   }
   await page.keyboard.press("Control+Home");
   await expect.poll(async () => (await focusedInDock(page))?.rowindex).toBe("2");
+  for (let presses = 1; Number((await focusedInDock(page))?.rowindex) < START_ROW; presses += 1) {
+    expect(presses, `row ${String(START_ROW)} is reached within 100 presses of PageDown`).toBeLessThanOrEqual(100);
+    const at = (await focusedInDock(page))?.rowindex;
+    await page.keyboard.press("PageDown");
+    await expect.poll(async () => (await focusedInDock(page))?.rowindex, { message: "PageDown moves the row" }).not.toBe(at);
+  }
 };
 
 const results: Record<string, Record<string, number | boolean | null>> = {};
@@ -277,6 +299,8 @@ for (const scope of SCOPES[BUILD]) {
     const heapAfterBacklog = scope.heap ? await usedHeap(cdp) : undefined;
     await focusOldestRow(page);
 
+    // The live phase starts now, so the run is measured under it.
+    expect((await page.request.post("/api/__bench-live")).status(), "the feed's live phase starts").toBe(204);
     await page.evaluate(() => window.qadiBench?.start());
     await grid(page).evaluate(
       async (element, { steps, px, interval }) => {
