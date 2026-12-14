@@ -254,7 +254,7 @@ const measuresSelfTest = () => {
   const line = (...cells) => cells.join("\t");
   const cases = [
     {
-      name: "a run meeting every F1 to F5 bound exits 0, one line per measure and record",
+      name: "a run meeting every F1 to F6 bound exits 0, one line per measure and record",
       want: 0,
       count: judged.length + FEED.records.length,
       lines: [line("F1", "frame_p95_ms", "16.7", "<=", "33.4", "PASS", "rate_50")],
@@ -300,6 +300,40 @@ const measuresSelfTest = () => {
       extra: (run) => [{ file: "again-rate_50.json", body: { rate_50: run.rate_50 } }],
       want: 2,
       says: "scope rate_50 is in two run files",
+    },
+    {
+      name: "an F6 heap window ratio of 1.01 passes, its two readings print RECORDED, and the exit is 0",
+      edit: (run) => Object.assign(run.capacity_rate_500, { heap_window_ratio: 1.01, heap_window_start_mb: 27.35, heap_window_end_mb: 27.63 }),
+      want: 0,
+      lines: [
+        line("F6", "heap_window_ratio", "1.01", "<=", "1.05", "PASS", "capacity_rate_500"),
+        line("F6", "heap_window_start_mb", "27.35", "-", "-", "RECORDED", "capacity_rate_500"),
+        line("F6", "heap_window_end_mb", "27.63", "-", "-", "RECORDED", "capacity_rate_500"),
+      ],
+    },
+    {
+      name: "an F6 heap window ratio of 1.06 is an atMost miss and exits 1",
+      edit: (run) => (run.capacity_rate_500.heap_window_ratio = 1.06),
+      want: 1,
+      lines: [line("F6", "heap_window_ratio", "1.06", "<=", "1.05", "MISS", "capacity_rate_500")],
+    },
+    {
+      name: "an F6 heap window ratio of exactly 1.05 meets its inclusive bound and exits 0",
+      edit: (run) => (run.capacity_rate_500.heap_window_ratio = 1.05),
+      want: 0,
+      lines: [line("F6", "heap_window_ratio", "1.05", "<=", "1.05", "PASS", "capacity_rate_500")],
+    },
+    {
+      name: "an F6 heap window ratio written null (a window no traffic passed through) is a miss and exits 1",
+      edit: (run) => (run.capacity_rate_500.heap_window_ratio = null),
+      want: 1,
+      lines: [line("F6", "heap_window_ratio", "null", "<=", "1.05", "MISS", "capacity_rate_500")],
+    },
+    {
+      name: "a run naming an F6 measure outside the table is refused with exit 2",
+      edit: (run) => (run.capacity_rate_500.heap_window_delta_mb = 0.3),
+      want: 2,
+      says: "capacity_rate_500 names a measure this reader does not know: heap_window_delta_mb",
     },
     {
       name: "a record whose value would miss a bound prints RECORDED and the exit stays 0",

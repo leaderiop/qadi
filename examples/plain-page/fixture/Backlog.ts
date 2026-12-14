@@ -370,9 +370,12 @@ export interface BenchFeed {
   readonly seed: number;
 }
 
-/** The most live records per second and the longest live phase one page may ask for. */
+/**
+ * The most live records per second and the longest live phase one page may ask for. 99 s, the most the grammar's two digits say,
+ * so F6's live phase outlasts its window's second reading at 90 s (ADR-QD-252).
+ */
 const MAX_RATE = 1_000;
-const MAX_SECONDS = 60;
+const MAX_SECONDS = 99;
 
 const BENCH_GRAMMAR = /^backlog:(\d{1,5})\|rate:(\d{1,4})\|seconds:(\d{1,2})\|seed:(-?\d{1,10})$/;
 
@@ -382,7 +385,7 @@ export const benchValue = (feed: BenchFeed): string =>
 
 /**
  * The feed a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar: `backlog` 0 to 10,000,
- * `rate` 1 to 1,000, `seconds` 1 to 60, `seed` an integer.
+ * `rate` 1 to 1,000, `seconds` 1 to 99, `seed` an integer.
  */
 export const parseBench = (cookieHeader: string | undefined): BenchFeed | undefined => {
   const value = cookieValue(cookieHeader, BENCH_COOKIE);

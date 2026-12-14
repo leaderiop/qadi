@@ -18,12 +18,18 @@
  * used JS heap after a forced collection (`HeapProfiler.collectGarbage`, then `Runtime.getHeapUsage`), after the backlog and
  * after the live phase has been drawn whole. A 4x throttle is `Emulation.setCPUThrottlingRate`, set before the page loads.
  *
+ * F6 (ADR-QD-252) is its own production scope, `capacity_rate_500`: a 10,000-record backlog fills the page's log, the live phase
+ * runs at 500 records/s for 99 s, and the heap is read at 30 s and at 90 s after it starts, each reading two forced collections
+ * then `Runtime.getHeapUsage`. Its ratio is written `null` unless the newest drawn row's decision moved on by at least 27,000
+ * between the readings, so a window no traffic passed through is a miss, never a flat pass.
+ *
  * Each build writes `bench/results/<build>.json`, `{ <scope>: { <measure>: value } }` with the scope and measure names of
  * `feed.criteria.json`, which `scripts/bench/criteria.mjs --measures` judges. A press that never painted counts as an infinite
  * latency, so its p95 is written `null` once more than one press in twenty is lost, and the reader prints that as a miss.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { loadavg } from "node:os";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import type { CDPSession, Page } from "@playwright/test";
@@ -43,6 +49,21 @@ const INPUTS = {
   cpu_throttle: [1, 4],
 } as const;
 
+/** F6's inputs (ADR-QD-252), checked against its criterion before the first scope runs. */
+const CAPACITY_INPUTS = {
+  backlog: 10_000,
+  rate: 500,
+  stream_seconds: 99,
+  warmup_seconds: 30,
+  window_seconds: 60,
+  min_window_decisions: 27_000,
+  heap_collections: 2,
+  cpu_throttle: 1,
+} as const;
+
+/** The unit F6's heap readings are written in. */
+const MB = 1_048_576;
+
 /** The seed every scope's records are drawn with. */
 const SEED = 7;
 
@@ -58,7 +79,8 @@ const BUILD: Build = process.env["QADI_BENCH_BUILD"] === "development" ? "develo
 /** A scope of `feed.criteria.json`: open to interactive over the backlog alone, or a run at a rate. */
 type Scope =
   | { readonly _tag: "Open"; readonly name: string }
-  | { readonly _tag: "Run"; readonly name: string; readonly rate: number; readonly throttle: number; readonly heap: boolean };
+  | { readonly _tag: "Run"; readonly name: string; readonly rate: number; readonly throttle: number; readonly heap: boolean }
+  | { readonly _tag: "Capacity"; readonly name: string };
 
 const SCOPES: Readonly<Record<Build, ReadonlyArray<Scope>>> = {
   production: [
@@ -67,6 +89,7 @@ const SCOPES: Readonly<Record<Build, ReadonlyArray<Scope>>> = {
     { _tag: "Run", name: "rate_500", rate: 500, throttle: 1, heap: true },
     { _tag: "Run", name: "cpu_4x_rate_50", rate: 50, throttle: 4, heap: false },
     { _tag: "Run", name: "cpu_4x_rate_500", rate: 500, throttle: 4, heap: false },
+    { _tag: "Capacity", name: "capacity_rate_500" },
   ],
   development: [
     { _tag: "Open", name: "dev_backlog_5000" },
@@ -212,10 +235,49 @@ const p95 = (values: ReadonlyArray<number | null>): number | null => {
   return at === undefined || !Number.isFinite(at) ? null : at;
 };
 
-/** The used JS heap after a forced collection. */
-const usedHeap = async (cdp: CDPSession): Promise<number> => {
-  await cdp.send("HeapProfiler.collectGarbage");
+/** The used JS heap after `collections` forced collections: one for F3, two for F6 (ADR-QD-252 section c). */
+const usedHeap = async (cdp: CDPSession, collections = 1): Promise<number> => {
+  for (let collection = 0; collection < collections; collection += 1) await cdp.send("HeapProfiler.collectGarbage");
   return (await cdp.send("Runtime.getHeapUsage")).usedSize;
+};
+
+/** The decision number (`doc-<i>`) of the newest row the grid has drawn, the one with the highest row index. */
+const newestDecision = (page: Page): Promise<number | undefined> =>
+  grid(page).evaluate((element) => {
+    let newest: { index: number; decision: number | undefined } = { index: -1, decision: undefined };
+    for (const row of element.querySelectorAll('[role="row"][aria-rowindex]')) {
+      const index = Number(row.getAttribute("aria-rowindex"));
+      const match = /doc-(\d+)/.exec(row.querySelector(".qd-col-resource")?.textContent ?? "");
+      if (index > newest.index && match !== null) newest = { index, decision: Number(match[1]) };
+    }
+    return newest.decision;
+  });
+
+/** F6: the heap over a window of live traffic past a full, turned-over log (ADR-QD-252). */
+const measureCapacity = async (page: Page): Promise<Record<string, number | null>> => {
+  const inputs = CAPACITY_INPUTS;
+  const feed = { backlog: inputs.backlog, rate: inputs.rate, seconds: inputs.stream_seconds, seed: SEED };
+  const cdp = await load(page, { name: BENCH_COOKIE, value: benchValue(feed) }, inputs.cpu_throttle);
+  await openByChord(page);
+  // The log is full: the backlog and the page's own records are past its capacity. No row is focused, so the grid follows the tail.
+  await rowsAtLeast(page, LOG_CAPACITY, 120_000);
+  expect((await page.request.post("/api/__bench-live")).status(), "the feed's live phase starts").toBe(204);
+  const liveAt = performance.now();
+  const until = (seconds: number): Promise<void> => sleep(Math.max(0, liveAt + seconds * 1_000 - performance.now()));
+  await until(inputs.warmup_seconds);
+  const startDecision = await newestDecision(page);
+  const start = await usedHeap(cdp, inputs.heap_collections);
+  await until(inputs.warmup_seconds + inputs.window_seconds);
+  const endDecision = await newestDecision(page);
+  const end = await usedHeap(cdp, inputs.heap_collections);
+  const passed = startDecision === undefined || endDecision === undefined ? undefined : endDecision - startDecision;
+  console.log(`${BUILD} capacity_rate_500: newest decision ${String(startDecision)} -> ${String(endDecision)}, ${String(passed)} passed`);
+  const carried = passed !== undefined && passed >= inputs.min_window_decisions;
+  return {
+    heap_window_ratio: carried ? end / start : null,
+    heap_window_start_mb: start / MB,
+    heap_window_end_mb: end / MB,
+  };
 };
 
 /** Loads the page with the probe installed, under the scope's cookies and throttle. */
@@ -269,7 +331,7 @@ const results: Record<string, Record<string, number | boolean | null>> = {};
 test.beforeAll(() => {
   const criteria: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("./feed.criteria.json", import.meta.url)), "utf8"));
   expect(criteria, "every criterion of feed.criteria.json names the harness's inputs").toMatchObject({
-    criteria: Array.from({ length: 5 }, () => ({ inputs: INPUTS })),
+    criteria: [...Array.from({ length: 5 }, () => ({ inputs: INPUTS })), { id: "F6", inputs: CAPACITY_INPUTS }],
   });
 });
 
@@ -290,6 +352,10 @@ for (const scope of SCOPES[BUILD]) {
       const openToInteractive = (): Promise<number | undefined> => page.evaluate(() => window.qadiBench?.openToInteractive());
       await expect.poll(openToInteractive, { timeout: 60_000, message: "the selected tab is focused over the backlog" }).toBeDefined();
       results[scope.name] = { open_to_interactive_ms: (await openToInteractive()) ?? null };
+      return;
+    }
+    if (scope._tag === "Capacity") {
+      results[scope.name] = await measureCapacity(page);
       return;
     }
     const feed = { backlog: INPUTS.backlog, rate: scope.rate, seconds: INPUTS.run_seconds, seed: SEED };
