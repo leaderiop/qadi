@@ -1261,7 +1261,127 @@ Plans:
 **Notes**:
   - Standard patterns once the host route is fixed. Both a development and a production project are required (the production build runs with `effect/ui` development checks off; the development project exercises them), with namespaced fixtures per test, `retries: 0` in the gate, named wait states, and never `networkidle` on a stream.
   - Joining `pnpm check` is an edit to `check` and `spec/process/definitions-of-done.md` together (gate 11); prefer folding it into the existing `pnpm example` step so `check:pr` is not lengthened. Expect four or more earlier phases to read stale as later phases edit their files, and budget the re-verifies.
-**Plans**: TBD
+**Plans**: 0/40 plans complete
+
+**Wave 1**
+- [ ] 128-01-PLAN.md — Records: base sha, surface snapshot and timing baseline, ADR-QD-251 with the pre-registered `feed.criteria.json`, the UI ledger
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 128-02-PLAN.md — Records: BEH-QD-1076 to 1079, INV-QD-517 to 519, ADR-QD-034's bench note
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 128-03-PLAN.md — The wait migration: named states and one `quietFor` per example, the 32 sites moved (Next from the 3299/3298 copy)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 128-04-PLAN.md — The `e2e-waits` house rule, `E2E_QUIET_BUDGET` and its AGENTS.md table, every form planted
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 128-05-PLAN.md — The plain page's development build on 3232, two Playwright projects, the sentinel's `--development` mode, DoD row 17
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 128-06-PLAN.md — The 5,000-record backlog over the real stream, deterministic and namespaced per test
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 128-07-PLAN.md — The journeys' step judge (seen failing) and the shell journeys: open, tabs, toolbar, host modal
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 128-08-PLAN.md — Journeys: Log on 5,042 rows, the Inspector's five sub-views, Changes
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 128-09-PLAN.md — Journeys: Policies (diff, replay, coverage), Roles, Services
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 128-10-PLAN.md — Journeys: Simulator and Pins
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 128-11-PLAN.md — Journeys: Access, the development and production Sandbox, Guards, and a linked gate on the page
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 128-12-PLAN.md — Journey: the lens and its popover on a linked gate, the production geometry, the journey map
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 128-13-PLAN.md — Axe in every root, part one: the shared helper with the banner root, a scan at every journey state
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 128-14-PLAN.md — Axe in every root, part two: the explanation cards, the long log, a run in progress, the lens overlay
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 128-15-PLAN.md — Forced colours: Table A rules, the closed classification in both directions, `aria-current` on the rail
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 128-16-PLAN.md — Forced colours in Chromium (J-FC), the arbiter's corrections
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 128-17-PLAN.md — One description carrier, part one: the Log's id, cause and erased cells, J-AT (owner approval 1)
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 128-18-PLAN.md — One description carrier, part two: the copy button, the Diff segment, the Lens button (owner approval 1)
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 128-19-PLAN.md — Reflow at 320 px and in the 280 px side dock, the tablists' overflow cue, the Log at 720 to 900 px
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 128-20-PLAN.md — Focus on open after the renderer's first commit, `FOCUS_FRAMES` removed (owner approval 2)
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [ ] 128-21-PLAN.md — The Effect UI newsroom: the cross-host pass in both projects, the pause and the joins by keyboard
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [ ] 128-22-PLAN.md — The CLI-served page by keyboard and axe, two upstreams, the production absences
+
+**Wave 23** *(blocked on Wave 22 completion)*
+- [ ] 128-23-PLAN.md — The criteria reader's `--measures` form, its self-test cases, DoD row 34
+
+**Wave 24** *(blocked on Wave 23 completion)*
+- [ ] 128-24-PLAN.md — The large-feed harness under `pnpm bench` on 3233, every pre-registered scope measured
+
+**Wave 25** *(blocked on Wave 24 completion)*
+- [ ] 128-25-PLAN.md — The first measured run, each miss fixed with a test and a re-run or written as a known gap, ADR-QD-251 Measured and ADR-QD-242's revision
+
+**Wave 26** *(blocked on Wave 25 completion)*
+- [ ] 128-26-PLAN.md — The UI review with screenshots, the ledger checked
+
+**Wave 27** *(blocked on Wave 26 completion)*
+- [ ] 128-27-PLAN.md — The review's fix wave: every BLOCKER and WARNING fixed with a test, every minor fixed or recorded
+
+**Wave 28** *(blocked on Wave 27 completion)*
+- [ ] 128-28-PLAN.md — Website: the presets and the island pages
+
+**Wave 29** *(blocked on Wave 28 completion)*
+- [ ] 128-29-PLAN.md — Website: the new CLI and MCP page, its sidebar line, the v1.16 upgrade sections
+
+**Wave 30** *(blocked on Wave 29 completion)*
+- [ ] 128-30-PLAN.md — Spec reconciliation: `spec/devtools-spec/`, BEH 36 and BEH 37, the claims ledger
+
+**Wave 31** *(blocked on Wave 30 completion)*
+- [ ] 128-31-PLAN.md — Spec reconciliation: BEH 28, first half
+
+**Wave 32** *(blocked on Wave 31 completion)*
+- [ ] 128-32-PLAN.md — Spec reconciliation: BEH 28, second half
+
+**Wave 33** *(blocked on Wave 32 completion)*
+- [ ] 128-33-PLAN.md — Spec reconciliation: BEH 38 and BEH 39
+
+**Wave 34** *(blocked on Wave 33 completion)*
+- [ ] 128-34-PLAN.md — Spec reconciliation: BEH 40 and BEH 41
+
+**Wave 35** *(blocked on Wave 34 completion)*
+- [ ] 128-35-PLAN.md — Spec reconciliation: ADR-QD-239 to ADR-QD-246
+
+**Wave 36** *(blocked on Wave 35 completion)*
+- [ ] 128-36-PLAN.md — Spec reconciliation: ADR-QD-247 to ADR-QD-251
+
+**Wave 37** *(blocked on Wave 36 completion)*
+- [ ] 128-37-PLAN.md — Gate records: DoD rows 16 and 17, AGENTS.md section 13b, traceability, READMEs, changesets
+
+**Wave 38** *(blocked on Wave 37 completion)*
+- [ ] 128-38-PLAN.md — Re-verification, part one: each earlier phase's status and moved files recorded, the stale ones handed to the orchestrator's verifiers
+
+**Wave 39** *(blocked on Wave 38 completion and the orchestrator's re-verifications)*
+- [ ] 128-39-PLAN.md — Re-verification, part two: all eight earlier phases `passed`, and only their reports changed
+
+**Wave 40** *(blocked on Wave 39 completion)*
+- [ ] 128-40-PLAN.md — The final gate: surface compare equal by exit status, every `check` step, the three examples, mutation on the shipped tree
 
 ## Progress
 
