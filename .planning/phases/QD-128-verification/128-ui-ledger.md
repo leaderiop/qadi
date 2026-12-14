@@ -162,6 +162,6 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | status | rows |
 |--------|------|
 | fixed (with a commit) | 41 |
-| open | 51 |
+| open | 55 |
 | recorded (with a reason) | 15 |
-| total | 107 |
+| total | 111 |

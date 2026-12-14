@@ -229,7 +229,8 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     await tabShown(page, new RegExp(`^${dockText.pins.tab}`));
     await pressUntil(page, journey, "Tab", "the pin's Copy as test", isNamed(dockText.pins.copyAsTest));
     await page.keyboard.press("Enter");
-    await expect(dock(page).getByTestId("qadi-test-export")).toBeVisible();
+    // The export is prepared once the block opens, and its actions are drawn when it is ready: a Tab before then passes it.
+    await expect(dock(page).getByTestId("qadi-test-export-hide")).toBeVisible();
     await journey.step("Enter on the pin's Copy as test opens its export");
     await pressUntil(page, journey, "Tab", "Hide test", isNamed(dockText.exportTest.hide), { leftOut: SUB_PANEL });
     await page.keyboard.press("Enter");
