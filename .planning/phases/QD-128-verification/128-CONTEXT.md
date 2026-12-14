@@ -608,6 +608,15 @@ All decisions below were made autonomously on 2026-12-14 under the owner's stand
    `website`. Recommended: accept; v1.17's phase 136 resolves it.
 6. **D-16, a screen-reader pass by a person** (VoiceOver), listed in the verification's human items. Recommended: accept.
 
+
+### Owner approvals (2026-12-14, AskUserQuestion)
+
+These are the owner's answers, binding for every plan; a plan that changes a pre-phase expectation cites the item and records it in its SUMMARY as "owner-approved expectation change (2026-12-14, item N)".
+
+1. **One description carrier (D-13).** Approved: an element with `aria-describedby` carries no `title` (the id, cause and erased cells, the trace copy button, the Policies `Diff` button, the Lens button while paused or with no guard registry). Pre-phase tests that pin those `title` attributes are updated to the no-title state. The strip items keep their `title` (128-UI-SPEC records why).
+2. **Focus on open (D-15).** Approved: `FOCUS_FRAMES` is removed; the dock focuses after the renderer's first commit, and a chunk that fails moves nothing. The pre-phase pin on the 10-frame cap becomes a pin on the first-commit behaviour.
+
+The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
 <deferred>
