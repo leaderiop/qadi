@@ -82,21 +82,21 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Command line (DVCLI)
 
-- [ ] **DVCLI-01**: `qadi tail <url>` streams decisions with custom headers, taking a token through `Config.redacted` and never from argv.
-- [ ] **DVCLI-02**: `qadi explain <url> <decision>` prints the decision's explanation and why-not.
-- [ ] **DVCLI-03**: `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback with a per-run secret and Host/Origin checks.
-- [ ] **DVCLI-04**: `@qadi/cli` keeps `src` runtime-neutral (its bin imports `@effect/platform-node` subpaths plus exactly one `node:http` `createServer`, held by the `CLI_BIN_BUDGET` row), declares Node `>=22.19.0`, and gate 14 checks the bin (shebang, executable, `--help` offline) and the island asset in the tarball; ADR-QD-049 is amended and gate 12's absence claims for the CLI retire.
+- [x] **DVCLI-01**: `qadi tail <url>` streams decisions with custom headers, taking a token through `Config.redacted` and never from argv.
+- [x] **DVCLI-02**: `qadi explain <url> <decision>` prints the decision's explanation and why-not.
+- [x] **DVCLI-03**: `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback with a per-run secret and Host/Origin checks.
+- [x] **DVCLI-04**: `@qadi/cli` keeps `src` runtime-neutral (its bin imports `@effect/platform-node` subpaths plus exactly one `node:http` `createServer`, held by the `CLI_BIN_BUDGET` row), declares Node `>=22.19.0`, and gate 14 checks the bin (shebang, executable, `--help` offline) and the island asset in the tarball; ADR-QD-049 is amended and gate 12's absence claims for the CLI retire.
 
 ### MCP server (DVMCP)
 
-- [ ] **DVMCP-01**: `qadi mcp <url>` runs an MCP server over stdio with the tools `list_decisions`, `explain`, `check`, `who_can`, `simulate`, `run_assertions` and `diff_policy`; each output validates against a `Schema`, and stdout carries only JSON-RPC.
-- [ ] **DVMCP-02**: The MCP server enforces redaction at its boundary, returns record content in fenced, control-stripped, length-capped untrusted fields, and checks permissions server-side, with `who_can` and why-not behind their own permission.
-- [ ] **DVMCP-03**: Draft-editing tools exist only when the server starts with `--dev-writes` against a development server, never through a tool argument.
+- [x] **DVMCP-01**: `qadi mcp <url>` runs an MCP server over stdio with the tools `list_decisions`, `explain`, `check`, `who_can`, `simulate`, `run_assertions` and `diff_policy`; each output validates against a `Schema`, and stdout carries only JSON-RPC.
+- [x] **DVMCP-02**: The MCP server enforces redaction at its boundary, returns record content in fenced, control-stripped, length-capped untrusted fields, and checks permissions server-side, with `who_can` and why-not behind their own permission.
+- [x] **DVMCP-03**: Draft-editing tools exist only when the server starts with `--dev-writes` against a development server, never through a tool argument.
 
 ### Effect joins (DVJOIN)
 
-- [ ] **DVJOIN-01**: A decision's trace-id chip copies and identifies the decision's trace for Effect DevTools (development only), proven to be the same trace.
-- [ ] **DVJOIN-02**: In an Effect UI host, a decision shows the command that caused it, joined through a `MessageLog` fanout by trace id.
+- [x] **DVJOIN-01**: A decision's trace-id chip copies and identifies the decision's trace for Effect DevTools (development only), proven to be the same trace.
+- [x] **DVJOIN-02**: In an Effect UI host, a decision shows the command that caused it, joined through a `MessageLog` fanout by trace id.
 
 ### Verification (DVVER)
 
@@ -180,15 +180,15 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVEXR-02 | Phase 126 | Complete |
 | DVEXR-03 | Phase 126 | Complete |
 | DVEXR-04 | Phase 126 | Complete |
-| DVCLI-01 | Phase 127 | Pending |
-| DVCLI-02 | Phase 127 | Pending |
-| DVCLI-03 | Phase 127 | Pending |
-| DVCLI-04 | Phase 127 | Pending |
-| DVMCP-01 | Phase 127 | Pending |
-| DVMCP-02 | Phase 127 | Pending |
-| DVMCP-03 | Phase 127 | Pending |
-| DVJOIN-01 | Phase 127 | Pending |
-| DVJOIN-02 | Phase 127 | Pending |
+| DVCLI-01 | Phase 127 | Complete |
+| DVCLI-02 | Phase 127 | Complete |
+| DVCLI-03 | Phase 127 | Complete |
+| DVCLI-04 | Phase 127 | Complete |
+| DVMCP-01 | Phase 127 | Complete |
+| DVMCP-02 | Phase 127 | Complete |
+| DVMCP-03 | Phase 127 | Complete |
+| DVJOIN-01 | Phase 127 | Complete |
+| DVJOIN-02 | Phase 127 | Complete |
 | DVVER-01 | Phase 128 | Pending |
 | DVVER-02 | Phase 128 | Pending |
 | DVVER-03 | Phase 128 | Pending |
