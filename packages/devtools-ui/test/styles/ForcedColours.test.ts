@@ -23,7 +23,8 @@ interface Gains {
 
 const BAR_SELECTED = { "border-left": "3px solid Highlight" };
 const BAR_CHANGED = { "border-left": "3px dashed CanvasText" };
-const PRESSED = { background: "Highlight", color: "HighlightText", "border-color": "Highlight" };
+// Forcing's own backplate hid the pressed label behind its ink (ledger L-119), so the pressed fill opts out and keeps its keywords.
+const PRESSED = { "forced-color-adjust": "none", background: "Highlight", color: "HighlightText", "border-color": "Highlight" };
 const RING = { "forced-color-adjust": "none", background: "Canvas", "border-color": "GrayText" };
 const SEPARATOR_ACTIVE = { "background-color": "Highlight" };
 
@@ -192,7 +193,7 @@ describe("the forced-colours classification of the stylesheet (BEH-QD-1076, INV-
     expect(unclassified(`${ISLAND_CSS}\n.qd-x--planted { border-left: 3px solid red; }`)).toEqual([]);
   });
 
-  it("puts forced-color-adjust: none only on the dots, the bars, the separator and the DENY tag", () => {
+  it("puts forced-color-adjust: none only on the dots, the bars, the separator, the DENY tag and the pressed buttons", () => {
     const adjusted = rulesOf(ISLAND_CSS).filter((rule) => rule.declarations.has("forced-color-adjust"));
     expect(new Set(adjusted.map((rule) => rule.selector))).toEqual(
       new Set(TABLE_A.filter((row) => "forced-color-adjust" in row.forced).map((row) => row.selector)),

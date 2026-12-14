@@ -33,6 +33,7 @@ type Drawing = Readonly<Record<string, string>>;
 const SELECTED_ROW: Drawing = { "border-left-style": "solid", "border-left-width": "3px", "border-left-color": "Highlight" };
 const DIFFERING_ROW: Drawing = { "border-left-style": "dashed", "border-left-width": "3px", "border-left-color": "CanvasText" };
 const PRESSED: Drawing = {
+  "forced-color-adjust": "none",
   "background-color": "Highlight",
   color: "HighlightText",
   "border-top-color": "Highlight",
@@ -118,6 +119,64 @@ const expectDrawn = async (target: Locator, rule: Drawing, where: string): Promi
   return read.length;
 };
 
+/** The least contrast a pressed button's label must hold against its fill, read from the pixels (WCAG 1.4.11's 3:1). */
+const LABEL_INK = 3;
+
+/**
+ * Asserts the label of every pressed button wholly in view is drawn, read from a capture of its line box, and answers how many
+ * it read (ledger L-119).
+ *
+ * A computed style cannot see what forcing paints behind text: with `forced-color-adjust` left `auto`, Chromium draws a `Canvas`
+ * backplate behind the `HighlightText` ink and the word vanishes into it, while every computed colour still reads as its Table A
+ * row says. So the capture is decoded in the page (as `support/Axe.ts`'s measured rule decodes it), the box's most common
+ * colour is taken as the fill the label sits on, and some pixel of the label must stand `LABEL_INK` from it.
+ */
+const expectPressedLegible = async (page: Page, where: string): Promise<number> => {
+  const labels = await dockHost(page)
+    .locator('.qd-button[aria-pressed="true"], .qd-button.qd-button--on')
+    .evaluateAll((buttons) =>
+      buttons.flatMap((button) => {
+        const root = button.getRootNode();
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const box = range.getBoundingClientRect();
+        const middle = root instanceof ShadowRoot ? root.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) : null;
+        const inView = box.width > 0 && box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth;
+        return inView && middle !== null && button.contains(middle)
+          ? [{ name: (button.textContent ?? "").trim(), x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) }]
+          : [];
+      }),
+    );
+  for (const { name, ...clip } of labels) {
+    const shot = await page.screenshot({ scale: "css", type: "png", clip });
+    const ink = await page.evaluate(async (png) => {
+      const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d");
+      if (context === null) throw new Error("no 2d context to read the capture");
+      context.drawImage(bitmap, 0, 0);
+      const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      const channel = (value: number): number => {
+        const c = value / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      };
+      const counts = new Map<number, number>();
+      for (let at = 0; at < pixels.length; at += 4) {
+        const key = ((pixels[at] ?? 0) << 16) | ((pixels[at + 1] ?? 0) << 8) | (pixels[at + 2] ?? 0);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      const fill = [...counts].reduce((most, entry) => (entry[1] > most[1] ? entry : most))[0];
+      const luminance = (key: number): number => 0.2126 * channel((key >> 16) & 255) + 0.7152 * channel((key >> 8) & 255) + 0.0722 * channel(key & 255);
+      const back = luminance(fill);
+      return Math.max(...[...counts.keys()].map((key) => (Math.max(luminance(key), back) + 0.05) / (Math.min(luminance(key), back) + 0.05)));
+    }, shot.toString("base64"));
+    test.info().annotations.push({ type: "pressed label ink", description: `${where}: ${name} ${ink.toFixed(2)}:1` });
+    expect(ink, `${where}: the pressed ${name}'s label is drawn on its fill, not lost in a backplate`).toBeGreaterThanOrEqual(LABEL_INK);
+  }
+  return labels.length;
+};
+
 /** Reads each class of `rules` that is in the dock, and answers the classes it found. */
 const expectEachDrawn = async (page: Page, rules: Readonly<Record<string, Drawing>>, where: string): Promise<ReadonlyArray<string>> => {
   const found: Array<string> = [];
@@ -128,17 +187,19 @@ const expectEachDrawn = async (page: Page, rules: Readonly<Record<string, Drawin
 };
 
 /** What every tab shows under forced colours: its tabs, its pressed buttons, its verdict tags, the strip's dots, the separator. */
-const expectShell = async (page: Page, where: string, seen: Set<string>): Promise<void> => {
+const expectShell = async (page: Page, where: string, seen: Set<string>): Promise<number> => {
   const host = dockHost(page);
   expect(await expectDrawn(host.locator('.qd-tab[aria-selected="true"]'), TAB_SELECTED, `${where}: the selected tab`)).toBeGreaterThan(0);
   expect(await expectDrawn(host.locator('.qd-tab:not([aria-selected="true"])'), TAB, `${where}: an unselected tab`)).toBeGreaterThan(0);
   await expectDrawn(host.locator('.qd-button[aria-pressed="true"], .qd-button.qd-button--on'), PRESSED, `${where}: a pressed button`);
+  const legible = await expectPressedLegible(page, where);
   for (const name of await expectEachDrawn(page, VERDICT, where)) seen.add(name);
   for (const name of await expectEachDrawn(page, DOT, where)) seen.add(name);
   await expectDrawn(host.locator(".qd-separator:not(:focus-visible)"), SEPARATOR, `${where}: the separator`);
   if ((await expectDrawn(host.locator(".qd-rail-item--selected"), SELECTED_ROW, `${where}: the selected rail policy`)) > 0) {
     seen.add("qd-rail-item--selected");
   }
+  return legible;
 };
 
 /** The tabs of the dock's own sections, by their visible names, in the tablist's order. */
@@ -186,13 +247,14 @@ test.describe("J-FC: under forced colours every Table A state the journey reache
     const tabs = await sectionTabs(page);
     expect(tabs.length, "the dock has its eleven sections").toBe(11);
     const [first = "", ...rest] = tabs;
-    await expectShell(page, `the ${first} tab`, seen);
+    let labelsRead = await expectShell(page, `the ${first} tab`, seen);
     for (const name of rest) {
       await page.keyboard.press("ArrowRight");
       await onTab(page, name);
       await journey.step(`ArrowRight to ${name}`);
-      await expectShell(page, `the ${name} tab`, seen);
+      labelsRead += await expectShell(page, `the ${name} tab`, seen);
     }
+    expect(labelsRead, "a pressed button's label was in view and read from its pixels").toBeGreaterThan(0);
     for (const name of tabs.slice(0, -1).reverse()) {
       await page.keyboard.press("ArrowLeft");
       await onTab(page, name);

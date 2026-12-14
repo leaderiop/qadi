@@ -88,12 +88,14 @@ const LENS_RULES: ReadonlyArray<string> = [
  * `Highlight`; a pressed button in `Highlight` with `HighlightText` (its weight 600 kept); the selected tab's underline in
  * `Highlight` over a `Canvas` underline on every other tab; and the pure graphics, the status dots and the separator's line,
  * which opt out of forcing (`forced-color-adjust`) so a shape carries each dot's tone and the line turns `Highlight` while active.
+ * The pressed fill opts out too, because forcing it drew a `Canvas` backplate that hid its label.
  */
 const SHELL_FORCED: ReadonlyArray<string> = [
   `:focus-visible, [data-programmatic-focus] { outline-color: Highlight; }`,
   `.qd-separator { forced-color-adjust: none; background-color: CanvasText; }`,
   `.qd-separator:hover, .qd-separator:focus-visible, .qd-separator--dragging { background-color: Highlight; }`,
-  `.qd-button[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; }`,
+  // Opts out of forcing: forced, Chromium paints a Canvas backplate behind the HighlightText ink and the label vanishes (BEH-QD-1076).
+  `.qd-button[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }`,
   `.qd-tab { border-bottom-color: Canvas; }`,
   `.qd-tab[aria-selected="true"] { border-bottom-color: Highlight; }`,
   `.qd-strip-dot--healthy { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }`,
@@ -262,13 +264,13 @@ const LOG_RULES: ReadonlyArray<string> = [
 /**
  * The panels' states under forced colours (BEH-QD-1076, INV-QD-519), in system colour keywords only: the open who-can row
  * and the selected rail policy take the selected row's `Highlight` bar, a flipped node and a changed what-if row the
- * differing row's dashed bar, a toggle on its pressed fill, the trace bars a shape each by outcome (they
+ * differing row's dashed bar, a toggle on its pressed fill (out of forcing, as the shell's pressed button), the trace bars a shape each by outcome (they
  * opt out of forcing, being pure graphics), and the failed sequence arrow a heavier dotted line.
  */
 const PANEL_FORCED: ReadonlyArray<string> = [
   `.qd-whocan-row--selected, .qd-rail-item--selected { border-left: 3px solid Highlight; }`,
   `.qd-node--flipped, .qd-whatif-row--changed { border-left: 3px dashed CanvasText; }`,
-  `.qd-button.qd-button--on { background: Highlight; color: HighlightText; border-color: Highlight; }`,
+  `.qd-button.qd-button--on { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }`,
   `.qd-trace-bar--evaluate { forced-color-adjust: none; background: GrayText; }`,
   `.qd-trace-bar--answered { forced-color-adjust: none; background: CanvasText; }`,
   `.qd-trace-bar--failed { forced-color-adjust: none; border: 1px solid CanvasText; background: repeating-linear-gradient(135deg, CanvasText 0 1px, Canvas 1px var(--qd-space-xs)); }`,
