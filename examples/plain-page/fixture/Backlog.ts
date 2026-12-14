@@ -131,6 +131,12 @@ const denyTrace: DenyingTrace = {
 /** One decision in ten is the client's copy of the evaluation before it. */
 const isCopy = (i: number): boolean => i % 10 === 1;
 
+/**
+ * The decision whose redaction took out its resource id, so its Log row draws the erased mark: the oldest, which J-AT reads in
+ * Chromium's accessibility tree for its id cell and its resource cell's description.
+ */
+const ERASED = 0;
+
 /** One decision in ten, never a copy, carries a trace id and a span id. */
 const isTraced = (i: number): boolean => i % 10 === 0;
 
@@ -210,6 +216,7 @@ const recordGroups = (fixture: BacklogFixture): ReadonlyArray<ReadonlyArray<Stor
           resource: { id: `doc-${String(evaluation === REASKED.again ? REASKED.first : i)}` },
           outcome: new Decided({ decision }),
           ...(isTraced(i) ? { traceId: traceIdOf(i), spanId: spanIdOf(i) } : {}),
+          ...(i === ERASED ? { erased: { resourceId: 1 } } : {}),
         }),
       }),
     ];

@@ -7,7 +7,8 @@
  * that matches nothing offers `Clear filters`, which restores the rows.
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
- * J-AT reads the oldest row's id cell in Chromium's accessibility tree: its description sentence once (BEH-QD-1077).
+ * J-AT reads the oldest row's id cell and its resource cell, whose redaction erased the resource id, in Chromium's accessibility
+ * tree: each description sentence once (BEH-QD-1077).
  *
  * Where the page's own records sit among the backlog's: backlog record `i` is at `50 i + 45` ms, the page's forty at 1,000 to
  * 1,039 and its pair at 2,000 and 2,001 (`src/main.ts`, `fixture/Backlog.ts`). So the oldest rows are backlog 0 to 19, then
@@ -52,33 +53,38 @@ const gridKey = async (
 };
 
 /**
- * J-AT: the id cell of the row at `rowindex`, as Chromium's accessibility tree holds it (CDP `Accessibility.getFullAXTree`).
- * Answers the cell's description sentence, read from the span its `aria-describedby` names, how many times a reader reaching
- * the cell meets it in the cell's name and description together, and whether the cell carries a `title`.
+ * J-AT: a cell of the row at `rowindex` (its id cell unless `column` says otherwise), as Chromium's accessibility tree holds it
+ * (CDP `Accessibility.getFullAXTree`). Answers the cell's description sentence, read from the span its `aria-describedby`
+ * names, how many times a reader reaching the cell meets it in the cell's name and description together, and whether the cell
+ * carries a `title`.
  */
 const idCellInTheTree = async (
   page: Page,
   rowindex: number,
+  column: "id" | "resource" = "id",
 ): Promise<{ readonly sentence: string; readonly reads: number; readonly description: string; readonly titled: boolean }> => {
-  const { sentence, titled } = await dockHost(page).evaluate((host, at) => {
-    const cell = host.shadowRoot?.querySelector(`[role="row"][aria-rowindex="${String(at)}"] .qd-col-id`);
+  const { sentence, titled } = await dockHost(page).evaluate(
+    (host, [at, col]) => {
+    const cell = host.shadowRoot?.querySelector(`[role="row"][aria-rowindex="${String(at)}"] .qd-col-${col}`);
     const described = cell?.getAttribute("aria-describedby") ?? "";
     return {
       sentence: described === "" ? "" : (host.shadowRoot?.getElementById(described)?.textContent ?? ""),
       titled: cell?.hasAttribute("title") ?? false,
     };
-  }, rowindex);
+    },
+    [rowindex, column] as const,
+  );
   const cdp = await page.context().newCDPSession(page);
   try {
     const found = await cdp.send("Runtime.evaluate", {
-      expression: `document.querySelector("#dock-mount > div")?.shadowRoot?.querySelector('[role="row"][aria-rowindex="${String(rowindex)}"] .qd-col-id')`,
+      expression: `document.querySelector("#dock-mount > div")?.shadowRoot?.querySelector('[role="row"][aria-rowindex="${String(rowindex)}"] .qd-col-${column}')`,
     });
     const objectId = found.result.objectId;
-    if (objectId === undefined) throw new Error(`no id cell in row ${String(rowindex)}`);
+    if (objectId === undefined) throw new Error(`no ${column} cell in row ${String(rowindex)}`);
     const { node } = await cdp.send("DOM.describeNode", { objectId });
     const { nodes } = await cdp.send("Accessibility.getFullAXTree");
     const cell = nodes.find((candidate) => candidate.backendDOMNodeId === node.backendNodeId);
-    if (cell === undefined) throw new Error(`the id cell of row ${String(rowindex)} is not in the accessibility tree`);
+    if (cell === undefined) throw new Error(`the ${column} cell of row ${String(rowindex)} is not in the accessibility tree`);
     const name = String(cell.name?.value ?? "");
     const description = String(cell.description?.value ?? "");
     const reads = sentence === "" ? 0 : `${name}\n${description}`.split(sentence).length - 1;
@@ -144,6 +150,12 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     expect(idCell.description, "the id cell's description is its sentence").toBe(idCell.sentence);
     expect(idCell.reads, "the id cell's sentence is read once in Chromium's tree").toBe(1);
     expect(idCell.titled, "the id cell carries no title").toBe(false);
+    // Its resource id was erased: the erased mark's sentence is the resource cell's description, read once, never on the mark.
+    const resourceCell = await idCellInTheTree(page, 2, "resource");
+    expect(resourceCell.sentence, "the control: the oldest row's resource cell has a description").toContain("resource id");
+    expect(resourceCell.description, "the resource cell's description is the erased mark's sentence").toBe(resourceCell.sentence);
+    expect(resourceCell.reads, "the erased mark's sentence is read once in Chromium's tree").toBe(1);
+    expect(resourceCell.titled, "the resource cell carries no title").toBe(false);
     await gridKey(page, journey, "ArrowDown", 3);
     await gridKey(page, journey, "PageDown", 3 + pageStep);
     await gridKey(page, journey, "PageUp", 3);

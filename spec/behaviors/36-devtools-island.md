@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.19                                            |
+> | Revision       | 1.20                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.19 (2026-12-14): BEH-QD-1076 Table C: a log row's hover fill is pointer feedback, not a state (CCR-QD-611)<br>1.18 (2026-12-14): BEH-QD-1078: the panel is the one scroller under the toolbar and strip, the Inspector's sub-view panel scrolls in its own box with its focusable blocks bounded, four more scrollers take R4, and the Policy JSON textbox scrolls its whole box into view on focus (CCR-QD-611)<br>1.17 (2026-12-14): BEH-QD-1076: a pressed button opts out of forcing, whose Canvas backplate hid its label, and the forced-colours journey reads the label's pixels (CCR-QD-611)<br>1.16 (2026-12-14): BEH-QD-1078: the five layers as the background shorthand and its longhands, the reflow fixes the narrow journey found, W-1280's Log, and its tests (CCR-QD-603)<br>1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.20 (2026-12-15): BEH-QD-942, BEH-QD-944, the Guards tab's Show decision and BEH-QD-1077: Clear filters keeps focus in the Log, a record summary follows an action's sentence said again, a Simulator run says its verdict, Show decision anchors the grid on its row, and the erased mark's sentence is its resource cell's description (CCR-QD-612)<br>1.19 (2026-12-14): BEH-QD-1076 Table C: a log row's hover fill is pointer feedback, not a state (CCR-QD-611)<br>1.18 (2026-12-14): BEH-QD-1078: the panel is the one scroller under the toolbar and strip, the Inspector's sub-view panel scrolls in its own box with its focusable blocks bounded, four more scrollers take R4, and the Policy JSON textbox scrolls its whole box into view on focus (CCR-QD-611)<br>1.17 (2026-12-14): BEH-QD-1076: a pressed button opts out of forcing, whose Canvas backplate hid its label, and the forced-colours journey reads the label's pixels (CCR-QD-611)<br>1.16 (2026-12-14): BEH-QD-1078: the five layers as the background shorthand and its longhands, the reflow fixes the narrow journey found, W-1280's Log, and its tests (CCR-QD-603)<br>1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -441,7 +441,8 @@ verdicts `Allow`, `Deny`, `Error` and `Unknown`), the `live` and `paused` toggle
 a sink's log), the `Mark as point A` and `Compare with A` buttons with one shared muted reason beside them while either cannot
 act, and under the log a muted counts line, `N decisions · N denied · N errors` with `· N unattached` only when an outcome has
 no decision, read from the whole timeline and not the filtered rows. The toolbar fits one line at a 320 px dock. When records exist and the filter hides them all,
-the grid is replaced by `No decision matches this filter.` and a `Clear filters` button.
+the grid is replaced by `No decision matches this filter.` and a `Clear filters` button, which puts focus on the filter it
+emptied as its card leaves, so focus never falls to the document (CCR-QD-612).
 
 Pinned by `packages/devtools-ui/test/state/Grid.test.ts` and `packages/devtools-ui/test/state/Grid.property.test.ts` (the
 window, every key, the ARIA numbers, the surviving neighbour, the partner key, Space, a bounded window as a property),
@@ -492,6 +493,13 @@ REQUIREMENT: The text MUST be `{n} new: {a} allowed, {d} denied, {f} failed`, wi
 ```
 
 `Reconnecting` and `Connecting` are not announced; only terminal events are (BEH-QD-958).
+
+An action's result (a copy, a mark, a run's end) is said at once, outside the throttle. One equal to the region's last text is
+said again after a 250 ms beat with the region empty, and a record summary due in that beat waits for the next tick, so it
+follows the action's sentence and never takes its place. A Simulator `run` or `what if` says its verdict once when it lands,
+owed by the press and said whichever tab is open then, in `dockText.simulator`'s words (`Simulation finished: DENY.`, `What
+if finished: ALLOW.`, or that nothing was run when the chosen source cannot be used); a run that died with a defect adds
+nothing to its card's alert (CCR-QD-612). Pinned too by `packages/devtools-ui/test/dock/Simulator.test.ts`.
 
 Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("summarise", "the polite region", "over the real dock
 model", "no region carries what it must not"), `packages/devtools-ui/test/dock/Shell.test.ts` ("the live regions": both
@@ -810,8 +818,9 @@ is false: `SeededAllow` and `SeededDeny` carry the server's `evaluationId`. A se
 then. The reason `seeded from the server` is dropped from every word of the popover and the Guards tab, and the
 Guards tab's per-guard note reads `this gate reported no decision id` or `waiting for its first decision`.
 
-The Guards tab states the link as a `Show decision` button, which selects the decision in the Log and moves focus to the
-Log's tabpanel, and a guard with no linkable decision states the model's reason as plain text with no button. The tab
+The Guards tab states the link as a `Show decision` button, which selects the decision in the Log, anchors the grid on its
+row (the row is the grid's stop and its anchor, so the grid stops following its tail, draws the row in view and the first Tab
+into the grid lands on it, CCR-QD-612) and moves focus to the Log's tabpanel, and a guard with no linkable decision states the model's reason as plain text with no button. The tab
 also lists the questions and the guards asking each, the groups the join cannot stand behind (not keyable, hash
 collision, BEH-QD-920), the hydration block and `invalidate all`.
 
@@ -1187,7 +1196,7 @@ REQUIREMENT: A `title` MAY stay only on an element with no `aria-describedby`, a
 |---------|--------|-------|
 | The Log's id cell (`Cell column="id"`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
 | The Log's cause cell (`Cell column="cause"`, development, Effect UI) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
-| The Log's erased mark (`qadi-erased-mark`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
+| The Log's erased mark (`qadi-erased-mark`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only, on its resource cell (CCR-QD-612) |
 | The trace copy button (`qadi-trace-copy`, development) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
 | The Policies `Diff` segment while unavailable (`qadi-view-diff`) | `aria-describedby` (the visible reason) and `title` (the full reason) | `aria-describedby` only; the visible reason stays beside it |
 | The Lens button while the page is paused (`data-focus="lens"`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only; with no description (the lens available) its `title` stays |
@@ -1209,8 +1218,9 @@ announced inconsistently across screen readers and the hidden span already exist
 
 A Log cell's name is drawn from its content, so the span its `aria-describedby` names (the id and cause cells') is
 `aria-hidden`: a description may name a hidden span, and the sentence is then held once in the accessibility tree, as the
-cell's description, and not again as part of its name. The erased mark is a word inside the resource cell, not a cell, so its
-span stays in the cell's content, the one place every reader meets it.
+cell's description, and not again as part of its name. The erased mark is a word inside the resource cell, and a description
+on the mark, a generic span, is one a screen reader may never announce, so the resource cell carries the mark's sentence as
+its description, its span hidden from the cell's name as the id cell's is (CCR-QD-612).
 
 **Tests**:
 
@@ -1223,8 +1233,9 @@ span stays in the cell's content, the one place every reader meets it.
 - `packages/devtools-ui/test/dock/CauseColumn.test.ts`: the cause cell described once, with no `title`.
 - `packages/devtools-ui/test/dock/TraceChip.test.tsx`, `DiffPanel.test.ts` and `PagePause.test.ts`: the copy button, the
   unavailable `Diff` segment and the paused Lens described once, with no `title`.
-- `examples/plain-page/e2e/journeys/log.spec.ts`: Chromium's accessibility tree read for the oldest row's id cell in both
-  builds, the description sentence found exactly once in the cell's name and description together; the cause cell's read is
+- `examples/plain-page/e2e/journeys/log.spec.ts`: Chromium's accessibility tree read for the oldest row's id cell and its
+  resource cell (the fixture's decision 0 has its resource id erased) in both builds, each description sentence found exactly
+  once in the cell's name and description together; the cause cell's read is
   the Effect UI newsroom's development journey, where a Command causes a decision.
 
 ## BEH-QD-1078: The dock reflows at 320 px and in the 280 px side dock, and both tablists show that they scroll

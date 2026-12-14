@@ -45,15 +45,19 @@ describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
     expect(idCell?.hasAttribute("title")).toBe(false);
     expect(row.querySelector(".qd-col-policy")?.textContent).toBe("docs#abc");
 
-    const mark = row.querySelector<HTMLElement>("[data-testid=qadi-erased-mark]");
-    const markDescription = mark?.getAttribute("aria-describedby");
+    // The resource cell carries the erased mark's description, out of its name, so a reader meets the sentence once.
+    const resourceCell = row.querySelector<HTMLElement>(".qd-col-resource");
+    const markDescription = resourceCell?.getAttribute("aria-describedby");
     expect(markDescription).not.toBeNull();
-    expect(mark?.querySelector(`#${markDescription ?? ""}`)?.textContent).toBe(erasedText({ resourceId: 1 }));
+    expect(resourceCell?.querySelector(`#${markDescription ?? ""}`)?.textContent).toBe(erasedText({ resourceId: 1 }));
+    expect(resourceCell?.querySelector(`#${markDescription ?? ""}`)?.getAttribute("aria-hidden")).toBe("true");
+    expect(row.querySelector("[data-testid=qadi-erased-mark]")?.hasAttribute("aria-describedby")).toBe(false);
 
     const plain = rowOf(bodyRows(dock), "ev-bare");
     expect(plain.querySelector(".qd-col-policy")?.textContent).toBe("inline");
     expect(plain.querySelector(".qd-col-id")?.hasAttribute("aria-describedby")).toBe(false);
     expect(plain.querySelector("[data-testid=qadi-erased-mark]")).toBeNull();
+    expect(plain.querySelector(".qd-col-resource")?.hasAttribute("aria-describedby")).toBe(false);
   });
 
   it("tags a row `A` in the id cell on `m` and announces it, and `m` again clears it", async () => {
