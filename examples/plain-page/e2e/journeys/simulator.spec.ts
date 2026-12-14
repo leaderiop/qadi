@@ -25,7 +25,7 @@ import { dockText, pinsText } from "@qadi/devtools";
 import { allowRemedies, dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
-import { named, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
+import { isFocused, named, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
 import { listenPolitely } from "../support/Waits.ts";
 
 const button = (page: Page, name: string): Locator => dock(page).getByRole("button", { name, exact: true });
@@ -39,12 +39,6 @@ const textbox = (page: Page, name: string): Locator => dock(page).getByRole("tex
  */
 const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-sim", ledger: "L-111" };
 
-/** Whether `target` is the focused element of its shadow root. */
-const isFocused = (target: Locator): Promise<boolean> =>
-  target.evaluate((node) => {
-    const root = node.getRootNode();
-    return root instanceof ShadowRoot && root.activeElement === node;
-  });
 
 /** A pattern for `pinsText.announce.pinned` of any label: the sentence around a label, the label any text. */
 const PINNED = ((): RegExp => {

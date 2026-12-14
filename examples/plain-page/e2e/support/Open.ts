@@ -8,7 +8,7 @@
  *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { TOGGLE_CHORD, allowProbe, dockHost, focusedInDock, pill } from "../dock.ts";
 import type { Who } from "../dock.ts";
 import { expect, rowsFor, test } from "./Fixture.ts";
@@ -85,6 +85,13 @@ export const pressUntil = async (
 
 /** Whether `who` is the dock control whose name (its `aria-label`, else its text) is exactly `name`. */
 export const named = (name: string) => (who: Who | undefined): boolean => (who?.label ?? "").trim() === name;
+
+/** Whether `target` is the focused element of its shadow root (moved here from the Simulator and Pins journeys). */
+export const isFocused = (target: Locator): Promise<boolean> =>
+  target.evaluate((node) => {
+    const root = node.getRootNode();
+    return root instanceof ShadowRoot && root.activeElement === node;
+  });
 
 /** Whether `who` is a row of the grid. */
 export const isRow = (who: Who | undefined): boolean => who?.role === "row";

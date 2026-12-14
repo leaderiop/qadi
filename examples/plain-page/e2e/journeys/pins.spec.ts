@@ -23,7 +23,7 @@ import { dockText, exportTestText, pinsText } from "@qadi/devtools";
 import { dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
-import { backToSectionTab, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
+import { backToSectionTab, isFocused, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
 import { listenPolitely } from "../support/Waits.ts";
 
 /** The island's page-storage key for pins (`PinStorage.ts`). */
@@ -38,12 +38,6 @@ const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-pins", ledger:
 const pins = dockText.pins;
 const button = (scope: Locator, name: string): Locator => scope.getByRole("button", { name, exact: true });
 
-/** Whether `target` is the focused element of its shadow root. */
-const isFocused = (target: Locator): Promise<boolean> =>
-  target.evaluate((node) => {
-    const root = node.getRootNode();
-    return root instanceof ShadowRoot && root.activeElement === node;
-  });
 
 /** Presses `key` until `target` has focus, judging every stop. */
 const reach = (page: Page, journey: Journey, key: string, target: Locator, what: string): Promise<void> =>
