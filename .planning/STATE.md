@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 20
+current_plan: 21
 status: executing
-stopped_at: Completed 128-19-PLAN.md
-last_updated: "2026-12-14T07:53:26.863Z"
+stopped_at: Completed 128-20-PLAN.md
+last_updated: "2026-12-14T08:49:52.797Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: f1357889b9b5020c38b18e3367abacc408fea79b
+state_head: 5e9f5ddf21979bd70c81e9848208f3629449b056
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 251
+  completed_plans: 252
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 20
+Current Plan: 21
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1312,6 +1312,7 @@ Progress: [█████████░] 89%
 | Phase 128 P17 | 12 min | 3 tasks | 11 files |
 | Phase 128 P18 | 11 min | 3 tasks | 11 files |
 | Phase 128 P19 | 35min | 3 tasks | 13 files |
+| Phase 128 P20 | 52 min | 5 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -2557,6 +2558,9 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-19: below a 400 px container a panel's padding is --qd-space-sm, and the Log grid keeps a header and four rows, so the matrix and the Log fit 280 px and 320 px without changing a pinned value
 - [Phase 128]: 128-19: useInputInView scrolls a chip editor's focused input back into view after a chip wraps its row (AGENTS.md section 13's fifth scrollIntoView)
 - [Phase 128]: 128-19: axe accepts tabs and tab counts undecided over R5's gradient (three INCOMPLETE_ACCEPTED rows, one measured reason)
+- [Phase 128]: Focus on open waits for the renderer's first commit: an Effect Deferred on IslandInput (committed) completed from Dock's first layout effect; FOCUS_FRAMES removed (BEH-QD-1079, owner approval 2)
+- [Phase 128]: Axe's undecided contrast over a gradient is decided from a capture with the text hidden (measuredContrast), never by selector (owner approval 4); the three INCOMPLETE_ACCEPTED rows are gone
+- [Phase 128]: The plain page's Silent card is reached by page.clock install before load and fastForward after streamConnected; W-LOG and W-1280 run at backlog 0
 
 ### Pending Todos
 
@@ -2690,8 +2694,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T07:53:24.115Z
-Stopped at: Completed 128-19-PLAN.md
+Last session: 2026-12-14T08:49:51.057Z
+Stopped at: Completed 128-20-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
