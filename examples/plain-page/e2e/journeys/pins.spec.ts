@@ -14,9 +14,7 @@
  * else is pressed), and Enter there keeps the stored text and gives focus back to `Clear stored pins`. The confirming `Clear
  * stored pins` is never pressed.
  *
- * A button Tab focuses in the Pins tab is scrolled to the edge of `.qd-pins`, whose ring is cut there (ledger L-101, excused from
- * the judge's one line that reads it). Every key goes through `page.keyboard` and is followed by the judge's `step`
- * (`support/Journey.ts`); `finish` closes it.
+ * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
 import type { Locator, Page } from "@playwright/test";
 import { dockText, exportTestText, pinsText } from "@qadi/devtools";
@@ -31,9 +29,6 @@ const PINS_KEY = "qadi:devtools-ui:pins";
 
 /** Text no pin list decodes. */
 const UNREADABLE = "{";
-
-/** The Pins scroller cuts a focused button's ring at its edge (ledger L-101, closed by the fix wave, which removes this excuse). */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-pins", ledger: "L-101" };
 
 const pins = dockText.pins;
 const button = (scope: Locator, name: string): Locator => scope.getByRole("button", { name, exact: true });
@@ -67,9 +62,6 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
   }) => {
     test.setTimeout(90_000);
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
-    // The Simulator's scroller cuts a focused control's ring too (ledger L-111, as J-SIM excuses it).
-    journey.excuse({ line: "the ring box against div.qd-sim", ledger: "L-111" });
     const polite = await listenPolitely(page);
 
     // Three questions pinned from the Simulator: the action typed, then Pin question, for each.
@@ -230,7 +222,6 @@ test.describe("J-PINS: the Pins tab by keyboard (DVVER-01)", () => {
       { key: PINS_KEY, text: UNREADABLE },
     );
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     await toSection(page, journey, "ArrowRight", pins.tab);
     const refusal = dock(page).getByTestId("qadi-pins-refusal");
     await expect(refusal).toBeVisible();

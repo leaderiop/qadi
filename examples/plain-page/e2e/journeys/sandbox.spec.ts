@@ -18,8 +18,7 @@
  * What J-SANDBOX-DEV asks of a started sandbox (focus on the on heading, the banner region `Devtools sandbox` and the dock yielding
  * to it by `--qd-banner-block`, `Show sandbox lane`, `Reset sandbox`, the banner's `Reset sandbox` and the banner under a host
  * modal) cannot be reached on this page, because nothing can start: ledger L-112 records it, and the journey asserts the refusal
- * the page really shows rather than skipping a step. One contract the island fails today is excused from the judge's one line
- * that reads it: a ring cut at the dock body's edge (L-113).
+ * the page really shows rather than skipping a step.
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -32,14 +31,6 @@ import { isFocused, named, openFromTheHost, pressUntil, toSection } from "../sup
 import { listenPolitely, tabShown } from "../support/Waits.ts";
 
 test.use({ backlog: 0 });
-
-/**
- * A control Tab focuses in the Sandbox tab is scrolled to the bottom edge of the dock's body, the tab's only scroller, and its ring
- * (offset 2px outside it) is cut there: `.qd-dock-body` carries no `scroll-padding` (128-UI-SPEC Reflow R4), as L-101, L-102 and
- * L-111 record for the other tabs' scrollers, a contract the island fails today (ledger L-113, closed by the fix wave, which
- * removes this excuse). Only that one line of the judge is excused; the rest of every step stands.
- */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-dock-body", ledger: "L-113" };
 
 const button = (scope: Locator, name: string): Locator => scope.getByRole("button", { name, exact: true });
 
@@ -201,7 +192,6 @@ test.describe("J-SANDBOX: the Sandbox tab by keyboard, each build its own (DVVER
     backlog,
   }) => {
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     if (test.info().project.name === "development") await development(page, journey);
     else await production(page, journey);
     await journey.finish();

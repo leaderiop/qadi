@@ -15,8 +15,7 @@
  * Three contracts the island fails today are left out, each an open row of `128-ui-ledger.md` that the fix wave closes by
  * adding the step back: `run` says nothing in the polite region (L-108); the group `Why the simulation failed` is drawn only for
  * a run that dies with a defect, which no input provokes, so a failed run shows its error with no focusable reason (L-109); and
- * `Remove {chip}` unmounts with its chip and leaves focus on nothing (L-110). A fourth, a ring cut at the Simulator scroller's
- * edge (L-111), is excused from the judge's one line that reads it.
+ * `Remove {chip}` unmounts with its chip and leaves focus on nothing (L-110).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -30,14 +29,6 @@ import { listenPolitely } from "../support/Waits.ts";
 
 const button = (page: Page, name: string): Locator => dock(page).getByRole("button", { name, exact: true });
 const textbox = (page: Page, name: string): Locator => dock(page).getByRole("textbox", { name, exact: true });
-
-/**
- * A control Tab focuses is scrolled to the edge of the Simulator's scroller, and its ring (offset 2px outside it) is cut there:
- * `.qd-sim` carries no `scroll-padding` (128-UI-SPEC Reflow R4), as L-101 and L-102 record for the other tabs' scrollers, a
- * contract the island fails today (ledger L-111, closed by the fix wave, which removes this excuse). Only that one line of the
- * judge is excused; the rest of every step stands.
- */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-sim", ledger: "L-111" };
 
 
 /** A pattern for `pinsText.announce.pinned` of any label: the sentence around a label, the label any text. */
@@ -71,7 +62,6 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     const development = test.info().project.name === "development";
     await allowRemedies(page);
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     const polite = await listenPolitely(page);
 
     await toSection(page, journey, "ArrowRight", "Simulator");

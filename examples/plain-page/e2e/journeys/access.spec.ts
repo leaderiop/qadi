@@ -30,13 +30,6 @@ import { tabShown } from "../support/Waits.ts";
 
 test.use({ backlog: 0 });
 
-/**
- * A control Tab focuses in the Access tab is scrolled to the bottom edge of the dock's body, the tab's outer scroller, and its ring
- * is cut there: `.qd-dock-body` carries no `scroll-padding` (ledger L-113, closed by the fix wave, which removes this excuse). Only
- * that one line of the judge is excused; the rest of every step stands.
- */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-dock-body", ledger: "L-113" };
-
 /** `docEdit` reads as its own shape in the grid's name, not as the catalogue's name for it (as `access.spec.ts` reads it). */
 const DOC_EDIT_LABEL = "any of (2)";
 
@@ -154,7 +147,6 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     const development = test.info().project.name === "development";
     await allowWhoCan(page);
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
 
     await toSection(page, journey, "ArrowRight", "Access");
     await pressUntil(page, journey, "Tab", "the Access tabpanel", (who) => who?.role === "tabpanel");

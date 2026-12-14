@@ -30,14 +30,6 @@ const DRAFT_FINDS = policyDiffText.summary({ widenings: 0, narrowings: 1, failur
  */
 const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0, calibrated: 3_602 });
 
-/**
- * A button Tab focuses is scrolled to the edge of the explorer's scroller, and its ring (offset 2px outside it) is cut there:
- * `.qd-explorer-main` carries no `scroll-padding` (128-UI-SPEC Reflow R4), a contract the island fails today (ledger L-102,
- * as L-101 records for the Inspector's, the Pins' and the Changes' scrollers; closed by the fix wave, which removes this
- * excuse). Only that one line of the judge is excused; the rest of every step stands.
- */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-explorer-main", ledger: "L-102" };
-
 /** The polite region's summary of arriving records (`{n} new: {a} allowed, {d} denied`), said once the backlog has loaded. */
 const RECORD_SUMMARY = /^[\d,]+ new: /;
 
@@ -98,7 +90,6 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
   }) => {
     test.setTimeout(90_000);
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     const polite = await listenPolitely(page);
     const heard = (sentence: string): Promise<void> => polite.heard(sentence);
 

@@ -7,9 +7,6 @@
  * key is followed by the judge's `step` (focus visible and wholly in view, its ring never cut: R2 and R3) and by
  * `noSidewaysScroll` (R1). W-280 is reached by keyboard too: `Dock to the right`, then the separator's Home and its arrows to
  * 280 px, read from `aria-valuenow`. `finish` closes each walk: no policy violation, no console error, no pointer.
- *
- * One stop is pressed past without judging it, as `inspector.spec.ts` leaves it: the Inspector's sub-view tabpanel, which
- * grows past the Inspector's scroller (ledger L-100, closed by the fix wave).
  */
 import type { Locator, Page } from "@playwright/test";
 import { dockText } from "@qadi/devtools";
@@ -18,7 +15,6 @@ import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
 import { noSidewaysScroll } from "../support/Journey.ts";
 import { backToSectionTab, focusedRow, isFocused, isRow, moveToRow, named, onSectionTab, openFromTheHost, pressUntil, toSection, walkStops } from "../support/Open.ts";
-import type { LeftOut } from "../support/Open.ts";
 import { tabShown } from "../support/Waits.ts";
 
 /** `aria-rowindex` of the fixture's inspected denial, which has all five sub-views (`inspector.spec.ts`). */
@@ -41,9 +37,6 @@ const TAB_NAMES: ReadonlyArray<string> = [
 
 /** The Inspector's sub-views in tab order. */
 const SUB_VIEWS = [dockText.subViews.whyNot, dockText.subViews.explanation, dockText.subViews.trace, dockText.subViews.rawJson, dockText.exportTest.tab];
-
-/** The sub-view tabpanel grows past the Inspector's scroller instead of scrolling in a box of its own (ledger L-100). */
-const SUB_PANEL: LeftOut = { when: (who) => who?.role === "tabpanel" && who.focus === null, ledger: "L-100" };
 
 /** The dock's sections and the Inspector's sub-views, the two tablists R5 gives the cue. */
 const sections = (page: Page): Locator => dock(page).getByRole("tablist", { name: "Qadi devtools sections" });
@@ -126,11 +119,11 @@ const inspector = async (page: Page, journey: Journey, w320: boolean): Promise<v
   await journey.step("End on the sub-tablist");
   // The export is prepared once the view opens; its actions are drawn when it is ready.
   await expect(dock(page).getByTestId("qadi-test-export-copy")).toBeVisible();
-  await pressUntil(page, journey, "Tab", "Copy as test", named(dockText.exportTest.copy), { leftOut: SUB_PANEL });
+  await pressUntil(page, journey, "Tab", "Copy as test", named(dockText.exportTest.copy));
   await page.keyboard.press("Tab");
   await expect(button(dock(page), dockText.exportTest.select)).toBeFocused();
   await journey.step("Tab to Select test");
-  await pressUntil(page, journey, "Shift+Tab", "Pin question", named(dockText.pins.pinQuestion), { leftOut: SUB_PANEL });
+  await pressUntil(page, journey, "Shift+Tab", "Pin question", named(dockText.pins.pinQuestion));
   await page.keyboard.press("Enter");
   await expect(button(dock(page), dockText.pins.pinQuestion)).toBeFocused();
   await journey.step("Enter on Pin question");

@@ -19,9 +19,8 @@ import type { Locator, Page } from "@playwright/test";
 import { dockText } from "@qadi/devtools";
 import { dock, dockHost, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
-import type { Excuse, Journey } from "../support/Journey.ts";
+import type { Journey } from "../support/Journey.ts";
 import { backToLogRow, focusedRow, isRow, onSectionTab, openFromTheHost, pressUntil } from "../support/Open.ts";
-import type { LeftOut } from "../support/Open.ts";
 import { tabShown } from "../support/Waits.ts";
 
 // Forty decisions keep the page's differing pair the log's last two rows and decision 0 its oldest.
@@ -215,13 +214,6 @@ const onTab = (page: Page, name: string): Promise<void> =>
     }, { message: `focus is on the selected ${name} tab` })
     .toBe(true);
 
-/**
- * The Inspector's sub-view tabpanel and the ring cut at its scroller's edge: the contracts `inspector.spec.ts` leaves out and
- * excuses today (ledger L-100 and L-101, closed by the fix wave, which removes them here too).
- */
-const SUB_PANEL: LeftOut = { when: (who) => who?.role === "tabpanel" && who.focus === null, ledger: "L-100" };
-const RING_CUT_AT_THE_EDGE: Excuse = { line: "the ring box against div.qd-inspector", ledger: "L-101" };
-
 /** Presses `key` and judges the sub-view tab `name` it lands on. */
 const subViewKey = async (page: Page, journey: Journey, key: string, name: string): Promise<void> => {
   await page.keyboard.press(key);
@@ -239,7 +231,6 @@ test.describe("J-FC: under forced colours every Table A state the journey reache
     test.setTimeout(60_000);
     await page.emulateMedia({ forcedColors: "active" });
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches), "the page is in forced colours").toBe(true);
     const seen = new Set<string>();
 
@@ -283,9 +274,7 @@ test.describe("J-FC: under forced colours every Table A state the journey reache
     await journey.step("Enter selects decision 0 and opens the Inspector");
     await expectShell(page, "the Inspector on decision 0", seen);
     const explanation = dockText.subViews.explanation;
-    await pressUntil(page, journey, "Tab", "the Explanation tab", (who) => who?.role === "tab" && (who.label ?? "").trim() === explanation, {
-      leftOut: SUB_PANEL,
-    });
+    await pressUntil(page, journey, "Tab", "the Explanation tab", (who) => who?.role === "tab" && (who.label ?? "").trim() === explanation);
     await subViewKey(page, journey, "ArrowRight", dockText.subViews.trace);
     await expect(dock(page).getByTestId("qadi-trace-table")).toBeVisible();
     const bars = await expectEachDrawn(page, BAR, "the Trace of decision 0");

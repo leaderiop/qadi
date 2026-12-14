@@ -25,15 +25,6 @@ import { dockRegion, focusedInDock, named, pressUntil, tabShown, toSection } fro
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-/**
- * `Show sandbox lane` is the last control of the Sandbox tab, which scrolls in the dock's body, and Tab scrolls it to the body's
- * bottom edge, where its ring (offset 2px outside it) is cut: the body's `scroll-padding` cannot make room past the end of what it
- * scrolls, and the tab's content has no padding after its last line. A contract the island fails today, the case ledger L-113
- * records for the Sandbox and Access tabs (closed by the fix wave, which removes this excuse); only that one line of the judge is
- * excused, and every other check of every step stands.
- */
-const RING_CUT_AT_THE_END = { line: "the ring box against div.qd-dock-body", ledger: "L-113" };
-
 /** A declared role the Sandbox tab's `Subject` select lists, chosen by typing its option's words. */
 const EDITOR = "any subject holding role editor";
 
@@ -115,7 +106,6 @@ test.describe("J-SANDBOX-DEV, the started sandbox, by keyboard (DVVER-01)", () =
   test("start to the on heading, the banner and the dock yielding, the lane, both resets, and the banner under a host modal", async ({ page }) => {
     test.setTimeout(120_000);
     const journey = await openByChord(page, CROSS_HOST_ARTICLE);
-    journey.excuse(RING_CUT_AT_THE_END);
     await toSection(page, journey, "ArrowRight", dockText.sandbox.tab);
     const panel = dockRegion(page).getByTestId("qadi-sandbox");
     await expect(panel).toHaveAttribute("data-qd-sandbox-build", "qadi-sandbox-live");

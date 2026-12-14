@@ -35,8 +35,8 @@ describe("the tablists' overflow cue (BEH-QD-1078)", () => {
     expect(declarationsOf(ISLAND_CSS, ".qd-grid-wrap").get("min-height")).toBe("calc(var(--qd-space-3xl) * 3)");
   });
 
-  it.each([".qd-dock-body", ".qd-inspector", ".qd-pins"])(
-    "R4: %s, whose edge cut a focused control's ring in J-NARROW, leaves the ring room (scroll-padding)",
+  it.each([".qd-dock-body", ".qd-inspector", ".qd-pins", ".qd-panel", ".qd-changes", ".qd-explorer-main", ".qd-sim", ".qd-subpanel"])(
+    "R4: %s, whose edge cut a focused control's ring in a journey, leaves the ring room (scroll-padding)",
     (selector) => {
       expect(declarationsOf(ISLAND_CSS, selector).get("scroll-padding")).toBe("var(--qd-space-xs)");
     },
@@ -58,5 +58,30 @@ describe("the tablists' overflow cue (BEH-QD-1078)", () => {
     expect(hiding.map((rule) => rule.selector)).toEqual([]);
     expect(ISLAND_CSS).not.toContain("::-webkit-scrollbar");
     expect(ISLAND_CSS).not.toMatch(/scrollbar-width:\s*none/);
+  });
+
+  it("only the panel scrolls: the toolbar and the strip stay above it, and it keeps a floor so a short dock scrolls its body (L-120)", () => {
+    const panel = declarationsOf(ISLAND_CSS, ".qd-panel");
+    expect([panel.get("overflow-x"), panel.get("overflow-y")]).toEqual(["hidden", "auto"]);
+    expect(panel.get("min-height")).toBe("calc(var(--qd-space-3xl) * 3)");
+  });
+
+  it("the Changes and Pins scrollers leave a ring's room at their edges, Changes' top-right Clear points before any scroll included (L-101)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-changes").get("padding")).toBe("var(--qd-space-xs)");
+    // The Pins scroller's cards start at its left edge, so it takes the ring's room at the sides and the end.
+    expect(declarationsOf(ISLAND_CSS, ".qd-pins").get("padding")).toBe("0 var(--qd-space-xs) var(--qd-space-xs)");
+  });
+
+  it("the Inspector's sub-view panel scrolls in a box of its own, and the focusable blocks inside it are bounded (L-100)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-inspector").get("display")).toBe("flex");
+    const sub = declarationsOf(ISLAND_CSS, ".qd-subpanel");
+    expect([sub.get("flex"), sub.get("overflow-x"), sub.get("overflow-y")]).toEqual(["1 1 0", "hidden", "auto"]);
+    expect(sub.get("min-height")).toBe("calc(var(--qd-space-3xl) * 2 + var(--qd-space-xl))");
+    // A scroll container's automatic minimum is 0, so the sub-tablist would shrink away in the column without this.
+    expect(declarationsOf(ISLAND_CSS, ".qd-inspector > .qd-subtabs").get("flex-shrink")).toBe("0");
+    for (const block of [".qd-trace-sequence", ".qd-raw-json"]) {
+      expect(declarationsOf(ISLAND_CSS, block).get("max-height"), block).toBe("calc(var(--qd-space-3xl) * 2)");
+    }
+    expect(declarationsOf(ISLAND_CSS, ".qd-trace-sequence").get("overflow-y")).toBe("auto");
   });
 });

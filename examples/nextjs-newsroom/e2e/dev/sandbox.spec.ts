@@ -19,7 +19,7 @@ import { expect, test } from "@playwright/test";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { dockText } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
-import type { Excuse, Journey } from "../support/Journey.ts";
+import type { Journey } from "../support/Journey.ts";
 import { startJourney } from "../support/Journey.ts";
 
 /** The default toggle chord, pressed by code, which Alt+Shift+Q on macOS does not change. */
@@ -252,32 +252,31 @@ const pressTo = async (
   what: string,
   reached: (focus: Focus) => boolean,
   limit = 40,
-  excuse?: Excuse,
 ): Promise<void> => {
   for (let presses = 1; ; presses += 1) {
     expect(presses, `${what} is reached within ${String(limit)} presses of ${key}`).toBeLessThanOrEqual(limit);
     await page.keyboard.press(key);
     const focus = await focusOf(page);
-    await journey.step(`${key} ${String(presses)} towards ${what}`, { root: focus.root, ...(excuse === undefined ? {} : { excuse }) });
+    await journey.step(`${key} ${String(presses)} towards ${what}`, { root: focus.root });
     if (reached(focus)) return;
   }
 };
 
 /**
  * `Another subject`, pressed while the page's own subject is chosen, draws the start card's refusal line above it ("choose a
- * subject"), which pushes the button it was pressed on past the dock body's bottom edge, and nothing scrolls it back: a contract
+ * subject"), which pushes the button it was pressed on past the dock panel's bottom edge, and nothing scrolls it back: a contract
  * the island fails today (ledger L-118, found by this case, closed by the fix wave, which removes this excuse). Only that step's
  * out-of-view lines are excused; its other checks, and every other step, stand.
  */
-/**
- * The way from the dock to the popover passes `Show sandbox lane`, the Sandbox tab's last control, which Tab scrolls to the dock
- * body's bottom edge, where its ring is cut: the body's `scroll-padding` cannot make room past the end of what it scrolls (ledger
- * L-113, closed by the fix wave, which removes this excuse). Only that line is excused, on the walks that pass it.
- */
-const RING_CUT_AT_THE_END = { lines: ["the ring box against div.qd-dock-body"], ledger: "L-113" };
-
 const PUSHED_BELOW_THE_EDGE = {
-  lines: ["the border box against the viewport", "the border box against div.qd-dock-body", "the ring box against div.qd-dock-body"],
+  // The panel is the scroller under the toolbar and strip since ledger L-120's fix, so the dock body's lines gain the panel's.
+  lines: [
+    "the border box against the viewport",
+    "the border box against div.qd-panel",
+    "the ring box against div.qd-panel",
+    "the border box against div.qd-dock-body",
+    "the ring box against div.qd-dock-body",
+  ],
   ledger: "L-118",
 };
 
@@ -349,12 +348,12 @@ test.describe("the lens popover's sandbox holds by keyboard (DVVER-01)", () => {
       [dockText.sandbox.holdPending, "Held Pending."],
       [dockText.sandbox.holdRechecking, "Held Rechecking."],
     ] as const) {
-      await pressTo(page, journey, "Tab", hold, (focus) => focus.root === "lens" && focus.name === hold, 90, RING_CUT_AT_THE_END);
+      await pressTo(page, journey, "Tab", hold, (focus) => focus.root === "lens" && focus.name === hold, 90);
       await page.keyboard.press("Enter");
       await expect(popover(page).getByTestId("qadi-popover-held")).toHaveText(held);
       await journey.step(`Enter on ${hold}`, { root: (await focusOf(page)).root });
       if ((await focusOf(page)).name !== dockText.sandbox.releaseHold) {
-        await pressTo(page, journey, "Tab", dockText.sandbox.releaseHold, (focus) => focus.root === "lens" && focus.name === dockText.sandbox.releaseHold, 90, RING_CUT_AT_THE_END);
+        await pressTo(page, journey, "Tab", dockText.sandbox.releaseHold, (focus) => focus.root === "lens" && focus.name === dockText.sandbox.releaseHold, 90);
       }
       await page.keyboard.press("Enter");
       await expect(popover(page).getByTestId("qadi-popover-held")).toHaveCount(0);

@@ -40,14 +40,6 @@ const backToChanges = async (page: Page, journey: Journey): Promise<void> => {
   await tabShown(page, /^Changes/);
 };
 
-/**
- * `Clear points` sits on the top and right edge of the Changes scroller, and a button Tab reaches is scrolled to that
- * scroller's edge, so its ring (offset 2px outside it) is cut there: a contract the island fails today (ledger L-101, as in
- * the Inspector and Pins scrollers; closed by the fix wave, which removes this excuse). Only that one line of the judge is
- * excused; the rest of every step stands.
- */
-const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-changes", ledger: "L-101" };
-
 test.describe("J-CHANGES: two points marked and compared, and the Changes tab by keyboard (DVVER-01)", () => {
   test("m and c open Changes on a changed question; the disclosure keeps focus; Open A and Open B inspect; Clear points focuses the panel", async ({
     page,
@@ -55,7 +47,6 @@ test.describe("J-CHANGES: two points marked and compared, and the Changes tab by
   }) => {
     test.setTimeout(60_000);
     const journey = await openFromTheHost(page, backlog);
-    journey.excuse(RING_CUT_AT_THE_EDGE);
     const polite = await listenPolitely(page);
 
     // m on the first asking marks point A; c on the re-asking compares and opens Changes.

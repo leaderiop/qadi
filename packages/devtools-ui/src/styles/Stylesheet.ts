@@ -173,7 +173,9 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-strip-dot--warn { background: var(--qd-warn); }`,
   `.qd-strip-dot--absent { background: var(--qd-deny); }`,
   `.qd-strip-dot--not-handed, .qd-strip-dot--muted { border-color: var(--qd-muted); }`,
-  `.qd-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: var(--qd-space-lg); }`,
+  // The panel is the one scroller under the toolbar and the strip, so neither scrolls away with a deep focus, and its block-end
+  // padding is the room after a tab's last control. Its floor keeps it usable in a short dock, whose body then scrolls instead.
+  `.qd-panel { display: flex; flex-direction: column; flex: 1; min-height: calc(var(--qd-space-3xl) * 3); padding: var(--qd-space-lg); overflow-x: hidden; overflow-y: auto; scroll-padding: var(--qd-space-xs); }`,
   `@keyframes qd-dock-fade { from { opacity: 0; } to { opacity: 1; } }`,
   `@media (prefers-reduced-motion: no-preference) { .qd-dock { animation: qd-dock-fade 120ms linear; } }`,
   `@media (forced-colors: active) { ${SHELL_FORCED.join(" ")} }`,
@@ -288,14 +290,18 @@ const PANEL_FORCED: ReadonlyArray<string> = [
  * text counterpart of `qd-verdict--{tone}`, named by `VerdictTreatment` and never by a colour.
  */
 const PANEL_RULES: ReadonlyArray<string> = [
-  `.qd-inspector { flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); scroll-padding: var(--qd-space-xs); }`,
+  // A flex column, so the sub-view panel below the header takes what is left and scrolls in a box of its own (ledger L-100).
+  `.qd-inspector { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); scroll-padding: var(--qd-space-xs); }`,
   `.qd-inspector-note { margin: 0; padding: var(--qd-space-sm); }`,
   `.qd-insp-header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-insp-origin { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-trace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-ids, .qd-insp-cause, .qd-insp-erased { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); ${OVERFLOW_CUE}; border-bottom: 1px solid var(--qd-border); }`,
-  `.qd-subpanel { min-width: 0; }`,
+  // A focusable panel no taller than its scroller: it scrolls its own overflow, with a floor below which the Inspector scrolls instead.
+  // The floor (120px) fits the Inspector of a 320px dock at a 320px viewport; the focusable blocks inside it are bounded below it.
+  `.qd-inspector > .qd-subtabs { flex-shrink: 0; }`,
+  `.qd-subpanel { flex: 1 1 0; min-width: 0; min-height: calc(var(--qd-space-3xl) * 2 + var(--qd-space-xl)); padding: var(--qd-space-xs); overflow-x: hidden; overflow-y: auto; scroll-padding: var(--qd-space-xs); }`,
   `.qd-subpanel:focus-visible, .qd-subpanel[data-programmatic-focus], .qd-raw-json:focus-visible, .qd-raw-json[data-programmatic-focus] { outline-offset: -2px; }`,
   `.qd-whynot { display: flex; flex-direction: column; gap: var(--qd-space-lg); min-width: 0; }`,
   `.qd-whynot-summary { margin: 0; font-size: ${String(TYPE_SIZE.heading)}px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }`,
@@ -309,14 +315,14 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-whynot .qd-insp-heading:focus-visible, .qd-whynot .qd-insp-heading[data-programmatic-focus] { outline-offset: 2px; }`,
   `.qd-strong { font-weight: 600; }`,
   `.qd-raw-json-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin: var(--qd-space-sm) 0; font-size: ${String(TYPE_SIZE.body)}px; }`,
-  `.qd-raw-json { margin: 0; padding: var(--qd-space-sm); background: var(--qd-surface); border: 1px solid var(--qd-border); border-radius: 4px; font-family: inherit; font-size: ${String(TYPE_SIZE.body)}px; user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; }`,
+  `.qd-raw-json { margin: 0; padding: var(--qd-space-sm); background: var(--qd-surface); border: 1px solid var(--qd-border); border-radius: 4px; font-family: inherit; font-size: ${String(TYPE_SIZE.body)}px; user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; max-height: calc(var(--qd-space-3xl) * 2); }`,
   `.qd-export { min-width: 0; }`,
   `.qd-export-list { margin: 0 0 var(--qd-space-sm); padding: 0 0 0 var(--qd-space-lg); }`,
   `.qd-export-text--bounded { max-height: calc(var(--qd-space-3xl) * 4); }`,
   `.qd-insp-panel { margin-bottom: var(--qd-space-sm); padding: var(--qd-space-sm) var(--qd-space-md); border: 1px solid var(--qd-border); border-radius: 4px; overflow-wrap: anywhere; }`,
   `.qd-insp-panel--error { border-color: var(--qd-warn); }`,
   `.qd-button--destructive { color: var(--qd-deny); background: var(--qd-raised); border-color: var(--qd-deny); }`,
-  `.qd-pins { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); overflow-y: auto; scroll-padding: var(--qd-space-xs); }`,
+  `.qd-pins { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); padding: 0 var(--qd-space-xs) var(--qd-space-xs); overflow-y: auto; scroll-padding: var(--qd-space-xs); }`,
   `.qd-pins-header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); padding: var(--qd-space-sm); background: var(--qd-raised); border-bottom: 1px solid var(--qd-border); }`,
   `.qd-pins-tally, .qd-pins-draft-tally { margin: 0; }`,
   `.qd-pins-draft-tally { flex-basis: 100%; }`,
@@ -333,7 +339,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   // Muted ink, never opacity: an unreached node's words keep the 4.5:1 text ratio (axe, INV-QD-517), and its dotted mark and `never resolved` words carry the state.
   `.qd-node--unreached { color: var(--qd-muted); }`,
   `.qd-node--flipped { background: var(--qd-warn-tint); }`,
-  `.qd-changes { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }`,
+  `.qd-changes { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: var(--qd-space-xs); scroll-padding: var(--qd-space-xs); }`,
   `.qd-changes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-changes-summary { min-width: 0; overflow-wrap: anywhere; }`,
   `.qd-changes-scope-line { margin: 0; overflow-wrap: anywhere; }`,
@@ -374,7 +380,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-rail { flex: none; width: 200px; overflow: auto; border-right: 1px solid var(--qd-border); }`,
   `.qd-rail-item { display: block; width: 100%; padding: var(--qd-space-xs) var(--qd-space-sm); text-align: left; background: transparent; color: var(--qd-muted); border: 0; border-bottom: 1px solid var(--qd-border); font: inherit; cursor: pointer; }`,
   `.qd-rail-item--selected { background: var(--qd-raised); color: var(--qd-text); }`,
-  `.qd-explorer-main { flex: 1; min-width: 0; overflow: auto; padding: var(--qd-space-md); }`,
+  `.qd-explorer-main { flex: 1; min-width: 0; overflow: auto; padding: var(--qd-space-md); scroll-padding: var(--qd-space-xs); }`,
   `.qd-explorer-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-explorer-line { margin-bottom: var(--qd-space-sm); }`,
   `.qd-explorer-group { display: inline-flex; align-items: center; gap: var(--qd-space-xs); white-space: nowrap; }`,
@@ -497,7 +503,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `@container (width < 560px) { .qd-explorer { flex-direction: column; } .qd-rail { width: auto; max-height: 96px; border-right: 0; border-bottom: 1px solid var(--qd-border); } }`,
   // Led by the compare label, not an explorer rule: the rail's own `< 560px` line above is pinned as the only line that starts with one.
   `@container (width < 560px) { .qd-diff-compare { flex-wrap: wrap; } .qd-explorer-views { flex-direction: column; align-items: flex-start; } .qd-explorer-reason { white-space: normal; overflow-wrap: anywhere; } .qd-explorer-group.qd-explorer-simplify { flex-wrap: wrap; min-width: 0; white-space: normal; } .qd-explorer-sentence { flex: 1 1 100%; overflow: visible; text-overflow: clip; } }`,
-  `.qd-guards, .qd-sim { flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); }`,
+  `.qd-guards, .qd-sim { flex: 1; min-height: 0; overflow: auto; padding: var(--qd-space-xs); scroll-padding: var(--qd-space-xs); }`,
   `.qd-guards > * + *, .qd-sim > * + * { margin-top: var(--qd-space-sm); }`,
   `.qd-small { font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; }`,
   `.qd-guard-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); padding: var(--qd-space-xs) 0; }`,
@@ -530,7 +536,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-trace-bar--interrupted { background: transparent; border: 1px solid var(--qd-warn); }`,
   `.qd-trace-bar--in-flight { background: transparent; border: 1px dashed var(--qd-muted); }`,
   `@container (width < 400px) { .qd-trace-table .qd-trace-track { display: none; } }`,
-  `.qd-trace-sequence { min-width: 0; overflow-x: auto; }`,
+  `.qd-trace-sequence { min-width: 0; max-height: calc(var(--qd-space-3xl) * 2); overflow-x: auto; overflow-y: auto; }`,
   `.qd-trace-sequence:focus-visible, .qd-trace-sequence[data-programmatic-focus] { outline-offset: -2px; }`,
   `.qd-trace-lanes, .qd-trace-message { display: grid; grid-template-columns: repeat(var(--qd-lanes), minmax(96px, 1fr)); min-width: calc(var(--qd-lanes) * 96px); }`,
   `.qd-trace-lanes { background: var(--qd-raised); color: var(--qd-muted); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; }`,
