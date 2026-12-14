@@ -258,7 +258,7 @@ const measuresSelfTest = () => {
   const line = (...cells) => cells.join("\t");
   const cases = [
     {
-      name: "a run meeting every F1 to F6 bound exits 0, one line per measure and record",
+      name: "a run meeting every F1 to F7 bound exits 0, one line per measure and record",
       want: 0,
       count: judged.length + FEED.records.length,
       lines: [line("F1", "frame_p95_ms", "16.7", "<=", "33.4", "PASS", "rate_50")],
@@ -338,6 +338,40 @@ const measuresSelfTest = () => {
       edit: (run) => (run.capacity_rate_500.heap_window_delta_mb = 0.3),
       want: 2,
       says: "capacity_rate_500 names a measure this reader does not know: heap_window_delta_mb",
+    },
+    {
+      name: "an F7 live total ratio of 1.02 passes, its two medians print RECORDED, and the exit is 0",
+      edit: (run) => Object.assign(run.capacity_sampled_rate_500, { live_total_ratio: 1.02, live_total_start_mb: 16.9, live_total_end_mb: 17.2 }),
+      want: 0,
+      lines: [
+        line("F7", "live_total_ratio", "1.02", "<=", "1.05", "PASS", "capacity_sampled_rate_500"),
+        line("F7", "live_total_start_mb", "16.9", "-", "-", "RECORDED", "capacity_sampled_rate_500"),
+        line("F7", "live_total_end_mb", "17.2", "-", "-", "RECORDED", "capacity_sampled_rate_500"),
+      ],
+    },
+    {
+      name: "an F7 live total ratio of 1.051 is an atMost miss and exits 1",
+      edit: (run) => (run.capacity_sampled_rate_500.live_total_ratio = 1.051),
+      want: 1,
+      lines: [line("F7", "live_total_ratio", "1.051", "<=", "1.05", "MISS", "capacity_sampled_rate_500")],
+    },
+    {
+      name: "an F7 live total ratio of exactly 1.05 meets its inclusive bound and exits 0",
+      edit: (run) => (run.capacity_sampled_rate_500.live_total_ratio = 1.05),
+      want: 0,
+      lines: [line("F7", "live_total_ratio", "1.05", "<=", "1.05", "PASS", "capacity_sampled_rate_500")],
+    },
+    {
+      name: "an F7 live total ratio written null (a window no traffic passed through) is a miss and exits 1",
+      edit: (run) => (run.capacity_sampled_rate_500.live_total_ratio = null),
+      want: 1,
+      lines: [line("F7", "live_total_ratio", "null", "<=", "1.05", "MISS", "capacity_sampled_rate_500")],
+    },
+    {
+      name: "a run naming an F7 measure outside the table is refused with exit 2",
+      edit: (run) => (run.capacity_sampled_rate_500.live_total_p95_mb = 17),
+      want: 2,
+      says: "capacity_sampled_rate_500 names a measure this reader does not know: live_total_p95_mb",
     },
     {
       name: "a record whose value would miss a bound prints RECORDED and the exit stays 0",

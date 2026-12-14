@@ -21,7 +21,9 @@
  * F6 (ADR-QD-252) is its own production scope, `capacity_rate_500`: a 10,000-record backlog fills the page's log, the live phase
  * runs at 500 records/s for 99 s, and the heap is read at 30 s and at 90 s after it starts, each reading two forced collections
  * then `Runtime.getHeapUsage`. Its ratio is written `null` unless the newest drawn row's decision moved on by at least 27,000
- * between the readings, so a window no traffic passed through is a miss, never a flat pass.
+ * between the readings, so a window no traffic passed through is a miss, never a flat pass. F7 (ADR-QD-253) runs F6's conditions on a
+ * page of its own, `capacity_sampled_rate_500`: the sampling heap profiler starts as the live phase does, and each end of the window is
+ * the median of five readings of its live total (two forced collections, then the sum of the profile's sample sizes), 2 s apart.
  *
  * Each build writes `bench/results/<build>.json`, `{ <scope>: { <measure>: value } }` with the scope and measure names of
  * `feed.criteria.json`, which `scripts/bench/criteria.mjs --measures` judges. A press that never painted counts as an infinite
@@ -61,7 +63,21 @@ const CAPACITY_INPUTS = {
   cpu_throttle: 1,
 } as const;
 
-/** The unit F6's heap readings are written in. */
+/** F7's inputs (ADR-QD-253), checked against its criterion before the first scope runs. */
+const SAMPLED_INPUTS = {
+  backlog: 10_000,
+  rate: 500,
+  stream_seconds: 99,
+  window_seconds: 60,
+  start_readings_seconds: [26, 28, 30, 32, 34],
+  end_readings_seconds: [86, 88, 90, 92, 94],
+  sampling_interval_bytes: 8_192,
+  collections_per_reading: 2,
+  min_window_decisions: 27_000,
+  cpu_throttle: 1,
+} as const;
+
+/** The unit F6's and F7's heap readings are written in. */
 const MB = 1_048_576;
 
 /** The seed every scope's records are drawn with. */
@@ -80,7 +96,8 @@ const BUILD: Build = process.env["QADI_BENCH_BUILD"] === "development" ? "develo
 type Scope =
   | { readonly _tag: "Open"; readonly name: string }
   | { readonly _tag: "Run"; readonly name: string; readonly rate: number; readonly throttle: number; readonly heap: boolean }
-  | { readonly _tag: "Capacity"; readonly name: string };
+  | { readonly _tag: "Capacity"; readonly name: string }
+  | { readonly _tag: "Sampled"; readonly name: string };
 
 const SCOPES: Readonly<Record<Build, ReadonlyArray<Scope>>> = {
   production: [
@@ -90,6 +107,7 @@ const SCOPES: Readonly<Record<Build, ReadonlyArray<Scope>>> = {
     { _tag: "Run", name: "cpu_4x_rate_50", rate: 50, throttle: 4, heap: false },
     { _tag: "Run", name: "cpu_4x_rate_500", rate: 500, throttle: 4, heap: false },
     { _tag: "Capacity", name: "capacity_rate_500" },
+    { _tag: "Sampled", name: "capacity_sampled_rate_500" },
   ],
   development: [
     { _tag: "Open", name: "dev_backlog_5000" },
@@ -253,30 +271,99 @@ const newestDecision = (page: Page): Promise<number | undefined> =>
     return newest.decision;
   });
 
-/** F6: the heap over a window of live traffic past a full, turned-over log (ADR-QD-252). */
-const measureCapacity = async (page: Page): Promise<Record<string, number | null>> => {
-  const inputs = CAPACITY_INPUTS;
+/** The inputs F6 and F7 share: the feed that fills the log, and the page's throttle. */
+interface CapacityFeed {
+  readonly backlog: number;
+  readonly rate: number;
+  readonly stream_seconds: number;
+  readonly cpu_throttle: number;
+}
+
+/**
+ * Loads the page on a feed that fills the log, opens the dock and waits for the full log; `beforeLive` runs just before the live
+ * phase is started. Answers the session and a wait until `seconds` after the live phase started.
+ */
+const atCapacity = async (
+  page: Page,
+  inputs: CapacityFeed,
+  beforeLive: (cdp: CDPSession) => Promise<void>,
+): Promise<{ readonly cdp: CDPSession; readonly until: (seconds: number) => Promise<void> }> => {
   const feed = { backlog: inputs.backlog, rate: inputs.rate, seconds: inputs.stream_seconds, seed: SEED };
   const cdp = await load(page, { name: BENCH_COOKIE, value: benchValue(feed) }, inputs.cpu_throttle);
   await openByChord(page);
   // The log is full: the backlog and the page's own records are past its capacity. No row is focused, so the grid follows the tail.
   await rowsAtLeast(page, LOG_CAPACITY, 120_000);
+  await beforeLive(cdp);
   expect((await page.request.post("/api/__bench-live")).status(), "the feed's live phase starts").toBe(204);
   const liveAt = performance.now();
-  const until = (seconds: number): Promise<void> => sleep(Math.max(0, liveAt + seconds * 1_000 - performance.now()));
+  return { cdp, until: (seconds) => sleep(Math.max(0, liveAt + seconds * 1_000 - performance.now())) };
+};
+
+/** The decisions that passed between two readings of the newest drawn row, when both found one. */
+const decisionsPassed = (start: number | undefined, end: number | undefined): number | undefined =>
+  start === undefined || end === undefined ? undefined : end - start;
+
+/** F6: the heap over a window of live traffic past a full, turned-over log (ADR-QD-252). */
+const measureCapacity = async (page: Page): Promise<Record<string, number | null>> => {
+  const inputs = CAPACITY_INPUTS;
+  const { cdp, until } = await atCapacity(page, inputs, async () => {});
   await until(inputs.warmup_seconds);
   const startDecision = await newestDecision(page);
   const start = await usedHeap(cdp, inputs.heap_collections);
   await until(inputs.warmup_seconds + inputs.window_seconds);
   const endDecision = await newestDecision(page);
   const end = await usedHeap(cdp, inputs.heap_collections);
-  const passed = startDecision === undefined || endDecision === undefined ? undefined : endDecision - startDecision;
+  const passed = decisionsPassed(startDecision, endDecision);
   console.log(`${BUILD} capacity_rate_500: newest decision ${String(startDecision)} -> ${String(endDecision)}, ${String(passed)} passed`);
   const carried = passed !== undefined && passed >= inputs.min_window_decisions;
   return {
     heap_window_ratio: carried ? end / start : null,
     heap_window_start_mb: start / MB,
     heap_window_end_mb: end / MB,
+  };
+};
+
+/** The sampling heap profiler's live total: two forced collections, then the sum of the sizes of the samples still alive. */
+const liveTotal = async (cdp: CDPSession, collections: number): Promise<number> => {
+  for (let collection = 0; collection < collections; collection += 1) await cdp.send("HeapProfiler.collectGarbage");
+  const { profile } = await cdp.send("HeapProfiler.getSamplingProfile");
+  return profile.samples.reduce((sum, sample) => sum + sample.size, 0);
+};
+
+/** The middle value of an odd number of readings. */
+const median = (values: ReadonlyArray<number>): number => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? Number.NaN;
+
+/** F7: the live total over F6's window, the median of five readings at each end (ADR-QD-253). */
+const measureSampled = async (page: Page): Promise<Record<string, number | null>> => {
+  const inputs = SAMPLED_INPUTS;
+  const { cdp, until } = await atCapacity(page, inputs, async (session) => {
+    await session.send("HeapProfiler.enable");
+    await session.send("HeapProfiler.startSampling", { samplingInterval: inputs.sampling_interval_bytes });
+  });
+  // Five readings at the given seconds; the newest drawn decision is read with the third, the window's centre.
+  const readings = async (seconds: ReadonlyArray<number>): Promise<{ readonly totals: ReadonlyArray<number>; readonly decision: number | undefined }> => {
+    const totals: Array<number> = [];
+    let decision: number | undefined;
+    for (const [index, second] of seconds.entries()) {
+      await until(second);
+      if (index === 2) decision = await newestDecision(page);
+      totals.push(await liveTotal(cdp, inputs.collections_per_reading));
+    }
+    return { totals, decision };
+  };
+  const start = await readings(inputs.start_readings_seconds);
+  const end = await readings(inputs.end_readings_seconds);
+  const passed = decisionsPassed(start.decision, end.decision);
+  const show = (totals: ReadonlyArray<number>): string => totals.map((total) => (total / MB).toFixed(2)).join(" ");
+  console.log(`${BUILD} capacity_sampled_rate_500: live totals MB start ${show(start.totals)}, end ${show(end.totals)}`);
+  console.log(`${BUILD} capacity_sampled_rate_500: newest decision ${String(start.decision)} -> ${String(end.decision)}, ${String(passed)} passed`);
+  const carried = passed !== undefined && passed >= inputs.min_window_decisions;
+  const startMedian = median(start.totals);
+  const endMedian = median(end.totals);
+  return {
+    live_total_ratio: carried ? endMedian / startMedian : null,
+    live_total_start_mb: startMedian / MB,
+    live_total_end_mb: endMedian / MB,
   };
 };
 
@@ -331,7 +418,11 @@ const results: Record<string, Record<string, number | boolean | null>> = {};
 test.beforeAll(() => {
   const criteria: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("./feed.criteria.json", import.meta.url)), "utf8"));
   expect(criteria, "every criterion of feed.criteria.json names the harness's inputs").toMatchObject({
-    criteria: [...Array.from({ length: 5 }, () => ({ inputs: INPUTS })), { id: "F6", inputs: CAPACITY_INPUTS }],
+    criteria: [
+      ...Array.from({ length: 5 }, () => ({ inputs: INPUTS })),
+      { id: "F6", inputs: CAPACITY_INPUTS },
+      { id: "F7", inputs: SAMPLED_INPUTS },
+    ],
   });
 });
 
@@ -356,6 +447,10 @@ for (const scope of SCOPES[BUILD]) {
     }
     if (scope._tag === "Capacity") {
       results[scope.name] = await measureCapacity(page);
+      return;
+    }
+    if (scope._tag === "Sampled") {
+      results[scope.name] = await measureSampled(page);
       return;
     }
     const feed = { backlog: INPUTS.backlog, rate: scope.rate, seconds: INPUTS.run_seconds, seed: SEED };
