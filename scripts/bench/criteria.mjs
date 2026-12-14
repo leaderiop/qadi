@@ -1,5 +1,16 @@
 // node scripts/bench/criteria.mjs <workloads-file> <criteria-file> <run.json>...
+// node scripts/bench/criteria.mjs --measures <criteria-file> <run.json>...
 // node scripts/bench/criteria.mjs --self-test
+//
+// The `--measures` form judges the named measures a browser harness writes (ADR-QD-251) by a
+// pre-registered criteria file of `examples/plain-page/bench/feed.criteria.json`'s shape. A run file
+// is `{ <scope>: { <measure>: value } }`; the run files merge by scope, and a scope in two of them is
+// refused. Each judged measure is decided by its `op`: `<=` (atMost: a finite number at most the
+// bound) or `==` (equals: strictly equal); bounds are inclusive and a measure with no value misses.
+// A measure name outside MEASURES, in a criterion, a record or a run, is refused. A record
+// (`recorded_not_judged`) prints as RECORDED and never changes the exit. One line per measure and
+// record, ADR-QD-242's format: criterion, measure, value, op, bound, verdict, scope, tab-separated.
+// Exits as the form below does: 0 every judged measure passes, 1 a miss, 2 undecidable.
 //
 // Decides pre-registered single-arm benchmark criteria from `vitest bench --outputJson` run files.
 // `analyze.mjs` compares two arms; a criterion such as "N = 5000 costs at most 1.5 times N = 500"
@@ -103,7 +114,100 @@ const readJson = (file) => {
   }
 };
 
+/** The measures a browser harness may write, a closed table: a name outside it is refused, never ignored. */
+export const MEASURES = [
+  "frame_p95_ms",
+  "keypress_to_paint_p95_ms",
+  "longest_task_ms",
+  "max_row_elements",
+  "focus_kept",
+  "open_to_interactive_ms",
+  "heap_growth_ratio",
+  "presses_painted",
+];
+
+const isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
+
+const knownMeasure = (where, name) => {
+  if (!MEASURES.includes(name)) throw new Refused(`${where} names a measure this reader does not know: ${name}`);
+  return name;
+};
+
+/** A missing value misses either rule; `atMost` also misses a value that is not a finite number. */
+const RULES = {
+  "<=": (value, bound) => isFiniteNumber(value) && value <= bound,
+  "==": (value, bound) => value !== undefined && value === bound,
+};
+
+/** The criteria file's judged measures and its records, each checked; anything else is refused. */
+export const readMeasureCriteria = (file) => {
+  if (!isObject(file) || !Array.isArray(file.criteria) || file.criteria.length === 0)
+    throw new Refused("the criteria file names no criterion");
+  for (const name of file.measure_names ?? []) knownMeasure("measure_names", name);
+  const measures = file.criteria.flatMap((c) => {
+    if (typeof c.id !== "string" || !Array.isArray(c.measures)) throw new Refused("a criterion lacks an id or a measures array");
+    return c.measures.map((m) => {
+      const where = `${c.id}/${m.scope}/${m.name}`;
+      knownMeasure(c.id, m.name);
+      if (typeof m.scope !== "string") throw new Refused(`${where}: scope must be a string`);
+      if ("recorded_not_judged" in m) throw new Refused(`${where}: a judged measure carries recorded_not_judged`);
+      if (!(m.op in RULES)) throw new Refused(`${where}: unknown operator ${m.op}`);
+      if (!("bound" in m) || (m.op === "<=" && !isFiniteNumber(m.bound))) throw new Refused(`${where}: no usable bound`);
+      return { criterion: c.id, name: m.name, op: m.op, bound: m.bound, scope: m.scope };
+    });
+  });
+  const records = [...(file.records ?? []), ...file.criteria.flatMap((c) => (c.records ?? []).map((r) => ({ criterion: c.id, ...r })))].map((r) => {
+    const where = `record ${r.criterion}/${r.scope}/${r.name}`;
+    if (typeof r.criterion !== "string" || typeof r.scope !== "string") throw new Refused(`${where}: needs a criterion and a scope`);
+    knownMeasure(where, r.name);
+    if (r.recorded_not_judged !== true) throw new Refused(`${where}: a record must be marked recorded_not_judged`);
+    return { criterion: r.criterion, name: r.name, scope: r.scope };
+  });
+  return { measures, records };
+};
+
+/** Each scope's measures, `{ <scope>: { <measure>: value } }` merged from the run files; a scope in two files or an unknown measure is refused. */
+export const mergeRuns = (runs) => {
+  const merged = new Map();
+  for (const { file, content } of runs) {
+    if (!isObject(content)) throw new Refused(`${file} is not a JSON object`);
+    for (const [scope, values] of Object.entries(content)) {
+      if (!isObject(values)) throw new Refused(`${file}: scope ${scope} is not an object of measures`);
+      if (merged.has(scope)) throw new Refused(`scope ${scope} is in two run files`);
+      for (const name of Object.keys(values)) knownMeasure(`${file}: ${scope}`, name);
+      merged.set(scope, values);
+    }
+  }
+  return merged;
+};
+
+const show = (value) => (value === undefined ? "absent" : typeof value === "object" ? JSON.stringify(value) : String(value));
+
+/** Decide each judged measure and print every record, in ADR-QD-242's line format. Pure: the self-test drives it. */
+export const decideMeasures = ({ measures, records }, results) => ({
+  lines: [
+    ...measures.map((m) => {
+      const value = results.get(m.scope)?.[m.name];
+      const pass = RULES[m.op](value, m.bound);
+      return { pass, cells: [m.criterion, m.name, show(value), m.op, show(m.bound), pass ? "PASS" : "MISS", m.scope] };
+    }),
+    // A record never changes the exit: it has no rule, only a value.
+    ...records.map((r) => ({ pass: true, cells: [r.criterion, r.name, show(results.get(r.scope)?.[r.name]), "-", "-", "RECORDED", r.scope] })),
+  ],
+});
+
+const measuresMain = (args) => {
+  const [criteriaFile, ...runFiles] = args;
+  if (!criteriaFile || runFiles.length === 0) throw new Refused("usage: criteria.mjs --measures <criteria-file> <run.json>...");
+  const criteria = readMeasureCriteria(readJson(criteriaFile));
+  const results = mergeRuns(runFiles.map((file) => ({ file, content: readJson(file) })));
+  const { lines } = decideMeasures(criteria, results);
+  console.log(lines.map((l) => l.cells.join("\t")).join("\n"));
+  return lines.every((l) => l.pass);
+};
+
 const main = (args) => {
+  if (args[0] === "--measures") return measuresMain(args.slice(1));
   const [workloadsFile, criteriaFile, ...runFiles] = args;
   if (!workloadsFile || !criteriaFile || runFiles.length === 0)
     throw new Refused("usage: criteria.mjs <workloads-file> <criteria-file> <run.json>...");
