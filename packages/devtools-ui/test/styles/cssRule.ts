@@ -69,6 +69,29 @@ const declarationsIn = (body: string): ReadonlyArray<readonly [string, string]> 
     return name === "" ? [] : [[name, squash(declaration.slice(at + 1))] as const];
   });
 
+/** One selector of a style rule, with the at-rule it sits in (`undefined` at the top level) and its declarations. */
+export interface StyleRule {
+  readonly atRule: string | undefined;
+  readonly selector: string;
+  readonly declarations: ReadonlyMap<string, string>;
+}
+
+/**
+ * Every style rule of `css`, one entry per selector of its list: the top level and one level of `@media` or
+ * `@container`, as `declarationsOf` reads them; any other at-rule (`@keyframes`) is skipped.
+ */
+export const rulesOf = (css: string): ReadonlyArray<StyleRule> => {
+  const entries = (atRule: string | undefined, block: Block): ReadonlyArray<StyleRule> => {
+    const declarations = new Map(declarationsIn(block.body));
+    return splitTopLevel(block.prelude, ",").map((item) => ({ atRule, selector: squash(item), declarations }));
+  };
+  return blocksOf(stripComments(css)).flatMap((block) => {
+    if (!block.prelude.startsWith("@")) return entries(undefined, block);
+    if (!block.prelude.startsWith("@media") && !block.prelude.startsWith("@container")) return [];
+    return blocksOf(block.body).flatMap((inner) => entries(block.prelude, inner));
+  });
+};
+
 /**
  * The declarations the stylesheet makes for exactly `selector`: a rule whose selector list
  * names it, outside any at-rule, or inside the one `options.media` or `options.container` names (an

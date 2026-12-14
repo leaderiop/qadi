@@ -147,6 +147,14 @@ const SHELL_RULES: ReadonlyArray<string> = [
  * later rule wins on background, and the cue stays as text.
  */
 const ROW_PX = "28px";
+
+/**
+ * The log's states under forced colours (BEH-QD-1076, INV-QD-519), in system colour keywords only: forcing drops the row
+ * fills and the selection's inset bar, so each state becomes a left bar whose line style says which; the selected row's
+ * solid `Highlight` bar comes last and wins by source order over a differing or continuing row's.
+ */
+const LOG_FORCED: ReadonlyArray<string> = [`.qd-row--selected { border-left: 3px solid Highlight; }`];
+
 const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px minmax(0, 1fr)";
 const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); }`,
@@ -194,6 +202,7 @@ const LOG_RULES: ReadonlyArray<string> = [
   `@container (width < 720px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px; } .qd-col-policy, .qd-col-cause { display: none; } }`,
   `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-id { display: none; } }`,
   `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
+  `@media (forced-colors: active) { ${LOG_FORCED.join(" ")} }`,
 ];
 
 /**
