@@ -10,6 +10,7 @@ import { dockText } from "@qadi/devtools";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { TOGGLE_CHORD, allowProbe, dock, dockHost, focusedInDock, openDock, pill, tab, watchPolicy } from "./dock.ts";
+import { quietFor } from "./support/Waits.ts";
 
 /** The string the renderer writes into the DOM it builds, which only the dock's own chunk may hold. */
 const SENTINEL = "qadi-dock-renderer";
@@ -220,7 +221,7 @@ test.describe("what the network and the page's globals see (DVPRE-03, ADR-QD-245
     const answered = page.waitForResponse("**/api/__diagnostics");
     await page.keyboard.press(TOGGLE_CHORD);
     expect((await answered).status()).toBe(403);
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a load that would follow the 403 has had its time to start");
     const all = await scripts();
     expect(all.length).toBeGreaterThan(0);
     expect(all.filter((script) => script.text.includes(SENTINEL))).toEqual([]);

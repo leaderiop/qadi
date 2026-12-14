@@ -1,0 +1,71 @@
+/**
+ * The states a plain-page spec may wait for, and its one quiet window.
+ *
+ * A spec never waits for `page.waitForLoadState("networkidle")`: the dock holds its decision stream open for as
+ * long as the page lives, so the network never settles once the dock has loaded. Nor does it sleep: a fixed sleep
+ * is either too short on a busy host or slower than the page. It waits for what the page shows, through one of the
+ * states below or a web-first `expect`. The one exception is an absence ("nothing loads after a 403"), which needs
+ * time to pass and has nothing to show; that is {@link quietFor}, which names its reason and holds this example's
+ * only `waitForTimeout`.
+ *
+ * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
+ */
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { dock, grid, tab } from "../dock.ts";
+
+/**
+ * The status strip's sentence for a connected stream. `@qadi/devtools`' `dockText` holds no such sentence: the
+ * island's own `state/StatusStrip.ts` writes it, and it is not exported, so it is spelled here as the newsroom's
+ * CLI spec spells it.
+ */
+const STREAM_CONNECTED = "stream · connected";
+
+/**
+ * The Decisions grid shows `rows` records: its `aria-rowcount` counts them and the header row, as the island's
+ * `ariaRowCount` does.
+ */
+export const backlogLoaded = async (page: Page, rows: number, timeout = 30_000): Promise<void> => {
+  await expect(grid(page)).toHaveAttribute("aria-rowcount", String(rows + 1), { timeout });
+};
+
+/** The status strip says the decision stream is connected. */
+export const streamConnected = async (page: Page): Promise<void> => {
+  await expect(dock(page).locator(".qd-strip-item--source")).toContainText(STREAM_CONNECTED, { timeout: 15_000 });
+};
+
+/** The tab whose name starts with `name` is selected, and its panel is shown. */
+export const tabShown = async (page: Page, name: RegExp): Promise<void> => {
+  const shown = tab(page, name);
+  await expect(shown).toHaveAttribute("aria-selected", "true");
+  const panel = await shown.getAttribute("aria-controls");
+  expect(panel, "the selected tab names its panel").not.toBeNull();
+  await expect(dock(page).locator(`[role="tabpanel"][id="${panel}"]`)).toBeVisible();
+};
+
+/** The dock's polite region holds `sentence`: the run it announces has finished. */
+export const runFinished = async (page: Page, sentence: string): Promise<void> => {
+  await expect(dock(page).locator('[aria-live="polite"]', { hasText: sentence })).not.toHaveCount(0);
+};
+
+/** The lens is on: its toggle is pressed and the overlay's host is on the page. */
+export const lensOn = async (page: Page): Promise<void> => {
+  await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".qd-lens-host")).toBeAttached();
+};
+
+/** The dock is dormant: the mount point holds no host, as before the probe's 200. */
+export const dockDormant = async (page: Page): Promise<void> => {
+  await expect(page.locator("#dock-mount > *")).toHaveCount(0);
+};
+
+/**
+ * Lets `millis` pass with nothing to wait for, so that something that would wrongly happen has had its time to.
+ *
+ * `reason` says what the window gives time to, and is recorded on the test's annotations so a report reads why
+ * the test waited. This is the example's only `waitForTimeout`.
+ */
+export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {
+  test.info().annotations.push({ type: "quiet window", description: `${millis} ms: ${reason}` });
+  await page.waitForTimeout(millis);
+};
