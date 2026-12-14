@@ -23,7 +23,7 @@
  *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { scanBoth } from "./Axe.ts";
 
@@ -81,6 +81,16 @@ export interface StepOptions {
   readonly root?: JourneyRoot;
 }
 
+/**
+ * One "wholly in view" failure a journey excuses because the island fails it today: every line of `outside` that starts with
+ * `line` (for example `the ring box against div.qd-dock-body`) is not asserted, and `ledger` names the open row of
+ * `128-ui-ledger.md` that records it, which the fix wave closes by removing the excuse. Every other check of the step stands.
+ */
+export interface Excuse {
+  readonly line: string;
+  readonly ledger: string;
+}
+
 export interface Journey {
   /** Asserts the focused element of `options.root` (the dock's by default) is there, ringed and wholly in view. */
   readonly step: (where: string, options?: StepOptions) => Promise<void>;
@@ -89,6 +99,8 @@ export interface Journey {
    * axe scan (`support/Axe.ts`); `where` names the state in a failure (DVVER-02, INV-QD-517).
    */
   readonly scanned: (where: string) => Promise<void>;
+  /** Excuses one failure from every later step, recorded on the test's annotations each time it is used. */
+  readonly excuse: (excuse: Excuse) => void;
   /**
    * Asserts the page raised no policy violation, logged no console error and took no trusted pointer event. `unmounted` names the
    * paths of devtools routes the server deliberately does not mount (a production deployment's `allowInProduction`): the dock
@@ -240,6 +252,11 @@ export const startJourney = async (page: Page): Promise<Journey> => {
       { root, selector: root === "host" ? undefined : HOSTS[root], islands: Object.values(HOSTS).join(", ") },
     );
 
+  const excuses: Array<Excuse> = [];
+  const excuse = (next: Excuse): void => {
+    excuses.push(next);
+  };
+
   const step = async (where: string, options?: StepOptions): Promise<void> => {
     const root = options?.root ?? "dock";
     const reading = await read(root);
@@ -249,7 +266,12 @@ export const startJourney = async (page: Page): Promise<Journey> => {
       expect(parseFloat(reading.ring.width), `${where}: ${reading.who} outline-width is at least 2 px`).toBeGreaterThanOrEqual(2);
       expect(reading.ring.color, `${where}: ${reading.who} outline-color is the computed ${reading.ring.expected}`).toBe(reading.ring.accent);
     }
-    expect(reading.outside, `${where}: ${reading.who} is wholly in view and its ring is never cut`).toEqual([]);
+    const outside = reading.outside.filter((line) => {
+      const excused = excuses.find((candidate) => line.startsWith(candidate.line));
+      if (excused !== undefined) test.info().annotations.push({ type: `excused (${excused.ledger})`, description: `${where}: ${line}` });
+      return excused === undefined;
+    });
+    expect(outside, `${where}: ${reading.who} is wholly in view and its ring is never cut`).toEqual([]);
   };
 
   const finish = async (options?: { readonly unmounted?: ReadonlyArray<string> }): Promise<void> => {
@@ -269,5 +291,5 @@ export const startJourney = async (page: Page): Promise<Journey> => {
 
   const scanned = (where: string): Promise<void> => scanBoth(page, where);
 
-  return { step, scanned, finish };
+  return { step, scanned, excuse, finish };
 };

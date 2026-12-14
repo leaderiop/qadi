@@ -435,3 +435,11 @@ describe("the Policies toolbar's groups and the Diff view (ADR-QD-247, DVPOL-03)
   });
 });
 
+
+describe("a label inside a pressed button (DVVER-02, INV-QD-517)", () => {
+  it("takes the pressed button's on-accent ink, not the muted label colour, so the sandbox lane's count meets its contrast", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-button[aria-pressed=\"true\"]").get("color")).toBe("var(--qd-on-accent)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-label").get("color")).toBe("var(--qd-muted)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-button[aria-pressed=\"true\"] .qd-label").get("color")).toBe("inherit");
+  });
+});

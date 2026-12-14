@@ -157,6 +157,8 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-button { min-height: 32px; padding: 0 var(--qd-space-sm); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; cursor: pointer; }`,
   `.qd-button:hover { background: var(--qd-surface); }`,
   `.qd-button[aria-pressed="true"] { background: var(--qd-accent); color: var(--qd-on-accent); font-weight: 600; }`,
+  // A label inside a pressed button (the Log's sandbox lane count) is drawn on the accent fill, so it takes the button's ink.
+  `.qd-button[aria-pressed="true"] .qd-label { color: inherit; }`,
   `.qd-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }`,
   `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; ${OVERFLOW_CUE}; }`,
   `.qd-tab { min-height: 32px; padding: 0 var(--qd-space-md); background: transparent; color: var(--qd-muted); border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; white-space: nowrap; cursor: pointer; }`,
