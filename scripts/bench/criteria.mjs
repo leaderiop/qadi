@@ -128,6 +128,10 @@ export const MEASURES = [
   "heap_window_ratio",
   "heap_window_start_mb",
   "heap_window_end_mb",
+  // F7 (ADR-QD-253): the sampling heap profiler's live total over the same window, as medians of five readings.
+  "live_total_ratio",
+  "live_total_start_mb",
+  "live_total_end_mb",
 ];
 
 const isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);

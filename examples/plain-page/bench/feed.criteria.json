@@ -4,7 +4,7 @@
   "bounds": "inclusive",
   "missing": "a measure with no value is a miss",
   "records_rule": "a records entry is printed and never judged",
-  "rule": "every judged measure of F1 to F6 passes; a miss is a finding, never a retuned bound",
+  "rule": "every judged measure of F1 to F7 passes; a miss is a finding, never a retuned bound",
   "measure_names": [
     "frame_p95_ms",
     "keypress_to_paint_p95_ms",
@@ -16,7 +16,10 @@
     "presses_painted",
     "heap_window_ratio",
     "heap_window_start_mb",
-    "heap_window_end_mb"
+    "heap_window_end_mb",
+    "live_total_ratio",
+    "live_total_start_mb",
+    "live_total_end_mb"
   ],
   "criteria": [
     {
@@ -270,6 +273,43 @@
           "scope": "capacity_rate_500"
         }
       ]
+    },
+    {
+      "id": "F7",
+      "title": "The live set is flat at capacity: the sampling heap profiler's live total over F6's window, median of five readings at each end (ADR-QD-253)",
+      "inputs": {
+        "backlog": 10000,
+        "rate": 500,
+        "stream_seconds": 99,
+        "window_seconds": 60,
+        "start_readings_seconds": [
+          26,
+          28,
+          30,
+          32,
+          34
+        ],
+        "end_readings_seconds": [
+          86,
+          88,
+          90,
+          92,
+          94
+        ],
+        "sampling_interval_bytes": 8192,
+        "collections_per_reading": 2,
+        "min_window_decisions": 27000,
+        "cpu_throttle": 1
+      },
+      "measures": [
+        {
+          "name": "live_total_ratio",
+          "op": "<=",
+          "bound": 1.05,
+          "unit": "ratio",
+          "scope": "capacity_sampled_rate_500"
+        }
+      ]
     }
   ],
   "records": [
@@ -400,6 +440,22 @@
       "scope": "capacity_rate_500",
       "recorded_not_judged": true,
       "note": "a heap reading of the F6 window, in units of 1,048,576 bytes, printed and never judged"
+    },
+    {
+      "criterion": "F7",
+      "name": "live_total_start_mb",
+      "unit": "MB",
+      "scope": "capacity_sampled_rate_500",
+      "recorded_not_judged": true,
+      "note": "the median of the window start's five live-total readings, in units of 1,048,576 bytes, printed and never judged"
+    },
+    {
+      "criterion": "F7",
+      "name": "live_total_end_mb",
+      "unit": "MB",
+      "scope": "capacity_sampled_rate_500",
+      "recorded_not_judged": true,
+      "note": "the median of the window end's five live-total readings, in units of 1,048,576 bytes, printed and never judged"
     }
   ]
 }

@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-252                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-14                                                         |
-> | Status         | Accepted — supersedes ADR-QD-251 in part (F3's question only: whether the dock's memory is bounded); reads ADR-QD-034, ADR-QD-241, ADR-QD-242 |
+> | Status         | Accepted — supersedes ADR-QD-251 in part (F3's question only: whether the dock's memory is bounded); reads ADR-QD-034, ADR-QD-241, ADR-QD-242; superseded in part by ADR-QD-253 (the question only; F6 stays recorded here) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-14): Measured: F6's first run, three repeats, every printed line; F6 a known gap, no leak found (CCR-QD-609 extended)<br>1.0 (2026-12-14): Accepted, with F6 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F6 run (CCR-QD-609) |
+> | Change History | 1.2 (2026-12-14): Superseded in part by ADR-QD-253: the question is asked a last time as F7 there; F6's measure, bound and known gap stand (CCR-QD-610)<br>1.1 (2026-12-14): Measured: F6's first run, three repeats, every printed line; F6 a known gap, no leak found (CCR-QD-609 extended)<br>1.0 (2026-12-14): Accepted, with F6 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F6 run (CCR-QD-609) |
 
 ---
 
@@ -305,9 +305,15 @@ code, and by up to about 5% without it. So the measure as pre-registered, one pa
 much as the dock. Its bound does not move, and a measure that would not (a median of several readings, or the sampled live total)
 needs a record that supersedes this one. This gap goes to the owner before the phase closes (ADR-QD-251 section m).
 
+> **Superseded in part 2026-12-14 ([ADR-QD-253](./253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md)):**
+> the question, whether the dock's memory is bounded, is asked there for the last time as F7: the sampling heap profiler's live total
+> over the same window, the median of five readings at each end, at most 1.05, pre-registered before any F7 run. F6's measure, bound
+> and known gap above stand as written.
+
 ## Related
 
 [ADR-QD-034](./034-the-switch-exception-is-measured.md),
 [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md),
-[ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md) and
-[ADR-QD-251](./251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md).
+[ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md),
+[ADR-QD-251](./251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md) and
+[ADR-QD-253](./253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md).
