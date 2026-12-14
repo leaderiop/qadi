@@ -192,7 +192,7 @@ describe("the forced-colours classification of the stylesheet (BEH-QD-1076, INV-
     expect(unclassified(`${ISLAND_CSS}\n.qd-x--planted { border-left: 3px solid red; }`)).toEqual([]);
   });
 
-  it.todo("puts forced-color-adjust: none only on the dots, the bars, the separator and the DENY tag", () => {
+  it("puts forced-color-adjust: none only on the dots, the bars, the separator and the DENY tag", () => {
     const adjusted = rulesOf(ISLAND_CSS).filter((rule) => rule.declarations.has("forced-color-adjust"));
     expect(new Set(adjusted.map((rule) => rule.selector))).toEqual(
       new Set(TABLE_A.filter((row) => "forced-color-adjust" in row.forced).map((row) => row.selector)),
@@ -205,16 +205,9 @@ describe("the forced-colours classification of the stylesheet (BEH-QD-1076, INV-
   });
 });
 
-/** Table A rows whose forced-colours rule is still to be written. */
-const PENDING = new Set(TABLE_A.map((row) => row.selector).filter((selector) => selector !== ".qd-row--selected"));
-
 describe("Table A: each state's forced-colours rule, in system colour keywords (BEH-QD-1076)", () => {
   for (const row of TABLE_A) {
     const name = row.selector === ".qd-row--selected" ? "the selected row" : row.selector;
-    if (PENDING.has(row.selector)) {
-      it.todo(`${name} draws ${JSON.stringify(row.forced)} under forced colours`);
-      continue;
-    }
     it(`${name} draws ${JSON.stringify(row.forced)} under forced colours`, () => {
       expect(Object.fromEntries(declarationsOf(ISLAND_CSS, row.selector, { media: FORCED }))).toEqual(row.forced);
     });

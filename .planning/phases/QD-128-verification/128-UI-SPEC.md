@@ -224,7 +224,7 @@ replaced, that one element takes `forced-color-adjust: none` too, and the table 
 | `.qd-insp-panel--error`, `.qd-notice`, `.qd-stop`, `.qd-stop-restart` | Each draws its own 1px border; the title and words carry the state |
 | `.qd-guard--picked` | Adds `border-left: 2px solid`; forcing keeps the line |
 | `.qd-trace-arrow--answered`, `.qd-trace-arrow--inFlight` | Dashed line, and no line, differ by style, not colour |
-| `.qd-button[aria-disabled="true"]`, `.qd-node--unreached` | Opacity, which forcing keeps; `aria-disabled` and the `NOT REACHED` word carry it |
+| `.qd-button[aria-disabled="true"]`, `.qd-node--unreached` | The disabled button by opacity, which forcing keeps, and `aria-disabled`; the unreached node by `--qd-muted` ink (no longer opacity, de17ebe83), which forcing turns to `CanvasText`, with its dotted mark and `never resolved` words carrying it |
 | `.qd-lens-box--allowed`, `--denied`, `--checking`, `--failed`, `--hovered`, `--picked`, `--empty` | The existing lens rule: solid `Highlight`, dashed, dotted and double `CanvasText`; hover and pick by width; the empty caret keeps its outline |
 | `.qd-matrix-cell--selected` | The existing rule (126 review fix 8): `border-left: 3px solid Highlight` |
 | `.qd-cov--reached`, `.qd-cov--unreached` | The existing swatch rule: solid and dashed `CanvasText` frames; the summary's words |
@@ -238,6 +238,11 @@ replaced, that one element takes `forced-color-adjust: none` too, and the table 
 | `.qd-button--primary` | Emphasis, not a state; its words name the action, and a forced-colours page draws it as every other button |
 | `.qd-ink--allow`, `--deny`, `--error`, `--none`, `.qd-pill-allow`, `.qd-pill-deny`, `.qd-pill-failed`, `.qd-pill-hint`, `.qd-pair--differs` | Text tones next to their own words (`ALLOW`, `DENY`, `ERROR`, `differs`); forcing turns the ink into `CanvasText` and the words stay. `--deny` and `--differs` also keep weight 600. |
 | `.qd-mark`, `.qd-pill-mark` | Identity mark, not a state |
+| `.qd-row--header` | Structure, not a state: the header row's `columnheader` role and its words carry it (added by 128-15: the classifier found it) |
+| `.qd-button:hover` | Pointer feedback under the pointer, not a state the button holds (added by 128-15) |
+| `.qd-button--destructive` | Emphasis, as `.qd-button--primary`: its words name the action (added by 128-15) |
+| `.qd-card--empty` | A card variant, not a state: its own dashed frame and title carry it (added by 128-15) |
+| `.qd-tag--muted` | A text tone inside its own frame, beside its words, as the `.qd-ink--*` tones (added by 128-15) |
 | `.qd-tablist`, `.qd-subtabs` overflow cue | Forcing drops gradient backgrounds. In forced colours the cue is the platform's own scrollbar, which this phase never hides (no `scrollbar-width: none`, no `::-webkit-scrollbar` rule), and the focused tab is always wholly in view (Reflow, rule R2) |
 
 **J-FC is the arbiter.** Several Table A rules (for example the pressed fill in `Highlight` and the tab underline in

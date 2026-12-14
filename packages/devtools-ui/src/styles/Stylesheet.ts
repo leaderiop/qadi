@@ -79,6 +79,27 @@ const LENS_RULES: ReadonlyArray<string> = [
   `@keyframes qd-lens-pulse { from { box-shadow: 0 0 0 0 var(--qd-verdict); } to { box-shadow: 0 0 0 8px transparent; } }`,
   `@media (prefers-reduced-motion: no-preference) { .qd-lens-box--flash { animation: qd-lens-pulse ${String(FLASH_MS)}ms ease-out; } }`,
   `@media (forced-colors: active) { .qd-lens-box--allowed { outline-style: solid; outline-color: Highlight; } .qd-lens-box--denied { outline-style: dashed; outline-color: CanvasText; } .qd-lens-box--checking { outline-style: dotted; outline-color: CanvasText; } .qd-lens-box--failed { outline-style: double; outline-color: CanvasText; } }`,
+  // Forcing drops the flash's pulse and its fill, so under forced colours the ring stands off the element while it flashes (BEH-QD-1076).
+  `@media (forced-colors: active) { .qd-lens-box--flash { outline-offset: 4px; } }`,
+];
+
+/**
+ * The shell's states under forced colours (BEH-QD-1076, INV-QD-519), in system colour keywords only: the focus ring in
+ * `Highlight`; a pressed button in `Highlight` with `HighlightText` (its weight 600 kept); the selected tab's underline in
+ * `Highlight` over a `Canvas` underline on every other tab; and the pure graphics, the status dots and the separator's line,
+ * which opt out of forcing (`forced-color-adjust`) so a shape carries each dot's tone and the line turns `Highlight` while active.
+ */
+const SHELL_FORCED: ReadonlyArray<string> = [
+  `:focus-visible, [data-programmatic-focus] { outline-color: Highlight; }`,
+  `.qd-separator { forced-color-adjust: none; background-color: CanvasText; }`,
+  `.qd-separator:hover, .qd-separator:focus-visible, .qd-separator--dragging { background-color: Highlight; }`,
+  `.qd-button[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; }`,
+  `.qd-tab { border-bottom-color: Canvas; }`,
+  `.qd-tab[aria-selected="true"] { border-bottom-color: Highlight; }`,
+  `.qd-strip-dot--healthy { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }`,
+  `.qd-strip-dot--warn { forced-color-adjust: none; background: Canvas; border: 2px solid CanvasText; }`,
+  `.qd-strip-dot--absent { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; border-radius: 0; }`,
+  `.qd-strip-dot--not-handed, .qd-strip-dot--muted { forced-color-adjust: none; background: Canvas; border-color: GrayText; }`,
 ];
 
 /**
@@ -132,6 +153,7 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: var(--qd-space-lg); }`,
   `@keyframes qd-dock-fade { from { opacity: 0; } to { opacity: 1; } }`,
   `@media (prefers-reduced-motion: no-preference) { .qd-dock { animation: qd-dock-fade 120ms linear; } }`,
+  `@media (forced-colors: active) { ${SHELL_FORCED.join(" ")} }`,
 ];
 
 /**
@@ -151,9 +173,19 @@ const ROW_PX = "28px";
 /**
  * The log's states under forced colours (BEH-QD-1076, INV-QD-519), in system colour keywords only: forcing drops the row
  * fills and the selection's inset bar, so each state becomes a left bar whose line style says which; the selected row's
- * solid `Highlight` bar comes last and wins by source order over a differing or continuing row's.
+ * solid `Highlight` bar comes last and wins by source order over a differing or continuing row's. The verdict tags keep
+ * their words and gain a frame each: ALLOW solid, ERROR dashed (never DENY's treatment, INV-QD-006), NO DECISION dotted
+ * in `GrayText`, and DENY inverted, the one tag that opts out of forcing so its fill stays the strongest mark.
  */
-const LOG_FORCED: ReadonlyArray<string> = [`.qd-row--selected { border-left: 3px solid Highlight; }`];
+const LOG_FORCED: ReadonlyArray<string> = [
+  `.qd-row--continues { border-left: 3px dotted CanvasText; }`,
+  `.qd-row--differs { border-left: 3px dashed CanvasText; }`,
+  `.qd-row--selected { border-left: 3px solid Highlight; }`,
+  `.qd-verdict--allow { border: 1px solid CanvasText; }`,
+  `.qd-verdict--deny { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }`,
+  `.qd-verdict--error { border: 1px dashed CanvasText; }`,
+  `.qd-verdict--none { border: 1px dotted GrayText; }`,
+];
 
 const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px minmax(0, 1fr)";
 const LOG_RULES: ReadonlyArray<string> = [
@@ -203,6 +235,24 @@ const LOG_RULES: ReadonlyArray<string> = [
   `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-id { display: none; } }`,
   `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
   `@media (forced-colors: active) { ${LOG_FORCED.join(" ")} }`,
+];
+
+/**
+ * The panels' states under forced colours (BEH-QD-1076, INV-QD-519), in system colour keywords only: the open who-can row
+ * and the selected rail policy take the selected row's `Highlight` bar, a flipped node and a changed what-if row the
+ * differing row's dashed bar, a toggle on its pressed fill, the trace bars a shape each by outcome (they
+ * opt out of forcing, being pure graphics), and the failed sequence arrow a heavier dotted line.
+ */
+const PANEL_FORCED: ReadonlyArray<string> = [
+  `.qd-whocan-row--selected, .qd-rail-item--selected { border-left: 3px solid Highlight; }`,
+  `.qd-node--flipped, .qd-whatif-row--changed { border-left: 3px dashed CanvasText; }`,
+  `.qd-button.qd-button--on { background: Highlight; color: HighlightText; border-color: Highlight; }`,
+  `.qd-trace-bar--evaluate { forced-color-adjust: none; background: GrayText; }`,
+  `.qd-trace-bar--answered { forced-color-adjust: none; background: CanvasText; }`,
+  `.qd-trace-bar--failed { forced-color-adjust: none; border: 1px solid CanvasText; background: repeating-linear-gradient(135deg, CanvasText 0 1px, Canvas 1px var(--qd-space-xs)); }`,
+  `.qd-trace-bar--interrupted { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }`,
+  `.qd-trace-bar--in-flight { forced-color-adjust: none; background: Canvas; border: 1px dashed CanvasText; }`,
+  `.qd-trace-arrow--failed { border-top: 2px dotted CanvasText; }`,
 ];
 
 /**
@@ -479,6 +529,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-stop-restart { margin-top: var(--qd-space-sm); border-color: var(--qd-warn); }`,
   `.qd-stop-summary { margin-top: var(--qd-space-sm); color: var(--qd-muted); cursor: pointer; }`,
   `.qd-stop-reason { margin: var(--qd-space-sm) 0 0; padding: var(--qd-space-sm); max-height: 96px; overflow: auto; background: var(--qd-surface); border: 1px solid var(--qd-border); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.label)}px; white-space: pre-wrap; overflow-wrap: anywhere; }`,
+  `@media (forced-colors: active) { ${PANEL_FORCED.join(" ")} }`,
 ];
 
 /**
