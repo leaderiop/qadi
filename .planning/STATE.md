@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 23
+current_plan: 24
 status: executing
-stopped_at: Completed 128-22-PLAN.md
-last_updated: "2026-12-14T09:55:46.154Z"
+stopped_at: Completed 128-23-PLAN.md
+last_updated: "2026-12-14T10:06:27.485Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 19a221ff8871907a289e9f00c8503b509441c8f3
+state_head: 454e3b50b495d430a47c1e540765d291228b53a8
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 254
+  completed_plans: 255
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 23
+Current Plan: 24
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1315,6 +1315,7 @@ Progress: [█████████░] 89%
 | Phase 128 P20 | 52 min | 5 tasks | 16 files |
 | Phase 128 P21 | 47 min | 3 tasks | 19 files |
 | Phase 128 P22 | 13 min | 3 tasks | 6 files |
+| Phase 128 P23 | 8 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2567,6 +2568,8 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-21: newsroom journeys find Log rows by evaluation id or trace, never by aria-rowindex (the log caps at 500)
 - [Phase 128]: 128-21: L-112 and L-116 resolved (newsroom sandbox-keyboard.spec.ts; one keyboard case in Next's dev/sandbox.spec.ts); L-118 recorded; a label inside a pressed button takes the on-accent ink
 - [Phase 128]: 128-22: the CLI-served dock opens itself on load, so its keyboard pass closes it to the pill and reopens it by the chord; the strip is read, not focused; the newsroom Axe.ts parses axe's element copy without style attributes so a strict style-src page sees no violation of the scan's own
+- [Phase 128]: 128-23: the bench criteria reader has one --measures form beside the vitest form, with a closed MEASURES table; a measure outside it in a criterion, record or run is refused (exit 2), a missing judged measure is a MISS, bounds inclusive
+- [Phase 128]: 128-23: plan 24's harness writes run files { scope: { measure: value } }, each scope in one file, names exactly as feed.criteria.json; focus_kept a boolean
 
 ### Pending Todos
 
@@ -2700,8 +2703,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T09:55:43.574Z
-Stopped at: Completed 128-22-PLAN.md
+Last session: 2026-12-14T10:06:25.598Z
+Stopped at: Completed 128-23-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
