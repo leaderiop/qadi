@@ -384,7 +384,7 @@ the fix wave; its target state is the fix its own review wrote, except where thi
 | 122: forced colours of the selected row, `aria-pressed`, the tab underline, the verdict tags, the status dots | Color, Table A |
 | 122: ring clipping in the tablist and the rail | Reflow R2 and R3, checked by every journey step |
 | 122: the lens halo over varied page colours; the differing-pair visual state; the lens over arbitrary hosts | One review screenshot each over the hostile page, both schemes; a journey step picks a gate on the hostile page |
-| 123 item 1: the Next production lens over an empty registry | 122's state: `Lens` disabled with the guards item as its description, reading `no guard registry`. Seen in Next's existing `island.spec.ts` from the 3299/3298 copy (D-08), not a new spec. |
+| 123 item 1: the Next production lens over an empty registry | 122's state: `Lens` disabled with the guards item as its description, reading `no guard registry`. Seen in Next's existing `island.spec.ts` from the 3299/3298 copy (D-08), not a new spec. Superseded by the owner's acceptance of 2026-12-07 (`guards 0` with an enabled Lens, 123-UI-SPEC's amended example row): ledger L-25 is recorded, and the behaviour is not changed. |
 | 123 item 2: lens geometry in production | The plain page's production journey turns the lens on and reads one box's `--qd-x/--qd-y/--qd-w/--qd-h` against the gate's `getBoundingClientRect` |
 | 123 item 4: the ten-frame focus cap | Focus on open, above |
 | 124: the Log toolbar at the 320px bottom dock | At W-1280 the Log toolbar is one control row and the grid shows at least 4 rows (`policies-toolbar.spec.ts`'s form) |
