@@ -238,9 +238,10 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await pressUntil(page, journey, "Tab", "Clear filters", named("Clear filters"));
     await page.keyboard.press("Enter");
     await backlogLoaded(page, rows);
+    // The button leaves with the filtered-empty card, and focus goes to the filter it emptied (ledger L-99).
+    await expect(dock(page).getByRole("textbox", { name: "Filter decisions" })).toBeFocused();
+    await journey.step("Enter on Clear filters");
     await journey.scanned("the rows restored by Clear filters");
-    // Not judged: the button leaves with the filtered-empty card and focus falls to the document's body, a contract the
-    // island fails today (ledger L-99, closed by the fix wave, which adds this step back).
 
     await journey.finish();
   });

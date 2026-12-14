@@ -13,9 +13,9 @@
  * attribute port makes the next run fail.
  *
  * Three contracts the island fails today are left out, each an open row of `128-ui-ledger.md` that the fix wave closes by
- * adding the step back: `run` says nothing in the polite region (L-108); the group `Why the simulation failed` is drawn only for
- * a run that dies with a defect, which no input provokes, so a failed run shows its error with no focusable reason (L-109); and
- * `Remove {chip}` unmounts with its chip and leaves focus on nothing (L-110).
+ * adding the step back: `run` says nothing in the polite region (L-108); and the group `Why the simulation failed` is drawn only
+ * for a run that dies with a defect, which no input provokes, so a failed run shows its error with no focusable reason (L-109).
+ * `Remove {chip}` puts focus on its field's input as its chip leaves (L-110).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -148,12 +148,9 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await journey.step(`Shift+Tab to ${dockText.fields.remove("reader")}`);
     await page.keyboard.press("Enter");
     await expect(removeReader).toHaveCount(0);
-    // Left out (ledger L-110): the button unmounts with its chip and focus is on nothing. The journey takes focus back to the
-    // field from the subject's id, the stop before it.
-    expect(await focusedInDock(page), "focus after Remove reader (L-110)").toBeUndefined();
-    await id.focus();
-    await journey.step("focus back on the subject's id after Remove reader (L-110)");
-    await tabTo(page, journey, addRoles, dockText.fields.add("roles"));
+    // The button leaves with its chip, and focus goes to the field's input (ledger L-110).
+    await expect(addRoles).toBeFocused();
+    await journey.step(`Enter on ${dockText.fields.remove("reader")}`);
     for (const field of ["permissions", "subject attributes"]) {
       await tabTo(page, journey, textbox(page, dockText.fields.add(field)), dockText.fields.add(field));
     }

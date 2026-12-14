@@ -320,6 +320,18 @@ describe("the toolbar (DVISL-04)", () => {
     expect(bodyRows(dock).length).toBe(3);
   });
 
+  it("puts focus on the filter it emptied when Clear filters leaves with its card (ledger L-99)", async () => {
+    const dock = await openLog(3, 10);
+    await type(filterInput(dock), "no-such-row");
+    const clear = dock.within.getByRole("button", "Clear filters");
+    clear.focus();
+
+    await inAct(() => clear.click());
+
+    expect(dock.root.activeElement).toBe(filterInput(dock));
+    expect(dock.root.activeElement?.hasAttribute("data-programmatic-focus")).toBe(true);
+  });
+
   it("clears the view without touching the source", async () => {
     const dock = await openLog(3, 10);
 

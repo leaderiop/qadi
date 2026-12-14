@@ -141,6 +141,28 @@ describe("a policy the log has seen (DVISL-05)", () => {
   });
 });
 
+describe("removing a chip keeps focus in its field (ledger L-110)", () => {
+  it("puts focus on the field's input when Remove leaves with its chip", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    const field = one(dock, "qadi-roles").querySelector("input");
+    if (field === null) throw new Error("no roles input");
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+    await inAct(() => {
+      setValue?.call(field, "admin");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await inAct(() => field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    const remove = one(dock, "qadi-roles").querySelector<HTMLButtonElement>("button[aria-label='Remove admin']");
+    if (remove === null) throw new Error("no Remove admin");
+    remove.focus();
+
+    await inAct(() => remove.click());
+
+    expect(one(dock, "qadi-roles").textContent).not.toContain("admin");
+    expect(dock.root.activeElement).toBe(one(dock, "qadi-roles").querySelector("input"));
+  });
+});
+
 describe("pinning from the Simulator (ADR-QD-247, DVPOL-01)", () => {
   const polite = (dock: MountedDock): string => dock.root.querySelector("[role=status]")?.textContent ?? "";
 

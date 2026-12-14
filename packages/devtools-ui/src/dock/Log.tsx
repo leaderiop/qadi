@@ -18,7 +18,7 @@
  * filters, its marked points or its counts: a lane row is not page traffic (ADR-QD-248, BEH-QD-1035, INV-QD-502).
  */
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 import { StoppedFeed, dockText, noFilters } from "@qadi/devtools";
 import type { DockModel, PairedEntry, Verdict } from "@qadi/devtools";
 import {
@@ -47,6 +47,7 @@ import { compareButton, markButton, pointTag, pointsReason } from "../state/Poin
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
+import { focusWithRing } from "./Focus.ts";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
@@ -156,8 +157,13 @@ function SourceControl(props: { readonly segment: SourceSegment; readonly onChan
   );
 }
 
-function LogToolbar(props: Pick<LogProps, "model" | "lane" | "points" | "changes" | "announce" | "focusPanel" | "titleId">): ReactElement {
-  const { model, lane, points, changes, announce, titleId } = props;
+function LogToolbar(
+  props: Pick<LogProps, "model" | "lane" | "points" | "changes" | "announce" | "focusPanel" | "titleId"> & {
+    /** The filter's input, where `Clear filters` puts focus once its card is gone (ledger L-99). */
+    readonly filter?: RefObject<HTMLInputElement | null>;
+  },
+): ReactElement {
+  const { model, lane, points, changes, announce, titleId, filter } = props;
   const source = useStore(lane.source);
   const laneEntries = useStore(model.sandboxLane);
   const segment = sourceSegmentOf(source, laneEntries.length);
@@ -179,6 +185,7 @@ function LogToolbar(props: Pick<LogProps, "model" | "lane" | "points" | "changes
       <label className="qd-filter">
         <span className="qd-label">filter</span>
         <input
+          ref={filter}
           className="qd-input"
           type="text"
           aria-label="Filter decisions"
@@ -495,6 +502,7 @@ export function Log(props: LogProps): ReactElement {
   const laneRows = useStore(lane.rows);
   const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
   const stop = stopCardOf(explanation);
+  const filter = useRef<HTMLInputElement>(null);
   if (source === "lane") {
     const words = laneCaptionOf(laneRows.length);
     return (
@@ -528,7 +536,16 @@ export function Log(props: LogProps): ReactElement {
   }
   return (
     <div className="qd-log">
-      <LogToolbar model={model} lane={lane} points={points} changes={changes} announce={announce} focusPanel={focusPanel} titleId={titleId} />
+      <LogToolbar
+        model={model}
+        lane={lane}
+        points={points}
+        changes={changes}
+        announce={announce}
+        focusPanel={focusPanel}
+        titleId={titleId}
+        filter={filter}
+      />
       {stop !== undefined && (
         <StoppedBox
           view={stop}
@@ -554,7 +571,15 @@ export function Log(props: LogProps): ReactElement {
         FilteredEmpty: () => (
           <div className="qd-card qd-card--empty qd-card--filtered">
             <div className="qd-card-title">No decision matches this filter.</div>
-            <button className="qd-button" type="button" onClick={() => model.dock.setFilters(noFilters)}>
+            {/* The button leaves with its card, so focus goes to the filter it emptied, never to nothing (ledger L-99). */}
+            <button
+              className="qd-button"
+              type="button"
+              onClick={() => {
+                model.dock.setFilters(noFilters);
+                if (filter.current !== null) focusWithRing(filter.current);
+              }}
+            >
               Clear filters
             </button>
           </div>

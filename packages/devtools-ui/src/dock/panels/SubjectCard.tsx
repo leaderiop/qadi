@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode, RefObject } from "react";
 import { dockText } from "@qadi/devtools";
 import type { ChipAdded, FieldView } from "@qadi/devtools";
+import { focusWithRing } from "../Focus.ts";
 
 /** What a chip editor holds that the session does not: text typed and not yet committed. */
 interface Buffer {
@@ -65,7 +66,16 @@ export function FieldEditor(props: {
       {field.chips.map((one, index) => (
         <span key={`${String(index)}-${one.text}`} className="qd-chip">
           {one.text}
-          <button className="qd-chip-remove" type="button" aria-label={dockText.fields.remove(one.removeLabel)} onClick={() => remove(index)}>
+          <button
+            className="qd-chip-remove"
+            type="button"
+            aria-label={dockText.fields.remove(one.removeLabel)}
+            onClick={() => {
+              remove(index);
+              // The button leaves with its chip, so focus goes to the field's input, never to nothing (ledger L-110).
+              if (input.current !== null) focusWithRing(input.current);
+            }}
+          >
             ×
           </button>
         </span>
