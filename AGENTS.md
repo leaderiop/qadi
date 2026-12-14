@@ -1106,9 +1106,10 @@ state-management layer of its own. The rules that keep it that way:
   view, `dock/panels/MatrixGrid.tsx` makes the fourth, from a ref, to bring the roving cell into the grid's own scroll box
   on a key that moves it, `dock/panels/SubjectCard.tsx`'s `useInputInView` makes the fifth, from a ref, to bring a chip
   editor's focused input back into its scroller's view after a chip wrapped its row (the Access form's chips and the subject
-  card both use it, BEH-QD-1078), and `dock/panels/PolicyExplorer.tsx` makes the sixth, on the `Policy JSON` textbox's focus, to
-  bring the whole box into the explorer's view where Chromium reveals only its caret; all six are `block: "nearest"` (the last five
-  with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
+  card both use it, BEH-QD-1078), `dock/panels/PolicyExplorer.tsx` makes the sixth, on the `Policy JSON` textbox's focus, to
+  bring the whole box into the explorer's view where Chromium reveals only its caret, and `dock/panels/SandboxPanel.tsx` makes
+  the seventh, from a ref, to bring a pressed `Yourself` or `Another subject` back into view after the press drew a line above it;
+  all seven are `block: "nearest"` (the last six with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
   directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
   so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`

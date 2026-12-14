@@ -34,7 +34,7 @@ import { NO_PAGE, PauseState } from "../../state/PageSession.ts";
 import { addTypedSubject, blankSubject, removeTypedSubject, renameTypedSubject } from "../../state/AccessView.ts";
 import { TYPE_SUBJECT_KEY, choiceOfKey, holdOf, refusalLine, sandboxTabView, sourceChosen } from "../../state/SandboxView.ts";
 import type { DecideMode, HoldChoice, HoldRow, SandboxButton, SandboxSourceId, SubjectChoice } from "../../state/SandboxView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusIn, focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FaultList } from "./FaultList.tsx";
 import { SubjectCard } from "./SubjectCard.tsx";
@@ -131,6 +131,15 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
     const element = target === "heading" && isOn ? heading.current : target === "start" && !isOn ? startButton.current : null;
     if (element !== null) focusWithRing(element);
   }, [isOn]);
+
+  // A press of Yourself or Another subject can draw a line above the button it pressed, which pushes that button down past the
+  // panel's edge; the browser does not scroll a focused element that layout moved, so it is brought back (ledger L-118, R2).
+  const segment = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    const node = segment.current;
+    const active = node === null ? null : focusIn(node);
+    if (active !== null && node?.contains(active) === true) active.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [mode]);
 
   const run = (command: Effect.Effect<SandboxCommandResult>, onRefused?: () => void): void => {
     Effect.runFork(
@@ -255,7 +264,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
         )}
       </section>
       <section className="qd-sandbox-section" data-testid="qadi-sandbox-decide">
-        <span className="qd-sandbox-segment" role="group" aria-label={view.decide.group}>
+        <span className="qd-sandbox-segment" role="group" aria-label={view.decide.group} ref={segment}>
           <button
             className={on(view.decide.yourself.pressed)}
             type="button"

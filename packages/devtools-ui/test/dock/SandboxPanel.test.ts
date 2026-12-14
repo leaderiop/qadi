@@ -164,6 +164,20 @@ describe("a choice before a start", () => {
     expect(sandboxNow(dock)?.subject._tag).toBe("NoRole");
   });
 
+  it("keeps a pressed decide button in view when the press draws a line above it (ledger L-118)", async () => {
+    const { dock } = await viewAsDock();
+    const another = dock.within.getByRole("button", dockText.sandbox.anotherSubject);
+    another.focus();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      await inAct(() => another.click());
+      expect(scroll.mock.contexts).toContain(another);
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it("returns to `Yourself` when pressed, forgetting the chosen subject", async () => {
     const { dock, stub } = await viewAsDock();
     await pressAnother(dock);

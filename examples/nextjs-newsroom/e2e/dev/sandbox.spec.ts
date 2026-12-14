@@ -262,24 +262,6 @@ const pressTo = async (
   }
 };
 
-/**
- * `Another subject`, pressed while the page's own subject is chosen, draws the start card's refusal line above it ("choose a
- * subject"), which pushes the button it was pressed on past the dock panel's bottom edge, and nothing scrolls it back: a contract
- * the island fails today (ledger L-118, found by this case, closed by the fix wave, which removes this excuse). Only that step's
- * out-of-view lines are excused; its other checks, and every other step, stand.
- */
-const PUSHED_BELOW_THE_EDGE = {
-  // The panel is the scroller under the toolbar and strip since ledger L-120's fix, so the dock body's lines gain the panel's.
-  lines: [
-    "the border box against the viewport",
-    "the border box against div.qd-panel",
-    "the ring box against div.qd-panel",
-    "the border box against div.qd-dock-body",
-    "the ring box against div.qd-dock-body",
-  ],
-  ledger: "L-118",
-};
-
 test.describe("the lens popover's sandbox holds by keyboard (DVVER-01)", () => {
   // The 128 UI-SPEC's W-1280 (1280 by 800, the default 320 px bottom dock), the width every keyboard journey is judged at.
   test.use({ viewport: { width: 1280, height: 800 } });
@@ -332,7 +314,8 @@ test.describe("the lens popover's sandbox holds by keyboard (DVVER-01)", () => {
     await pressTo(page, journey, "Tab", dockText.sandbox.anotherSubject, (focus) => focus.name === dockText.sandbox.anotherSubject);
     await page.keyboard.press("Enter");
     await expect(dock(page).getByTestId("qadi-sandbox-another")).toHaveAttribute("aria-pressed", "true");
-    await journey.step(`Enter on ${dockText.sandbox.anotherSubject}`, { excuse: PUSHED_BELOW_THE_EDGE });
+    // The refusal line the press draws above the button does not push it out of view: the island scrolls it back (ledger L-118).
+    await journey.step(`Enter on ${dockText.sandbox.anotherSubject}`);
     await pressTo(page, journey, "Tab", dockText.sandbox.subject, (focus) => focus.testId === "qadi-sandbox-subject");
     await page.keyboard.type(EDITOR);
     await expect(dock(page).getByTestId("qadi-sandbox-subject").locator("option:checked")).toHaveText(EDITOR);
