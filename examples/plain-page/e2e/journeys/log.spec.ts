@@ -102,7 +102,11 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await gridKey(page, journey, "ArrowDown", 3);
     await gridKey(page, journey, "PageDown", 3 + pageStep);
     await gridKey(page, journey, "PageUp", 3);
+    // The middle of the log, row 2,521 of 5,042 (aria-rowindex 2,522), by PageDown, every press judged; then its end.
+    await moveToRow(page, journey, rows / 2 + 1, (where) => judged(page, journey, where), 1_000);
+    await journey.scanned("the grid with its roving row at the middle, row 2,521");
     await gridKey(page, journey, "Control+End", last);
+    await journey.scanned("the grid at its end after Control+End");
     await gridKey(page, journey, "Control+Home", 2);
 
     // `p` on the server row of the page's differing pair opens its partner, the client row, in the Inspector.

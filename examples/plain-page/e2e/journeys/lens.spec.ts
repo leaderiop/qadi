@@ -157,9 +157,11 @@ test.describe("J-LENS: the lens by keyboard over the hostile page (DVVER-01)", (
     // 123 item 2: each box sits on its guard, the host's button and the marker inside the widget's shadow root.
     await expectBoxOver(page, "linked-action", page.getByTestId("linked-action"));
     await expectBoxOver(page, "widget-action", page.getByTestId("widget-marker"));
+    await journey.scanned("the lens on over both guards");
 
     await backIntoThePage(page, journey, "linked-action");
     await pickByEnter(page, journey, "Guard: Cannot");
+    await journey.scanned("the popover open on the linked gate");
     const names = await popoverButtons(page, journey);
     expect(names, "the popover's buttons in tab order").toEqual(["Decision ev-1", "Open in inspector", dockText.pins.pinQuestion, "Close guard details"]);
     expect(

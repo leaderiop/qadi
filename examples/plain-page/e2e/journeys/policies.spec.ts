@@ -212,6 +212,9 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await page.keyboard.press("Tab");
     await expect(button(page, dockText.replay.stop)).toBeFocused();
     await journey.step("Tab to Stop replay while the replay runs");
+    // The replay over the 5,042 rows in progress, scanned with its Stop control shown; it is still running after the scan.
+    await journey.scanned("a replay in progress, Stop replay shown");
+    await expect(button(page, dockText.replay.stop)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(replay).toBeFocused();
     await heard(impactReplayText.cancelledAnnouncement);

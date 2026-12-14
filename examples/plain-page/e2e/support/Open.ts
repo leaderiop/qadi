@@ -121,17 +121,19 @@ export const focusedRow = async (page: Page): Promise<number> => {
 
 /**
  * Moves the grid's roving row to `target` by PageDown and ArrowDown (or their Up twins), never past it: a page key only while
- * the gap is at least the last page's size. Every press is judged by `judge` (the journey's `step` unless a spec adds to it).
+ * the gap is at least the last page's size. Every press is judged by `judge` (the journey's `step` unless a spec adds to it),
+ * and the target is reached within `limit` presses (60 unless a spec crosses a whole log).
  */
 export const moveToRow = async (
   page: Page,
   journey: Journey,
   target: number,
   judge: (where: string) => Promise<void> = (where) => journey.step(where),
+  limit = 60,
 ): Promise<void> => {
   let pageStep = 2;
   for (let presses = 1; ; presses += 1) {
-    expect(presses, `row ${String(target)} is reached within 60 presses`).toBeLessThanOrEqual(60);
+    expect(presses, `row ${String(target)} is reached within ${String(limit)} presses`).toBeLessThanOrEqual(limit);
     const at = await focusedRow(page);
     if (at === target) return;
     const gap = target - at;
