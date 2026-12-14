@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.4                                                                |
+> | Revision       | 1.5                                                                |
 > | Effective Date | 2026-12-14                                                         |
-> | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
+> | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249; superseded in part by ADR-QD-252 (F3's question only) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -652,6 +652,11 @@ leak compares the heap at capacity with the heap after more traffic has passed t
 above do. That measure, with the one defect fixed, shows none. Only a superseding record could change F3's measure or bound
 (section k), and this record changes neither.
 
+> **Superseded in part 2026-12-14 ([ADR-QD-252](./252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md)):**
+> F3's question, whether the dock's memory is bounded, is asked there as F6: the heap over a 60-second window of live traffic past
+> a full, turned-over log, at most 1.05 times the heap at the window's start, pre-registered before any F6 run. F3's measure, bound
+> and known gap above stand as written.
+
 ## Amendments
 
 - **ADR-QD-242.** Its "Known gap carried to the large-feed benchmark" is judged here: the 4x throttle at 50 records/s is F4, the
@@ -670,5 +675,6 @@ above do. That measure, with the one defect fixed, shows none. Only a supersedin
 [ADR-QD-246](./246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md),
 [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md),
 [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md),
-[ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and
-[ADR-QD-250](./250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
+[ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md),
+[ADR-QD-250](./250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md) and
+[ADR-QD-252](./252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md).

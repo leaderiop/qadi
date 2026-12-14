@@ -4,7 +4,7 @@
   "bounds": "inclusive",
   "missing": "a measure with no value is a miss",
   "records_rule": "a records entry is printed and never judged",
-  "rule": "every judged measure of F1 to F5 passes; a miss is a finding, never a retuned bound",
+  "rule": "every judged measure of F1 to F6 passes; a miss is a finding, never a retuned bound",
   "measure_names": [
     "frame_p95_ms",
     "keypress_to_paint_p95_ms",
@@ -13,7 +13,10 @@
     "focus_kept",
     "open_to_interactive_ms",
     "heap_growth_ratio",
-    "presses_painted"
+    "presses_painted",
+    "heap_window_ratio",
+    "heap_window_start_mb",
+    "heap_window_end_mb"
   ],
   "criteria": [
     {
@@ -244,6 +247,29 @@
           "scope": "cpu_4x_rate_500"
         }
       ]
+    },
+    {
+      "id": "F6",
+      "title": "The heap is flat at capacity: a 60-second window of live traffic past a full, turned-over log (ADR-QD-252)",
+      "inputs": {
+        "backlog": 10000,
+        "rate": 500,
+        "stream_seconds": 99,
+        "warmup_seconds": 30,
+        "window_seconds": 60,
+        "min_window_decisions": 27000,
+        "heap_collections": 2,
+        "cpu_throttle": 1
+      },
+      "measures": [
+        {
+          "name": "heap_window_ratio",
+          "op": "<=",
+          "bound": 1.05,
+          "unit": "ratio",
+          "scope": "capacity_rate_500"
+        }
+      ]
     }
   ],
   "records": [
@@ -358,6 +384,22 @@
       "scope": "dev_rate_500",
       "recorded_not_judged": true,
       "note": "the development build, measured and recorded, never judged"
+    },
+    {
+      "criterion": "F6",
+      "name": "heap_window_start_mb",
+      "unit": "MB",
+      "scope": "capacity_rate_500",
+      "recorded_not_judged": true,
+      "note": "a heap reading of the F6 window, in units of 1,048,576 bytes, printed and never judged"
+    },
+    {
+      "criterion": "F6",
+      "name": "heap_window_end_mb",
+      "unit": "MB",
+      "scope": "capacity_rate_500",
+      "recorded_not_judged": true,
+      "note": "a heap reading of the F6 window, in units of 1,048,576 bytes, printed and never judged"
     }
   ]
 }

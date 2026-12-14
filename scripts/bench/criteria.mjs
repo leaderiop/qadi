@@ -124,6 +124,10 @@ export const MEASURES = [
   "open_to_interactive_ms",
   "heap_growth_ratio",
   "presses_painted",
+  // F6 (ADR-QD-252): the heap over a window at capacity, and its two readings.
+  "heap_window_ratio",
+  "heap_window_start_mb",
+  "heap_window_end_mb",
 ];
 
 const isObject = (x) => typeof x === "object" && x !== null && !Array.isArray(x);
