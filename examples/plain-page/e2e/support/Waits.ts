@@ -57,7 +57,8 @@ export const runFinished = async (page: Page, sentence: string): Promise<void> =
  * record summary, whose counts are the backlog's).
  */
 export interface PoliteListener {
-  readonly heard: (sentence: string | ReadonlyArray<string> | RegExp) => Promise<void>;
+  /** Waits up to `timeout` ms (`expect.poll`'s default unless given), for a run that ends while the spec is elsewhere. */
+  readonly heard: (sentence: string | ReadonlyArray<string> | RegExp, timeout?: number) => Promise<void>;
 }
 
 /**
@@ -78,7 +79,7 @@ export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
       return texts;
     });
   return {
-    heard: (sentence) => {
+    heard: (sentence, timeout) => {
       const matches =
         sentence instanceof RegExp
           ? (text: string): boolean => sentence.test(text)
@@ -87,6 +88,7 @@ export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
       return expect
         .poll(async () => (await said.evaluate((texts) => texts.slice())).some(matches), {
           message: `the polite region said ${what}`,
+          ...(timeout === undefined ? {} : { timeout }),
         })
         .toBe(true);
     },

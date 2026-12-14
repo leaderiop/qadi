@@ -6,12 +6,12 @@
  * two of its forty records were decided by two earlier revisions of that name, so choosing the declared one offers a Diff of
  * revisions with `Compare with` (two earlier ones to choose from). Its own policy, `docRead`, decides every backlog record, so
  * a draft of it loaded from the JSON view gives the diff its bound of 500 recorded questions, which runs long enough for
- * `Stop the diff`.
+ * `Stop the diff`, and the replay of its 5,038 recorded decisions runs for seconds, long enough to leave the tab while it runs.
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
 import type { Locator, Page } from "@playwright/test";
-import { dockText, policyDiffText } from "@qadi/devtools";
+import { dockText, impactReplayText, policyDiffText } from "@qadi/devtools";
 import { dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
@@ -24,6 +24,12 @@ const NO_QUESTIONS_YET = policyDiffText.plan({ candidates: 0, evaluations: 0, om
 
 /** What the draft of `docRead` (its action `read` made `write`) finds among its 500 recorded questions. */
 const DRAFT_FINDS = policyDiffText.summary({ widenings: 0, narrowings: 1, failures: 0, evaluated: 500 });
+
+/**
+ * What the replay of that draft says: it asks `doc:write`, which no record answered, so none of the decisions that reproduce
+ * can run under it.
+ */
+const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0, calibrated: 3_602 });
 
 /**
  * A button Tab focuses is scrolled to the edge of the explorer's scroller, and its ring (offset 2px outside it) is cut there:
@@ -86,7 +92,7 @@ const runToSummary = async (page: Page, journey: Journey, heard: (sentence: stri
 };
 
 test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverage by keyboard (DVVER-01)", () => {
-  test("every rail policy is reached; a diff of revisions runs to its summary; a draft's diff stops back to its button, runs to its pinned summary and keeps it across another tab", async ({
+  test("every rail policy is reached; a diff of revisions runs to its summary; a draft's diff stops back to its button, runs to its pinned summary and keeps it across another tab; a replay stops, finishes on its heading and is announced while away; coverage's source and reset", async ({
     page,
     backlog,
   }) => {
@@ -131,7 +137,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
 
     // Compare with: the earlier revision chosen by keyboard, then Run the diff to its summary.
     await pressUntil(page, journey, "Tab", dockText.diff.compareWith, (who) => who?.tag === "select");
-    const compare = dock(page).getByTestId("qadi-diff-compare");
+    const compare = dock(page).getByRole("combobox", { name: dockText.diff.compareWith });
     await expect(compare.locator("option")).toHaveCount(2);
     await nextOption(page, compare);
     await expect(compare).toBeFocused();
@@ -150,7 +156,10 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     const json = dock(page).getByRole("textbox", { name: "Policy JSON" });
     await pressUntil(page, journey, "Tab", "Policy JSON", (who) => who?.tag === "textarea", { leftOut: JSON_BOX });
     const text = await json.inputValue();
-    expect(text, "the shown policy's JSON asks doc:read").toContain('"action":"read"');
+    expect(JSON.parse(text), "Policy JSON is the shown policy's encoding").toEqual({
+      _tag: "HasPermission",
+      permission: { resource: "doc", action: "read" },
+    });
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type(text.replace('"action":"read"', '"action":"write"'));
     await expect(json).toHaveValue(text.replace('"action":"read"', '"action":"write"'));
@@ -196,6 +205,68 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await toSection(page, journey, "ArrowLeft", "Policies");
     await expect(button(page, dockText.diff.diff)).toHaveAttribute("aria-pressed", "true");
     await expect(dock(page).getByTestId("qadi-diff-summary")).toHaveText(DRAFT_FINDS);
+
+    // Replay decisions: Stop replay returns focus to its button and the cancel is announced.
+    const replay = button(page, dockText.replay.run);
+    await pressUntil(page, journey, "Tab", dockText.replay.run, named(dockText.replay.run), { limit: 40 });
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(button(page, dockText.replay.stop)).toBeFocused();
+    await journey.step("Tab to Stop replay while the replay runs");
+    await page.keyboard.press("Enter");
+    await expect(replay).toBeFocused();
+    await heard(impactReplayText.cancelledAnnouncement);
+    await journey.step("Enter on Stop replay, focus back on Replay decisions");
+
+    // A replay to its end: focus on its finished heading, and the sentence pinned.
+    const replayed = await listenPolitely(page);
+    await page.keyboard.press("Enter");
+    const replaySummary = dock(page).getByTestId("qadi-replay-summary");
+    await expect(replaySummary).toBeFocused({ timeout: 60_000 });
+    await expect(replaySummary).toHaveText(REPLAY_FINDS);
+    await replayed.heard(REPLAY_FINDS, 60_000);
+    await journey.step("the finished replay's summary heading");
+
+    // A replay left running: away to the Roles tab before it ends and back, and the mount's polite region said its finished
+    // sentence, though the panel that pressed it was gone when it ended (125 item 10's target, ledger L-60).
+    await pressUntil(page, journey, "Shift+Tab", dockText.replay.run, named(dockText.replay.run));
+    const away = await listenPolitely(page);
+    await page.keyboard.press("Enter");
+    await expect(button(page, dockText.replay.stop)).toBeVisible();
+    await pressUntil(page, journey, "Shift+Tab", "the selected section tab", () => onSectionTab(page), { limit: 60 });
+    await toSection(page, journey, "ArrowRight", "Roles");
+    await away.heard(REPLAY_FINDS, 60_000);
+    await toSection(page, journey, "ArrowLeft", "Policies");
+    await expect(dock(page).getByTestId("qadi-replay-summary")).toHaveText(REPLAY_FINDS);
+
+    // Coverage, in the Tree view: the toggle, the `Coverage from` group, and `Reset coverage`, whose first press asks and
+    // focuses `Keep coverage counts`, which keeps them and gives focus back.
+    await pressUntil(page, journey, "Tab", dockText.diff.tree, named(dockText.diff.tree));
+    await press(page, journey, dockText.diff.tree);
+    await pressUntil(page, journey, "Tab", dockText.coverage.toggle, named(dockText.coverage.toggle));
+    await press(page, journey, dockText.coverage.toggle);
+    const from = dock(page).getByRole("group", { name: dockText.coverage.sourceGroup });
+    await expect(from).toBeVisible();
+    await pressUntil(page, journey, "Tab", dockText.coverage.recorded, named(dockText.coverage.recorded));
+    await expect(button(page, dockText.coverage.recorded)).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Tab");
+    await expect(button(page, dockText.coverage.pins)).toBeFocused();
+    await journey.step(`Tab to ${dockText.coverage.pins}`);
+    await press(page, journey, dockText.coverage.pins);
+    await expect(button(page, dockText.coverage.recorded)).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Shift+Tab");
+    await expect(button(page, dockText.coverage.recorded)).toBeFocused();
+    await journey.step(`Shift+Tab to ${dockText.coverage.recorded}`);
+    await press(page, journey, dockText.coverage.recorded);
+    await pressUntil(page, journey, "Tab", dockText.coverage.reset, named(dockText.coverage.reset));
+    await page.keyboard.press("Enter");
+    await expect(button(page, dockText.coverage.keep)).toBeFocused();
+    await expect(dock(page).getByTestId("qadi-coverage-confirm")).toBeVisible();
+    await journey.step(`Enter on ${dockText.coverage.reset} asks, focus on ${dockText.coverage.keep}`);
+    await page.keyboard.press("Enter");
+    await expect(button(page, dockText.coverage.reset)).toBeFocused();
+    await expect(dock(page).getByTestId("qadi-coverage-confirm")).toHaveCount(0);
+    await journey.step(`Enter on ${dockText.coverage.keep}, focus back on ${dockText.coverage.reset}`);
 
     await journey.finish();
   });
