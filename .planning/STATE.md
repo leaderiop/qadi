@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 12
+current_plan: 13
 status: executing
-stopped_at: Completed 128-11-PLAN.md
-last_updated: "2026-12-14T05:00:42.613Z"
+stopped_at: Completed 128-12-PLAN.md
+last_updated: "2026-12-14T05:11:40.717Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 6ec3228a808e5076974dcfedee85a93ead30cb80
+state_head: c32983b642697b8a897dd463307b38d21023895b
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 243
+  completed_plans: 244
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 12
+Current Plan: 13
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1304,6 +1304,7 @@ Progress: [█████████░] 89%
 | Phase 128 P09 | 37 min | 3 tasks | 9 files |
 | Phase 128 P10 | 16 min | 3 tasks | 11 files |
 | Phase 128 P11 | 16 min | 3 tasks | 13 files |
+| Phase 128 P12 | 8 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2533,6 +2534,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-11: The plain page's started sandbox cannot be reached: mountDevtools carries no binding seam, so J-SANDBOX-DEV walks the refused tab and the started half is open ledger row L-112, for the owner
 - [Phase 128]: 128-11: The plain page's linked guard, questions and invalidate live behind gate=linked, because two pre-phase specs pin exactly one lens box on the default page; J-LENS loads /?gate=linked
 - [Phase 128]: 128-11: Stop matrix and Stop who can are reached in development under a Slow fault; production cannot hold a run (L-114)
+- [Phase 128]: 128-12: the lens popover's sandbox holds are unreachable on every example host today (plain page refuses a sandbox, L-112; Effect UI gates are not locatable, BEH-QD-954); J-LENS asserts no hold in either build, and the holds are open ledger row L-116 for the owner
 
 ### Pending Todos
 
@@ -2665,8 +2667,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T05:00:41.023Z
-Stopped at: Completed 128-11-PLAN.md
+Last session: 2026-12-14T05:11:39.130Z
+Stopped at: Completed 128-12-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
