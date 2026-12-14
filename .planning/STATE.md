@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 10
+current_plan: 11
 status: executing
-stopped_at: Completed 128-09-PLAN.md
-last_updated: "2026-12-14T04:23:41.434Z"
+stopped_at: Completed 128-10-PLAN.md
+last_updated: "2026-12-14T04:42:54.292Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 4f9f08b7564d8f52eba66c7d631888af0c35cd42
+state_head: 338eed31392788b9a9f984168b1edbfc834b6a5e
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 241
+  completed_plans: 242
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 10
+Current Plan: 11
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1302,6 +1302,7 @@ Progress: [█████████░] 89%
 | Phase 128 P07 | 14 min | 3 tasks | 7 files |
 | Phase 128 P08 | 35 min | 3 tasks | 15 files |
 | Phase 128 P09 | 37 min | 3 tasks | 9 files |
+| Phase 128 P10 | 16 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2524,6 +2525,10 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-09: the plain page hands three revisions of docReview (catalogue newest, records 38 and 39 the earlier two), so the Policies Diff offers Compare with; the row count stays 5,042
 - [Phase 128]: 128-09: a run that must end while the tab is left is the replay (seconds), not the ~0.2 s diff, which races the way out and can pull focus back (ledger L-105)
 - [Phase 128]: 128-09: Compare with moves by ArrowDown, by type-ahead on macOS where Chromium opens the select's menu on an arrow key
+- [Phase 128]: 128-10: the remedy rows are read under the remedies grant, which the plain page's preview grants on a cookie (qadi-remedies=allow, exact 204 on /api/__remedies) that only J-SIM sets
+- [Phase 128]: 128-10: the plain page's catalogue gains docShare (editor, or an empty team list no remedy can be built for), declared before docReview, so the what-if shows its 'no remedy could be built for' footnote
+- [Phase 128]: 128-10: J-PINS reaches Clear stored pins over a seeded unreadable store in its own test, asserting Keep stored pins focused before anything else; three pins make each Remove pin outcome reachable
+- [Phase 128]: 128-10: J-SIM's failed contracts are ledger rows L-108 (run unannounced), L-109 (Why the simulation failed only for a defect), L-110 (Remove chip loses focus), L-111 (.qd-sim cuts a ring)
 
 ### Pending Todos
 
@@ -2656,8 +2661,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T04:23:35.097Z
-Stopped at: Completed 128-09-PLAN.md
+Last session: 2026-12-14T04:42:52.701Z
+Stopped at: Completed 128-10-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
