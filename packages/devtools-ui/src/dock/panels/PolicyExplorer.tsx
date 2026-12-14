@@ -323,6 +323,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: Po
             key={`${entry.label}-${index}`}
             className={index === snapshot.railIndex ? "qd-rail-item qd-rail-item--selected" : "qd-rail-item"}
             type="button"
+            aria-current={index === snapshot.railIndex ? "true" : undefined}
             data-testid="qadi-policy-rail-item"
             onClick={() => session.choose(entry.policy)}
           >

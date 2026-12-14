@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.12                                            |
+> | Revision       | 1.13                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -1064,12 +1064,14 @@ A real screen-reader pass has not been made. Specified in ADR-QD-242.
 ```
 REQUIREMENT: A rule of `ISLAND_CSS` draws a state by colour when it is a state modifier (a `--modifier` class, an
              `[aria-*]` selector, or a `:hover` or `:focus-visible` selector) and it either sets `background`,
-             `background-color` or `box-shadow`, or changes only the colour of a border or outline its base rule
-             already draws (from `transparent` included). A state modifier that adds a border or outline of its
-             own, with a width and a style, is held by the platform: forcing changes its colour and keeps its line.
+             `background-color` or `box-shadow`, or changes only the colour of a border or outline: it sets the
+             line's colour and gives it no width or style of its own, so the colour lands on the line its base
+             rule draws (from `transparent` included). A state modifier that adds a border or outline of its own,
+             with a width and a style, is held by the platform: forcing changes its colour and keeps its line.
 
-REQUIREMENT: Every state drawn by colour MUST have a rule inside the `@media (forced-colors: active)` block of its
-             stylesheet section (shell, log, panels, lens, banner), written in system colour keywords only
+REQUIREMENT: Every state drawn by colour that the tables below do not hold by the platform or name as colour that
+             is not a state MUST have a rule inside an `@media (forced-colors: active)` block of its stylesheet
+             section (shell, log, panels, lens, banner), written in system colour keywords only
              (`Highlight`, `HighlightText`, `CanvasText`, `Canvas`, `ButtonText`, `GrayText`), and MUST carry
              the state by a cue that is not colour: a bar, a line style, a frame, a shape, a weight, or the
              state's own words and ARIA state.
@@ -1080,33 +1082,85 @@ REQUIREMENT: `forced-color-adjust: none` MUST appear only on a pure graphic (a s
              property its rule touches to a system keyword. Text and controls otherwise keep the platform's
              forcing.
 
-REQUIREMENT: Every state modifier of `ISLAND_CSS` MUST stand in exactly one of three closed tables: a state that
-             gains a forced-colours rule, a state held by the platform, or colour that is not a state (with its
-             reason). A state modifier in none of them fails, and so does a row naming a selector the stylesheet
-             no longer has.
+REQUIREMENT: Every state modifier of `ISLAND_CSS` that draws its state by colour MUST stand in exactly one of
+             three closed tables: a state that gains a forced-colours rule, a state held by the platform, or
+             colour that is not a state (with its reason). A state modifier drawn by colour in none of them or
+             in two fails, and so does a row naming a selector the stylesheet no longer has outside its
+             forced-colours blocks.
 ```
 
 **Must not**: rest a state's meaning on an author colour; hide the platform scrollbar of either tablist (no
 `scrollbar-width: none`, no `::-webkit-scrollbar` rule), which is the overflow cue under forced colours; draw ERROR with
 DENY's treatment (INV-QD-006); or put `forced-color-adjust: none` on text or a control the tables do not name.
 
-The states that gain a rule are the ones forcing drops, listed in 128-UI-SPEC's Table A: the focus ring (`outline-color:
-Highlight`), the selected log row, the open who-can row and the selected rail policy (a `3px solid Highlight` bar; the rail
-button gains `aria-current="true"`, so the selection is no longer carried by colour alone), the differing pair row and the
-flipped node or changed what-if row (a `3px dashed CanvasText` bar), the continuation row (dotted), the pressed toggle or
-segment (`Highlight` with `HighlightText`), the selected tab of both tablists (a `Highlight` underline, with the base tab's
-underline `Canvas`), the four verdict tags (ALLOW framed solid, DENY inverted, ERROR framed dashed, NO DECISION framed
-dotted in `GrayText`), the status dots (filled circle, ring, filled square, thin grey ring), the resize separator, the trace
-bars (solid, hatched, empty frame, dashed frame by outcome), the failed sequence arrow (dotted and heavier) and the lens flash
-(the ring stands off the element). The rules that already exist stay: the lens outlines, the matrix cell, the coverage
-swatches and the banner. Which keyword survives the platform's forcing is settled by the forced-colours journey's reading
-of each computed style in Chromium, not by this text; where it finds a keyword replaced, that one element takes
-`forced-color-adjust: none` and its table row says so.
+The three tables, as the stylesheet states them. **Table A: states that gain a forced-colours rule.**
+
+| State (selector) | Forced-colours rule | Cue that is not colour |
+|------------------|---------------------|------------------------|
+| Focus ring (`:focus-visible`, `[data-programmatic-focus]`) | `outline-color: Highlight` (style, width and offset unchanged) | The 2px solid line itself |
+| Selected log row (`.qd-row--selected`), open who-can row (`.qd-whocan-row--selected`), selected rail policy (`.qd-rail-item--selected`) | `border-left: 3px solid Highlight` | The bar; `aria-selected="true"`, the disclosure's `aria-expanded`, and `aria-current="true"` on the selected rail button, the others carrying none |
+| Differing pair row (`.qd-row--differs`), flipped node (`.qd-node--flipped`), changed what-if row (`.qd-whatif-row--changed`) | `border-left: 3px dashed CanvasText` | The dashed bar; the `⇅ differs` and `flipped` words |
+| Continuation row (`.qd-row--continues`) | `border-left: 3px dotted CanvasText` | The dotted bar; the `⇅` glyph |
+| A selected row that also differs or continues | The selected row's solid `Highlight` bar, last in the log's block, wins by source order | As the selected row |
+| Pressed toggle or segment (`.qd-button[aria-pressed="true"]`, `.qd-button.qd-button--on`) | `background: Highlight; color: HighlightText; border-color: Highlight` | Weight 600; `aria-pressed="true"` |
+| Tabs of both tablists (`.qd-tab`, `.qd-tab[aria-selected="true"]`) | Every tab `border-bottom-color: Canvas`; the selected tab `border-bottom-color: Highlight` | The underline's presence; weight 600; `aria-selected="true"` |
+| Verdict tag ALLOW (`.qd-verdict--allow`) | `border: 1px solid CanvasText` | The word `ALLOW`; a solid frame |
+| Verdict tag DENY (`.qd-verdict--deny`) | `forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText` | The word `DENY`; the inverted fill, still the strongest mark; weight 600 |
+| Verdict tag ERROR (`.qd-verdict--error`) | `border: 1px dashed CanvasText` | The word `ERROR`; a dashed frame, never DENY's treatment (INV-QD-006) |
+| Verdict tag NO DECISION (`.qd-verdict--none`) | `border: 1px dotted GrayText` | The words `NO DECISION`; a dotted frame |
+| Status dot Healthy (`.qd-strip-dot--healthy`) | `forced-color-adjust: none; background: CanvasText; border-color: CanvasText` | A filled circle; the item's words |
+| Status dot Warn (`.qd-strip-dot--warn`) | `forced-color-adjust: none; background: Canvas; border: 2px solid CanvasText` | A ring; the item's words |
+| Status dot Absent (`.qd-strip-dot--absent`) | `forced-color-adjust: none; background: CanvasText; border-color: CanvasText; border-radius: 0` | A filled square; the item's words |
+| Status dot Not handed and Muted (`.qd-strip-dot--not-handed`, `.qd-strip-dot--muted`) | `forced-color-adjust: none; background: Canvas; border-color: GrayText` | A thin grey ring; the item's words |
+| Resize separator (`.qd-separator`; `:hover`, `:focus-visible` and `.qd-separator--dragging`) | `forced-color-adjust: none; background-color: CanvasText`; while active `background-color: Highlight` | The 4px line; the focus ring when focused; `role="separator"` with its value |
+| Trace bar evaluate (`.qd-trace-bar--evaluate`) | `forced-color-adjust: none; background: GrayText` | The row's `outcome` words |
+| Trace bar answered (`.qd-trace-bar--answered`) | `forced-color-adjust: none; background: CanvasText` | A solid bar; the `outcome` words |
+| Trace bar failed (`.qd-trace-bar--failed`) | `forced-color-adjust: none; border: 1px solid CanvasText; background: repeating-linear-gradient(135deg, CanvasText 0 1px, Canvas 1px var(--qd-space-xs))` | A hatched bar; the `outcome` words |
+| Trace bar interrupted (`.qd-trace-bar--interrupted`) | `forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText` | An empty frame; the `outcome` words |
+| Trace bar in flight (`.qd-trace-bar--in-flight`) | `forced-color-adjust: none; background: Canvas; border: 1px dashed CanvasText` | A dashed empty frame; the `outcome` words |
+| Sequence arrow failed (`.qd-trace-arrow--failed`) | `border-top: 2px dotted CanvasText` | A dotted, heavier line; the message's words |
+| Lens flash (`.qd-lens-box--flash`) | `outline-offset: 4px` | The ring stands off the element while it flashes |
+
+**Table B: states held by the platform**, a line of their own surviving forcing, or a forced-colours rule that predates
+Table A.
+
+| State (selector) | Why no new rule |
+|------------------|-----------------|
+| `.qd-pin--fail` | Adds `border-left: 3px solid`; the `FAIL` tag carries the words |
+| `.qd-insp-panel--error`, `.qd-notice`, `.qd-stop`, `.qd-stop-restart` | Each draws its own 1px border; the title and words carry the state |
+| `.qd-guard--picked` | Adds `border-left: 2px solid`; forcing keeps the line |
+| `.qd-trace-arrow--answered`, `.qd-trace-arrow--inFlight` | A dashed line and no line differ by style, not colour |
+| `.qd-button[aria-disabled="true"]` | Opacity, which forcing keeps; `aria-disabled` carries it |
+| `.qd-node--unreached` | `--qd-muted` ink, which forcing turns to `CanvasText`; its dotted mark and `never resolved` words carry it |
+| `.qd-lens-box--allowed`, `--denied`, `--checking`, `--failed`, `--hovered`, `--picked`, `--empty` | The lens's own forced-colours rule: solid `Highlight`, dashed, dotted and double `CanvasText`; hover and pick by width; the empty caret keeps its outline |
+| `.qd-matrix-cell--selected` | Its own forced-colours rule: `border-left: 3px solid Highlight` |
+| `.qd-cov--reached`, `.qd-cov--reached > .qd-cov-swatch`, `.qd-cov--unreached > .qd-cov-swatch` | The swatches' own forced-colours rule: solid and dashed `CanvasText` frames; the summary's words |
+| `:host(.qd-banner-host)` | Its own forced-colours rule: `Canvas`, `CanvasText`, a 3px solid frame; the region's words |
+
+**Table C: colour that is not a state.**
+
+| Selector | Reason |
+|----------|--------|
+| `.qd-row--even` | Zebra striping is decoration; it carries nothing |
+| `.qd-row--header` | Structure: the header row's `columnheader` role and its words carry it |
+| `.qd-button:hover` | Feedback under the pointer, not a state the button holds |
+| `.qd-button--primary`, `.qd-button--primary:hover`, `.qd-button--destructive` | Emphasis; the words name the action, and a forced-colours page draws each as every other button |
+| `.qd-card--empty` | A card variant: its own dashed frame and title carry it |
+| `.qd-tag--muted`, `.qd-ink--allow`, `--deny`, `--error`, `--none`, `.qd-pill-allow`, `.qd-pill-deny`, `.qd-pill-failed`, `.qd-pill-hint`, `.qd-pair--differs` | Text tones beside their own words; forcing turns the ink into `CanvasText` and the words stay |
+| `.qd-mark`, `.qd-pill-mark` | The identity mark, not a state |
+| `.qd-tablist`, `.qd-subtabs` | Their overflow cue: forcing drops gradients, and the platform's own scrollbar, never hidden, is the cue |
+
+Which keyword survives the platform's forcing is settled by the forced-colours journey's reading of each computed style in
+Chromium, not by this text; where it finds a keyword replaced, that one element takes `forced-color-adjust: none` and its
+table row says so.
 
 **Tests**:
 
 - `packages/devtools-ui/test/styles/ForcedColours.test.ts`: the three closed tables, read against every state modifier of
-  `ISLAND_CSS`, in both directions.
+  `ISLAND_CSS` that draws by colour, in both directions, with a planted modifier refused, and each Table A rule pinned
+  declaration by declaration.
+- `packages/devtools-ui/test/dock/PolicyRail.test.ts`: the selected rail button carries `aria-current="true"` and the
+  other none, and the mark follows a new selection.
 - `examples/plain-page/e2e/journeys/forced-colours.spec.ts`: under `page.emulateMedia({ forcedColors: "active" })`, the
   computed style of each state the journeys reach.
 
