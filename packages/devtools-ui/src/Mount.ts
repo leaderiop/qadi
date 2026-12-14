@@ -514,7 +514,7 @@ export const mountIsland = (
       },
     };
     // The lens and the renderer are the run's: its scope closing removes the overlay, its listeners and the drawn tree.
-    // A rebuilt dock opens on the tab the replaced one showed, and takes focus only where the replaced one held it.
+    // A rebuilt dock opens on the tab the replaced one showed, and takes focus at its first commit only where the replaced one held it.
     const draw = (self: Run, carry?: Carry): Effect.Effect<void> =>
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
@@ -528,8 +528,8 @@ export const mountIsland = (
         });
         drawn = self;
         if (carry?.focused !== true) return;
-        yield* nextFrame;
-        root.querySelector<HTMLElement>(SELECTED_TAB)?.focus();
+        // Forked into the run's scope, so a renderer that never commits leaves no fiber once the run closes (BEH-QD-1079).
+        yield* Effect.forkScoped(Deferred.await(committed).pipe(Effect.andThen(Effect.sync(() => focusSelectedTab(root)))));
       }).pipe(Scope.provide(self.scope));
     outer = { scope, draw };
     yield* draw(first);

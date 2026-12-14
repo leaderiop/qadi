@@ -595,6 +595,7 @@ describe("the live regions (DVISL-04, BEH-QD-944)", () => {
           announcer: { polite, alert, announce: () => undefined },
           ids: { tabs: TAB_ORDER.map((tab) => ({ tab, id: `own-${tab}` })), panel: "own-panel", guards: "own-guards", logTitle: "own-log-title" },
           viewport: { subscribe: () => () => undefined, width: () => 1000, height: () => 800 },
+          onFirstCommit: () => undefined,
         }),
       ),
     );

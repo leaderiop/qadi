@@ -441,24 +441,22 @@ describe("the production subject-change rows (ADR-QD-245, DVPRE-03)", () => {
     button.focus();
     await inAct(() => handle.configure({ ...options, subjectKey: "carol" }));
     await inAct(() => vi.waitFor(() => expect(outcomes.length).toBe(3)));
-    await framesPass();
+    await firstCommit(root);
 
     expect(document.activeElement).toBe(button);
   });
 });
 
-/**
- * The frames the dock waits through before it gives up on focusing its tab, and two more: counted in animation frames,
- * the unit the wait itself is counted in, so a slow runner passes them as slowly as the dock does.
- */
-const FOCUS_FRAMES = 10;
-const framesPass = async (): Promise<void> => {
-  for (let frame = 0; frame < FOCUS_FRAMES + 2; frame += 1) {
-    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  }
-};
-
 const SELECTED = '[role="tab"][aria-selected="true"]';
+
+/**
+ * The dock's first commit has run, and so has any focus it hands on: the selected tab is drawn, and one task has passed
+ * for the fiber the commit resumed. Focus waits on that commit and counts no frame (BEH-QD-1079).
+ */
+const firstCommit = async (root: () => ShadowRoot | null | undefined): Promise<void> => {
+  await vi.waitFor(() => expect(root()?.querySelector(SELECTED)).not.toBeNull());
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+};
 
 /** Mounts over a held probe with `focus` the element the page has focused at the chord. */
 const focusCase = async (focused: (document: Document) => HTMLElement) => {
@@ -503,7 +501,7 @@ describe("the focus rule after a lazy open (ADR-QD-245, DVPRE-03)", () => {
     hosts.push(input);
     input.focus();
     await finish();
-    await framesPass();
+    await firstCommit(() => element.children[0]?.shadowRoot);
     expect(element.children.length).toBe(1);
     expect(document.activeElement).toBe(input);
   });
@@ -520,7 +518,7 @@ describe("the focus rule after a lazy open (ADR-QD-245, DVPRE-03)", () => {
     const { element, finish } = await focusCase(() => first);
     second.focus();
     await finish();
-    await framesPass();
+    await firstCommit(() => element.children[0]?.shadowRoot);
 
     expect(element.children.length).toBe(1);
     expect(inner.activeElement).toBe(second);
