@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 24
+current_plan: 25
 status: executing
-stopped_at: Completed 128-23-PLAN.md
-last_updated: "2026-12-14T10:06:27.485Z"
+stopped_at: Completed 128-24-PLAN.md
+last_updated: "2026-12-14T10:41:02.605Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 454e3b50b495d430a47c1e540765d291228b53a8
+state_head: 66c1838334afe64ef912ff3a411bae9c16329442
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 255
+  completed_plans: 256
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 24
+Current Plan: 25
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1316,6 +1316,7 @@ Progress: [█████████░] 89%
 | Phase 128 P21 | 47 min | 3 tasks | 19 files |
 | Phase 128 P22 | 13 min | 3 tasks | 6 files |
 | Phase 128 P23 | 8 min | 3 tasks | 4 files |
+| Phase 128 P24 | 29min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2570,6 +2571,9 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-22: the CLI-served dock opens itself on load, so its keyboard pass closes it to the pill and reopens it by the chord; the strip is read, not focused; the newsroom Axe.ts parses axe's element copy without style attributes so a strict style-src page sees no violation of the scan's own
 - [Phase 128]: 128-23: the bench criteria reader has one --measures form beside the vitest form, with a closed MEASURES table; a measure outside it in a criterion, record or run is refused (exit 2), a missing judged measure is a MISS, bounds inclusive
 - [Phase 128]: 128-23: plan 24's harness writes run files { scope: { measure: value } }, each scope in one file, names exactly as feed.criteria.json; focus_kept a boolean
+- [Phase 128]: 128-24: the bench feed's live phase starts on POST /api/__bench-live once the backlog is drawn, so a throttled page is measured under the traffic
+- [Phase 128]: 128-24: the harness names a focused row by its record, not aria-rowindex, and starts presses 200 rows down, because capacity eviction at 500 records/s shifts indexes
+- [Phase 128]: 128-24: measured F3 heap_growth_ratio about 3.9 (bound 1.5) and F4 throttled frame p95 100 ms (bound 66.8) are open misses, never retuned bounds
 
 ### Pending Todos
 
@@ -2703,8 +2707,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T10:06:25.598Z
-Stopped at: Completed 128-23-PLAN.md
+Last session: 2026-12-14T10:41:00.886Z
+Stopped at: Completed 128-24-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
