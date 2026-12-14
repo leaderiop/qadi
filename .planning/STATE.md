@@ -4,19 +4,19 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 9
+current_plan: 10
 status: executing
-stopped_at: Completed 128-08-PLAN.md
-last_updated: "2026-12-14T03:43:37.631Z"
+stopped_at: Completed 128-09-PLAN.md
+last_updated: "2026-12-14T04:23:41.434Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: c1b20ae0ac32324a568c8c46d1f1f6ecf79a3608
+state_head: 4f9f08b7564d8f52eba66c7d631888af0c35cd42
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 240
-  percent: 88
+  completed_plans: 241
+  percent: 89
 ---
 
 # Project State
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 9
+Current Plan: 10
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
 
-Progress: [█████████░] 88%
+Progress: [█████████░] 89%
 
 
 ## Performance Metrics
@@ -1301,6 +1301,7 @@ Progress: [█████████░] 88%
 | Phase 128 P06 | 5 min | 3 tasks | 8 files |
 | Phase 128 P07 | 14 min | 3 tasks | 7 files |
 | Phase 128 P08 | 35 min | 3 tasks | 15 files |
+| Phase 128 P09 | 37 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2520,6 +2521,9 @@ Progress: [█████████░] 88%
 - [Phase 128]: 128-07: J-MODAL asserts ADR-QD-242's recorded host-modal behaviour: the chord toggles the dock's state under showModal() but moves no focus, and the dock takes none until the dialog closes
 - [Phase 128]: 128-08: a journey step the island fails today is left out at the finest grain, a LeftOut stop (focus still asserted) or one judge line via Journey.excuse, each naming an open ledger row (L-99 to L-101) for plan 27
 - [Phase 128]: 128-08: the plain page's fixture shapes the records the Inspector and Changes journeys need (decision 0's port calls, a calibrating two-leaf denial at 20, a question re-asked at 30 and 40); the no-cookie answers are unchanged
+- [Phase 128]: 128-09: the plain page hands three revisions of docReview (catalogue newest, records 38 and 39 the earlier two), so the Policies Diff offers Compare with; the row count stays 5,042
+- [Phase 128]: 128-09: a run that must end while the tab is left is the replay (seconds), not the ~0.2 s diff, which races the way out and can pull focus back (ledger L-105)
+- [Phase 128]: 128-09: Compare with moves by ArrowDown, by type-ahead on macOS where Chromium opens the select's menu on an arrow key
 
 ### Pending Todos
 
@@ -2652,8 +2656,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T03:43:35.786Z
-Stopped at: Completed 128-08-PLAN.md
+Last session: 2026-12-14T04:23:35.097Z
+Stopped at: Completed 128-09-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
