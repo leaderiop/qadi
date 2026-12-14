@@ -83,7 +83,7 @@ function Encoded({ text, announce }: { readonly text: string; readonly announce:
           </span>
         )}
       </div>
-      <pre className="qd-raw-json" tabIndex={0} aria-label={RAW_JSON_BLOCK_LABEL} ref={block} data-testid="qadi-raw-json-text">
+      <pre className="qd-raw-json" tabIndex={0} role="region" aria-label={RAW_JSON_BLOCK_LABEL} ref={block} data-testid="qadi-raw-json-text">
         {text}
       </pre>
     </>

@@ -247,7 +247,8 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-insp-lead, .qd-insp-trail { margin: var(--qd-space-xs) 0 0; }`,
   `.qd-duty-kind { margin-left: var(--qd-space-xs); }`,
   `.qd-node { padding-left: calc(var(--qd-depth) * var(--qd-space-md)); }`,
-  `.qd-node--unreached { opacity: 0.55; }`,
+  // Muted ink, never opacity: an unreached node's words keep the 4.5:1 text ratio (axe, INV-QD-517), and its dotted mark and `never resolved` words carry the state.
+  `.qd-node--unreached { color: var(--qd-muted); }`,
   `.qd-node--flipped { background: var(--qd-warn-tint); }`,
   `.qd-changes { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }`,
   `.qd-changes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,

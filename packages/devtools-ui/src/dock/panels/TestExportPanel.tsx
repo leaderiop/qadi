@@ -144,6 +144,7 @@ function Block(props: {
       <pre
         className={bounded ? "qd-raw-json qd-export-text qd-export-text--bounded" : "qd-raw-json qd-export-text"}
         tabIndex={0}
+        role="region"
         aria-label={block.blockLabel}
         ref={pre}
         data-testid="qadi-test-export-text"
