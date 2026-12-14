@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 19
+current_plan: 20
 status: executing
-stopped_at: Completed 128-18-PLAN.md
-last_updated: "2026-12-14T07:15:42.786Z"
+stopped_at: Completed 128-19-PLAN.md
+last_updated: "2026-12-14T07:53:26.863Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 0e253efe2ea7b41871f8617ee868093588a9f8ad
+state_head: f1357889b9b5020c38b18e3367abacc408fea79b
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 250
+  completed_plans: 251
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 19
+Current Plan: 20
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1311,6 +1311,7 @@ Progress: [█████████░] 89%
 | Phase 128 P16 | 13 min | 3 tasks | 6 files |
 | Phase 128 P17 | 12 min | 3 tasks | 11 files |
 | Phase 128 P18 | 11 min | 3 tasks | 11 files |
+| Phase 128 P19 | 35min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2552,6 +2553,10 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-16: the journey judge's ring check reads the page's (forced-colors: active) media per step and expects the computed Highlight under it
 - [Phase 128]: 128-17: the Log's id and cause cells' description spans are aria-hidden, so Chromium's tree holds the sentence once (as the description, not again in the name); the erased mark's span stays in the resource cell's content
 - [Phase 128]: 128-18: DescriptionCarrier.test.ts reads the whole dock root in every described state; the erased mark's announced carrier goes to plan 27 (pre-phase pin LogColumns.test.ts:48-51)
+- [Phase 128]: 128-19: the tablists' fill stays the background shorthand with the four gradients as longhands, so the pre-phase pin InspectorViews.test.ts:194 holds; BEH-QD-1078 R5 states that form
+- [Phase 128]: 128-19: below a 400 px container a panel's padding is --qd-space-sm, and the Log grid keeps a header and four rows, so the matrix and the Log fit 280 px and 320 px without changing a pinned value
+- [Phase 128]: 128-19: useInputInView scrolls a chip editor's focused input back into view after a chip wraps its row (AGENTS.md section 13's fifth scrollIntoView)
+- [Phase 128]: 128-19: axe accepts tabs and tab counts undecided over R5's gradient (three INCOMPLETE_ACCEPTED rows, one measured reason)
 
 ### Pending Todos
 
@@ -2685,8 +2690,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T07:15:40.139Z
-Stopped at: Completed 128-18-PLAN.md
+Last session: 2026-12-14T07:53:24.115Z
+Stopped at: Completed 128-19-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
