@@ -8,10 +8,22 @@
  *
  * The decisions route is the server's stream of its own decisions; the sandbox never asks it for an answer, so no spec here
  * counts a request to it as a decision the sandbox took.
+ *
+ * The last case reaches the lens popover's sandbox holds by keyboard alone (DVVER-01; the 128 UI-SPEC's J-LENS row in
+ * development with the sandbox on), every key judged by the journey's `step` (`../support/Journey.ts`): only a React host can,
+ * because a hold needs a started sandbox and a guard the lens can locate, and the plain page has no binding to start one while the
+ * Effect UI newsroom's guards register no element.
  */
 import { DECISIONS_ROUTE_PATH } from "@qadi/core";
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Locator, Page } from "@playwright/test";
+import { dockText } from "@qadi/devtools";
+import { devtoolsPath } from "@qadi/http";
+import type { Excuse, Journey } from "../support/Journey.ts";
+import { startJourney } from "../support/Journey.ts";
+
+/** The default toggle chord, pressed by code, which Alt+Shift+Q on macOS does not change. */
+const TOGGLE_CHORD = "Alt+Shift+KeyQ";
 
 const EDITOR = "any subject holding role Editor";
 const COOKIE = "qadi-newsroom-user";
@@ -197,5 +209,161 @@ test.describe("the sandbox in the Next newsroom's development dock", () => {
     // Released, the page's own re-check lands, and it is the server's answer for the revoked standing: the seed was never the last word.
     release();
     await expect(standing).toHaveAttribute("data-state", "Denied", { timeout: 15_000 });
+  });
+});
+
+/** Where the document's focus is: an island root (the dock's, the lens overlay's, the banner's) or the host page, and what it is on. */
+interface Focus {
+  readonly root: "dock" | "lens" | "banner" | "host";
+  readonly name: string;
+  readonly role: string | null;
+  readonly testId: string | null;
+  readonly sectionTab: boolean;
+}
+
+/** Reads the document's focus through the island's roots: the dock's host is the element whose open root holds `.qd-root`. */
+const focusOf = (page: Page): Promise<Focus> =>
+  page.evaluate(() => {
+    const dockHost = Array.from(document.querySelectorAll("div")).find((element) => (element.shadowRoot?.querySelector(".qd-root") ?? null) !== null);
+    const roots = [
+      ["dock", dockHost?.shadowRoot],
+      ["lens", document.querySelector(".qd-lens-host")?.shadowRoot],
+      ["banner", document.querySelector(".qd-banner-host")?.shadowRoot],
+    ] as const;
+    const read = (root: Focus["root"], active: Element | null): Focus => ({
+      root,
+      name: (active?.getAttribute("aria-label") ?? active?.textContent ?? "").trim(),
+      role: active?.getAttribute("role") ?? null,
+      testId: active?.getAttribute("data-testid") ?? null,
+      sectionTab: active?.closest('[role="tablist"]')?.getAttribute("aria-label") === "Qadi devtools sections",
+    });
+    for (const [name, root] of roots) {
+      const active = root?.activeElement ?? null;
+      if (active !== null) return read(name, active);
+    }
+    return read("host", document.activeElement);
+  });
+
+/** Presses `key` until the focus `reached` names, judging each stop in the root focus is in, within `limit` presses. */
+const pressTo = async (
+  page: Page,
+  journey: Journey,
+  key: string,
+  what: string,
+  reached: (focus: Focus) => boolean,
+  limit = 40,
+  excuse?: Excuse,
+): Promise<void> => {
+  for (let presses = 1; ; presses += 1) {
+    expect(presses, `${what} is reached within ${String(limit)} presses of ${key}`).toBeLessThanOrEqual(limit);
+    await page.keyboard.press(key);
+    const focus = await focusOf(page);
+    await journey.step(`${key} ${String(presses)} towards ${what}`, { root: focus.root, ...(excuse === undefined ? {} : { excuse }) });
+    if (reached(focus)) return;
+  }
+};
+
+/**
+ * `Another subject`, pressed while the page's own subject is chosen, draws the start card's refusal line above it ("choose a
+ * subject"), which pushes the button it was pressed on past the dock body's bottom edge, and nothing scrolls it back: a contract
+ * the island fails today (ledger L-118, found by this case, closed by the fix wave, which removes this excuse). Only that step's
+ * out-of-view lines are excused; its other checks, and every other step, stand.
+ */
+/**
+ * The way from the dock to the popover passes `Show sandbox lane`, the Sandbox tab's last control, which Tab scrolls to the dock
+ * body's bottom edge, where its ring is cut: the body's `scroll-padding` cannot make room past the end of what it scrolls (ledger
+ * L-113, closed by the fix wave, which removes this excuse). Only that line is excused, on the walks that pass it.
+ */
+const RING_CUT_AT_THE_END = { lines: ["the ring box against div.qd-dock-body"], ledger: "L-113" };
+
+const PUSHED_BELOW_THE_EDGE = {
+  lines: ["the border box against the viewport", "the border box against div.qd-dock-body", "the ring box against div.qd-dock-body"],
+  ledger: "L-118",
+};
+
+test.describe("the lens popover's sandbox holds by keyboard (DVVER-01)", () => {
+  // The 128 UI-SPEC's W-1280 (1280 by 800, the default 320 px bottom dock), the width every keyboard journey is judged at.
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the guard picked by keyboard, a sandbox started by keyboard, and Hold Pending and Hold Rechecking each pressed and released in its popover", async ({
+    baseURL,
+    context,
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await signIn(context, baseURL, "hakim");
+    // The page's own re-check reads the revoked standing and turns the guard's control into its denied sentence; held, the guard
+    // keeps the server's seed, so it holds a control the keyboard can reach for the lens to pick (the third case above holds it so).
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/ports/**", async (route) => {
+      await held;
+      await route.continue();
+    });
+    const journey = await startJourney(page);
+    await page.goto("/edge/divergent");
+    const fileToTheDesk = page.getByRole("button", { name: "File to the desk" });
+    await expect(fileToTheDesk).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('button[data-focus="pill"]')).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("Tab");
+    await journey.step("the page's first control", { root: "host" });
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(dock(page)).toBeVisible();
+    await expect.poll(async () => (await focusOf(page)).sectionTab).toBe(true);
+    await journey.step("the selected tab after the chord");
+
+    // The lens on, then the guard's own control reached by Shift+Tab out of the dock, and Enter on it picks the guard.
+    await pressTo(page, journey, "Tab", "Lens", (focus) => focus.root === "dock" && focus.name.endsWith("Lens"));
+    await page.keyboard.press("Enter");
+    await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "true");
+    await journey.step("Enter on Lens");
+    await pressTo(page, journey, "Shift+Tab", "File to the desk", (focus) => focus.root === "host" && focus.name === "File to the desk", 60);
+    await page.keyboard.press("Enter");
+    await expect(popover(page).getByRole("button", { name: "Close guard details" })).toBeVisible();
+    await expect.poll(async () => (await focusOf(page)).root).toBe("lens");
+    await journey.step("Enter on the guard's control opens its popover", { root: "lens" });
+    // The control: no sandbox yet, so the popover offers no hold.
+    await expect(popover(page).getByRole("button", { name: dockText.sandbox.holdPending })).toHaveCount(0);
+
+    // Back into the dock by Shift+Tab, the Sandbox tab by its arrows, and the sandbox started as an editor role.
+    await pressTo(page, journey, "Shift+Tab", "the dock's selected tab", (focus) => focus.root === "dock" && focus.sectionTab, 60);
+    await pressTo(page, journey, "ArrowRight", "the Sandbox tab", (focus) => focus.sectionTab && focus.name.startsWith(dockText.sandbox.tab), 12);
+    await pressTo(page, journey, "Tab", dockText.sandbox.anotherSubject, (focus) => focus.name === dockText.sandbox.anotherSubject);
+    await page.keyboard.press("Enter");
+    await expect(dock(page).getByTestId("qadi-sandbox-another")).toHaveAttribute("aria-pressed", "true");
+    await journey.step(`Enter on ${dockText.sandbox.anotherSubject}`, { excuse: PUSHED_BELOW_THE_EDGE });
+    await pressTo(page, journey, "Tab", dockText.sandbox.subject, (focus) => focus.testId === "qadi-sandbox-subject");
+    await page.keyboard.type(EDITOR);
+    await expect(dock(page).getByTestId("qadi-sandbox-subject").locator("option:checked")).toHaveText(EDITOR);
+    await journey.step(`${EDITOR} typed into ${dockText.sandbox.subject}`);
+    await pressTo(page, journey, "Shift+Tab", dockText.sandbox.start, (focus) => focus.name === dockText.sandbox.start);
+    await page.keyboard.press("Enter");
+    await expect(banner(page)).toBeVisible();
+    await expect.poll(async () => (await focusOf(page)).testId).toBe("qadi-sandbox-heading");
+    await journey.step(`Enter on ${dockText.sandbox.start} focuses the on heading`);
+
+    // The popover, still open on the pick, now offers the holds: each pressed with Enter and released with Release hold.
+    for (const [hold, held] of [
+      [dockText.sandbox.holdPending, "Held Pending."],
+      [dockText.sandbox.holdRechecking, "Held Rechecking."],
+    ] as const) {
+      await pressTo(page, journey, "Tab", hold, (focus) => focus.root === "lens" && focus.name === hold, 90, RING_CUT_AT_THE_END);
+      await page.keyboard.press("Enter");
+      await expect(popover(page).getByTestId("qadi-popover-held")).toHaveText(held);
+      await journey.step(`Enter on ${hold}`, { root: (await focusOf(page)).root });
+      if ((await focusOf(page)).name !== dockText.sandbox.releaseHold) {
+        await pressTo(page, journey, "Tab", dockText.sandbox.releaseHold, (focus) => focus.root === "lens" && focus.name === dockText.sandbox.releaseHold, 90, RING_CUT_AT_THE_END);
+      }
+      await page.keyboard.press("Enter");
+      await expect(popover(page).getByTestId("qadi-popover-held")).toHaveCount(0);
+      await expect(popover(page).getByRole("button", { name: hold })).toBeVisible();
+      await journey.step(`Enter on ${dockText.sandbox.releaseHold} after ${hold}`, { root: (await focusOf(page)).root });
+    }
+    // This server mounts no who-can route (`src/server/layer.ts` grants remedies and why-not only): the dock's grant probe is
+    // answered 404, which is how it learns the grant is absent, and only that failed load is not the journey's console error.
+    await journey.finish({ unmounted: [devtoolsPath("whoCan", "/api")] });
+    release();
   });
 });
