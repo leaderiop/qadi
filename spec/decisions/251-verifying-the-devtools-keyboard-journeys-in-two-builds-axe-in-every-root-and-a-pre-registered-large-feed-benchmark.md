@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -367,7 +367,131 @@ and `node scripts/surface-diff.mjs compare` against the phase's base snapshot, w
 
 ## Measured
 
-Plan 25 of phase 128 fills this section with the harness's first printed run against the criteria above.
+The harness's first measured run, by plan 25 of phase 128 (CCR-QD-608): `pnpm --filter @qadi/example-plain-page bench < /dev/null`, three
+times on one commit, every line the reader (`node scripts/bench/criteria.mjs --measures`, section l) printed kept verbatim. The plan
+directory's `128-bench-run.txt` holds the same lines. No bound, measure or scope was changed after a measurement, and a miss is a miss.
+
+**Host and inputs.** macOS 26.6.2 on an Apple M3 Pro (12 cores, 36 GB), `Darwin arm64`, Node v26.13.0, Chromium 158.0.8127.18
+headless from Playwright 1.65.0, Vite 8.1.5. The measured commit is `a836e424f067bba5c748b87c6a15085f23a45ea4`, and
+`feed.criteria.json` is the file committed in `f606771c7248ddd7086e63e895e8fcf812f37a7c`, unchanged since. The host was shared with
+other work: the harness prints the load average (1, 5 and 15 minutes) as each scope starts, and the 1-minute figure was 10 to 31 over
+these runs. A timing here is this host's on that day.
+
+**The printed lines.** Columns, tab-separated: criterion, measure, value, operator, bound, verdict, scope. A record prints `-` for
+its operator and bound and `RECORDED` for its verdict.
+
+```text
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 1 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	33.30000000000018	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	47	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.40000000000009	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	66.60000002384186	<=	100	PASS	rate_500
+F1	longest_task_ms	63	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	482.39999997615814	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7342557640102867	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.60000000000036	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	117.79999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	150	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	25.200000047683716	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	224.19999992847443	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	33.19999999999891	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	49.300000071525574	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.400000000001455	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	71.20000004768372	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	84	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.5983345055224034	-	-	RECORDED	dev_rate_500
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 2 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	33.29999999999927	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	42.799999952316284	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.400000000000546	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	68.69999992847443	<=	100	PASS	rate_500
+F1	longest_task_ms	79	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	300.2000000476837	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7162670011294283	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.69999999999891	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	127.10000002384186	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	150	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	23.799999952316284	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	226.09999990463257	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	33.19999999999982	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.799999952316284	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	50	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	91.89999997615814	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	90	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.433806460066301	-	-	RECORDED	dev_rate_500
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 3 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	16.80000000000109	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	43.89999997615814	<=	100	PASS	rate_50
+F1	longest_task_ms	122	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.40000000000009	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	59	<=	100	PASS	rate_500
+F1	longest_task_ms	64	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	393.09999990463257	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7817319932502445	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.69999999999982	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	104.69999992847443	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	133.29999999999927	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	20.799999952316284	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	196.29999995231628	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.800000000000182	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.5	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	58.200000047683716	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	63	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.6797425160999455	-	-	RECORDED	dev_rate_500
+```
+
+**Each criterion, the same verdict in all three repeats.**
+
+- **F1: MISS.** Every `rate_50` measure passes, and so does every `rate_500` measure but one: `frame_p95_ms` at `rate_500` is
+  33.40000000000009, 33.400000000000546 and 33.40000000000009 against an inclusive 33.4.
+- **F2: PASS.** Open to interactive on 5,042 rows took 482, 300 and 393 ms against 1,000.
+- **F3: MISS.** The heap after the 500 records/s run was 3.73, 3.72 and 3.78 times the heap after the backlog, against 1.5.
+- **F4: MISS** on `frame_p95_ms` at `cpu_4x_rate_50`: 116.6, 116.7 and 116.7 ms against 66.8. Its keypress-to-paint p95 (118, 127
+  and 105 ms against 200) and focus pass.
+- **F5: PASS.** All 60 presses painted under a 4x throttle at 500 records/s, and focus was kept, in every repeat.
+
+The production `cpu_4x_rate_500` frame p95 (150 ms each time) and keypress-to-paint p95 (25, 23 and 24 ms) are records, printed and
+not judged. The development build's scopes are recorded and not judged, as section k states: React's development checks are not
+what a viewer's production dock runs.
 
 ## Amendments
 
