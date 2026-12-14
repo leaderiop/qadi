@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 128-01-PLAN.md
-last_updated: "2026-12-14T01:54:27.229Z"
+stopped_at: Completed 128-02-PLAN.md
+last_updated: "2026-12-14T02:06:41.480Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 5547f42d7df6209ed3a71d05c34de0d4d7505bb4
+state_head: 4e429b9f74b293069996515e86aace4e83353351
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 233
+  completed_plans: 234
   percent: 86
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1294,6 +1294,7 @@ Progress: [█████████░] 86%
 | Phase 127 P37 | 2h 15m | 3 tasks | 17 files |
 | Phase 127 P38 | 13 min | 3 tasks | 2 files |
 | Phase 128 P01 | 10 min | 3 tasks | 8 files |
+| Phase 128 P02 | 10min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2501,6 +2502,8 @@ Progress: [█████████░] 86%
 - [Phase 127]: Gate 14 calls every value phase 127 published from @qadi/devtools (joins, runPins, PIN_TEXT_BOUND, simulate, remedyRunOf, RemedyRun, CatalogueWire) through the packed root
 - [Phase 128]: 128-01: ADR-QD-251 and feed.criteria.json (F1 to F5, 17 judged measures, 14 records) committed together before any harness; owner flag 2 on the F2 to F5 bounds settled under the standing rule, a bound now changes only by a superseding ADR
 - [Phase 128]: 128-01: plain-page check baseline 29 s at base 7931441 (D-09 budget reference); UI ledger L-01 to L-98 (41 fixed, 42 open, 15 recorded); L-25 (Next lens over an empty registry) left open because 128-UI-SPEC's target reverses the owner's 2026-12-07 acceptance
+- [Phase 128]: BEH-QD-1076 to BEH-QD-1079 and INV-QD-517 to INV-QD-519 written before code; traceability cites only test paths on disk, later plans add theirs (CCR-QD-581)
+- [Phase 128]: ADR-QD-034 amended by a 2026-12-14 addendum: a pre-registered reader may judge a browser harness's measures; pnpm bench stays out of pnpm check
 
 ### Pending Todos
 
@@ -2633,8 +2636,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T01:54:20.141Z
-Stopped at: Completed 128-01-PLAN.md
+Last session: 2026-12-14T02:06:33.729Z
+Stopped at: Completed 128-02-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
