@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sourceFromRecords } from "@qadi/devtools";
 import { dockRenderer } from "../src/dock/Renderer.tsx";
-import { mountIsland } from "../src/Mount.ts";
+import { focusSelectedTab, mountIsland } from "../src/Mount.ts";
 import type { IslandInput, IslandRenderer } from "../src/Mount.ts";
 import { mountOpened } from "../src/mount/Eager.ts";
 import type { DevtoolsHandle } from "../src/Options.ts";
@@ -125,6 +125,19 @@ describe("a renderer that never commits (BEH-QD-1079)", () => {
     handle.unmount();
     await vi.waitFor(() => expect(waiters(input)).toBe(0));
     expect(input === undefined ? undefined : Deferred.isDoneUnsafe(input.committed)).toBe(false);
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+describe("a committed dock with no selected tab (BEH-QD-1079)", () => {
+  it("BEH-QD-1079: focusing the selected tab of a root that draws none moves no focus and throws nothing", () => {
+    const button = host("button");
+    button.focus();
+    const root = host("div").attachShadow({ mode: "open" });
+    root.appendChild(root.ownerDocument.createElement("button")).setAttribute("role", "tab");
+
+    expect(() => focusSelectedTab(root)).not.toThrow();
+    expect(root.activeElement).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 });
