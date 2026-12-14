@@ -9,6 +9,7 @@
  * render is scheduled by React, not synchronous, so `mountDevtools` returns before the pill is
  * in the DOM; the pill is there on the first frame, before the model's first publish.
  */
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { createRoot } from "react-dom/client";
 import { makeExternalStore } from "@qadi/devtools";
@@ -52,7 +53,7 @@ const viewportOf = (root: ShadowRoot): ViewportStores => {
  * waits one microtask after `unmount`.
  */
 export const dockRenderer: IslandRenderer = {
-  render: Effect.fn("qadi.devtoolsUi.render")(function* ({ root, model, sessions }: IslandInput) {
+  render: Effect.fn("qadi.devtoolsUi.render")(function* ({ root, model, sessions, committed }: IslandInput) {
     const announcer = yield* makeAnnouncer(model);
     const ids: ShellIds = {
       tabs: TAB_ORDER.map((tab) => ({ tab, id: sessions.ids(`tab-${tab}`) })),
@@ -104,7 +105,7 @@ export const dockRenderer: IslandRenderer = {
     yield* Effect.acquireRelease(
       Effect.sync(() => {
         const react = createRoot(container);
-        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} lane={lane} points={points} changes={changes} exporter={exporter} runs={runs} />);
+        react.render(<Dock root={root} model={model} sessions={sessions} announcer={announcer} ids={ids} viewport={viewport} grid={grid} lane={lane} points={points} changes={changes} exporter={exporter} runs={runs} onFirstCommit={() => void Deferred.doneUnsafe(committed, Effect.void)} />);
         return react;
       }),
       (react) => Effect.sync(() => queueMicrotask(() => react.unmount())),

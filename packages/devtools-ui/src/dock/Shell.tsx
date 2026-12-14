@@ -99,6 +99,8 @@ export interface DockProps {
   readonly exporter: TestExportSession;
   /** What a diff or replay run owes a screen reader, built by the renderer: a run outlives the panel that pressed it. */
   readonly runs: RunAnnouncements;
+  /** Called from the first commit's layout effect, once the tree is drawn: the mount's focus on open waits on it (BEH-QD-1079). */
+  readonly onFirstCommit: () => void;
 }
 
 // What the shell's two states focus when they arrive; a closed row per state.
@@ -489,7 +491,7 @@ function LiveRegions({ announcer }: Pick<DockProps, "announcer">): ReactElement 
 
 /** The island's root component: the pill or the open dock, and both live regions, present from mount. */
 export function Dock(props: DockProps): ReactElement {
-  const { root, model, sessions, announcer, ids, viewport, grid, lane, points, changes, exporter, runs } = props;
+  const { root, model, sessions, announcer, ids, viewport, grid, lane, points, changes, exporter, runs, onFirstCommit } = props;
   const shell = useStore(sessions.shell.state);
   const arrivedFrom = useRef<ShellState["_tag"] | undefined>(undefined);
 
@@ -516,6 +518,10 @@ export function Dock(props: DockProps): ReactElement {
     const panel = root.querySelector<HTMLElement>('[data-focus="panel"]');
     if (panel !== null) focusWithRing(panel);
   }, [panelRequests, root]);
+
+  // A child's layout effects run before its parent's, so at this one the whole first tree is committed. Once per tree: the
+  // renderer's callback completes a signal, and a second call (a StrictMode remount) finds it complete.
+  useLayoutEffect(() => onFirstCommit(), []);
 
   return (
     <div className="qd-root">

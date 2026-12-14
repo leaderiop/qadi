@@ -1,6 +1,7 @@
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { dockRenderer } from "../dock/Renderer.tsx";
-import { mountIsland, nextFrame, SELECTED_TAB } from "../Mount.ts";
+import { focusSelectedTab, mountIsland } from "../Mount.ts";
 import type { IslandOptions } from "../IslandOptions.ts";
 import type { OpenedMount } from "../MountRecord.ts";
 import type { DevtoolsHandle } from "../Options.ts";
@@ -16,42 +17,35 @@ import type { DevtoolsHandle } from "../Options.ts";
 export const mountDevtools = (element: Element, options: IslandOptions): DevtoolsHandle =>
   mountIsland(element, options, dockRenderer, "Browser");
 
-// shortcut: a dock that has drawn no tab after this many frames is left unfocused; raise it if a slow first draw is measured.
-const FOCUS_FRAMES = 10;
-
 /**
  * Mounts the dock already Expanded, the entry the on-demand mount loads once the route has answered 200.
  *
  * The shell opens before the first render, so no pill is drawn and the shell's own arrival focus
- * (which a first render does not move) never fires. The selected tab takes focus once the dock is drawn,
- * and only if `focusIf()` still holds at that frame, so a viewer who moved on during the probe is not pulled back
- * (ADR-QD-245, DVPRE-03).
+ * (which a first render does not move) never fires. The selected tab takes focus at the renderer's first commit,
+ * whatever the backlog holds, and only if `focusIf()` still holds then, so a viewer who moved on during the probe is
+ * not pulled back (ADR-QD-245, DVPRE-03, BEH-QD-1079). The wait is forked into the run's scope: a renderer that never
+ * commits moves nothing, and its wait ends with the run. Only the first run's commit is an opening; a rebuilt run's
+ * focus is the mount's carried focus.
  */
 export const mountOpened: OpenedMount = (element, options, focusIf) => {
-  let root: ShadowRoot | undefined;
+  let opening = true;
   // The tab only: a production-style mount keeps no pin past the tab (ADR-QD-247, T-125-35).
   const handle = mountIsland(
     element,
     options,
     {
-      render: (input) => {
-        root = input.root;
-        return dockRenderer.render(input);
-      },
+      render: (input) =>
+        Effect.gen(function* () {
+          yield* dockRenderer.render(input);
+          if (!opening) return;
+          opening = false;
+          yield* Effect.forkScoped(
+            Deferred.await(input.committed).pipe(Effect.andThen(Effect.sync(() => (focusIf() ? focusSelectedTab(input.root) : undefined)))),
+          );
+        }),
     },
     "Tab",
   );
   handle.open();
-  Effect.runFork(
-    Effect.gen(function* () {
-      // The first draw can land after the first frame, so the tab is waited for, a few frames at most.
-      for (let frame = 0; frame < FOCUS_FRAMES; frame += 1) {
-        yield* nextFrame;
-        if (!focusIf()) return;
-        const tab = root?.querySelector<HTMLElement>(SELECTED_TAB);
-        if (tab !== null && tab !== undefined) return tab.focus();
-      }
-    }),
-  );
   return handle;
 };

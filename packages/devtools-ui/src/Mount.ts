@@ -18,6 +18,7 @@
  */
 import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -32,6 +33,7 @@ import { devtoolsPath } from "@qadi/http";
 import { DEVTOOLS_CAPABILITIES, fetchGrant, Grant, grantsOf, makeDockModel, makeExternalStore } from "@qadi/devtools";
 import type { PinStorageMode } from "@qadi/devtools";
 import type { DevtoolsCapability, DiagnosticsReading, DockModel, DockModelInputs, Grants, ReadableStore, Source, TabId } from "@qadi/devtools";
+import { focusWithRing } from "./dock/Focus.ts";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import type { IslandOptions } from "./IslandOptions.ts";
@@ -119,11 +121,18 @@ export interface IslandHandle extends Pick<DevtoolsHandle, "open" | "unmount"> {
   readonly isOpen: () => boolean;
 }
 
-/** What a renderer is handed: the open root, the model, and the mount's sessions. */
+/** What a renderer is handed: the open root, the model, the mount's sessions, and the signal of its first commit. */
 export interface IslandInput {
   readonly root: ShadowRoot;
   readonly model: DockModel;
   readonly sessions: IslandSessions;
+  /**
+   * Completed by the renderer once its first commit has drawn the dock, made per run by the mount (BEH-QD-1079).
+   *
+   * Focus on open and across a rebuild waits on it, never on a frame count; a renderer that never commits leaves it
+   * open, and the wait ends with the run's scope.
+   */
+  readonly committed: Deferred.Deferred<void>;
 }
 
 /**
@@ -254,6 +263,12 @@ interface Outer {
 
 // The element the shell focuses when it opens; a rebuild lands focus there too.
 export const SELECTED_TAB = '[role="tab"][aria-selected="true"]';
+
+/** Focuses the selected tab in `root` with the ring, where one is drawn. */
+export const focusSelectedTab = (root: ShadowRoot): void => {
+  const tab = root.querySelector<HTMLElement>(SELECTED_TAB);
+  if (tab !== null) focusWithRing(tab);
+};
 
 /**
  * Mounts the dock into `element` through `renderer` and returns its handle.
@@ -504,7 +519,13 @@ export const mountIsland = (
       Effect.gen(function* () {
         if (carry !== undefined) self.model.dock.setTab(carry.tab);
         const lens = yield* makeLensDriver({ model: self.model, dockRoot: root, theme: shell.theme, nonce: options.shell?.styleNonce });
-        yield* renderer.render({ root, model: self.model, sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, banner: self.banner, sandboxEnded: carry?.sandboxEnded } });
+        const committed = Deferred.makeUnsafe<void>();
+        yield* renderer.render({
+          root,
+          model: self.model,
+          sessions: { ...sessions, lens, page: self.page, sandbox: self.sandbox, banner: self.banner, sandboxEnded: carry?.sandboxEnded },
+          committed,
+        });
         drawn = self;
         if (carry?.focused !== true) return;
         yield* nextFrame;
