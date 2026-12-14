@@ -11,7 +11,9 @@
  * Axe also reports an `incomplete` result: a node it could not decide (colour contrast over an overlapped or
  * translucent surface is the usual one, and the dock is a fixed overlay with a fade and a top-layer popover).
  * An undecided node is not a pass, so each one fails the scan unless `INCOMPLETE_ACCEPTED` names its rule, its
- * target, axe's words and why a person has checked it instead, or the measured scroll-edge rule accepts it.
+ * target, axe's words and why a person has checked it instead, or a measurement decides it: the scroll-edge cut, an
+ * ancestor's edge through its text, text over a background gradient measured from the drawn pixels, or the node scrolled
+ * into view and scanned there.
  *
  * Moved here from `a11y.spec.ts` unchanged, so every journey calls the same scan (through `Journey.scanned`).
  *
@@ -31,17 +33,6 @@ export const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  * Measured with the island at `wcag22aa` on 2026-12-06: no violation, and these `incomplete` results and no
  * other, in both schemes.
  */
-/**
- * Why a tab over a tablist's edge shade is accepted undecided (BEH-QD-1078, R5): measured 2026-12-14, the sections' tabs, their
- * counts and the Inspector's sub-view tabs, each reported with axe's words for a background it cannot compute.
- */
-const UNDER_THE_EDGE_SHADE =
-  "R5's edge shade is a background gradient on `.qd-tablist` and `.qd-subtabs`, and axe computes no colour under a gradient, so " +
-  "every tab that leaves its own background transparent (all but the selected one, which paints `--qd-surface`) and its count " +
-  "are undecided. A tab's text sits on the tablist's `--qd-raised`: the shade is `--qd-space-md` wide, a tab's own inline " +
-  "padding, so it lies under a tab's text only where the scroller's edge already cuts that tab. `muted on raised` and " +
-  "`text on raised` are computed in both schemes by `theme.contrast.test.ts`, and the selected tab is decided by this same scan.";
-
 export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
   readonly rule: string;
   readonly target: string;
@@ -110,11 +101,205 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "nothing hit at any of its points). The grid is never scrolled by this scan, because scrolling it moves the log's own " +
       "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
   },
-  { rule: "color-contrast", target: "#tab-", summary: /background gradient/, reason: UNDER_THE_EDGE_SHADE },
-  { rule: "color-contrast", target: "-subview-", summary: /background gradient/, reason: UNDER_THE_EDGE_SHADE },
-  // A one-character count over the gradient has no contrast axe can compute, which axe 4.14 words as text too short to judge.
-  { rule: "color-contrast", target: ".qd-tab-count", summary: /background gradient|too short to determine/, reason: UNDER_THE_EDGE_SHADE },
 ];
+
+/**
+ * Text over a background gradient, decided by measuring it and never by naming a selector (owner decision, 2026-12-14, item 4).
+ *
+ * axe computes no colour under a gradient, so it leaves every node whose background is one undecided (R5's edge shade on
+ * `.qd-tablist` and `.qd-subtabs` puts one under every tab that leaves its own background transparent, and under its count), and a
+ * one-character count it words as too short to judge. Such a node is decided here: its text is made transparent through the
+ * CSSOM, the page is captured, the text is put back, and every pixel under the part of each line of its text that is in view is
+ * read. A pixel is what is drawn behind the text there, gradient stops, their blend and the base layer alike, so the worst
+ * contrast of the text's own colour against those pixels is the contrast a person meets. The node is accepted only when that worst
+ * contrast meets WCAG's 4.5:1, or 3:1 for large text (24 px, or 18.66 px at weight 700); a node with no text in view, or one
+ * below its ratio, is not, on any selector.
+ */
+const MEASURED_CONTRAST = { rule: "color-contrast", summary: /background gradient|too short to determine/ } as const;
+
+/** The worst contrast measured under a node's text in view, and the ratio its size needs; absent when no text of it is in view. */
+export interface Measured {
+  readonly worst: number;
+  readonly needed: number;
+}
+
+/** One line of a node's text in view: its colour (`r, g, b, a`, 0 to 255 and 0 to 1) and its box in CSS pixels. */
+interface LineInView {
+  readonly target: number;
+  readonly color: readonly [number, number, number, number];
+  readonly needed: number;
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * Measures, in the page, the worst contrast of each target's text (one selector per shadow level) against what is drawn behind
+ * it. One capture serves every target: all their text is hidden at once, and put back whatever the capture did.
+ */
+export const measuredContrast = async (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<Measured | undefined>> => {
+  if (targets.length === 0) return [];
+  const hidden = await page.evaluateHandle((all) => {
+    const resolve = (selectors: ReadonlyArray<string>): Element | null => {
+      let scope: Document | ShadowRoot | null = document;
+      let found: Element | null = null;
+      for (const selector of selectors) {
+        found = scope === null ? null : scope.querySelector(selector);
+        if (found === null) return null;
+        scope = found.shadowRoot;
+      }
+      return found;
+    };
+    const parentOf = (element: Element): Element | null => {
+      if (element.parentElement !== null) return element.parentElement;
+      const root = element.getRootNode();
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+    // The boxes that clip a node: each scrolling ancestor's client box, and the viewport.
+    const clipsOf = (element: Element) => {
+      const boxes = [{ left: 0, top: 0, right: innerWidth, bottom: innerHeight }];
+      for (let up = parentOf(element); up !== null; up = parentOf(up)) {
+        const style = getComputedStyle(up);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const rect = up.getBoundingClientRect();
+        boxes.push({
+          left: rect.left + up.clientLeft,
+          top: rect.top + up.clientTop,
+          right: rect.left + up.clientLeft + up.clientWidth,
+          bottom: rect.top + up.clientTop + up.clientHeight,
+        });
+      }
+      return boxes;
+    };
+    const rgba = (color: string): readonly [number, number, number, number] => {
+      const parts = /rgba?\(([^)]+)\)/.exec(color)?.[1]?.split(",").map((part) => Number(part.trim())) ?? [];
+      return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+    };
+    const lines: Array<{
+      target: number;
+      color: readonly [number, number, number, number];
+      needed: number;
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }> = [];
+    const nodes: Array<Element> = [];
+    all.forEach((selectors, target) => {
+      const node = resolve(selectors);
+      if (node === null) return;
+      nodes.push(node);
+      const clips = clipsOf(node);
+      const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+        const owner = text.parentElement;
+        if (owner === null || (text.textContent ?? "").trim() === "") continue;
+        const style = getComputedStyle(owner);
+        const size = Number.parseFloat(style.fontSize);
+        const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        for (const line of Array.from(range.getClientRects())) {
+          const part = clips.reduce(
+            (box, clip) => ({
+              left: Math.max(box.left, clip.left),
+              top: Math.max(box.top, clip.top),
+              right: Math.min(box.right, clip.right),
+              bottom: Math.min(box.bottom, clip.bottom),
+            }),
+            { left: line.left, top: line.top, right: line.right, bottom: line.bottom },
+          );
+          if (part.right - part.left >= 1 && part.bottom - part.top >= 1) {
+            lines.push({ target, color: rgba(style.color), needed: large ? 3 : 4.5, ...part });
+          }
+        }
+      }
+    });
+    // Every element of every node, its own inline colour kept so it is put back exactly.
+    const elements = [...new Set(nodes.flatMap((node) => [node, ...Array.from(node.querySelectorAll("*"))]))].filter(
+      (element): element is HTMLElement | SVGElement => element instanceof HTMLElement || element instanceof SVGElement,
+    );
+    const kept = elements.map((element) => ({
+      element,
+      value: element.style.getPropertyValue("color"),
+      priority: element.style.getPropertyPriority("color"),
+    }));
+    for (const element of elements) element.style.setProperty("color", "transparent", "important");
+    return { lines, kept };
+  }, targets);
+  try {
+    const lines = await hidden.evaluate((held): ReadonlyArray<LineInView> => held.lines);
+    if (lines.length === 0) return targets.map(() => undefined);
+    // One capture of the box that holds every line, so the image read is the strip the text sits in and not the whole page.
+    const x = Math.floor(Math.min(...lines.map((line) => line.left)));
+    const y = Math.floor(Math.min(...lines.map((line) => line.top)));
+    const clip = {
+      x,
+      y,
+      width: Math.ceil(Math.max(...lines.map((line) => line.right))) - x,
+      height: Math.ceil(Math.max(...lines.map((line) => line.bottom))) - y,
+    };
+    const shot = await page.screenshot({ scale: "css", type: "png", clip });
+    const worst = await page.evaluate(
+      async ({ png, origin, lines: all }) => {
+        const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const context = canvas.getContext("2d");
+        if (context === null) throw new Error("no 2d context to read the capture");
+        context.drawImage(bitmap, 0, 0);
+        const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        const channel = (value: number): number => {
+          const c = value / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        };
+        const luminance = (r: number, g: number, b: number): number => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+        const found = new Map<number, { worst: number; needed: number }>();
+        for (const line of all) {
+          const [tr, tg, tb, ta] = line.color;
+          let worst = Number.POSITIVE_INFINITY;
+          // The whole pixels inside the line's box in view: a pixel on its edge is half something else.
+          for (let y = Math.ceil(line.top); y < Math.floor(line.bottom); y += 1) {
+            for (let x = Math.ceil(line.left); x < Math.floor(line.right); x += 1) {
+              const at = ((y - origin.y) * bitmap.width + (x - origin.x)) * 4;
+              const [r, g, b] = [pixels[at] ?? 0, pixels[at + 1] ?? 0, pixels[at + 2] ?? 0];
+              // A translucent text colour is drawn blended over the pixel behind it.
+              const text = luminance(tr * ta + r * (1 - ta), tg * ta + g * (1 - ta), tb * ta + b * (1 - ta));
+              const back = luminance(r, g, b);
+              worst = Math.min(worst, (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05));
+            }
+          }
+          if (worst === Number.POSITIVE_INFINITY) continue;
+          const before = found.get(line.target);
+          found.set(line.target, {
+            worst: Math.min(before?.worst ?? Number.POSITIVE_INFINITY, worst),
+            needed: Math.max(before?.needed ?? 0, line.needed),
+          });
+        }
+        return [...found.entries()];
+      },
+      { png: shot.toString("base64"), origin: { x, y }, lines },
+    );
+    const byTarget = new Map(worst);
+    return targets.map((_, index) => byTarget.get(index));
+  } finally {
+    await hidden.evaluate(({ kept }) => {
+      for (const { element, value, priority } of kept) {
+        if (value === "") element.style.removeProperty("color");
+        else element.style.setProperty("color", value, priority);
+      }
+    });
+    await hidden.dispose();
+  }
+};
+
+/** Whether a measurement accepts its node: some text in view, and its worst contrast at or above the ratio its size needs. */
+const meets = (measured: Measured | undefined): boolean => measured !== undefined && measured.worst >= measured.needed;
+
+/** What a measurement found, for a failure line. */
+const measuredWords = (measured: Measured | undefined): string =>
+  measured === undefined ? "no text of it in view to measure" : `measured ${measured.worst.toFixed(2)}:1 against the ${String(measured.needed)}:1 it needs`;
 
 /**
  * A scroll-edge cut, accepted by measuring it and never by naming a selector (owner decision, 2026-12-10).
@@ -407,13 +592,23 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
         const unaccepted = of(results?.incomplete ?? []).filter(
           (node) => !INCOMPLETE_ACCEPTED.some((row) => row.rule === IN_VIEW.rule && where.includes(row.target) && row.summary.test(node.failureSummary ?? "")),
         );
-        // In view, an ancestor's edge through the node's text is the one undecided reading a measurement accepts.
+        // In view, an ancestor's edge through the node's text, or a gradient under it, is an undecided reading a measurement decides.
         const [edgedInView] = unaccepted.some((node) => ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? ""))
           ? await cutByAncestorEdge(page, [selectors])
           : [false];
-        const undecided = unaccepted.filter((node) => !(edgedInView === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+        const [measuredInView] = unaccepted.some((node) => MEASURED_CONTRAST.summary.test(node.failureSummary ?? ""))
+          ? await measuredContrast(page, [selectors])
+          : [undefined];
+        const undecided = unaccepted.filter(
+          (node) =>
+            !(edgedInView === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")) &&
+            !(meets(measuredInView) && MEASURED_CONTRAST.summary.test(node.failureSummary ?? "")),
+        );
         for (const node of failed) lines.push(`${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
-        for (const node of undecided) lines.push(`incomplete ${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
+        for (const node of undecided) {
+          const measured = MEASURED_CONTRAST.summary.test(node.failureSummary ?? "") ? `; ${measuredWords(measuredInView)}` : "";
+          lines.push(`incomplete ${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""}${measured})`);
+        }
         // A node the measurement above accepted was read: it is undecided and accepted, not unread.
         if (failed.length === 0 && unaccepted.length === 0 && of(results?.passes ?? []).length === 0) {
           lines.push(`incomplete ${IN_VIEW.rule}: ${where} (not decided in view)`);
@@ -491,7 +686,16 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
             uncut.map((node) => selectorsOf(node.target)),
           )
         : [];
-    const left = uncut.filter((node, index) => !(edged[index] === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+    const unedged = uncut.filter((node, index) => !(edged[index] === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+    const gradients = incomplete.id === MEASURED_CONTRAST.rule ? unedged.filter((node) => MEASURED_CONTRAST.summary.test(node.failureSummary ?? "")) : [];
+    const measured = await measuredContrast(
+      page,
+      gradients.map((node) => selectorsOf(node.target)),
+    );
+    const left = unedged.filter((node) => {
+      const at = gradients.indexOf(node);
+      return at < 0 || !meets(measured[at]);
+    });
     const views =
       incomplete.id === IN_VIEW.rule
         ? await viewsOf(
@@ -502,7 +706,11 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
     const toDecide: Array<ReadonlyArray<string>> = [];
     left.forEach((node, index) => {
       if (views[index] === "out" || views[index] === "cut") toDecide.push(selectorsOf(node.target));
-      else undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`);
+      else {
+        const at = gradients.indexOf(node);
+        const words = at < 0 ? "" : `; ${measuredWords(measured[at])}`;
+        undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""}${words})`);
+      }
     });
     undecided.push(...(await decidedInView(page, toDecide)));
   }
