@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-253                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — supersedes ADR-QD-252 in part (the question only: whether the dock's memory is bounded; F6 stays recorded there); reads ADR-QD-251 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-14): Accepted, with F7 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F7 run (CCR-QD-610) |
+> | Change History | 1.1 (2026-12-14): Measured: F7's run, three repeats, every printed line; F7 passes in all three, the question closed (CCR-QD-610 extended)<br>1.0 (2026-12-14): Accepted, with F7 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F7 run (CCR-QD-610) |
 
 ---
 
@@ -143,8 +143,159 @@ measure table and its self-test, gate 34 (`node scripts/bench/criteria.mjs --sel
 
 ## Measured
 
-Not run yet. The plan that first runs the `capacity_sampled_rate_500` scope writes every line the reader prints here, with the host,
-the versions, the measured commit, the criteria file's commit and the 1-minute load average of each run.
+The first and only measured run (CCR-QD-610): `pnpm --filter @qadi/example-plain-page bench < /dev/null` three times on one commit,
+every line the reader (`node scripts/bench/criteria.mjs --measures`) printed kept verbatim. F1 to F6 are judged in ADR-QD-251 and
+ADR-QD-252; their lines are kept because the reader printed them. No bound, measure or scope was changed after a measurement.
+
+**Host and inputs.** The host of ADR-QD-251's Measured section: macOS 26.6.2 on an Apple M3 Pro, `Darwin arm64`, Node v26.13.0,
+Chromium 158.0.8127.18 headless from Playwright 1.65.0, Vite 8.1.5. The measured commit is `bc86dc536a63e60fdb11a78a4d5c2df3176bb116` (the harness's F7 scope), and
+`feed.criteria.json` is the file committed in `2ad6e9fbb314721e58f11ec6022594d4d2da1671`, with this record, unchanged since. The host was heavily shared: the
+1-minute load average at the `capacity_sampled_rate_500` scope was 91.94, 13.06 and 155.05 in the three repeats, and over the
+production scopes of each repeat it ranged 4.28 to 91.94, 13.06 to 84.41 and 129.83 to 162.18.
+
+**The printed lines.** Columns, tab-separated: criterion, measure, value, operator, bound, verdict, scope. A record prints `-` for its
+operator and bound and `RECORDED` for its verdict.
+
+```text
+# run 1 bc86dc536a63e60fdb11a78a4d5c2df3176bb116 repeat 1 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD bc86dc536a63e60fdb11a78a4d5c2df3176bb116; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 91.94
+F1	frame_p95_ms	16.800000000000182	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	30.09999990463257	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.799999999999727	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	35.59999990463257	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	301.7000000476837	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.9450606851956815	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	50	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	70.39999997615814	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F6	heap_window_ratio	1.123397474168836	<=	1.05	MISS	capacity_rate_500
+F7	live_total_ratio	1.0151075918449017	<=	1.05	PASS	capacity_sampled_rate_500
+F5	frame_p95_ms	83.40000000000146	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	20.5	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	209.60000002384186	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	39	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	59.89999997615814	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	74	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.581539335448634	-	-	RECORDED	dev_rate_500
+F6	heap_window_start_mb	31.787342071533203	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	35.70981979370117	-	-	RECORDED	capacity_rate_500
+F7	live_total_start_mb	17.234272003173828	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	17.494640350341797	-	-	RECORDED	capacity_sampled_rate_500
+# run 1 bc86dc536a63e60fdb11a78a4d5c2df3176bb116 repeat 2 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD bc86dc536a63e60fdb11a78a4d5c2df3176bb116; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 13.06
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	34.299999952316284	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	35.800000071525574	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	332.7999999523163	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.5439098731134129	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	66.60000000000036	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	92.79999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F6	heap_window_ratio	1.1488357629947121	<=	1.05	MISS	capacity_rate_500
+F7	live_total_ratio	1.0109919075665148	<=	1.05	PASS	capacity_sampled_rate_500
+F5	frame_p95_ms	100	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	20.100000023841858	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	231.5	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999727	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	36.699999928474426	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	195	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	55	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	71	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5320213071683715	-	-	RECORDED	dev_rate_500
+F6	heap_window_start_mb	31.883590698242188	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	36.62900924682617	-	-	RECORDED	capacity_rate_500
+F7	live_total_start_mb	17.279766082763672	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	17.469703674316406	-	-	RECORDED	capacity_sampled_rate_500
+# run 1 bc86dc536a63e60fdb11a78a4d5c2df3176bb116 repeat 3 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD bc86dc536a63e60fdb11a78a4d5c2df3176bb116; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 155.05
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	34.700000047683716	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.800000000000182	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	49.5	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	358.2999999523163	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.5424754708667407	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	83.39999999999964	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	101.60000002384186	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F6	heap_window_ratio	0.8734273413800683	<=	1.05	PASS	capacity_rate_500
+F7	live_total_ratio	0.9968616137024207	<=	1.05	PASS	capacity_sampled_rate_500
+F5	frame_p95_ms	133.29999999999927	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	24.399999976158142	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	229.89999997615814	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	36.39999997615814	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	72.20000004768372	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	73	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5377278835485528	-	-	RECORDED	dev_rate_500
+F6	heap_window_start_mb	36.5673713684082	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	31.938941955566406	-	-	RECORDED	capacity_rate_500
+F7	live_total_start_mb	17.78392791748047	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	17.72811508178711	-	-	RECORDED	capacity_sampled_rate_500
+```
+
+The harness's own lines for F7, one pair per repeat: the ten live totals in MB, and the window's traffic.
+
+```text
+production capacity_sampled_rate_500: live totals MB start 17.15 17.23 17.75 17.58 17.18, end 17.72 17.49 17.78 16.99 16.67
+production capacity_sampled_rate_500: newest decision 24987 -> 54978, 29991 passed
+production capacity_sampled_rate_500: live totals MB start 17.63 17.24 17.60 17.28 17.06, end 17.49 17.56 16.98 17.10 17.47
+production capacity_sampled_rate_500: newest decision 25030 -> 54983, 29953 passed
+production capacity_sampled_rate_500: live totals MB start 17.88 17.78 17.63 17.54 17.91, end 17.88 17.73 17.88 17.71 17.42
+production capacity_sampled_rate_500: newest decision 25055 -> 54976, 29921 passed
+```
+
+**F7: PASS** in all three repeats: 1.015, 1.011 and 0.997 against 1.05. The medians were 17.23 to 17.49 MB, 17.28 to 17.47 MB and
+17.78 to 17.73 MB, and each window carried about 30,000 decisions, above the 27,000 required. The thirty single readings lie between
+16.67 and 17.91 MB, a spread like the one ADR-QD-252's investigation measured, and no repeat's end readings sit above its start
+readings as a set. The dock's live set is flat at capacity: no leak.
+
+Recorded, not judged here: F6 read 1.123, 1.149 and 0.873 (ADR-QD-252's known gap; the third repeat's first reading was the high one
+this time), F3 read 1.95, 1.54 and 1.54 (ADR-QD-251's known gap), and in the third repeat, at a 1-minute load of 129.83 to 162.18,
+ADR-QD-251's F4 frame p95 read 83.4 ms against 66.8. That F4 line is ADR-QD-251's to judge; it passed in that record's run 2 and in
+the first two repeats here, at lower loads.
+
+This closes the question of whether the dock's memory is bounded, as section g and the owner's approval 6 decided: F3 and F6 stay
+recorded as known gaps of their measures, and F7 passes.
 
 ## Related
 
