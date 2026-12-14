@@ -24,6 +24,10 @@
  * process's. Each answer is built from the stream's and `DiagnosticsWire`'s public shapes, so the dock's own `explanationOf`
  * reads it; without the field every answer is as before.
  *
+ * The benchmark's own cookie, `qadi-bench=backlog:<n>|rate:<r>|seconds:<s>|seed:<k>` ({@link parseBench}), asks for a feed
+ * instead: the same records under the namespace `bench`, `n` of them as the backlog, then live `message` frames at `r` records
+ * per second for `s` seconds ({@link streamBench}), as a `devtoolsServer` stream sends what arrives after `synced`.
+ *
  * Example code under Node, read by `vite.config.ts` and by the specs; never packed. Not a library decode site: the cookie
  * only chooses which of these records are served, and a value outside the grammar is the route's ordinary answer.
  */
@@ -77,13 +81,17 @@ const isMode = (value: string): value is FixtureMode => FIXTURE_MODES.some((mode
 export const fixtureValue = (fixture: BacklogFixture): string =>
   `ns:${fixture.ns}|backlog:${String(fixture.backlog)}|seed:${String(fixture.seed)}${fixture.mode === undefined ? "" : `|mode:${fixture.mode}`}`;
 
-/** The fixture a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar (a mode outside the set included). */
-export const parseFixture = (cookieHeader: string | undefined): BacklogFixture | undefined => {
-  const value = (cookieHeader ?? "")
+/** The value of the cookie `name` in a `Cookie` header, or `undefined` when the header has none. */
+const cookieValue = (cookieHeader: string | undefined, name: string): string | undefined =>
+  (cookieHeader ?? "")
     .split(";")
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${FIXTURE_COOKIE}=`))
-    ?.slice(FIXTURE_COOKIE.length + 1);
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+
+/** The fixture a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar (a mode outside the set included). */
+export const parseFixture = (cookieHeader: string | undefined): BacklogFixture | undefined => {
+  const value = cookieValue(cookieHeader, FIXTURE_COOKIE);
   const match = value === undefined ? null : GRAMMAR.exec(value);
   if (match === null) return undefined;
   const [, ns, backlogText, seedText, mode] = match;
@@ -166,9 +174,12 @@ const atOf = (i: number): number => 50 * i + 45;
  * The backlog's records in the order the stream sends them: decision `i` for every `i` below `backlog`, each fiftieth
  * followed by its obligation record.
  */
-export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRecord> => {
+export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRecord> => recordGroups(fixture).flat();
+
+/** The backlog's records grouped by decision: decision `i`, then its obligation record when it has one. */
+const recordGroups = (fixture: BacklogFixture): ReadonlyArray<ReadonlyArray<StoredRecord>> => {
   const random = seeded(fixture.seed);
-  const out: Array<StoredRecord> = [];
+  const out: Array<Array<StoredRecord>> = [];
   let drawn = { subject: "", allowed: true };
   let first = drawn;
   for (let i = 0; i < fixture.backlog; i += 1) {
@@ -186,7 +197,7 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
       drawn.allowed && !inspected
         ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
         : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: inspected ? inspectedTrace : denyTrace });
-    out.push(
+    const group = [
       new StoredRecord({
         environment,
         record: new DecisionRecord({
@@ -200,15 +211,16 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
           ...(isTraced(i) ? { traceId: traceIdOf(i), spanId: spanIdOf(i) } : {}),
         }),
       }),
-    );
+    ];
     if (i % 50 === 0) {
-      out.push(
+      group.push(
         new StoredRecord({
           environment,
           record: new ObligationRecord({ evaluationId, at: atOf(i) + 1, outcome: "Discharged", obligationIds: ["audit"] }),
         }),
       );
     }
+    out.push(group);
   }
   return out;
 };
@@ -216,19 +228,27 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
 /** The epoch of the fixture's log cursors; a record frame's id is `<epoch>.<seq>`, as `formatLogCursor` writes it. */
 const EPOCH = 1;
 
+/** Each record's wire text, `@qadi/http`'s encoding; a record the codec refuses is dropped, as the real route drops it. */
+const encodedData = (records: ReadonlyArray<StoredRecord>): ReadonlyArray<string> =>
+  records.flatMap((record) => {
+    const encoded = encodeStoredRecordString(record);
+    return Result.isSuccess(encoded) ? [encoded.success] : [];
+  });
+
+/** One record frame: its event, its cursor `<epoch>.<seq>` as its id, its wire text as its data. */
+const recordFrame = (event: "backlog" | "message", seq: number, text: string): string =>
+  Sse.encoder.write({ _tag: "Event", event, id: `${String(EPOCH)}.${String(seq)}`, data: text });
+
 /**
  * The stream's text for these records: one `backlog` frame each, with its cursor as its id, then the one `synced` frame
  * whose count is the backlog frames sent, as `encodeDecisionStream` counts them. A record the codec refuses is dropped,
  * as the real route drops it.
  */
-export const backlogFrames = (records: ReadonlyArray<StoredRecord>): string => {
-  const data = records.flatMap((record) => {
-    const encoded = encodeStoredRecordString(record);
-    return Result.isSuccess(encoded) ? [encoded.success] : [];
-  });
-  const frames = data.map((text, seq) =>
-    Sse.encoder.write({ _tag: "Event", event: "backlog", id: `${String(EPOCH)}.${String(seq + 1)}`, data: text }),
-  );
+export const backlogFrames = (records: ReadonlyArray<StoredRecord>): string => framesOf(encodedData(records));
+
+/** The backlog frames and the one `synced` frame for records already encoded. */
+const framesOf = (data: ReadonlyArray<string>): string => {
+  const frames = data.map((text, seq) => recordFrame("backlog", seq + 1, text));
   const synced = Sse.encoder.write({
     _tag: "Event",
     event: "synced",
@@ -333,4 +353,76 @@ export const modeReading = (mode: FixtureMode, now: number): DiagnosticsWire => 
     };
   }
   return base;
+};
+
+/** The benchmark's cookie (`bench/feed.measure.ts`); its value is the closed grammar {@link parseBench} reads. */
+export const BENCH_COOKIE = "qadi-bench";
+
+/** The namespace of the benchmark's records. */
+const BENCH_NS = "bench";
+
+/** What the benchmark's cookie asks for: a backlog, then live records at `rate` per second for `seconds`, drawn with `seed`. */
+export interface BenchFeed {
+  readonly backlog: number;
+  readonly rate: number;
+  readonly seconds: number;
+  readonly seed: number;
+}
+
+/** The most live records per second and the longest live phase one page may ask for. */
+const MAX_RATE = 1_000;
+const MAX_SECONDS = 60;
+
+const BENCH_GRAMMAR = /^backlog:(\d{1,5})\|rate:(\d{1,4})\|seconds:(\d{1,2})\|seed:(-?\d{1,10})$/;
+
+/** The cookie's value for a feed: what the harness sets and what {@link parseBench} reads back. */
+export const benchValue = (feed: BenchFeed): string =>
+  `backlog:${String(feed.backlog)}|rate:${String(feed.rate)}|seconds:${String(feed.seconds)}|seed:${String(feed.seed)}`;
+
+/**
+ * The feed a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar: `backlog` 0 to 10,000,
+ * `rate` 1 to 1,000, `seconds` 1 to 60, `seed` an integer.
+ */
+export const parseBench = (cookieHeader: string | undefined): BenchFeed | undefined => {
+  const value = cookieValue(cookieHeader, BENCH_COOKIE);
+  const match = value === undefined ? null : BENCH_GRAMMAR.exec(value);
+  if (match === null) return undefined;
+  const [backlog, rate, seconds, seed] = match.slice(1).map(Number);
+  if (backlog === undefined || rate === undefined || seconds === undefined || seed === undefined) return undefined;
+  const inRange = backlog <= MAX_BACKLOG && rate >= 1 && rate <= MAX_RATE && seconds >= 1 && seconds <= MAX_SECONDS;
+  return inRange && Number.isSafeInteger(seed) ? { backlog, rate, seconds, seed } : undefined;
+};
+
+/** How often the live writer wakes: every record at 50 records/s and under, a batch of what is owed above it. */
+const LIVE_TICK_MS = 20;
+
+/**
+ * Streams a feed through `write`: the `backlog` records as backlog frames, then `synced`, then live `message` frames, decision
+ * `backlog + k` (with its obligation record, when it has one) at `k / rate` seconds after `synced`, for `seconds`; then the stream
+ * is held open. Record `i` is the same on every run: the whole feed is one backlog's records, drawn with the feed's seed, split at
+ * decision `backlog`. Answers the stop the route calls when the response closes, which clears the live writer's timer.
+ */
+export const streamBench = (feed: BenchFeed, write: (text: string) => void): (() => void) => {
+  const groups = recordGroups({ ns: BENCH_NS, backlog: feed.backlog + feed.rate * feed.seconds, seed: feed.seed });
+  const backlog = encodedData(groups.slice(0, feed.backlog).flat());
+  write(framesOf(backlog));
+  const live = groups.slice(feed.backlog);
+  const started = performance.now();
+  let seq = backlog.length;
+  let sent = 0;
+  const tick = (): void => {
+    const owed = Math.min(live.length, Math.floor(((performance.now() - started) / 1_000) * feed.rate) + 1);
+    const frames: Array<string> = [];
+    for (; sent < owed; sent += 1) {
+      for (const text of encodedData(live[sent] ?? [])) {
+        seq += 1;
+        frames.push(recordFrame("message", seq, text));
+      }
+    }
+    if (frames.length > 0) write(frames.join(""));
+    if (sent >= live.length) clearInterval(timer);
+  };
+  const timer = setInterval(tick, Math.min(LIVE_TICK_MS, 1_000 / feed.rate));
+  tick();
+  return () => clearInterval(timer);
 };

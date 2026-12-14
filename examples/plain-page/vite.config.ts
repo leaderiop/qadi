@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import type { Connect, PreviewServer, Plugin } from "vite";
 import type { DiagnosticsWire } from "@qadi/devtools";
-import { backlogFrames, backlogRecords, diagnosticsReading, modeReading, parseFixture } from "./fixture/Backlog.ts";
+import { backlogFrames, backlogRecords, diagnosticsReading, modeReading, parseBench, parseFixture, streamBench } from "./fixture/Backlog.ts";
 
 /**
  * The page is built by Vite and served by `vite preview` under a strict style policy.
@@ -16,7 +16,8 @@ import { backlogFrames, backlogRecords, diagnosticsReading, modeReading, parseFi
  * header is never relaxed to make the page render: a page that needs it relaxed is the finding.
  *
  * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__remedies`, `/api/__decisions`), so the
- * production build can load the dock on demand. With the `qadi-fixture` cookie the decisions route serves a spec's
+ * production build can load the dock on demand. With the benchmark's `qadi-bench` cookie the decisions route serves its feed, a
+ * backlog then live records at a rate (`streamBench`). With the `qadi-fixture` cookie the decisions route serves a spec's
  * deterministic backlog (`fixture/Backlog.ts`) and the allowed diagnostics route a reading with that backlog's port calls;
  * without it, or with a value outside its grammar, an empty log and the smallest reading. A fixture with a `mode:` asks for a
  * state the dock explains instead of a backlog: the decisions route refused with a 403 (`refused`), or connected with no record
@@ -54,6 +55,7 @@ const REMEDIES_ALLOW = /(?:^|;\s*)qadi-remedies=allow(?:;|$)/;
 const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
   const path = new URL(req.url ?? "/", "http://host").pathname;
   const fixture = path === "/api/__decisions" ? parseFixture(req.headers.cookie) : undefined;
+  const bench = path === "/api/__decisions" ? parseBench(req.headers.cookie) : undefined;
   if (path === "/api/__diagnostics") {
     res.setHeader("Cache-Control", "no-store");
     if (ALLOWED.test(req.headers.cookie ?? "")) {
@@ -83,6 +85,12 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
     res.setHeader("Cache-Control", "private, no-store");
     res.statusCode = 403;
     res.end();
+  } else if (bench !== undefined) {
+    // The benchmark's feed (`bench/feed.measure.ts`): its backlog, `synced`, then live records at its rate, then held open.
+    // The live writer's timer is cleared when the response closes, so a page that goes stops its feed.
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    const stop = streamBench(bench, (text) => void res.write(text));
+    res.on("close", stop);
   } else if (fixture?.mode === "refused") {
     // The decision stream refusing this viewer, as a guarded route answers one without the permission: a 403, no body.
     res.setHeader("Cache-Control", "private, no-store");
