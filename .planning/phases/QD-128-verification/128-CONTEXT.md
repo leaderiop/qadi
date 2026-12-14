@@ -616,6 +616,9 @@ These are the owner's answers, binding for every plan; a plan that changes a pre
 1. **One description carrier (D-13).** Approved: an element with `aria-describedby` carries no `title` (the id, cause and erased cells, the trace copy button, the Policies `Diff` button, the Lens button while paused or with no guard registry). Pre-phase tests that pin those `title` attributes are updated to the no-title state. The strip items keep their `title` (128-UI-SPEC records why).
 2. **Focus on open (D-15).** Approved: `FOCUS_FRAMES` is removed; the dock focuses after the renderer's first commit, and a chunk that fails moves nothing. The pre-phase pin on the 10-frame cap becomes a pin on the first-commit behaviour.
 
+3. **Matrix cell names lead with their visible word (2026-12-14, after 128-13).** Approved: `matrixText.cellName` leads with the cell's visible word (`…: DENY, denied.`, `…: ERROR, could not be answered, X failed.`, `…: NOT CAPTURED, …`, and likewise every other cell word), fixing WCAG 2.5.3 label-in-name; the pre-phase pins in `packages/devtools/test/model/MatrixText.test.ts` (MT14) and the names `devtools-ui/test/dock/MatrixGrid.test.ts` reads are updated. Record as "owner-approved expectation change (2026-12-14, item 3)".
+4. **Axe's undecided contrast results are judged in view (2026-12-14, after 128-13).** Accepted as the phase-126 "check by position" rule: the scan scrolls each undecided element inside a dock scroller into view, re-runs the same rules there and restores every scroll position; nothing is accepted by selector, an element still undecided in view fails, and log-grid rows are never scrolled.
+
 The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
