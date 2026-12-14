@@ -174,6 +174,17 @@ const onSelectedTab = (page: Page, name: string): Promise<void> =>
     )
     .toBe(true);
 
+/** Presses `key` until the served dock's focused element satisfies `reached`, judging every stop, and fails past 30 presses. */
+const pressUntil = async (page: Page, journey: Journey, key: string, what: string, reached: (who: Focused | undefined) => boolean): Promise<void> => {
+  for (let presses = 1; ; presses += 1) {
+    expect(presses, `${what} is reached within 30 presses of ${key}`).toBeLessThanOrEqual(30);
+    await page.keyboard.press(key);
+    const who = await focusedServed(page);
+    await journey.step(`${key} ${String(presses)} towards ${what}`);
+    if (reached(who)) return;
+  }
+};
+
 /**
  * Opens the link with the keyboard judge installed, waits for the stream connected, and opens the dock by the chord. The served
  * page opens the dock itself once it has loaded, focus on the selected Log tab, so the chord first closes it to its pill and then
@@ -429,6 +440,58 @@ test.describe("qadi devtools by keyboard and axe, the production dock it serves 
       await tabShown(page, name);
       await journey.scanned(`the ${name} tab`);
     }
+    await journey.finish({ unmounted: UNMOUNTED });
+  });
+
+  test("with two upstreams the strip lists both, and by keyboard the dock offers no pause, the Sandbox tab is its one sentence and no fault control is drawn", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const edge = await startEdgeUpstream();
+    edges.push(edge);
+    const qadi = await startDevtools([UPSTREAM, edge.url], await editorHeaders(request));
+    started.push(qadi);
+    const scripts = watchScripts(page);
+    const { journey, dock } = await openByChord(page, qadi.link);
+
+    // The strip is read, not focused: its upstreams item names how many there are and, in its description, both labels in order.
+    const item = dock.locator(".qd-strip-item--upstreams");
+    await expect(item).toContainText(cliText.upstreamsStrip(2));
+    await expect(item).toContainText(cliText.upstreamsDescription([UPSTREAM, edge.url]));
+    await journey.scanned("the Log tab, the strip's upstreams item listing two upstreams");
+
+    // A row opened in the Inspector by keyboard: where a development build puts its pause, a production dock offers none.
+    await pressUntil(page, journey, "Tab", "a row of the grid", (who) => who?.role === "row");
+    await page.keyboard.press("Enter");
+    await tabShown(page, "Inspector");
+    await expect.poll(async () => (await focusedServed(page))?.role).toBe("tabpanel");
+    await journey.step("Enter opens the row in the Inspector");
+    const inspector = dock.getByRole("tabpanel", { name: "Inspector" });
+    // The control: the Inspector shows the row it was opened on.
+    await expect(inspector.getByTestId("qadi-inspector-ids")).toBeVisible();
+    await expect(dock.getByRole("button", { name: dockText.page.pause })).toHaveCount(0);
+    await expect(dock.getByRole("button", { name: dockText.page.resume })).toHaveCount(0);
+    await journey.scanned("the Inspector on a row, no pause control");
+
+    // Back to the section tabs, and along them to Sandbox: the panel is the one production sentence and nothing else.
+    await pressUntil(page, journey, "Shift+Tab", "the selected Inspector tab", (who) => who?.sectionTab === true && who.selected === "true");
+    await pressUntil(page, journey, "ArrowRight", "the Sandbox tab", (who) => who?.sectionTab === true && who.label.startsWith(dockText.sandbox.tab));
+    await tabShown(page, dockText.sandbox.tab);
+    const panel = dock.getByRole("tabpanel");
+    await expect(panel).toHaveText(sandboxText.tab.production);
+    await expect(panel.getByTestId("qadi-sandbox-production")).toHaveAttribute("data-qd-sandbox-build", "off");
+    for (const control of ["button", "textbox", "combobox", "checkbox", "heading", "group"] as const) {
+      await expect(panel.getByRole(control), `no ${control} in the panel`).toHaveCount(0);
+    }
+    await journey.scanned("the Sandbox tab's production sentence");
+
+    // No fault control and no pause anywhere in the dock, and no script the page loaded holds the live sandbox.
+    for (const id of FAULT_CONTROLS) await expect(dock.getByTestId(id), `no ${id}`).toHaveCount(0);
+    await expect(dock.getByRole("button", { name: dockText.page.pause })).toHaveCount(0);
+    const seen = await scripts();
+    expect(seen.filter((script) => script.text.includes(RENDERER)), "the control: the dock's own chunk was read").not.toHaveLength(0);
+    expect(seen.filter((script) => script.text.includes(SANDBOX_LIVE)).map((script) => script.url)).toEqual([]);
     await journey.finish({ unmounted: UNMOUNTED });
   });
 });
