@@ -69,12 +69,13 @@ const labels = (sightings: ReadonlyArray<{ readonly label: string }>) =>
 /** A policy equal to `hasPermission(read)` whose `permission` field counts each time a comparison or a hash reads it. */
 const counted = (reads: { count: number }): Policy => {
   const base = hasPermission(read);
+  const permission: unknown = Object.getOwnPropertyDescriptor(base, "permission")?.value;
   const policy = { ...base };
   Object.defineProperty(policy, "permission", {
     enumerable: true,
     get: () => {
       reads.count += 1;
-      return base.permission;
+      return permission;
     },
   });
   return policy;
