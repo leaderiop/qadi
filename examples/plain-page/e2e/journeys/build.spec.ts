@@ -6,9 +6,9 @@
  * stays empty until the probe answers, and no script the page loaded holds that marker. A project that served the other
  * build fails here first, before any journey reads a claim off the wrong bundle.
  */
-import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { pill } from "../dock.ts";
+import { expect, test } from "../support/Fixture.ts";
 import { dockDormant } from "../support/Waits.ts";
 
 /** The build marker of the sandbox's live controller, which only a development build carries (INV-QD-501). */
@@ -24,6 +24,9 @@ const collectScripts = (page: Page): (() => Promise<ReadonlyArray<string>>) => {
 };
 
 test.describe("each project serves its own build (ADR-QD-251, INV-QD-501)", () => {
+  // What the page loaded is the claim here, not a backlog: the stream serves none.
+  test.use({ backlog: 0 });
+
   test("the development build draws the pill at load and carries the live sandbox; the production build is dormant and does not", async ({ page }) => {
     const scripts = collectScripts(page);
     await page.goto("/");
