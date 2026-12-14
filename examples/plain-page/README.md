@@ -35,7 +35,8 @@ package's `imports` map does (`#mount`).
 
 `pnpm --filter @qadi/example-plain-page check` builds the page and runs `scripts/check-bundle-sentinel.mjs dist`: it reads
 the Vite manifest and fails when a chunk the entry loads holds the renderer's sentinel (`qadi-dock-renderer`), or when no
-chunk behind the dynamic `import()` does, or when any chunk at all holds `qadi-sandbox-live`, the live sandbox's marker. The e2e then reads the network the same way: no script response holds the
+chunk behind the dynamic `import()` does, or when any chunk at all holds `qadi-sandbox-live`, the live sandbox's marker. It then builds `dist-dev` and runs
+`scripts/check-bundle-sentinel.mjs --development dist-dev`, which fails unless some chunk holds that marker. The e2e then reads the network the same way: no script response holds the
 sentinel before the probe's 200, and none ever after a 403.
 
 ## The Access tab and its cookies

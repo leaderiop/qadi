@@ -11,7 +11,7 @@
     "build:dev": "NODE_ENV=development vite build --mode development --outDir dist-dev",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "check": "pnpm typecheck && pnpm build && node ../../scripts/check-bundle-sentinel.mjs dist && playwright install --with-deps chromium && playwright test"
+    "check": "pnpm typecheck && pnpm build && node ../../scripts/check-bundle-sentinel.mjs dist && pnpm build:dev && node ../../scripts/check-bundle-sentinel.mjs --development dist-dev && playwright install --with-deps chromium && playwright test"
   },
   "dependencies": {
     "@qadi/core": "workspace:*",
