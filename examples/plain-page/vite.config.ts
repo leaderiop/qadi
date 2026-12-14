@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import type { Connect, PreviewServer, Plugin } from "vite";
 import type { DiagnosticsWire } from "@qadi/devtools";
-import { backlogFrames, backlogRecords, diagnosticsReading, parseFixture } from "./fixture/Backlog.ts";
+import { backlogFrames, backlogRecords, diagnosticsReading, modeReading, parseFixture } from "./fixture/Backlog.ts";
 
 /**
  * The page is built by Vite and served by `vite preview` under a strict style policy.
@@ -18,8 +18,10 @@ import { backlogFrames, backlogRecords, diagnosticsReading, parseFixture } from 
  * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__remedies`, `/api/__decisions`), so the
  * production build can load the dock on demand. With the `qadi-fixture` cookie the decisions route serves a spec's
  * deterministic backlog (`fixture/Backlog.ts`) and the allowed diagnostics route a reading with that backlog's port calls;
- * without it, or with a value outside its grammar, an empty log and the smallest reading. This is example server code under
- * Node, not library source.
+ * without it, or with a value outside its grammar, an empty log and the smallest reading. A fixture with a `mode:` asks for a
+ * state the dock explains instead of a backlog: the decisions route refused with a 403 (`refused`), or connected with no record
+ * beside a reading that makes the empty log silent, sink-absent or another process's (`modeReading`). This is example server
+ * code under Node, not library source.
  */
 const PORT = 3231;
 
@@ -55,10 +57,14 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
   if (path === "/api/__diagnostics") {
     res.setHeader("Cache-Control", "no-store");
     if (ALLOWED.test(req.headers.cookie ?? "")) {
-      // A spec's fixture adds its backlog's port calls; without one, the smallest reading.
+      // A spec's fixture adds its backlog's port calls, or its mode's reading; without one, the smallest reading.
       const reading = parseFixture(req.headers.cookie);
       res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(reading === undefined ? READING : diagnosticsReading(reading)));
+      res.end(
+        JSON.stringify(
+          reading === undefined ? READING : reading.mode === undefined ? diagnosticsReading(reading) : modeReading(reading.mode, Date.now()),
+        ),
+      );
     } else {
       res.statusCode = 403;
       res.end();
@@ -77,6 +83,15 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
     res.setHeader("Cache-Control", "private, no-store");
     res.statusCode = 403;
     res.end();
+  } else if (fixture?.mode === "refused") {
+    // The decision stream refusing this viewer, as a guarded route answers one without the permission: a 403, no body.
+    res.setHeader("Cache-Control", "private, no-store");
+    res.statusCode = 403;
+    res.end();
+  } else if (fixture?.mode !== undefined) {
+    // Connected and empty: no record, the one `synced` frame, then held open; the mode's reading says why.
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });
+    res.write(backlogFrames([]));
   } else if (fixture !== undefined) {
     // A spec's backlog (`fixture/Backlog.ts`): its records, then `synced`, then held open like the empty log below.
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store" });

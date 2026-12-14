@@ -112,7 +112,8 @@ test.describe("a namespaced backlog over the stream (DVVER-01)", () => {
       expect(answer).toEqual({ contentType: "text/event-stream", cacheControl: "no-store", text: EMPTY_LOG });
     });
 
-    for (const value of ["ns:BAD", "ns:t-malformed|backlog:abc|seed:7"]) {
+    // A mode outside the closed set leaves the whole cookie unparsed, a backlog of three included (T-128-19).
+    for (const value of ["ns:BAD", "ns:t-malformed|backlog:abc|seed:7", "ns:t-mode|backlog:3|seed:7|mode:other"]) {
       test(`with a value outside the grammar (${value}) it is the base answer`, async ({ page }) => {
         await page.context().addCookies([{ name: "qadi-fixture", value, domain: "127.0.0.1", path: "/" }]);
         await page.goto("/");

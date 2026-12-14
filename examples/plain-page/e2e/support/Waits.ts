@@ -12,6 +12,8 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { explanationText } from "@qadi/devtools";
+import type { DockExplanation } from "@qadi/devtools";
 import { dock, dockHost, grid, tab } from "../dock.ts";
 
 /**
@@ -93,6 +95,19 @@ export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
         .toBe(true);
     },
   };
+};
+
+/**
+ * The empty log draws `explanation`'s card: the region its title names, holding its body, in the words `@qadi/devtools`'
+ * `explanationText` gives the case (a log with rows names a notice by the same title, but draws no body). `timeout` is for a
+ * card that waits on the model's own window (`Silent` is drawn 30 s after the stream connects).
+ */
+export const explanationShown = async (page: Page, explanation: DockExplanation, timeout?: number): Promise<void> => {
+  const text = explanationText(explanation);
+  expect(text, `${explanation._tag} has a card`).toBeDefined();
+  const card = dock(page).getByRole("region", { name: text?.title ?? "", exact: true });
+  await expect(card).toBeVisible(timeout === undefined ? {} : { timeout });
+  await expect(card).toContainText(text?.body ?? "");
 };
 
 /** The lens is on: its toggle is pressed and the overlay's host is on the page. */

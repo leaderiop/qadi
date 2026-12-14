@@ -19,6 +19,11 @@
  * the other way ({@link REASKED}), so the two can be compared. And the diagnostics route answers, under the same cookie,
  * a reading whose port-call log holds the calls of decision 0's evaluation ({@link diagnosticsReading}).
  *
+ * An optional `mode:` field chooses a state the dock must explain instead of a backlog ({@link FixtureMode}): the stream
+ * refused, or connected with no record and the diagnostics reading that makes the empty log silent, sink-absent or another
+ * process's. Each answer is built from the stream's and `DiagnosticsWire`'s public shapes, so the dock's own `explanationOf`
+ * reads it; without the field every answer is as before.
+ *
  * Example code under Node, read by `vite.config.ts` and by the specs; never packed. Not a library decode site: the cookie
  * only chooses which of these records are served, and a value outside the grammar is the route's ordinary answer.
  */
@@ -41,11 +46,21 @@ import type { DiagnosticsWire } from "@qadi/devtools";
 import * as Sse from "effect/encoding/Sse";
 import * as Result from "effect/Result";
 
-/** What the cookie asks for: whose rows, how many decisions, and the seed that draws them. */
+/**
+ * The states a fixture's `mode:` asks the routes to put the dock in, a closed set: `refused`, the decisions route answering 403
+ * with no body; `silent`, the stream connected with no record and a reading with nothing in it; `sink-absent`, the same stream
+ * and a reading whose wiring has no `DecisionSink`; `foreign`, the same stream and a reading whose newest port call is always
+ * newer than the last one, under a span no record carries.
+ */
+export const FIXTURE_MODES = ["silent", "refused", "sink-absent", "foreign"] as const;
+export type FixtureMode = (typeof FIXTURE_MODES)[number];
+
+/** What the cookie asks for: whose rows, how many decisions, the seed that draws them, and a state to explain instead. */
 export interface BacklogFixture {
   readonly ns: string;
   readonly backlog: number;
   readonly seed: number;
+  readonly mode?: FixtureMode | undefined;
 }
 
 /** The cookie's name; its value is the closed grammar {@link parseFixture} reads. */
@@ -54,13 +69,15 @@ export const FIXTURE_COOKIE = "qadi-fixture";
 /** The most decisions one page may ask for: the bound the page's log capacity (10,000) keeps whole. */
 export const MAX_BACKLOG = 10_000;
 
-const GRAMMAR = /^ns:([a-z0-9-]{1,32})\|backlog:(\d{1,5})\|seed:(-?\d{1,10})$/;
+const GRAMMAR = /^ns:([a-z0-9-]{1,32})\|backlog:(\d{1,5})\|seed:(-?\d{1,10})(?:\|mode:([a-z-]{1,16}))?$/;
+
+const isMode = (value: string): value is FixtureMode => FIXTURE_MODES.some((mode) => mode === value);
 
 /** The cookie's value for a fixture: what a spec sets and what {@link parseFixture} reads back. */
 export const fixtureValue = (fixture: BacklogFixture): string =>
-  `ns:${fixture.ns}|backlog:${String(fixture.backlog)}|seed:${String(fixture.seed)}`;
+  `ns:${fixture.ns}|backlog:${String(fixture.backlog)}|seed:${String(fixture.seed)}${fixture.mode === undefined ? "" : `|mode:${fixture.mode}`}`;
 
-/** The fixture a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar. */
+/** The fixture a `Cookie` header asks for, or `undefined` when it names none or a value outside the grammar (a mode outside the set included). */
 export const parseFixture = (cookieHeader: string | undefined): BacklogFixture | undefined => {
   const value = (cookieHeader ?? "")
     .split(";")
@@ -69,11 +86,12 @@ export const parseFixture = (cookieHeader: string | undefined): BacklogFixture |
     ?.slice(FIXTURE_COOKIE.length + 1);
   const match = value === undefined ? null : GRAMMAR.exec(value);
   if (match === null) return undefined;
-  const [, ns, backlogText, seedText] = match;
+  const [, ns, backlogText, seedText, mode] = match;
   const backlog = Number(backlogText);
   const seed = Number(seedText);
   if (ns === undefined || backlog > MAX_BACKLOG || !Number.isSafeInteger(seed)) return undefined;
-  return { ns, backlog, seed };
+  if (mode === undefined) return { ns, backlog, seed };
+  return isMode(mode) ? { ns, backlog, seed, mode } : undefined;
 };
 
 /** Evaluation `i` of a namespace's backlog, its number zero-padded to four digits. */
@@ -251,4 +269,68 @@ export const diagnosticsReading = (fixture: BacklogFixture): DiagnosticsWire => 
       capacity: 100,
     },
   };
+};
+
+/**
+ * The log a mode's reading says it serves: the server's environment, as the backlog's records name it, and the fixture's
+ * cursor epoch, written both or neither as `DiagnosticsWire` asks. A spec reads the card's environment from here.
+ */
+export const MODE_LOG = { environment: "Server", epoch: EPOCH } as const;
+
+/** A span no record of any backlog carries, which the foreign calls name as their parent. */
+const FOREIGN_PARENT = "f0e1600000000000";
+
+/**
+ * The diagnostics reading a mode's route answers, at `now` (the server's clock, in milliseconds): what `explanationOf` reads as
+ * the empty log's case. `sink-absent` reports a wiring with every port but no `DecisionSink`, worded as `wiringReport` words it;
+ * `foreign` reports one attribute read at `now` under {@link FOREIGN_PARENT}, so each poll's call is newer than the one before
+ * and the first reading after the stream connects is the baseline the next ones are newer than. `silent` and `refused` answer
+ * the smallest reading under the same log.
+ */
+export const modeReading = (mode: FixtureMode, now: number): DiagnosticsWire => {
+  const base: DiagnosticsWire = { wiring: { _tag: "NotHanded" }, activity: [], ...MODE_LOG };
+  if (mode === "sink-absent") {
+    return {
+      ...base,
+      wiring: {
+        _tag: "Read",
+        report: {
+          ports: [
+            { port: "EvaluationId", required: true, present: true, consequence: "identifiers correlate a decision with its trace; nothing else depends on them" },
+            {
+              port: "DecisionSink",
+              required: false,
+              present: false,
+              consequence: "decisions are made and not observed, so this panel has no log to read",
+            },
+          ],
+          cache: { present: false },
+        },
+      },
+    };
+  }
+  if (mode === "foreign") {
+    return {
+      ...base,
+      activity: [{ port: "AttributeResolver", calls: 1, retries: 0, timeouts: 0, translationCalls: 0 }],
+      portCalls: {
+        calls: [
+          {
+            _tag: "AttributeResolver",
+            span: "qadi.attribute",
+            at: now,
+            durationMillis: 0.2,
+            outcome: { _tag: "Answered" },
+            traceId: traceIdOf(0),
+            spanId: `f0ca${String(now).padStart(12, "0").slice(-12)}`,
+            parentSpanId: FOREIGN_PARENT,
+            fields: { attribute: "clearance", resolved: true },
+          },
+        ],
+        dropped: 0,
+        capacity: 100,
+      },
+    };
+  }
+  return base;
 };
