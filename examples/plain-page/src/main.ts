@@ -23,6 +23,7 @@ import {
   hasAttribute,
   hasPermission,
   hasRole,
+  inArray,
   labeled,
   makeGateRegistry,
   makeSubjectId,
@@ -53,9 +54,15 @@ const reader = role({ name: "reader", permissions: [read] });
 const reviewV1 = labeled("docReview", hasRole("editor"));
 const reviewV2 = labeled("docReview", anyOf([hasRole("editor"), hasRole("reader")]));
 const reviewV3 = labeled("docReview", anyOf([hasRole("editor"), hasRole("reader"), hasPermission(read)]));
+/**
+ * A policy with a requirement no remedy can be built for: its `team` list is empty, and an empty `in` accepts nothing, so the
+ * Simulator's what-if offers `with role editor` and names `team` under `no remedy could be built for`. Declared before
+ * `docReview`, so the declared `docReview` stays the Policies rail's last.
+ */
+const docShare = anyOf([hasRole("editor"), hasAttribute("team", inArray([]))]);
 const catalogue = {
   // The page's own policy first, under a name: it is the one every record carries, so the Policies tab keeps opening on it.
-  policies: { docRead: policy, docEdit: anyOf([hasRole("editor"), hasAttribute("clearance", gte(1))]), docReview: reviewV3 },
+  policies: { docRead: policy, docEdit: anyOf([hasRole("editor"), hasAttribute("clearance", gte(1))]), docShare, docReview: reviewV3 },
   roles: [editor, reader],
 } as const;
 

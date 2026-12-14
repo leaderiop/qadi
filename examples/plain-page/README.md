@@ -30,7 +30,7 @@ package's `imports` map does (`#mount`).
   page is Dormant. The toggle chord (`Alt+Shift+KeyQ`) makes one request to `/api/__diagnostics`; only a 200 whose body
   decodes loads the dock's own chunk, and a 403 loads nothing and shows nothing. The preview stands in for a host's
   devtools routes: `/api/__diagnostics` answers 200 when the request carries the cookie `qadi-probe=allow` and 403
-  without it, `/api/__who-can` answers the second grant (below), and `/api/__decisions` is an open event stream that
+  without it, `/api/__who-can` and `/api/__remedies` answer the two grants (below), and `/api/__decisions` is an open event stream that
   never sends an event.
 
 `pnpm --filter @qadi/example-plain-page check` builds the page and runs `scripts/check-bundle-sentinel.mjs dist`: it reads
@@ -41,19 +41,22 @@ sentinel before the probe's 200, and none ever after a 403.
 
 ## The Access tab and its cookies
 
-The page's catalogue declares two roles (`editor`, `reader`) and two policies: `docRead`, the policy every record carries
-(listed first, so the Policies tab keeps opening on it), and `docEdit`, which lets an editor in by role and anyone else in by
-the `clearance` attribute. The Access tab asks `docEdit` about the declared roles and the no-role subject: the viewer types the
+The page's catalogue declares two roles (`editor`, `reader`) and four policies: `docRead`, the policy every record carries
+(listed first, so the Policies tab keeps opening on it); `docEdit`, which lets an editor in by role and anyone else in by
+the `clearance` attribute; `docShare`, which lets an editor in by role and anyone else in by a `team` list that is empty, so the
+Simulator's what-if names that requirement under `no remedy could be built for`; and `docReview`, the newest of three revisions,
+two earlier ones of which decided a record each (the Policies tab's Diff compares them). The Access tab asks `docEdit` about the declared roles and the no-role subject: the viewer types the
 actions and resources (the catalogue declares none), presses `Run matrix`, and reads a grid. Over fixtures an editor is allowed
 without a port call and the other two read `AttributeResolver`, so a fault armed on that port in the toolbar turns exactly those
 cells to `Failed`, and `Reset faults` in the status strip clears the list and marks the grid stale.
 
-Two cookies stand for two permissions, each set by the spec that needs it:
+Three cookies stand for three permissions, each set by the spec that needs it:
 
 | Cookie | What the preview does |
 | ------ | --------------------- |
 | `qadi-probe=allow` | `/api/__diagnostics` answers 200, so the chord loads the dock. |
 | `qadi-who-can=allow` | `/api/__who-can` answers an exact 204, the status the dock grants the **Who can** view on and on nothing else. |
+| `qadi-remedies=allow` | `/api/__remedies` answers an exact 204, the status the dock builds remedies on (the Simulator's what-if rows); without it the route is not answered and the what-if builds none. |
 
 With `qadi-who-can=deny` the route answers 403, and with no cookie it is not answered at all (the preview's fallback page, a
 200 that is no grant, as it was before the route existed): in both the dock has no **Who can** button and no word of it, and the

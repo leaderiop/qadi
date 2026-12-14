@@ -34,6 +34,10 @@ export const allowProbe = (page: Page): Promise<void> =>
 export const allowWhoCan = (page: Page): Promise<void> =>
   page.context().addCookies([{ name: "qadi-who-can", value: "allow", domain: "127.0.0.1", path: "/" }]);
 
+/** The cookie the preview's remedies route reads as the permission to see remedies: an exact 204 with it, no answer without. */
+export const allowRemedies = (page: Page): Promise<void> =>
+  page.context().addCookies([{ name: "qadi-remedies", value: "allow", domain: "127.0.0.1", path: "/" }]);
+
 /**
  * Opens the dock through the probe: allows it, presses the toggle chord and waits for the dock.
  *

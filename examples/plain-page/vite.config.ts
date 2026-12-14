@@ -15,7 +15,7 @@ import { backlogFrames, backlogRecords, diagnosticsReading, parseFixture } from 
  * dynamic geometry goes through the CSSOM, which this policy does not govern; the e2e shows both. The
  * header is never relaxed to make the page render: a page that needs it relaxed is the finding.
  *
- * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__decisions`), so the
+ * The preview also stands in for a host's devtools routes (`/api/__diagnostics`, `/api/__who-can`, `/api/__remedies`, `/api/__decisions`), so the
  * production build can load the dock on demand. With the `qadi-fixture` cookie the decisions route serves a spec's
  * deterministic backlog (`fixture/Backlog.ts`) and the allowed diagnostics route a reading with that backlog's port calls;
  * without it, or with a value outside its grammar, an empty log and the smallest reading. This is example server code under
@@ -43,6 +43,12 @@ const ALLOWED = /(?:^|;\s*)qadi-probe=allow(?:;|$)/;
 const WHO_CAN_ALLOW = /(?:^|;\s*)qadi-who-can=allow(?:;|$)/;
 const WHO_CAN_DENY = /(?:^|;\s*)qadi-who-can=deny(?:;|$)/;
 
+/**
+ * The remedies grant's switch, a third cookie: the dock builds remedies (the Simulator's what-if rows, Why not's `Verify remedies`)
+ * only on an exact 204 from `allow`. With no cookie the route is not answered at all, as the who-can route without its cookie.
+ */
+const REMEDIES_ALLOW = /(?:^|;\s*)qadi-remedies=allow(?:;|$)/;
+
 const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction): void => {
   const path = new URL(req.url ?? "/", "http://host").pathname;
   const fixture = path === "/api/__decisions" ? parseFixture(req.headers.cookie) : undefined;
@@ -59,6 +65,11 @@ const routes = (req: IncomingMessage, res: ServerResponse, next: Connect.NextFun
     }
   } else if (path === "/api/__who-can" && WHO_CAN_ALLOW.test(req.headers.cookie ?? "")) {
     // The grant probe `whoCanRoute` answers a holder of the permission: an exact 204, no body.
+    res.setHeader("Cache-Control", "private, no-store");
+    res.statusCode = 204;
+    res.end();
+  } else if (path === "/api/__remedies" && REMEDIES_ALLOW.test(req.headers.cookie ?? "")) {
+    // The grant probe `remediesRoute` answers a holder of the permission: an exact 204, no body.
     res.setHeader("Cache-Control", "private, no-store");
     res.statusCode = 204;
     res.end();

@@ -7,7 +7,7 @@
  * branches`; decision 0 is the one whose port calls the diagnostics route serves, so its Trace has a sequence to read. Both
  * carry a trace id, so the development build draws the trace-id chip and the production build must not.
  *
- * The plain page hands no remedies grant (its preview has no remedies route), so `Verify remedies` is absent: the model leaves
+ * This journey sets no `qadi-remedies` cookie, so the preview grants no remedies and `Verify remedies` is absent: the model leaves
  * the section out for a viewer without the grant, and the journey asserts that no remedies element exists.
  *
  * `Hide test` belongs to an export opened from a pin, so after `Pin question` the journey opens the Pins tab, `Copy as test`
