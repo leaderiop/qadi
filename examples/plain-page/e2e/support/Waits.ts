@@ -53,10 +53,11 @@ export const runFinished = async (page: Page, sentence: string): Promise<void> =
 
 /**
  * What {@link listenPolitely} answers: a wait for a sentence the polite region said since the listening began, or for any
- * one of several (a copy says one of three results, whichever the browser allowed).
+ * one of several (a copy says one of three results, whichever the browser allowed), or for one matching a pattern (a
+ * record summary, whose counts are the backlog's).
  */
 export interface PoliteListener {
-  readonly heard: (sentence: string | ReadonlyArray<string>) => Promise<void>;
+  readonly heard: (sentence: string | ReadonlyArray<string> | RegExp) => Promise<void>;
 }
 
 /**
@@ -78,10 +79,14 @@ export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
     });
   return {
     heard: (sentence) => {
-      const any: ReadonlyArray<string> = typeof sentence === "string" ? [sentence] : sentence;
+      const matches =
+        sentence instanceof RegExp
+          ? (text: string): boolean => sentence.test(text)
+          : (text: string): boolean => (typeof sentence === "string" ? [sentence] : sentence).includes(text);
+      const what = sentence instanceof RegExp ? String(sentence) : typeof sentence === "string" ? sentence : sentence.join(" or ");
       return expect
-        .poll(async () => (await said.evaluate((texts) => texts.slice())).some((text) => any.includes(text)), {
-          message: `the polite region said ${any.join(" or ")}`,
+        .poll(async () => (await said.evaluate((texts) => texts.slice())).some(matches), {
+          message: `the polite region said ${what}`,
         })
         .toBe(true);
     },

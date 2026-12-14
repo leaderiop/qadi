@@ -23,12 +23,13 @@ import {
   hasAttribute,
   hasPermission,
   hasRole,
+  labeled,
   makeGateRegistry,
   makeSubjectId,
   permission,
   role,
 } from "@qadi/core";
-import type { AllowingTrace, DenyingTrace } from "@qadi/core";
+import type { AllowingTrace, DenyingTrace, Policy, Trace } from "@qadi/core";
 import { sourceFromRecords } from "@qadi/devtools";
 import { mountDevtools } from "@qadi/devtools-ui";
 import { HostWidget, defineHostWidget } from "./HostWidget.ts";
@@ -43,9 +44,18 @@ const policy = hasPermission(read);
  */
 const editor = role({ name: "editor", permissions: [permission("doc", "edit"), read] });
 const reader = role({ name: "reader", permissions: [read] });
+
+/**
+ * Three revisions of one name, `docReview`, so the Policies tab's Diff compares revisions and offers `Compare with` (it needs
+ * two earlier ones): the catalogue declares the newest, and two of the page's forty records were decided by the earlier two,
+ * the first before the second. Each is a `labeled` root, which is what gives a record's policy the name.
+ */
+const reviewV1 = labeled("docReview", hasRole("editor"));
+const reviewV2 = labeled("docReview", anyOf([hasRole("editor"), hasRole("reader")]));
+const reviewV3 = labeled("docReview", anyOf([hasRole("editor"), hasRole("reader"), hasPermission(read)]));
 const catalogue = {
   // The page's own policy first, under a name: it is the one every record carries, so the Policies tab keeps opening on it.
-  policies: { docRead: policy, docEdit: anyOf([hasRole("editor"), hasAttribute("clearance", gte(1))]) },
+  policies: { docRead: policy, docEdit: anyOf([hasRole("editor"), hasAttribute("clearance", gte(1))]), docReview: reviewV3 },
   roles: [editor, reader],
 } as const;
 
@@ -68,19 +78,22 @@ const stored = (options: {
   readonly subject: string;
   readonly resourceId: string;
   readonly allowed: boolean;
+  /** The policy and its traces, when not the page's own. */
+  readonly decidedBy?: { readonly policy: Policy; readonly allow: AllowingTrace; readonly deny: DenyingTrace };
 }): StoredRecord => {
   const { evaluationId, subject } = options;
   const subjectId = makeSubjectId(subject);
+  const by = options.decidedBy ?? { policy, allow: allowTrace, deny: denyTrace };
   const decision = options.allowed
-    ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: allowTrace })
-    : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: denyTrace });
+    ? new Allow({ evaluationId, subjectId, durationMillis: 1, trace: by.allow })
+    : new Deny({ evaluationId, subjectId, durationMillis: 1, trace: by.deny });
   return new StoredRecord({
     environment: options.environment,
     record: new DecisionRecord({
       evaluationId,
       at: options.at,
       subjectId,
-      policy,
+      policy: by.policy,
       action: "read",
       resource: { id: options.resourceId },
       outcome: new Decided({ decision }),
@@ -88,15 +101,48 @@ const stored = (options: {
   });
 };
 
-const record = (index: number): StoredRecord =>
-  stored({
+/** A trace node of a role leaf, and a `labeled` root's trace over its child. */
+const roleNode = (name: string, allowed: boolean): Trace => ({
+  policyTag: "HasRole",
+  allowed,
+  ...(allowed ? {} : { reason: `the subject does not hold the role ${name}` }),
+  children: [],
+  obligations: [],
+});
+const labeledOver = <T extends Trace>(child: T): T => ({ ...child, policyTag: "Labeled", label: "docReview", children: [child] });
+
+/** The two earlier `docReview` revisions, by the index of the record each decided (an allow and a denial). */
+const reviews: Readonly<Record<number, NonNullable<Parameters<typeof stored>[0]["decidedBy"]>>> = {
+  38: {
+    policy: reviewV1,
+    allow: labeledOver({ ...roleNode("editor", true), allowed: true }),
+    deny: labeledOver({ ...roleNode("editor", false), allowed: false }),
+  },
+  39: {
+    policy: reviewV2,
+    allow: labeledOver({ policyTag: "AnyOf", allowed: true, children: [roleNode("editor", true)], obligations: [] }),
+    deny: labeledOver({
+      policyTag: "AnyOf",
+      allowed: false,
+      reason: "no branch allowed",
+      children: [roleNode("editor", false), roleNode("reader", false)],
+      obligations: [],
+    }),
+  },
+};
+
+const record = (index: number): StoredRecord => {
+  const review = reviews[index];
+  return stored({
     evaluationId: `ev-${index}`,
     at: 1_000 + index,
     environment: index % 4 === 0 ? "Client" : "Server",
     subject: index % 2 === 0 ? "alice" : "bob",
     resourceId: index % 5 === 0 ? LONG_ID : `doc-${index}`,
     allowed: index % 3 !== 0,
+    ...(review === undefined ? {} : { decidedBy: review }),
   });
+};
 
 /** One evaluation seen twice, by the server and by the client, which disagree: the log pairs the two rows. */
 const pair: ReadonlyArray<StoredRecord> = [
