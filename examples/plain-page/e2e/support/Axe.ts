@@ -99,20 +99,6 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "nothing hit at any of its points). The grid is never scrolled by this scan, because scrolling it moves the log's own " +
       "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
   },
-  {
-    rule: "color-contrast",
-    target: ".qd-matrix-rowhead",
-    summary: /partially overlaps other elements/,
-    reason:
-      "A matrix row header whose two lines of text straddle the bottom of the Access tabpanel's own box: the Access tab has no scroller " +
-      "of its own, so its tabpanel is as tall as the dock body and its content overflows it into the dock body's scroll (ledger L-113), " +
-      "and axe finds the tabpanel under one line and not under the other, so it reads the two stacks as an overlap. No scroll can move " +
-      "the header inside that box, so the in-view decision cannot settle it (measured 2026-12-14, production, row 1 at the matrix's " +
-      "finish: the header [17,675 257,720] scrolled into view, its lines [25,681 198,695] and [25,699 68,713], the tabpanel's box " +
-      "ending between them, and the header itself first at every point of both lines; its 600-weight 12 px text is rgb(20,22,26) on " +
-      "rgb(236,239,243) light, 15.7:1, and rgb(230,232,236) on rgb(28,31,38) dark, 13.4:1). Growing the tabpanel to its content " +
-      "instead was tried and refused: the focused tabpanel would then be taller than the dock body and never wholly in view.",
-  },
 ];
 
 /**
@@ -210,6 +196,79 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
     });
   }, targets);
 
+
+/**
+ * An ancestor's box edge through a node's text, accepted by measuring it and never by naming a selector (owner decisions,
+ * 2026-12-10 and 2026-12-14, item 4).
+ *
+ * A tab without a scroller of its own (Access), or a card taller than the log's box, overflows an ancestor that is not a
+ * scrolling area, and the dock body scrolls the overflow. A node whose lines lie on both sides of such an ancestor's edge has
+ * that ancestor under one line and not under the other, so axe finds two different element stacks under its text and reports
+ * `partially overlaps other elements`, which no scroll can change. The result is accepted only when the page confirms, for the
+ * node's own target, that this is all it is: the node is wholly in view; at the middle of every line of its text the element
+ * hit is the node or a descendant, so nothing overlaps it; and the stacks under its lines differ only by ancestors of the node
+ * that draw no background (a transparent colour and no image), so every line has the same background and the colour pair is the
+ * one `theme.contrast.test.ts` computes. Anything else, on any selector, still fails.
+ */
+const ANCESTOR_EDGE_CUT = { rule: "color-contrast", summary: /partially overlaps other elements/ } as const;
+
+/** Measures, in the page, whether each target (one selector per shadow level) is a node only a transparent ancestor's edge cuts. */
+const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+  page.evaluate((all) => {
+    const resolve = (selectors: ReadonlyArray<string>): Element | null => {
+      let scope: Document | ShadowRoot | null = document;
+      let found: Element | null = null;
+      for (const selector of selectors) {
+        found = scope === null ? null : scope.querySelector(selector);
+        if (found === null) return null;
+        scope = found.shadowRoot;
+      }
+      return found;
+    };
+    const parentOf = (element: Element): Element | null => {
+      if (element.parentElement !== null) return element.parentElement;
+      const root = element.getRootNode();
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+    const isAncestor = (maybe: Element, element: Element): boolean => {
+      for (let up = parentOf(element); up !== null; up = parentOf(up)) if (up === maybe) return true;
+      return false;
+    };
+    const drawsNothing = (element: Element): boolean => {
+      const style = getComputedStyle(element);
+      return style.backgroundImage === "none" && /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(style.backgroundColor);
+    };
+    return all.map((selectors) => {
+      const node = resolve(selectors);
+      if (node === null) return false;
+      const box = node.getBoundingClientRect();
+      if (box.top < -0.5 || box.left < -0.5 || box.bottom > innerHeight + 0.5 || box.right > innerWidth + 0.5) return false;
+      const root = node.getRootNode();
+      const scope = root instanceof ShadowRoot || root instanceof Document ? root : document;
+      const stacks: Array<ReadonlyArray<Element>> = [];
+      const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        for (const line of Array.from(range.getClientRects())) {
+          if (line.width === 0 || line.height === 0) continue;
+          stacks.push(scope.elementsFromPoint(line.left + line.width / 2, line.top + line.height / 2));
+        }
+      }
+      if (stacks.length < 2) return false;
+      // Nothing overlaps: the node, or what it holds, is on top under every line.
+      if (!stacks.every((stack) => stack[0] !== undefined && node.contains(stack[0]))) return false;
+      const [first] = stacks;
+      if (first === undefined) return false;
+      // Every element under one line and not under another is an ancestor of the node that draws no background.
+      const differing = new Set<Element>();
+      for (const stack of stacks) {
+        for (const element of stack) if (!first.includes(element)) differing.add(element);
+        for (const element of first) if (!stack.includes(element)) differing.add(element);
+      }
+      return differing.size > 0 && [...differing].every((element) => isAncestor(element, node) && drawsNothing(element));
+    });
+  }, targets);
 
 /**
  * A node a scrolling area has scrolled out of sight, or cut at its edge, decided in view rather than accepted (DVVER-02).
@@ -330,12 +389,18 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
         const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly failureSummary?: string | undefined }> }>) =>
           list.filter((rule) => rule.id === IN_VIEW.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
         const failed = of(results?.violations ?? []);
-        const undecided = of(results?.incomplete ?? []).filter(
+        const unaccepted = of(results?.incomplete ?? []).filter(
           (node) => !INCOMPLETE_ACCEPTED.some((row) => row.rule === IN_VIEW.rule && where.includes(row.target) && row.summary.test(node.failureSummary ?? "")),
         );
+        // In view, an ancestor's edge through the node's text is the one undecided reading a measurement accepts.
+        const [edgedInView] = unaccepted.some((node) => ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? ""))
+          ? await cutByAncestorEdge(page, [selectors])
+          : [false];
+        const undecided = unaccepted.filter((node) => !(edgedInView === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")));
         for (const node of failed) lines.push(`${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
         for (const node of undecided) lines.push(`incomplete ${IN_VIEW.rule} in view: ${where} (${node.failureSummary ?? ""})`);
-        if (failed.length === 0 && undecided.length === 0 && of(results?.passes ?? []).length === 0) {
+        // A node the measurement above accepted was read: it is undecided and accepted, not unread.
+        if (failed.length === 0 && unaccepted.length === 0 && of(results?.passes ?? []).length === 0) {
           lines.push(`incomplete ${IN_VIEW.rule}: ${where} (not decided in view)`);
         }
       }
@@ -403,7 +468,15 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
             open.map((node) => selectorsOf(node.target)),
           )
         : [];
-    const left = open.filter((node, index) => !(cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+    const uncut = open.filter((node, index) => !(cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+    const edged =
+      incomplete.id === ANCESTOR_EDGE_CUT.rule
+        ? await cutByAncestorEdge(
+            page,
+            uncut.map((node) => selectorsOf(node.target)),
+          )
+        : [];
+    const left = uncut.filter((node, index) => !(edged[index] === true && ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? "")));
     const views =
       incomplete.id === IN_VIEW.rule
         ? await viewsOf(
