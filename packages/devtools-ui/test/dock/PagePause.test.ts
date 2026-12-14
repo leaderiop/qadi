@@ -225,7 +225,7 @@ describe("the lens cannot act on a painted copy (T-124-45)", () => {
     await pause(dock);
 
     expect(lens(dock).getAttribute("aria-disabled")).toBe("true");
-    expect(lens(dock).title).toBe(LENS_PAUSED);
+    expect(lens(dock).hasAttribute("title")).toBe(false);
     const reason = dock.root.getElementById(lens(dock).getAttribute("aria-describedby") ?? "");
     expect(reason?.textContent).toBe(LENS_PAUSED);
 

@@ -1,22 +1,28 @@
 /**
  * One description carrier per element (BEH-QD-1077): an element with `aria-describedby` carries no `title`, so a reader
- * hears its sentence once. The rule is read over the Log's grid, and shown to report a planted element first.
+ * hears its sentence once. The rule is read over the whole dock root in every described state (the Log's cells, the
+ * Trace sub-view, Policies with Diff unavailable, the shell paused and with no guard registry), and shown to report a
+ * planted element first. A `title` with no description stays: the strip items' and the collapse button's.
  */
+import * as Effect from "effect/Effect";
 import { CausedBy, dockText, entryKey, erasedText } from "@qadi/devtools";
 import type { CommandIndex } from "@qadi/devtools";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PagePause } from "../../src/PagePause.ts";
+import { toggleHint } from "../../src/state/Shell.ts";
+import { LENS_PAUSED } from "../../src/state/PageSession.ts";
 import { inAct } from "./act.ts";
+import { button, one, policiesDock } from "../support/diffFixtures.ts";
 import { bodyRows, decisionRecord, mountOpen } from "../support/fixtures.ts";
+import { gate, gatesProp } from "../support/gatesInput.ts";
 import type { MountedDock } from "../support/mountDock.ts";
+import { readPolicy } from "../support/records.ts";
 
 beforeEach(() => localStorage.clear());
 
 /** Every element of `root` that carries its description twice: by `aria-describedby` and by a `title`. */
 export const doubleCarriers = (root: ParentNode): ReadonlyArray<Element> =>
   Array.from(root.querySelectorAll("[aria-describedby][title]"));
-
-/** The Log's grid: the Lens button and the other carriers outside it are another plan's rows of BEH-QD-1077. */
-const logOf = (dock: MountedDock): HTMLElement => dock.within.getByRole("grid", "Decisions");
 
 /** The pair cell's hover text: its only carrier, since no description names it (`state/LogRow.ts`' `pairHint`). */
 const PAIR_HINT = "Press p to move to the other row of this pair.";
@@ -61,7 +67,7 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
     // Out of the cell's name, so the sentence is not read again as part of it.
     expect(idCell?.querySelector(`#${described}`)?.getAttribute("aria-hidden")).toBe("true");
     expect(idCell?.hasAttribute("title")).toBe(false);
-    expect(doubleCarriers(logOf(dock))).toEqual([]);
+    expect(doubleCarriers(dock.root)).toEqual([]);
   });
 
   it("draws the cause cell and the erased mark with their hidden descriptions and no `title`", async () => {
@@ -78,7 +84,7 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
     // A word inside the resource cell, not a cell: its sentence stays in the cell's content, where every reader meets it.
     expect(describing(dock, mark)?.hasAttribute("aria-hidden")).toBe(false);
     expect(mark?.hasAttribute("title")).toBe(false);
-    expect(doubleCarriers(logOf(dock))).toEqual([]);
+    expect(doubleCarriers(dock.root)).toEqual([]);
   });
 
   it("keeps the pair cell's `title`, which no description names", async () => {
@@ -90,7 +96,7 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
 
     expect(pair?.getAttribute("title")).toBe(PAIR_HINT);
     expect(pair?.hasAttribute("aria-describedby")).toBe(false);
-    expect(doubleCarriers(logOf(dock))).toEqual([]);
+    expect(doubleCarriers(dock.root)).toEqual([]);
   });
 });
 
@@ -106,8 +112,69 @@ describe("the Inspector carries each description once (BEH-QD-1077)", () => {
     expect(dock.within.getByRole("tab", "Trace").getAttribute("aria-selected")).toBe("true");
     expect(describing(dock, copy)?.textContent).toBe(dockText.joins.copyTraceDescription);
     expect(copy?.hasAttribute("title")).toBe(false);
-    const inspector = dock.root.querySelector("[data-testid=qadi-inspector]");
-    if (inspector === null) throw new Error("expected the Inspector");
-    expect(doubleCarriers(inspector)).toEqual([]);
+    expect(doubleCarriers(dock.root)).toEqual([]);
+  });
+});
+
+/** The Lens toggle in the dock's header. */
+const lens = (dock: MountedDock): HTMLElement => dock.within.getByRole("button", "Lens");
+
+/** A page that pauses at once and reports nothing left unshown. */
+const page: PagePause = {
+  latest: () => new Map([["s", 5]]),
+  pauseAt: () => Effect.succeed({ unshown: 0, topLayer: false }),
+  resume: Effect.void,
+};
+
+describe("Policies carries each description once (BEH-QD-1077)", () => {
+  it("draws the unavailable Diff segment with its visible reason as its one description and no `title`", async () => {
+    const dock = await policiesDock();
+    const diff = button(dock, dockText.diff.diff);
+
+    expect(diff.getAttribute("aria-disabled")).toBe("true");
+    expect(describing(dock, diff)).toBe(one(dock, "qadi-diff-reason"));
+    expect(describing(dock, diff)?.textContent).toBe(dockText.diff.unavailable.visible);
+    expect(diff.hasAttribute("title")).toBe(false);
+    expect(doubleCarriers(dock.root)).toEqual([]);
+  });
+});
+
+describe("the shell carries each description once (BEH-QD-1077)", () => {
+  it("draws the Lens with the paused reason as its one description and no `title` while the page is paused", async () => {
+    const dock = await mountOpen([traced()], { page, gates: gatesProp([gate(readPolicy, { id: "g" })]) });
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+    await inAct(() => dock.within.getByRole("button", "Pause page here").click());
+    await inAct(() => vi.waitFor(() => expect(lens(dock).getAttribute("aria-disabled")).toBe("true")));
+
+    expect(describing(dock, lens(dock))?.textContent).toBe(LENS_PAUSED);
+    expect(lens(dock).hasAttribute("title")).toBe(false);
+    expect(doubleCarriers(dock.root)).toEqual([]);
+  });
+
+  it("draws the Lens with the strip's guards item as its one description and no `title` when no guard registry is handed", async () => {
+    const dock = await mountOpen([traced()]);
+    const guards = dock.root.querySelector(".qd-strip-item--guards");
+
+    expect(lens(dock).getAttribute("aria-disabled")).toBe("true");
+    expect(describing(dock, lens(dock))).toBe(guards);
+    expect(lens(dock).hasAttribute("title")).toBe(false);
+    expect(doubleCarriers(dock.root)).toEqual([]);
+  });
+
+  it("keeps the `title` of the strip items and the collapse button, which no description names", async () => {
+    // Two upstreams give the strip an item with a sentence of its own.
+    const dock = await mountOpen([traced()], { upstreams: ["https://a.example.test", "https://b.example.test"] });
+    const titled = Array.from(dock.root.querySelectorAll<HTMLElement>(".qd-strip-item[title]"));
+    const collapse = dock.within.getByRole("button", "Collapse to pill");
+
+    expect(titled).not.toEqual([]);
+    for (const item of titled) {
+      expect(item.hasAttribute("aria-describedby")).toBe(false);
+      expect(item.querySelector(".qd-visually-hidden")?.textContent).toBe(item.title);
+    }
+    expect(collapse.title).toBe(toggleHint(dock.sessions.toggleKey, dock.sessions.isMac));
+    expect(collapse.hasAttribute("aria-describedby")).toBe(false);
   });
 });

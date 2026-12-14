@@ -74,14 +74,14 @@ function Toolbar(props: {
           <button className={on(view === "Json")} type="button" aria-pressed={view === "Json"} onClick={() => session.setView("Json")}>
             {dockText.diff.json}
           </button>
-          {/* Unavailable stays focusable and says why, rather than vanishing: the reason is described, visible and beside it. */}
+          {/* Unavailable stays focusable and says why, rather than vanishing: the reason is described, visible and beside it,
+              and carried once, so no `title` repeats it (BEH-QD-1077). */}
           <button
             className={on(view === "Diff")}
             type="button"
             aria-pressed={view === "Diff"}
             aria-disabled={diffAvailable ? undefined : true}
             aria-describedby={diffAvailable ? undefined : reasonId}
-            title={diffAvailable ? undefined : dockText.diff.unavailable.full}
             data-testid="qadi-view-diff"
             onClick={() => {
               if (diffAvailable) session.setView("Diff");

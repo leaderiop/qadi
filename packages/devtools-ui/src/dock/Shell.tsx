@@ -230,6 +230,7 @@ function Toolbar(props: {
     else if (leaves === "ClosePopover") sessions.lens.closePopover();
   }, [leaves, sessions.lens]);
   const [lensReasonId] = useState(() => sessions.ids("lens-reason"));
+  const lensDescribedBy = paused ? lensReasonId : lens.disabled ? ids.guards : undefined;
   const tabRefs = useRef(new Map<TabId, HTMLButtonElement>());
   return (
     <div className="qd-toolbar">
@@ -283,8 +284,9 @@ function Toolbar(props: {
         data-focus="lens"
         aria-pressed={lens.pressed}
         aria-disabled={lens.disabled ? true : undefined}
-        aria-describedby={paused ? lensReasonId : lens.disabled ? ids.guards : undefined}
-        title={lens.title}
+        aria-describedby={lensDescribedBy}
+        // One carrier (BEH-QD-1077): a described Lens takes no `title` beside its description.
+        title={lensDescribedBy === undefined ? lens.title : undefined}
         onClick={lensCommands[lens.action]}
       >
         <span aria-hidden="true">⌖ </span>
