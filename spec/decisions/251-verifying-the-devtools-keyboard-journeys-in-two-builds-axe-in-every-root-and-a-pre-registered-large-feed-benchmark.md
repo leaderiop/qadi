@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.0                                                                |
+> | Revision       | 1.1                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -375,7 +375,7 @@ Plan 25 of phase 128 fills this section with the harness's first printed run aga
   input never dropped at 500 records/s is F5, and the `rate_500` frame p95 that sat on its bound is judged again under F1. Plan 25
   writes ADR-QD-242's revision pointing at this record's measured lines.
 - **ADR-QD-034.** `pnpm bench` stays a tool and not a gate. Its note gains that a bench reader may read named measures from a browser
-  harness (the `--measures` form of section l) as well as `vitest bench` output; plan 02 writes that revision.
+  harness (the `--measures` form of section l) as well as `vitest bench` output; plan 02 writes that revision. Done: ADR-QD-034's addendum of 2026-12-14 (its revision 1.3, CCR-QD-581) states it, and keeps `pnpm bench` out of `pnpm check`.
 
 ## Related
 
