@@ -8,7 +8,8 @@
  * `step(where)` reads the focused element through a root, never through `document.activeElement` (which is the island's
  * host while focus is inside it), and asserts what the UI-SPEC's "What every journey step asserts" states:
  * - focus is on an element of that root, and not on nothing or on the host;
- * - in an island root, the element wears a solid outline at least 2 px wide in the root's computed `--qd-accent`;
+ * - in an island root, the element wears a solid outline at least 2 px wide in the root's computed `--qd-accent`, or, while the
+ *   page is in forced colours (`page.emulateMedia({ forcedColors: "active" })`, journey J-FC), in the computed system `Highlight`;
  * - its border box lies wholly inside the client box of every scrolling ancestor and of the viewport (Reflow R2);
  * - its ring box lies inside every scrolling ancestor's client box (Reflow R3).
  *
@@ -73,7 +74,9 @@ const HOSTS: Readonly<Record<Exclude<JourneyRoot, "host">, string>> = {
 interface Reading {
   readonly found: string | undefined;
   readonly who: string;
-  readonly ring: { readonly style: string; readonly width: string; readonly color: string; readonly accent: string } | undefined;
+  readonly ring:
+    | { readonly style: string; readonly width: string; readonly color: string; readonly accent: string; readonly expected: string }
+    | undefined;
   readonly outside: ReadonlyArray<string>;
 }
 
@@ -141,12 +144,16 @@ export const startJourney = async (page: Page): Promise<Journey> => {
 
         let ring: Reading["ring"];
         if (probeRoot !== undefined) {
+          // Under forced colours the ring is the system `Highlight`, and the probe opts out of forcing so it reads that keyword's
+          // colour as written; otherwise it reads the root's `--qd-accent`.
+          const forced = matchMedia("(forced-colors: active)").matches;
           const probe = document.createElement("span");
-          probe.style.setProperty("color", "var(--qd-accent)");
+          probe.style.setProperty("color", forced ? "Highlight" : "var(--qd-accent)");
+          probe.style.setProperty("forced-color-adjust", "none");
           probeRoot.append(probe);
           const accent = getComputedStyle(probe).color;
           probe.remove();
-          ring = { style: style.outlineStyle, width: style.outlineWidth, color: style.outlineColor, accent };
+          ring = { style: style.outlineStyle, width: style.outlineWidth, color: style.outlineColor, accent, expected: forced ? "Highlight" : "--qd-accent" };
         }
 
         const box = active.getBoundingClientRect();
@@ -210,7 +217,7 @@ export const startJourney = async (page: Page): Promise<Journey> => {
     if (reading.ring !== undefined) {
       expect(reading.ring.style, `${where}: ${reading.who} outline-style`).toBe("solid");
       expect(parseFloat(reading.ring.width), `${where}: ${reading.who} outline-width is at least 2 px`).toBeGreaterThanOrEqual(2);
-      expect(reading.ring.color, `${where}: ${reading.who} outline-color is the computed --qd-accent`).toBe(reading.ring.accent);
+      expect(reading.ring.color, `${where}: ${reading.who} outline-color is the computed ${reading.ring.expected}`).toBe(reading.ring.accent);
     }
     const outside = reading.outside.filter((line) => {
       const excuse = excuses.find((candidate) => line.startsWith(candidate.line));
