@@ -186,7 +186,9 @@
  *     (step 15 of `pnpm check`), `pnpm --filter @qadi/example-effect-ui check`
  *     (step 16) and `pnpm --filter @qadi/example-plain-page check` (step 17), and `apps/website` by `node scripts/check-website-build.mjs`
  *     (step 30) — each holds its code to its own toolchain's rules, not this
- *     library's.
+ *     library's. `e2e-waits` is the one rule that reads `examples/*` (their
+ *     `e2e/` trees and Playwright configs), because an e2e wait is a property
+ *     of the gate, not of the consumer code the examples otherwise are.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6123,6 +6125,17 @@ const E2E_WAITS_CONFIGS = readdirSync(join(ROOT, "examples")).flatMap((example) 
     : [],
 );
 const isE2eWaitsConfig = (rel) => /^examples\/[^/]+\/playwright[^/]*\.config\.ts$/.test(rel);
+/**
+ * The declaration each `E2E_QUIET_BUDGET` file's count belongs to, checked to be a top-level
+ * declaration of the file, so a rename cannot leave the reason describing nothing.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const E2E_QUIET_BUDGET_NAMES = {
+  "examples/plain-page/e2e/support/Waits.ts": ["quietFor"],
+  "examples/effect-ui-newsroom/e2e/support/Waits.ts": ["quietFor"],
+  "examples/nextjs-newsroom/e2e/support/Waits.ts": ["quietFor"],
+};
 const E2E_WAITS_PLANT = "examples/plain-page/e2e/P.ts";
 const E2E_WAITS_PLANT_CONFIG = "examples/plain-page/playwright.planted.config.ts";
 // A plant is one file the reading must answer with exactly the forms in `refused`, and with `quiet`
@@ -6214,9 +6227,20 @@ const E2E_WAITS_SAYS = {
       );
     });
     for (const rel of Object.keys(E2E_QUIET_BUDGET)) {
-      if (real.includes(rel)) continue;
-      failures += 1;
-      console.error(`${rel}  [e2e-waits] is in E2E_QUIET_BUDGET but is no file of an example's e2e tree.`);
+      const at = real.indexOf(rel);
+      if (at === -1) {
+        failures += 1;
+        console.error(`${rel}  [e2e-waits] is in E2E_QUIET_BUDGET but is no file of an example's e2e tree.`);
+        continue;
+      }
+      for (const name of E2E_QUIET_BUDGET_NAMES[rel] ?? []) {
+        if (parsed[at].declared.includes(name)) continue;
+        failures += 1;
+        console.error(
+          `${rel}  [e2e-waits-names] E2E_QUIET_BUDGET's reason names \`${name}\`, but the file declares no ` +
+            `such top-level binding any more: renamed without updating the budget's names.`,
+        );
+      }
     }
     e2eWaitsPlants.forEach((plant, j) => {
       if (!E2E_WAITS_PREFIXES.some((prefix) => plant.rel.startsWith(prefix)) && !isE2eWaitsConfig(plant.rel)) {
@@ -6245,6 +6269,35 @@ const E2E_WAITS_SAYS = {
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// AGENTS.md section 6's E2E quiet window table is the budget stated for readers: its file column must
+// be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*E2E quiet window\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*`?(\d+)`?\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [e2e-waits-table] the section 6 `| E2E quiet window | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in E2E_QUIET_BUDGET && E2E_QUIET_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [e2e-waits-table] section 6 lists ${rel} (${count}), which E2E_QUIET_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(E2E_QUIET_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [e2e-waits-table] ${rel} is in E2E_QUIET_BUDGET with no row in section 6's table.`);
   }
 }
 

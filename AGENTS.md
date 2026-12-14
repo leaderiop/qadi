@@ -679,6 +679,31 @@ of a walk instead. A new row is a reviewed edit to the budget and this table tog
 | `packages/devtools/src/model/Remedies.ts` | 4 | Enumerating the candidate requirements of a policy: `requirementCases` (the `PolicyCases` annotation) and `requirementsOf` (the `foldPolicyCases` call), each with its import. Every verdict comes from `simulate`. |
 | `packages/devtools/src/model/WhyNot.ts` | 2 | Addressing the sub-policy at a branch's path: `subPolicyAt` (the `childrenOf` call, with its import), so evaluate-all runs exactly that part through `simulate`. Every verdict comes from `simulate`. |
 
+**An example's e2e waits on named states, and its one absence window is counted:
+`E2E_QUIET_BUDGET`** (ADR-QD-251). `networkidle` never settles while the dock holds its decision
+stream open, a fixed sleep passes or fails by the host's load, and a retry turns a flaky claim into a
+passing one. So a spec under an `examples/*/e2e/` directory waits only on the named states its
+example's `e2e/support/Waits.ts` exports, or on a web-first `expect`, and an absence ("nothing is
+fetched after a refusal") is that file's one `quietFor(page, millis, reason)`, which records its
+reason on the test. The rule `e2e-waits` in `scripts/check-house-style.mjs` reads every e2e file and
+every `examples/*/playwright*.config.ts` from its syntax tree (`scripts/lib/e2e-waits-scan.mjs`,
+through `typescript`'s own parse), so a comment names nothing: it refuses `networkidle` in any string
+or template part, a `waitForTimeout` outside a function bound to `quietFor`, a `retries` whose value
+is not the numeric literal `0`, and any `retries` set per project or through
+`test.describe.configure` (`[e2e-waits]`). The `waitForTimeout`s inside `quietFor` are counted per
+file and allowed only in the files below, checked in both directions; each row's `quietFor` is
+checked to be declared (`[e2e-waits-names]`), this table is checked against the budget
+(`[e2e-waits-table]`), and every run plants one violation of each form, and three controls, into a
+scratch copy and requires each answered (`[e2e-waits-self-check]`). There is no allowance by page or
+by spec. It is the one house-style rule that reads `examples/*`. A new row is a reviewed edit to the
+budget and this table together.
+
+| E2E quiet window | Count | Why |
+| ---------------- | ----- | --- |
+| `examples/plain-page/e2e/support/Waits.ts` | 1 | `quietFor`: the windows in which the plain page may fetch or draw nothing. |
+| `examples/effect-ui-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the newsroom's absence windows, beside `decideQuiet`, the quiet on one named request path. |
+| `examples/nextjs-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the windows after a refusal in which the Next.js newsroom fetches nothing. |
+
 **The audit codec's record of the rows it made has one writer and one reader:
 `AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes
 (ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
