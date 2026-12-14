@@ -7,7 +7,7 @@
  * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
- * Only what the Log toolbar's toggle and clear, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
+ * Only what the Log toolbar's toggle and clear, the Simulator's run announcements, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
  * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
  */
 import type { Resource } from "@qadi/core";
@@ -32,6 +32,14 @@ export interface DockText {
     readonly live: string;
     readonly paused: string;
     readonly clearView: string;
+  };
+  /**
+   * What the polite region says when a Simulator run lands: its verdict word after `run` or `what if`, or that nothing was run
+   * because the chosen source cannot be used. A run that died with a defect is not here: its card's heading is an alert.
+   */
+  readonly simulator: {
+    readonly ran: (verdict: string, sweep: boolean) => string;
+    readonly refused: (source: string) => string;
   };
   /** The Inspector's button that puts the selected decision's question in the Simulator. */
   readonly inspector: {
@@ -435,6 +443,10 @@ const fallback = (unshown: number): string =>
 
 export const dockText: DockText = {
   log: { live: "live", paused: "paused", clearView: "clear view" },
+  simulator: {
+    ran: (verdict, sweep) => `${sweep ? "What if" : "Simulation"} finished: ${verdict}.`,
+    refused: (source) => `Nothing was run: ${source} cannot be used.`,
+  },
   inspector: { replayInSimulator: "replay in simulator" },
   strip: {
     stream: {

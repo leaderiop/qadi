@@ -12,10 +12,10 @@
  * rows hold no control, and the Tab after `only what changed` leaves the panel. In development a `Fail` fault armed on the
  * attribute port makes the next run fail.
  *
- * Three contracts the island fails today are left out, each an open row of `128-ui-ledger.md` that the fix wave closes by
- * adding the step back: `run` says nothing in the polite region (L-108); and the group `Why the simulation failed` is drawn only
- * for a run that dies with a defect, which no input provokes, so a failed run shows its error with no focusable reason (L-109).
- * `Remove {chip}` puts focus on its field's input as its chip leaves (L-110).
+ * `run` and `what if` each say their verdict once in the polite region (L-108), and `Remove {chip}` puts focus on its field's
+ * input as its chip leaves (L-110). The group `Why the simulation failed` belongs to a run that dies with a defect, which no
+ * input of either build provokes (`simulate` and `whatIf` cannot fail), so it is held by `ported/Simulator.test.ts`, which
+ * plants one; a failed run here is an `ERROR` outcome, whose error name and sentence the journey reads and hears (L-109).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -176,13 +176,14 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await expect.poll(async () => (await focusedInDock(page))?.role, { message: "the Tab after the fixtures' last input" }).toBe("separator");
     await journey.step("Tab past the fixtures to the separator");
 
-    // run: a denial (carol holds no role and the team list is empty). Its announcement is left out (ledger L-108).
+    // run: a denial (carol holds no role and the team list is empty), said once in the polite region (ledger L-108).
     await pressUntil(page, journey, "Shift+Tab", "run", named("run"));
     await page.keyboard.press("Enter");
     const result = dock(page).getByTestId("qadi-simulator-result");
     await expect(result).toBeVisible();
     await expect(result.locator(".qd-verdict").first()).toHaveText(/deny/i);
     await expect(button(page, "run")).toBeFocused();
+    await polite.heard(dockText.simulator.ran(dockText.verdicts.Deny, false));
     await journey.step("Enter on run shows the result");
     await journey.scanned("the Simulator's result");
 
@@ -192,6 +193,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     const sweep = dock(page).getByTestId("qadi-whatif");
     await expect(sweep).toBeVisible();
     await expect(button(page, "what if")).toBeFocused();
+    await polite.heard(dockText.simulator.ran(dockText.verdicts.Deny, true));
     await journey.step("Enter on what if shows the sweep");
     const rows = sweep.getByTestId("qadi-whatif-row");
     await expect(rows.filter({ hasText: "with role editor" })).toHaveCount(1);
@@ -223,8 +225,8 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await journey.step("Tab past the sweep, whose rows hold no control, to the separator");
 
     if (development) {
-      // A failed run: Fail armed on the attribute port, which `docShare`'s team check reads. Its error has no focusable reason
-      // (ledger L-109), so the step on `Why the simulation failed` is left out; the fault is disarmed after.
+      // A failed run: Fail armed on the attribute port, which `docShare`'s team check reads. It is an `ERROR` outcome, not a
+      // defect, so its reason is the result card's error name and sentence, heard as its verdict (L-109); the fault is disarmed after.
       await pressUntil(page, journey, "Shift+Tab", showFaults, named(showFaults));
       await page.keyboard.press("Enter");
       await expect(button(page, hideFaults)).toBeFocused();
@@ -241,8 +243,9 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
       await expect(result.locator(".qd-verdict").first()).toHaveText(/error/i);
       await expect(dock(page).getByTestId("qadi-simulator-error")).toContainText("AttributeResolveError");
       await expect(button(page, "run")).toBeFocused();
+      await polite.heard(dockText.simulator.ran(dockText.verdicts.Error, false));
       await journey.step("Enter on run fails under the armed fault");
-      await journey.scanned("a failed run's group");
+      await journey.scanned("a failed run's result");
       const none = attributeFaults.getByRole("button", { name: dockText.faults.none, exact: true });
       await pressUntil(page, journey, "Tab", "the attribute port's None", () => isFocused(none));
       await page.keyboard.press("Enter");

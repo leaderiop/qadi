@@ -37,6 +37,7 @@ import type {
 import type { FaultArming } from "../../sandbox/Sandbox.ts";
 import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../../state/PinsView.ts";
 import type { SimulatorPinButton } from "../../state/PinsView.ts";
+import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { durationText, inOrder } from "../../state/Words.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
@@ -59,6 +60,8 @@ export interface SimulatorProps {
   readonly idBase: string;
   /** Says a command's result in the dock's polite region. */
   readonly announce: (text: string) => void;
+  /** Where a press of `run` or `what if` records that its run's end is owed an announcement (ledger L-108). */
+  readonly runs: RunAnnouncements;
 }
 
 const CLOCKS: ReadonlyArray<EvaluationClock> = inOrder<EvaluationClock>({ live: 0, deterministic: 1 });
@@ -313,12 +316,13 @@ function Controls(props: {
   readonly buttons: ReadonlyArray<SimulatorPinButton>;
   readonly pins: PinSession;
   readonly announce: (text: string) => void;
+  readonly runs: RunAnnouncements;
   readonly faults: FaultArming;
   readonly faultsOpen: boolean;
   readonly faultsId: string;
   readonly onFaultsToggle: () => void;
 }): ReactElement {
-  const { snapshot, session, buttons, pins, announce, faults, faultsOpen, faultsId, onFaultsToggle } = props;
+  const { snapshot, session, buttons, pins, announce, runs, faults, faultsOpen, faultsId, onFaultsToggle } = props;
   const running = snapshot.run._tag === "Running";
   const { policyMenu, cost } = snapshot;
   return (
@@ -373,7 +377,9 @@ function Controls(props: {
         aria-disabled={running ? true : undefined}
         data-testid="qadi-simulator-run"
         onClick={() => {
-          if (!running) session.run("Run");
+          if (running) return;
+          runs.owe("simulation");
+          session.run("Run");
         }}
       >
         run
@@ -384,7 +390,9 @@ function Controls(props: {
         aria-disabled={running ? true : undefined}
         data-testid="qadi-simulator-sweep"
         onClick={() => {
-          if (!running) session.run("Sweep");
+          if (running) return;
+          runs.owe("simulation");
+          session.run("Sweep");
         }}
       >
         what if
@@ -514,7 +522,7 @@ function FixturesCard({ snapshot, session }: CardProps): ReactElement {
 }
 
 /** The Simulator tab: controls, the form, the result, the baseline and the sweep. */
-export function Simulator({ session, pins, faults, idBase, announce }: SimulatorProps): ReactElement {
+export function Simulator({ session, pins, faults, idBase, announce, runs }: SimulatorProps): ReactElement {
   const faultsId = `${idBase}-simulator-faults`;
   const snapshot = useStore(session);
   const [faultsOpen, setFaultsOpen] = useState(false);
@@ -545,6 +553,7 @@ export function Simulator({ session, pins, faults, idBase, announce }: Simulator
         buttons={pinning.buttons}
         pins={pins}
         announce={announce}
+        runs={runs}
         faults={faults}
         faultsOpen={faultsOpen}
         faultsId={faultsId}

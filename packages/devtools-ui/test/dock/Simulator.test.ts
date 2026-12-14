@@ -141,6 +141,37 @@ describe("a policy the log has seen (DVISL-05)", () => {
   });
 });
 
+describe("a landed run is announced once in the polite region (ledger L-108)", () => {
+  const politeText = (dock: MountedDock): string => dock.root.querySelector("[role=status]")?.textContent ?? "";
+  const verdictWord = (dock: MountedDock): string => {
+    const verdict = one(dock, "qadi-simulator-result").querySelector("[data-verdict]")?.getAttribute("data-verdict");
+    if (verdict !== "Allow" && verdict !== "Deny") throw new Error(`no verdict: ${String(verdict)}`);
+    return dockText.verdicts[verdict];
+  };
+
+  it("says run's verdict word, then what if's, and keeps focus on the button pressed", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    const run = one(dock, "qadi-simulator-run");
+    run.focus();
+    await press(run);
+    expect(politeText(dock)).toBe(dockText.simulator.ran(verdictWord(dock), false));
+    expect(dock.root.activeElement).toBe(run);
+
+    await press(one(dock, "qadi-simulator-sweep"));
+    expect(politeText(dock)).toBe(dockText.simulator.ran(verdictWord(dock), true));
+  });
+
+  it("says nothing for a run nobody pressed", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    await inAct(async () => {
+      dock.model.simulation.run("Run");
+      for (let tick = 0; tick < 6; tick++) await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(maybe(dock, "qadi-simulator-result")).not.toBeNull();
+    expect(politeText(dock)).toBe("");
+  });
+});
+
 describe("removing a chip keeps focus in its field (ledger L-110)", () => {
   it("puts focus on the field's input when Remove leaves with its chip", async () => {
     const dock = await openSimulator([stored("e1", 1)]);
