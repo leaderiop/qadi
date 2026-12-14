@@ -3,7 +3,7 @@
  * policy's button carries `aria-current="true"` and every other none, so the selection rests on neither its fill nor,
  * under forced colours, its bar alone.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { hasRole, labeled } from "@qadi/core";
 import { inAct } from "./act.ts";
 import { goTo, openDock } from "../support/fixtures.ts";
@@ -34,5 +34,24 @@ describe("the Policies rail's selection (BEH-QD-1076)", () => {
 
     expect(current(dock)).toEqual([null, "true"]);
     expect(railItems(dock)[1]?.classList.contains("qd-rail-item--selected")).toBe(true);
+  });
+});
+
+describe("the Policy JSON textbox (128-UI-SPEC Reflow R2, ledger L-103)", () => {
+  it("brings its whole box into the explorer's view when it takes focus, where Chromium would reveal only its caret", async () => {
+    const dock = await inAct(() => mountDock({ catalogue: { policies: { docsRead: labeled("docs.read", hasRole("viewer")) } } }));
+    await openDock(dock);
+    await goTo(dock, /^Policies/);
+    await inAct(() => dock.within.getByRole("button", "JSON").click());
+    const box = dock.root.querySelector<HTMLTextAreaElement>("[data-testid=qadi-policy-json]");
+    expect(box).not.toBeNull();
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      await inAct(() => box?.focus());
+      expect(scroll.mock.contexts).toContain(box);
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+    } finally {
+      scroll.mockRestore();
+    }
   });
 });

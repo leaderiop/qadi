@@ -220,6 +220,8 @@ function JsonView({ snapshot, session }: { readonly snapshot: Showing; readonly 
         data-testid="qadi-policy-json"
         value={snapshot.json.text}
         onChange={(event) => session.editJson(event.target.value)}
+        // Chromium reveals only a textbox's caret on focus; the whole box comes into the explorer's view (R2).
+        onFocus={(event) => event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" })}
       />
       <div className="qd-explorer-toolbar">
         <button className={on(false)} type="button" onClick={() => session.load()} data-testid="qadi-policy-load">

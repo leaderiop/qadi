@@ -16,7 +16,6 @@ import { dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
 import { named, onSectionTab, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
-import type { LeftOut } from "../support/Open.ts";
 import { listenPolitely } from "../support/Waits.ts";
 
 /** The plan's sentence before any question is known: the diff is still asking the records' seeds. */
@@ -38,13 +37,6 @@ const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0
  * excuse). Only that one line of the judge is excused; the rest of every step stands.
  */
 const RING_CUT_AT_THE_EDGE = { line: "the ring box against div.qd-explorer-main", ledger: "L-102" };
-
-/**
- * The `Policy JSON` textbox (160px high) is not scrolled wholly into view when Tab focuses it: Chromium reveals only its caret,
- * so its border box lies past the explorer's scroller and the viewport's bottom edge, a contract the island fails today
- * (ledger L-103, closed by the fix wave, which judges these stops again). Focus must still be on it.
- */
-const JSON_BOX: LeftOut = { when: (who) => who?.tag === "textarea", ledger: "L-103" };
 
 /** The polite region's summary of arriving records (`{n} new: {a} allowed, {d} denied`), said once the backlog has loaded. */
 const RECORD_SUMMARY = /^[\d,]+ new: /;
@@ -164,7 +156,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await press(page, journey, dockText.diff.json);
     await journey.scanned("docRead in the JSON view");
     const json = dock(page).getByRole("textbox", { name: "Policy JSON" });
-    await pressUntil(page, journey, "Tab", "Policy JSON", (who) => who?.tag === "textarea", { leftOut: JSON_BOX });
+    await pressUntil(page, journey, "Tab", "Policy JSON", (who) => who?.tag === "textarea");
     const text = await json.inputValue();
     expect(JSON.parse(text), "Policy JSON is the shown policy's encoding").toEqual({
       _tag: "HasPermission",
@@ -174,14 +166,14 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await page.keyboard.type(text.replace('"action":"read"', '"action":"write"'));
     await expect(json).toHaveValue(text.replace('"action":"read"', '"action":"write"'));
     await expect(json).toBeFocused();
-    // Not judged beyond focus: the box lies past its scroller and the viewport (ledger L-103).
-    await pressUntil(page, journey, "Tab", "load", named("load"), { leftOut: JSON_BOX });
+    await journey.step("the draft typed into Policy JSON");
+    await pressUntil(page, journey, "Tab", "load", named("load"));
     await page.keyboard.press("Enter");
     await expect(button(page, dockText.diff.diff)).not.toHaveAttribute("aria-disabled", "true");
     await journey.step("Enter on load holds the draft");
 
     // The draft's diff: Run, then Stop the diff returns focus to Run the diff and the cancel is announced.
-    await pressUntil(page, journey, "Shift+Tab", dockText.diff.diff, named(dockText.diff.diff), { leftOut: JSON_BOX });
+    await pressUntil(page, journey, "Shift+Tab", dockText.diff.diff, named(dockText.diff.diff));
     await press(page, journey, dockText.diff.diff);
     await pressUntil(page, journey, "Tab", dockText.diff.run, named(dockText.diff.run));
     // The plan states the bound once every record's seed is known.
