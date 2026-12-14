@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.10                                                               |
+> | Revision       | 1.11                                                               |
 > | Effective Date | 2026-12-05                                                         |
-> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-08 (ADR-QD-247: a second page-storage key); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule); amended 2026-12-10 (ADR-QD-248: the `#sandbox` condition and the `sandbox/` and `banner/` import rows) |
+> | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-08 (ADR-QD-247: a second page-storage key); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule); amended 2026-12-10 (ADR-QD-248: the `#sandbox` condition and the `sandbox/` and `banner/` import rows); amended 2026-12-14 (ADR-QD-251: the carried known gap judged against the large-feed benchmark) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.10 (2026-12-10): Note: amended by ADR-QD-248, the #sandbox condition, the sandbox/ and banner/ import rows and the effect-ui/ row's reach to the @qadi/effect-ui root (CCR-QD-565)<br>1.9 (2026-12-10): Note: amended by ADR-QD-248, the Access tab and the dock-panel-words rule (CCR-QD-568)<br>1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.11 (2026-12-14): Note: the known gap carried to the large-feed benchmark is judged in ADR-QD-251's Measured section; the rate_500 frame p95 passes there in run 2 (CCR-QD-608)<br>1.10 (2026-12-10): Note: amended by ADR-QD-248, the #sandbox condition, the sandbox/ and banner/ import rows and the effect-ui/ row's reach to the @qadi/effect-ui root (CCR-QD-565)<br>1.9 (2026-12-10): Note: amended by ADR-QD-248, the Access tab and the dock-panel-words rule (CCR-QD-568)<br>1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -383,9 +383,25 @@ only `devOn.js` holds, the production bundle none. The scenario (5,000-record ba
 nine steps) ran against both builds, and the root's element counts, roles and names, texts, focus and both live regions were identical after every step, as
 were the serialised markup and the console lines. `behaviour_changing_diffs` is 0 and no difference was listed.
 
-**Known gap carried to the large-feed benchmark.** The React candidate met every C1 bound at both rates unthrottled, so no unthrottled miss is carried. Two
-items are: the 4x throttle record above (a renderer's input latency at 500 records/s on a slow device), and the `rate_500` Effect UI frame p95 that sits on
-its bound.
+**Known gap carried to the large-feed benchmark, judged there.** [ADR-QD-251](./251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md)'s
+Measured section judges both items against criteria it fixed before any measurement, on the plain page's production build of the shipped React dock. The 4x
+throttle at 50 records/s is its F4, input under a 4x throttle at 500 records/s is its F5, and the `rate_500` frame p95 is judged again under its F1. In
+ADR-QD-251's run 1, the `rate_500` frame p95 missed by a floating-point remainder, as it had sat on its bound here, and F4's frame p95 missed at 116.7 ms
+against 66.8. The cause was one defect of the model's sightings rail, not the renderer: each frame deep-compared every held policy. It was fixed, and in run 2
+the `rate_500` frame p95 passes, at one frame, in all three repeats. Run 2's third repeat printed:
+
+```text
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_500
+F4	frame_p95_ms	66.70000000000073	<=	66.8	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+```
+
+F4 passes (50.1, 66.7 and 66.7 ms), one frame-timer step under its bound in two repeats. F5 passes: no press was dropped. The gap carried here is closed. What
+ADR-QD-251 leaves open is its own known gap, F3, the heap measure.
+
+> **Known gap carried to the large-feed benchmark.** The React candidate met every C1 bound at both rates unthrottled, so no unthrottled miss is carried. Two
+> items are: the 4x throttle record above (a renderer's input latency at 500 records/s on a slow device), and the `rate_500` Effect UI frame p95 that sits on
+> its bound.
 
 **The harness, so the large-feed benchmark can rebuild it.** Every candidate is a `vite build --lib` of one entry in one mode into one file, with the mode
 named by explicit `resolve.conditions` (`module`, `browser` and the mode) because `effect` chooses `#ui/dev` from its `package.json` imports and a `NODE_ENV`

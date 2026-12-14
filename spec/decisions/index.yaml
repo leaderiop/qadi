@@ -797,7 +797,7 @@ entries:
   - id: "ADR-QD-242"
     file: "242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md"
     title: "The dock island: a renderer chosen by a pre-registered spike, in its own package"
-    status: "Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule); amended 2026-12-10 (ADR-QD-248: the `#sandbox` condition and the `sandbox/` and `banner/` import rows)"
+    status: "Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule); amended 2026-12-10 (ADR-QD-248: the `#sandbox` condition and the `sandbox/` and `banner/` import rows); amended 2026-12-14 (ADR-QD-251: the carried known gap judged against the large-feed benchmark)"
   - id: "ADR-QD-243"
     file: "243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md"
     title: "A gate instance carries the id of the decision it renders"

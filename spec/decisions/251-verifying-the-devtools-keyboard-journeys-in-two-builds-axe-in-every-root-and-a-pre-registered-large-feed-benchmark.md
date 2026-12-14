@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -656,7 +656,8 @@ above do. That measure, with the one defect fixed, shows none. Only a supersedin
 
 - **ADR-QD-242.** Its "Known gap carried to the large-feed benchmark" is judged here: the 4x throttle at 50 records/s is F4, the
   input never dropped at 500 records/s is F5, and the `rate_500` frame p95 that sat on its bound is judged again under F1. Plan 25
-  writes ADR-QD-242's revision pointing at this record's measured lines.
+  writes ADR-QD-242's revision pointing at this record's measured lines. Done: ADR-QD-242's revision 1.11 (CCR-QD-608) points its known gap at the Measured
+  section above, and states the `rate_500` frame p95 judged again there: a miss in run 1, a pass at one frame in run 2.
 - **ADR-QD-034.** `pnpm bench` stays a tool and not a gate. Its note gains that a bench reader may read named measures from a browser
   harness (the `--measures` form of section l) as well as `vitest bench` output; plan 02 writes that revision. Done: ADR-QD-034's addendum of 2026-12-14 (its revision 1.3, CCR-QD-581) states it, and keeps `pnpm bench` out of `pnpm check`.
 
