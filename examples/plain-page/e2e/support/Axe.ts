@@ -71,6 +71,34 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "The button's visible content is the symbol \u2014, which carries no word for the name to contain; label in name (2.5.3) " +
       "is about a text label, and a symbol is not one.",
   },
+  {
+    rule: "color-contrast",
+    target: ".qd-node-mark",
+    summary: /too short to determine/,
+    reason:
+      "The same status mark as the row above, a one-character glyph, which axe reads as too short to be text rather than as no " +
+      "text (measured 2026-12-14: the dot of a requirement not reached, 7 by 14 px, wholly inside the Inspector's scroller and " +
+      "hit as itself at its points in view); its tone is a token colour whose pairs `theme.contrast.test.ts` computes.",
+  },
+  {
+    rule: "color-contrast",
+    target: '.qd-changed-change > span[aria-hidden="true"]',
+    summary: /only non-text characters/,
+    reason:
+      "The arrow between a changed question's old and new verdict is an `aria-hidden` glyph with no word in it, so there is no text " +
+      "for a text ratio to judge (measured 2026-12-14: the arrow, 22 by 14 px, wholly inside the Changes scroller and hit as itself " +
+      "at all nine points); the two verdicts on either side of it are decided by this same scan.",
+  },
+  {
+    rule: "color-contrast",
+    target: ".qd-pair",
+    summary: /partially obscured|overlapped/,
+    reason:
+      "A row's pair tag lives in a gridcell of an absolutely positioned row, the case of the gridcell row above: axe names the tag by " +
+      "its own class, not by the cell (measured 2026-12-14: the tag at y -805, wholly above the grid's client box at y 533 to 677, " +
+      "nothing hit at any of its points). The grid is never scrolled by this scan, because scrolling it moves the log's own " +
+      "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
+  },
 ];
 
 /**
@@ -168,6 +196,128 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
     });
   }, targets);
 
+
+/**
+ * A node a scrolling area has scrolled out of sight, decided in view rather than accepted (DVVER-02).
+ *
+ * axe treats the content of a scrolling area as visible, since a person can scroll to it, and reports a node scrolled wholly out
+ * of the area's client box `partially obscured`, because nothing is drawn there for it to read a background from. Such a node is
+ * not accepted: the scan scrolls it into view (`scrollIntoView`, nearest edge, instantly), runs the same rules on it and on every
+ * other such node now in view, and puts every scroll position back. A node is decided when axe passes or fails it there; one that
+ * is still undecided, or that will not come into view, fails. A node inside a grid is never scrolled to, because scrolling a grid
+ * moves the log's own position, and is left to the rows above.
+ */
+const SCROLLED_OUT = { rule: "color-contrast", summary: /partially obscured/ } as const;
+
+/** Whether each target is a node scrolled wholly out of a scrolling ancestor's client box, outside every grid. */
+const scrolledOut = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+  page.evaluate((all) => {
+    const resolve = (selectors: ReadonlyArray<string>): Element | null => {
+      let scope: Document | ShadowRoot | null = document;
+      let found: Element | null = null;
+      for (const selector of selectors) {
+        found = scope === null ? null : scope.querySelector(selector);
+        if (found === null) return null;
+        scope = found.shadowRoot;
+      }
+      return found;
+    };
+    const parentOf = (element: Element): Element | null => {
+      if (element.parentElement !== null) return element.parentElement;
+      const root = element.getRootNode();
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+    return all.map((selectors) => {
+      const node = resolve(selectors);
+      if (node === null) return false;
+      const box = node.getBoundingClientRect();
+      let out = false;
+      for (let up = parentOf(node); up !== null; up = parentOf(up)) {
+        if (up.getAttribute("role") === "grid") return false;
+        const style = getComputedStyle(up);
+        const rect = up.getBoundingClientRect();
+        const top = rect.top + up.clientTop;
+        const left = rect.left + up.clientLeft;
+        const scrollsY = style.overflowY !== "visible" && up.scrollHeight > up.clientHeight;
+        const scrollsX = style.overflowX !== "visible" && up.scrollWidth > up.clientWidth;
+        if (scrollsY && (box.bottom <= top || box.top >= top + up.clientHeight)) out = true;
+        if (scrollsX && (box.right <= left || box.left >= left + up.clientWidth)) out = true;
+      }
+      return out;
+    });
+  }, targets);
+
+/** Two axe targets name the same node when their flattened selectors are equal. */
+const sameTarget = (target: ReadonlyArray<unknown>, selectors: ReadonlyArray<string>): boolean => {
+  const flat = selectorsOf(target);
+  return flat.length === selectors.length && flat.every((selector, index) => selector === selectors[index]);
+};
+
+/** Scrolls each node into view in turn and decides it there; answers the lines of the nodes that fail or stay undecided. */
+const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<string>> => {
+  const lines: Array<string> = [];
+  let pending = nodes;
+  while (pending.length > 0) {
+    const [first] = pending;
+    if (first === undefined) break;
+    // Every scroll position the node's ancestors and the page hold, put back once it has been decided.
+    const saved = await page.evaluateHandle((selectors) => {
+      let scope: Document | ShadowRoot | null = document;
+      let node: Element | null = null;
+      for (const selector of selectors) {
+        node = scope === null ? null : scope.querySelector(selector);
+        if (node === null) break;
+        scope = node.shadowRoot;
+      }
+      const positions: Array<{ readonly element: Element; readonly top: number; readonly left: number }> = [];
+      const page = document.scrollingElement;
+      if (page !== null) positions.push({ element: page, top: page.scrollTop, left: page.scrollLeft });
+      const parentOf = (element: Element): Element | null => {
+        if (element.parentElement !== null) return element.parentElement;
+        const root = element.getRootNode();
+        return root instanceof ShadowRoot ? root.host : null;
+      };
+      for (let up = node === null ? null : parentOf(node); up !== null; up = parentOf(up)) {
+        positions.push({ element: up, top: up.scrollTop, left: up.scrollLeft });
+      }
+      node?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      return positions;
+    }, first);
+    try {
+      const out = await scrolledOut(page, pending);
+      const batch = pending.filter((_, index) => out[index] === false);
+      if (!batch.includes(first)) lines.push(`incomplete ${SCROLLED_OUT.rule}: ${first.join(" >> ")} (it does not come into view)`);
+      const builder = new AxeBuilder({ page }).withTags(TAGS);
+      for (const [host, inner, ...deeper] of batch) {
+        // Every node the scan reads is inside an island root, so its target names a host and a selector in that root.
+        if (host !== undefined && inner !== undefined) builder.include({ fromShadowDom: [host, inner, ...deeper] });
+      }
+      const results = batch.length === 0 ? undefined : await builder.analyze();
+      for (const selectors of batch) {
+        const where = selectors.join(" >> ");
+        const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly failureSummary?: string | undefined }> }>) =>
+          list.filter((rule) => rule.id === SCROLLED_OUT.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
+        const failed = of(results?.violations ?? []);
+        const undecided = of(results?.incomplete ?? []).filter(
+          (node) => !INCOMPLETE_ACCEPTED.some((row) => row.rule === SCROLLED_OUT.rule && where.includes(row.target) && row.summary.test(node.failureSummary ?? "")),
+        );
+        for (const node of failed) lines.push(`${SCROLLED_OUT.rule} in view: ${where} (${node.failureSummary ?? ""})`);
+        for (const node of undecided) lines.push(`incomplete ${SCROLLED_OUT.rule} in view: ${where} (${node.failureSummary ?? ""})`);
+        if (failed.length === 0 && undecided.length === 0 && of(results?.passes ?? []).length === 0) {
+          lines.push(`incomplete ${SCROLLED_OUT.rule}: ${where} (not decided in view)`);
+        }
+      }
+      pending = pending.filter((selectors) => selectors !== first && !batch.includes(selectors));
+    } finally {
+      await saved.evaluate((positions) => {
+        for (const { element, top, left } of positions.reverse()) element.scrollTo({ top, left, behavior: "instant" });
+      });
+      await saved.dispose();
+    }
+  }
+  return lines;
+};
+
 /** The dock's root: the island's host on the page's mount point, then the element that holds everything in it. */
 export const DOCK_ROOT = ["#dock-mount > div", ".qd-root"] as const;
 
@@ -221,10 +371,20 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
             open.map((node) => selectorsOf(node.target)),
           )
         : [];
-    open.forEach((node, index) => {
-      if (cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")) return;
-      undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`);
+    const left = open.filter((node, index) => !(cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")));
+    const out =
+      incomplete.id === SCROLLED_OUT.rule
+        ? await scrolledOut(
+            page,
+            left.map((node) => selectorsOf(node.target)),
+          )
+        : [];
+    const toDecide: Array<ReadonlyArray<string>> = [];
+    left.forEach((node, index) => {
+      if (out[index] === true && SCROLLED_OUT.summary.test(node.failureSummary ?? "")) toDecide.push(selectorsOf(node.target));
+      else undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`);
     });
+    undecided.push(...(await decidedInView(page, toDecide)));
   }
   return [...violations, ...undecided];
 };

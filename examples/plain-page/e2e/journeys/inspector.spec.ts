@@ -159,9 +159,13 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     if (test.info().project.name === "development") expect(reached, "the chip's action is reached").toContain(dockText.joins.copyTrace);
     else await expect(dock(page).getByTestId("qadi-inspector-trace-chip"), "no chip in production").toHaveCount(0);
     await onSubView(page, WHY_NOT);
+    await journey.scanned(`the denial's ${WHY_NOT} sub-view`);
 
-    // The sub-tablist: ArrowRight through every view, ArrowLeft back, End and Home to its ends.
-    for (const name of [EXPLANATION, TRACE, RAW_JSON, TEST]) await subViewKey(page, journey, "ArrowRight", name);
+    // The sub-tablist: ArrowRight through every view, each scanned, ArrowLeft back, End and Home to its ends.
+    for (const name of [EXPLANATION, TRACE, RAW_JSON, TEST]) {
+      await subViewKey(page, journey, "ArrowRight", name);
+      await journey.scanned(`the denial's ${name} sub-view`);
+    }
     for (const name of [RAW_JSON, TRACE, EXPLANATION, WHY_NOT]) await subViewKey(page, journey, "ArrowLeft", name);
     await subViewKey(page, journey, "End", TEST);
     await subViewKey(page, journey, "Home", WHY_NOT);
@@ -174,6 +178,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     await expect.poll(async () => (await focusedInDock(page))?.tag).toBe("div");
     await expect(dock(page).getByTestId("qadi-whynot-measured").locator(".qd-insp-heading")).toBeFocused();
     await journey.step("Enter on Evaluate all branches, its finished run on its heading");
+    await journey.scanned("Evaluate all branches finished");
     await expect(dock(page).getByRole("button", { name: "Verify remedies" }), "no remedies control without the grant").toHaveCount(0);
     await expect(dock(page).getByTestId("qadi-whynot-remedies"), "no remedies section without the grant").toHaveCount(0);
 
@@ -194,6 +199,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     await expect(block).toBeFocused();
     await selectsAll(page, block);
     await journey.step("Enter on Select JSON, the block focused");
+    await journey.scanned("the Raw JSON block focused and selected");
     for (const key of ["ArrowDown", "PageDown"]) {
       await scrollsDown(page, key, "the block");
       await expect(block).toBeFocused();
@@ -216,6 +222,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     const exported = dock(page).getByTestId("qadi-test-export-text");
     await expect(exported).toBeFocused();
     await selectsAll(page, exported);
+    await journey.scanned("the Test panel's export focused and selected");
     // Not judged beyond focus and the selection: the Inspector lets the export's block grow to its text, so focused it lies past
     // the Inspector's scroller and the viewport (ledger L-100, as the sub-view's tabpanel and the sequence region).
 
@@ -232,6 +239,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     // The export is prepared once the block opens, and its actions are drawn when it is ready: a Tab before then passes it.
     await expect(dock(page).getByTestId("qadi-test-export-hide")).toBeVisible();
     await journey.step("Enter on the pin's Copy as test opens its export");
+    await journey.scanned("the pin's export open in the Pins tab");
     await pressUntil(page, journey, "Tab", "Hide test", isNamed(dockText.exportTest.hide), { leftOut: SUB_PANEL });
     await page.keyboard.press("Enter");
     await expect(dock(page).getByTestId("qadi-test-export")).toHaveCount(0);
@@ -260,6 +268,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
       await expect(dock(page).getByTestId("qadi-inspector-trace-chip"), "no chip in production").toHaveCount(0);
       await expect(dock(page).getByTestId("qadi-inspector-ids")).toContainText(dockText.ids.trace);
     }
+    await journey.scanned("an allow in the Inspector, its ids shown");
 
     // An allow opens on Explanation; ArrowRight to Trace, whose view group switches to the sequence.
     await pressUntil(page, journey, "Tab", "the Explanation tab", (who) => who?.role === "tab" && (who.label ?? "").trim() === EXPLANATION, { leftOut: SUB_PANEL });
@@ -272,6 +281,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     await expect(sequence).toBeVisible();
     await expect(dock(page).getByRole("group", { name: "Trace view" }).getByRole("button", { name: "Sequence" })).toHaveAttribute("aria-pressed", "true");
     await journey.step("Space on Sequence");
+    await journey.scanned("the Trace's sequence view");
     // Not judged beyond focus: the region grows with its messages instead of scrolling in a box of its own, so focused it lies
     // past the Inspector's scroller and the viewport, a contract the island fails today (ledger L-100, closed by the fix wave,
     // which judges these steps again).

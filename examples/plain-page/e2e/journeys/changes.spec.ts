@@ -69,6 +69,7 @@ test.describe("J-CHANGES: two points marked and compared, and the Changes tab by
     await polite.heard(dockText.points.announcements.marked);
     expect(await focusedRow(page), "m leaves focus on the row").toBe(FIRST_ROW);
     await journey.step("m marks point A");
+    await journey.scanned("the grid with point A marked");
     await moveToRow(page, journey, AGAIN_ROW);
     await expect(dock(page).locator(`[role="row"][aria-rowindex="${String(AGAIN_ROW)}"] .qd-col-id`)).toContainText(idSuffix(REASKED.again));
     await page.keyboard.press("c");
@@ -77,6 +78,7 @@ test.describe("J-CHANGES: two points marked and compared, and the Changes tab by
     await journey.step("c compares and opens Changes");
     const card = dock(page).getByTestId("qadi-changed");
     await expect(card).toHaveCount(1);
+    await journey.scanned("Changes on one changed question");
 
     // The disclosure: Enter shows both explanations after it and keeps focus, Space hides them, Enter shows them again.
     await pressUntil(page, journey, "Tab", "the disclosure", named(dockText.changes.disclosure(false)));
@@ -97,6 +99,7 @@ test.describe("J-CHANGES: two points marked and compared, and the Changes tab by
       "the region follows the disclosure",
     ).toBe(true);
     await journey.step("Enter on the disclosure shows both explanations");
+    await journey.scanned("Changes with both explanations shown");
     await page.keyboard.press("Space");
     await expect(hidden).toBeFocused();
     await expect(region).toHaveCount(0);
@@ -122,6 +125,7 @@ test.describe("J-CHANGES: two points marked and compared, and the Changes tab by
     await onDockPanel(page);
     await expect(dock(page).getByTestId("qadi-changes-empty")).toBeVisible();
     await journey.step("Enter on Clear points");
+    await journey.scanned("Changes with no points to compare");
 
     await journey.finish();
   });

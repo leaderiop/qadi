@@ -39,6 +39,7 @@ test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01
     // Back to the second chip, then Enter shows the reader role and keeps focus on its chip; Space on the first shows the editor.
     const shown = dock(page).getByTestId("qadi-role-counts").locator("strong");
     await expect(shown).toHaveText("editor");
+    await journey.scanned("the Roles tab showing editor");
     await page.keyboard.press("Shift+Tab");
     expect(await onStop(stops, 2), "Shift+Tab from the separator is on the last chip").toBe(true);
     await journey.step("Shift+Tab to the reader chip");
@@ -50,6 +51,7 @@ test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01
     await expect(chips.nth(1)).toHaveClass(/qd-button--on/);
     await expect(chips.nth(0)).not.toHaveClass(/qd-button--on/);
     await journey.step("Enter on the reader chip");
+    await journey.scanned("the Roles tab showing reader");
     await page.keyboard.press("Shift+Tab");
     expect(await onStop(stops, 1), "Shift+Tab is on the editor chip").toBe(true);
     await journey.step("Shift+Tab to the editor chip");
@@ -69,6 +71,7 @@ test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01
     // a control, and the walk below holds for whichever is drawn.
     await expect(dock(page).getByTestId("qadi-services")).toBeVisible();
     await expect(dock(page).getByTestId("qadi-wiring-absent")).toBeVisible();
+    await journey.scanned("the Services tabpanel");
     const stops = await walkStops(page, journey, "Services");
     expect(await stops.evaluate((all) => all.length), "the Services tabpanel holds no control").toBe(1);
 

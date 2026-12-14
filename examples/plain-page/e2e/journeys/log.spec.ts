@@ -86,6 +86,7 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await expect.poll(async () => (await focusedInDock(page))?.label?.trim()).toBe(dockText.points.compareLabel);
     await journey.step("Shift+Tab leaves the grid");
     await gridKey(page, journey, "Tab", rows + 1);
+    await journey.scanned("the grid following its newest row, that row focused");
 
     // The keys: one row, a page, the window's ends, the log's ends.
     const last = rows + 1;
@@ -97,6 +98,7 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await gridKey(page, journey, "Home", (row) => row < last && row >= last - ROW_BOUND);
     await gridKey(page, journey, "End", (row) => row > paged && row <= last);
     await gridKey(page, journey, "Control+Home", 2);
+    await journey.scanned("the grid at its oldest row, that row focused");
     await gridKey(page, journey, "ArrowDown", 3);
     await gridKey(page, journey, "PageDown", 3 + pageStep);
     await gridKey(page, journey, "PageUp", 3);
@@ -111,10 +113,12 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await tabShown(page, /^Inspector/);
     await expect.poll(async () => (await focusedInDock(page))?.role).toBe("tabpanel");
     await journey.step("p opens the pair partner in the Inspector");
+    await journey.scanned("the Inspector on the pair partner");
     await backToLogRow(page, journey);
     // The roving row moved to the partner with the selection.
     expect(await focusedRow(page), "the grid's tab stop is the partner").toBe(PAIR_SERVER + 1);
     await selectedRow(page, PAIR_SERVER + 1);
+    await journey.scanned("the grid with the pair partner selected and focused");
 
     // Enter opens the focused row in the Inspector; ArrowUp first, so it is the other row of the pair.
     await gridKey(page, journey, "ArrowUp", PAIR_SERVER);
@@ -144,6 +148,7 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     const clear = dock(page).getByRole("button", { name: dockText.points.markLabel(true), exact: true });
     await expect(clear).toBeFocused();
     await journey.step("Enter marks point A");
+    await journey.scanned("point A marked");
     await page.keyboard.press("Space");
     await polite.heard(dockText.points.announcements.cleared);
     await expect(mark).toBeFocused();
@@ -155,6 +160,7 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await expect(dock(page).getByRole("group", { name: "Verdict" }).getByRole("button", { name: "Deny", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect.poll(async () => Number(await grid(page).getAttribute("aria-rowcount"))).toBeLessThan(rows + 1);
     await journey.step("Space on Deny");
+    await journey.scanned("the Verdict segment on Deny");
     await pressUntil(page, journey, "Shift+Tab", "the Verdict segment's Any", named("Any"));
     await page.keyboard.press("Space");
     await backlogLoaded(page, rows);
@@ -179,9 +185,11 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
       await journey.step(`typing ${key} in the filter`);
     }
     await expect(grid(page)).toHaveCount(0);
+    await journey.scanned("a filter matching nothing");
     await pressUntil(page, journey, "Tab", "Clear filters", named("Clear filters"));
     await page.keyboard.press("Enter");
     await backlogLoaded(page, rows);
+    await journey.scanned("the rows restored by Clear filters");
     // Not judged: the button leaves with the filtered-empty card and focus falls to the document's body, a contract the
     // island fails today (ledger L-99, closed by the fix wave, which adds this step back).
 

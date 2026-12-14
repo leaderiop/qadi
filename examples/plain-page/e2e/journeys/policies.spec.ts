@@ -117,6 +117,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     // wave, which asserts it here).
     await expect(rail.last()).toHaveClass(/qd-rail-item--selected/);
     await journey.step("Enter on the declared docReview");
+    await journey.scanned("the declared docReview in the Tree view");
 
     // The Policy view group: Tree, JSON, Diff, each by Tab, Diff by Enter.
     const views = dock(page).getByRole("group", { name: dockText.diff.policyView });
@@ -128,6 +129,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     }
     await expect(button(page, dockText.diff.tree)).toHaveAttribute("aria-pressed", "true");
     await press(page, journey, dockText.diff.diff);
+    await journey.scanned("the Diff view of docReview's revisions");
 
     // Compare with: the earlier revision chosen by keyboard, then Run the diff to its summary.
     await pressUntil(page, journey, "Tab", dockText.diff.compareWith, (who) => who?.tag === "select");
@@ -139,6 +141,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await pressUntil(page, journey, "Tab", dockText.diff.run, named(dockText.diff.run));
     await expect(dock(page).getByTestId("qadi-diff-plan")).not.toHaveText(NO_QUESTIONS_YET);
     await runToSummary(page, journey, heard);
+    await journey.scanned("a diff of revisions finished");
 
     // A draft of docRead: its JSON, edited by keyboard and loaded.
     await pressUntil(page, journey, "Shift+Tab", "the rail's docRead", (who) => (who?.label ?? "").startsWith("docRead"));
@@ -147,6 +150,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await journey.step("Enter on docRead");
     await pressUntil(page, journey, "Tab", dockText.diff.json, named(dockText.diff.json));
     await press(page, journey, dockText.diff.json);
+    await journey.scanned("docRead in the JSON view");
     const json = dock(page).getByRole("textbox", { name: "Policy JSON" });
     await pressUntil(page, journey, "Tab", "Policy JSON", (who) => who?.tag === "textarea", { leftOut: JSON_BOX });
     const text = await json.inputValue();
@@ -184,6 +188,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
 
     // A run to its end: focus on its summary, and the sentence pinned.
     await runToSummary(page, journey, heard, DRAFT_FINDS);
+    await journey.scanned("the draft's diff finished");
 
     // The same run again: its sentence equals the region's last, so the announcer empties the region for a beat before saying
     // it again, and a record summary said in that beat drops it (ledger L-104, closed by the fix wave): the backlog's one
@@ -220,6 +225,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await expect(replaySummary).toHaveText(REPLAY_FINDS);
     await replayed.heard(REPLAY_FINDS, 60_000);
     await journey.step("the finished replay's summary heading");
+    await journey.scanned("a replay finished");
 
     // A replay left running: away to the Roles tab before it ends and back, and the mount's polite region said its finished
     // sentence, though the panel that pressed it was gone when it ended (125 item 10's target, ledger L-60).
@@ -241,6 +247,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await press(page, journey, dockText.coverage.toggle);
     const from = dock(page).getByRole("group", { name: dockText.coverage.sourceGroup });
     await expect(from).toBeVisible();
+    await journey.scanned("coverage shown in the Tree view");
     await pressUntil(page, journey, "Tab", dockText.coverage.recorded, named(dockText.coverage.recorded));
     await expect(button(page, dockText.coverage.recorded)).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Tab");
@@ -257,6 +264,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await expect(button(page, dockText.coverage.keep)).toBeFocused();
     await expect(dock(page).getByTestId("qadi-coverage-confirm")).toBeVisible();
     await journey.step(`Enter on ${dockText.coverage.reset} asks, focus on ${dockText.coverage.keep}`);
+    await journey.scanned(`${dockText.coverage.reset} asking, ${dockText.coverage.keep} focused`);
     await page.keyboard.press("Enter");
     await expect(button(page, dockText.coverage.reset)).toBeFocused();
     await expect(dock(page).getByTestId("qadi-coverage-confirm")).toHaveCount(0);
