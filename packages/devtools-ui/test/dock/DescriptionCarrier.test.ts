@@ -17,6 +17,9 @@ export const doubleCarriers = (root: ParentNode): ReadonlyArray<Element> =>
 /** The Log's grid: the Lens button and the other carriers outside it are another plan's rows of BEH-QD-1077. */
 const logOf = (dock: MountedDock): HTMLElement => dock.within.getByRole("grid", "Decisions");
 
+/** The pair cell's hover text: its only carrier, since no description names it (`state/LogRow.ts`' `pairHint`). */
+const PAIR_HINT = "Press p to move to the other row of this pair.";
+
 /** A host's Command index that names the Command behind trace `t-1`. */
 const index: CommandIndex = { coversFrom: 0, byTrace: new Map([["t-1", { name: "test/Publish", path: "/Article", seq: 0 }]]) };
 
@@ -74,6 +77,18 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
     // A word inside the resource cell, not a cell: its sentence stays in the cell's content, where every reader meets it.
     expect(describing(dock, mark)?.hasAttribute("aria-hidden")).toBe(false);
     expect(mark?.hasAttribute("title")).toBe(false);
+    expect(doubleCarriers(logOf(dock))).toEqual([]);
+  });
+
+  it("keeps the pair cell's `title`, which no description names", async () => {
+    const dock = await mountOpen([
+      decisionRecord({ evaluationId: "ev-7", at: 100, environment: "Server" }),
+      decisionRecord({ evaluationId: "ev-7", at: 200, environment: "Client" }),
+    ]);
+    const pair = bodyRows(dock)[0]?.querySelector<HTMLElement>(".qd-col-pair");
+
+    expect(pair?.getAttribute("title")).toBe(PAIR_HINT);
+    expect(pair?.hasAttribute("aria-describedby")).toBe(false);
     expect(doubleCarriers(logOf(dock))).toEqual([]);
   });
 });
