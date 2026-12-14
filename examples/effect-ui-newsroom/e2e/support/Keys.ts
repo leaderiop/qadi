@@ -119,35 +119,78 @@ export const toSection = async (page: Page, journey: Journey, key: "ArrowRight" 
   await tabShown(page, name);
 };
 
-/** Shift+Tab from inside a tab's panel to the dock's selected section tab. */
-export const backToSectionTab = (page: Page, journey: Journey): Promise<void> =>
-  pressUntil(page, journey, "Shift+Tab", "the selected section tab", (who) => who?.sectionTab === true);
-
-/** Whether `target` is the focused element of its shadow root. */
-export const isFocused = (target: Locator): Promise<boolean> =>
-  target.evaluate((node) => {
-    const root = node.getRootNode();
-    return root instanceof ShadowRoot && root.activeElement === node;
-  });
-
-/** The `aria-rowindex` of the row focused in the dock, or `NaN` when focus is not on a row. */
-export const focusedRow = async (page: Page): Promise<number> => {
-  const who = await focusedInDock(page);
-  return who?.role === "row" ? Number(who.rowindex) : Number.NaN;
+/** Presses `key` until `reached` holds, judging each stop in the root focus is in: the dock's, or the host page's. */
+export const pressAcross = async (page: Page, journey: Journey, key: string, what: string, reached: () => Promise<boolean>): Promise<void> => {
+  for (let presses = 1; ; presses += 1) {
+    expect(presses, `${what} is reached within 30 presses of ${key}`).toBeLessThanOrEqual(30);
+    await page.keyboard.press(key);
+    await journey.step(`${key} ${String(presses)} towards ${what}`, { root: (await focusedInDock(page)) === undefined ? "host" : "dock" });
+    if (await reached()) return;
+  }
 };
 
+/** One Log row as a journey names it: its evaluation id, the trace its id cell's description carries, and three of its cells. */
+export interface RowReading {
+  readonly id: string;
+  readonly trace: string;
+  readonly action: string;
+  readonly resource: string;
+  readonly policy: string;
+}
+
+/** The Log's body rows now drawn (the grid is virtualised), each read as a {@link RowReading}. */
+export const drawnRows = (page: Page): Promise<ReadonlyArray<RowReading>> =>
+  dockRegion(page)
+    .getByRole("grid", { name: "Decisions" })
+    .locator('[role="row"][aria-rowindex]')
+    .evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const idCell = row.querySelector(".qd-col-id");
+        if (idCell === null) return [];
+        return [
+          {
+            // The id cell's own text, its description span aside; the trace is in that description.
+            id: idCell.firstChild?.textContent ?? "",
+            trace: /trace ([0-9a-f]+)/.exec(idCell.textContent ?? "")?.[1] ?? "",
+            action: row.querySelector(".qd-col-action")?.textContent ?? "",
+            resource: row.querySelector(".qd-col-resource")?.textContent ?? "",
+            policy: row.querySelector(".qd-col-policy")?.textContent ?? "",
+          },
+        ];
+      }),
+    );
+
+/** The row focused in the grid, read as {@link drawnRows} reads one; `undefined` when focus is not on a row. */
+export const focusedRowReading = (page: Page): Promise<RowReading | undefined> =>
+  dockHost(page).evaluate((host) => {
+    const row = host.shadowRoot?.activeElement;
+    if (row === null || row === undefined || row.getAttribute("role") !== "row") return undefined;
+    const idCell = row.querySelector(".qd-col-id");
+    return {
+      id: idCell?.firstChild?.textContent ?? "",
+      trace: /trace ([0-9a-f]+)/.exec(idCell?.textContent ?? "")?.[1] ?? "",
+      action: row.querySelector(".qd-col-action")?.textContent ?? "",
+      resource: row.querySelector(".qd-col-resource")?.textContent ?? "",
+      policy: row.querySelector(".qd-col-policy")?.textContent ?? "",
+    };
+  });
+
 /**
- * Moves the grid's roving row to `target` by ArrowDown or ArrowUp, every press judged, within `limit` presses. The newsroom's
- * log holds at most 500 rows, of which a journey's own are a handful, so it never pages.
+ * From focus on a row of the grid, Control+End to the newest row, then ArrowUp until the focused row is the one `wanted` names,
+ * every press judged. A row is found by what it holds and never by its index: the newsroom's log holds at most 500 records, and
+ * once it is full every new record moves every row's index, while the page asks a decision every two seconds.
  */
-export const moveToRow = async (page: Page, journey: Journey, target: number, limit = 120): Promise<void> => {
+export const toRowWith = async (page: Page, journey: Journey, what: string, wanted: (row: RowReading) => boolean, limit = 100): Promise<void> => {
+  await page.keyboard.press("Control+End");
+  await expect.poll(async () => (await focusedInDock(page))?.role).toBe("row");
+  await journey.step("Control+End to the newest row");
   for (let presses = 1; ; presses += 1) {
-    const at = await focusedRow(page);
-    if (at === target) return;
-    expect(presses, `row ${String(target)} is reached within ${String(limit)} presses`).toBeLessThanOrEqual(limit);
-    const key = target > at ? "ArrowDown" : "ArrowUp";
-    await page.keyboard.press(key);
-    await expect.poll(() => focusedRow(page), { message: `${key} moves the roving row from ${String(at)}` }).not.toBe(at);
-    await journey.step(`${key} towards row ${String(target)}`);
+    const at = await focusedRowReading(page);
+    if (at !== undefined && wanted(at)) return;
+    expect(presses, `${what} is reached within ${String(limit)} presses of ArrowUp`).toBeLessThanOrEqual(limit);
+    const from = at?.id;
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(async () => (await focusedRowReading(page))?.id, { message: `ArrowUp moves the roving row from ${from ?? "nothing"}` }).not.toBe(from);
+    await journey.step(`ArrowUp ${String(presses)} towards ${what}`);
   }
 };

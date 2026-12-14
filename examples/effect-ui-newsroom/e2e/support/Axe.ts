@@ -107,32 +107,35 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
 ];
 
 /**
- * For each node (one selector per shadow level, as axe reports it), whether the element itself matches each row's `target`, in
- * the order of `INCOMPLETE_ACCEPTED`.
+ * For each node, whether the element axe judged matches each row's `target`, in the order of `INCOMPLETE_ACCEPTED`.
  *
  * axe names a node by whichever selector it finds unique, so the same element can be reported under different selectors: in the
- * newsroom a Log id cell is reported as `div[aria-describedby="…"]` (measured 2026-12-14: `role="gridcell"`, `.qd-col-id`, its
- * row above the grid's client box at y 346 to 532), where the plain page's reports carry `[role="gridcell"]`. A row is about the
- * element it names, so it is matched against the element as well as against axe's words for it; a node that cannot be resolved
- * matches no row this way.
+ * newsroom a Log id or cause cell is reported as `div[aria-describedby="…"]` (measured 2026-12-14: `role="gridcell"`,
+ * `.qd-col-id` and `.qd-col-cause`, their rows above the grid's client box), where the plain page's reports carry
+ * `[role="gridcell"]`. A row is about the element it names, so it is matched against that element as well as against axe's words
+ * for it. The element is axe's own copy of the node as it judged it (`node.html`), parsed alone, and not the live page: the
+ * newsroom's page asks a decision every two seconds, and a new Log row can move the grid's window between axe's reading and this
+ * one, so a live lookup would read another state. Parsed alone, the element has no parent, so a row whose target needs one
+ * (a combinator) is matched by axe's selector only.
  */
-const elementsMatching = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<ReadonlyArray<boolean>>> =>
-  targets.length === 0
+const elementsMatching = (page: Page, nodes: ReadonlyArray<{ readonly html: string }>): Promise<ReadonlyArray<ReadonlyArray<boolean>>> =>
+  nodes.length === 0
     ? Promise.resolve([])
     : page.evaluate(
         ({ all, rows }) =>
-          all.map((selectors) => {
-            let scope: Document | ShadowRoot | null = document;
-            let found: Element | null = null;
-            for (const selector of selectors) {
-              found = scope === null ? null : scope.querySelector(selector);
-              if (found === null) return rows.map(() => false);
-              scope = found.shadowRoot;
-            }
-            const element = found;
-            return rows.map((row) => element !== null && element.matches(row));
+          all.map((html) => {
+            const parsed = document.createElement("template");
+            parsed.innerHTML = html;
+            const element = parsed.content.firstElementChild;
+            return rows.map((row) => {
+              try {
+                return element !== null && element.matches(row);
+              } catch {
+                return false;
+              }
+            });
           }),
-        { all: targets, rows: INCOMPLETE_ACCEPTED.map((row) => row.target) },
+        { all: nodes.map((node) => node.html), rows: INCOMPLETE_ACCEPTED.map((row) => row.target) },
       );
 
 /**
@@ -618,15 +621,16 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
       const results = batch.length === 0 ? undefined : await builder.analyze();
       for (const selectors of batch) {
         const where = selectors.join(" >> ");
-        const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly failureSummary?: string | undefined }> }>) =>
+        const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly html: string; readonly failureSummary?: string | undefined }> }>) =>
           list.filter((rule) => rule.id === IN_VIEW.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
         const failed = of(results?.violations ?? []);
-        const [isRow] = await elementsMatching(page, [selectors]);
-        const unaccepted = of(results?.incomplete ?? []).filter(
-          (node) =>
+        const reported = of(results?.incomplete ?? []);
+        const rowsOf = await elementsMatching(page, reported);
+        const unaccepted = reported.filter(
+          (node, index) =>
             !INCOMPLETE_ACCEPTED.some(
               (row, at) =>
-                row.rule === IN_VIEW.rule && (where.includes(row.target) || isRow?.[at] === true) && row.summary.test(node.failureSummary ?? ""),
+                row.rule === IN_VIEW.rule && (where.includes(row.target) || rowsOf[index]?.[at] === true) && row.summary.test(node.failureSummary ?? ""),
             ),
         );
         // In view, an ancestor's edge through the node's text, or a gradient under it, is an undecided reading a measurement decides.
@@ -706,10 +710,7 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
   );
   const undecided: string[] = [];
   for (const incomplete of results.incomplete) {
-    const rowsOf = await elementsMatching(
-      page,
-      incomplete.nodes.map((node) => selectorsOf(node.target)),
-    );
+    const rowsOf = await elementsMatching(page, incomplete.nodes);
     const open = incomplete.nodes.filter((node, index) => {
       const target = node.target.join(" >> ");
       return !INCOMPLETE_ACCEPTED.some(
