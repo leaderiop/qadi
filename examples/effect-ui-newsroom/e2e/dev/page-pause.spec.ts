@@ -16,6 +16,7 @@ import type { DevtoolsRoute } from "@qadi/http";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { pausePoliticsDraft } from "../../src/domain/articles.ts";
+import { quietFor } from "../support/Waits.ts";
 
 const ARTICLE = `/articles/${pausePoliticsDraft.id}`;
 
@@ -111,7 +112,7 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   const articleBox = await page.locator("article:visible").first().boundingBox();
   if (articleBox === null) throw new Error("the painted article has no box");
   await page.mouse.click(articleBox.x + articleBox.width / 2, articleBox.y + articleBox.height / 2);
-  await page.waitForTimeout(1_000);
+  await quietFor(page, 1_000, "a request the clicks on the painted copy would send has had its time to leave the page");
   expect(requests, "requests from the pause to the resume").toEqual([]);
 
   // Resume: the live page is back, showing the publish, and the dock says so.

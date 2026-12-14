@@ -22,6 +22,7 @@ import { startEdgeUpstream } from "./support/EdgeUpstream.ts";
 import type { EdgeUpstream } from "./support/EdgeUpstream.ts";
 import { runDevtools, startDevtools } from "./support/QadiProcess.ts";
 import type { RunningQadi } from "./support/QadiProcess.ts";
+import { quietFor } from "./support/Waits.ts";
 
 const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 
@@ -164,7 +165,6 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     const reader = await context.newPage();
     await signIn(reader, "reader");
     await reader.goto(ARTICLE);
-    await reader.waitForLoadState("networkidle");
 
     await expect.poll(async () => (await idsOf(dock)).filter((id) => !before.includes(id)).length, { timeout: 20_000 }).toBeGreaterThan(0);
     // The record is the production server's own: its environment tag says so, and its subject is the reader's.
@@ -200,7 +200,7 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     );
     await page.reload();
     await expect(page.getByText(cliText.page.noSession)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await quietFor(page, 500, "a request the reloaded document would make to the proxy has had its time to start");
     await expect(dockOf(page)).toHaveCount(0);
     const reloaded = sent.find((made) => made.type === "Document" && made.path === "/");
     expect(reloaded, "the control: the reload's document request was seen").toBeDefined();
@@ -321,7 +321,7 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
 
     // One event stream per upstream, each by its own index; a stream opened twice would show here after the dock has settled.
     await expect.poll(() => [...streams()].sort()).toEqual(["/u/0/__decisions", "/u/1/__decisions"]);
-    await page.waitForTimeout(1_000);
+    await quietFor(page, 1_000, "a second stream the dock would open for an upstream has had its time to start");
     expect([...streams()].sort()).toEqual(["/u/0/__decisions", "/u/1/__decisions"]);
   });
 

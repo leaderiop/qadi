@@ -23,6 +23,7 @@ import type { Locator, Page } from "@playwright/test";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
 import { REMEDY_STRINGS } from "./remedyStrings.ts";
+import { pageAdopted, quietFor } from "./support/Waits.ts";
 
 const ARTICLE = `/articles/${karimPoliticsDraft.id}`;
 
@@ -125,7 +126,7 @@ test.describe("the dock in the Effect UI newsroom", () => {
 
     await page.goto(ARTICLE);
     await expect(page.getByTestId("publish-button")).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     // Dormant at load: the mount holds the chord listener and nothing else, so the host element is still empty.
     await expect(page.locator('[data-testid="devtools-host"] > *')).toHaveCount(0);
 
@@ -152,13 +153,13 @@ test.describe("the dock in the Effect UI newsroom", () => {
     await signIn(page, "reporter");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
 
     await probeOnce(page, network.probes);
 
     expect(network.probes.map((probe) => probe.status)).toEqual([403]);
     // The refusal is settled, and a load that was going to follow it has had its time to start.
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a load that would follow the 403 has had its time to start");
     await expect(dock(page)).toHaveCount(0);
     await expect(pill(page)).toHaveCount(0);
     expect(await shadowHostCount(page)).toBe(0);
@@ -237,7 +238,7 @@ test.describe("what the network and the page's globals see on the production bui
   }) => {
     await signIn(page, "editor");
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
 
     expect(await shadowHostCount(page)).toBe(0);
     await expect(pill(page)).toHaveCount(0);
@@ -251,7 +252,7 @@ test.describe("what the network and the page's globals see on the production bui
     await signIn(page, "editor");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
 
     await openDock(page);
     const seen = await network.scripts();
@@ -271,10 +272,10 @@ test.describe("what the network and the page's globals see on the production bui
     await signIn(page, "reporter");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
 
     await probeOnce(page, network.probes);
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a load that would follow the 403 has had its time to start");
     const seen = await network.scripts();
 
     expect(network.probes.map((probe) => probe.status)).toEqual([403]);
@@ -285,7 +286,7 @@ test.describe("what the network and the page's globals see on the production bui
   test("editor: the page's global names and symbols are the same after the dock loaded", async ({ page }) => {
     await signIn(page, "editor");
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     const before = await globals(page);
 
     await openDock(page);
@@ -301,11 +302,11 @@ test.describe("what the network and the page's globals see on the production bui
     await signIn(page, "reporter");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     const before = await globals(page);
 
     await probeOnce(page, network.probes);
-    await page.waitForTimeout(300);
+    await quietFor(page, 300, "a load that would follow the 403 has had its time to start");
     const after = await globals(page);
 
     expect(after.names.filter((name) => !before.names.includes(name))).toEqual([]);
@@ -318,7 +319,7 @@ test.describe("the production build holds no sandbox (ADR-QD-248, INV-QD-501, T-
   test("editor: the Sandbox tab's panel is the one production sentence, with no control and no banner", async ({ page }) => {
     await signIn(page, "editor");
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     await openDock(page);
     await dock(page).getByRole("tab", { name: /^Sandbox/ }).click();
 
@@ -338,7 +339,7 @@ test.describe("the production build holds no sandbox (ADR-QD-248, INV-QD-501, T-
     await signIn(page, "editor");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     await openDock(page);
     // Collected after the dock has loaded and the Sandbox tab is shown, so the chunk that holds the dock is among those read.
     await dock(page).getByRole("tab", { name: /^Sandbox/ }).click();
@@ -355,7 +356,7 @@ test.describe("the production build arms no port fault (ADR-QD-248, INV-QD-501, 
   test("editor: no tab of the open dock draws a fault control, each absence read after a control the same tab does draw", async ({ page }) => {
     await signIn(page, "editor");
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     await openDock(page);
 
     /** Every control of the port-fault disclosure, the list and the strip's reset, by test id and by name. */
@@ -395,7 +396,7 @@ test.describe("the production build holds no joins (DVJOIN-01, DVJOIN-02, BEH-QD
     await signIn(page, "editor");
     const network = watchNetwork(page);
     await page.goto(ARTICLE);
-    await page.waitForLoadState("networkidle");
+    await pageAdopted(page);
     await openDock(page);
 
     // The Log in a production dock: the header is phase 124's nine columns, with no `cause` column after the policy.
