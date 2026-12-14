@@ -10,9 +10,9 @@
 import type { Page } from "@playwright/test";
 import { dockText } from "@qadi/devtools";
 import { TOGGLE_CHORD, computed, dock, focusedInDock, pill } from "../dock.ts";
-import { expect, test } from "../support/Fixture.ts";
-import { onSelectedTab, openFromTheHost } from "../support/Open.ts";
-import { lensOn, tabShown } from "../support/Waits.ts";
+import { expect, rowsFor, test } from "../support/Fixture.ts";
+import { fromTheHost, onSelectedTab, openFromTheHost } from "../support/Open.ts";
+import { backlogLoaded, lensOn, tabShown } from "../support/Waits.ts";
 
 /**
  * Each tab's visible name, in the tablist's order (`TAB_ORDER`): the island's own labels, and `dockText`'s where it holds
@@ -84,9 +84,11 @@ const dockTakesFocus = (page: Page, selector: string): Promise<boolean> =>
 /** Focus is on the collapsed dock's pill. */
 const onPill = (page: Page): Promise<void> => expect.poll(() => focusedInDock(page)).toMatchObject({ focus: "pill" });
 
-test.describe("J-OPEN: the chord opens and collapses the dock, and focus follows (DVVER-01)", () => {
+test.describe("J-OPEN: the chord opens and collapses the dock, and focus follows (DVVER-01, BEH-QD-1079)", () => {
   test("from a host control the chord opens on the selected tab, collapses to the pill, and opens again", async ({ page, backlog }) => {
+    // Opened on the whole 5,042-row log: `openFromTheHost` waits for the backlog before it reads focus on the selected tab.
     const journey = await openFromTheHost(page, backlog);
+    expect(backlog, "the dock opens on the fixture's whole backlog").toBe(5_000);
 
     await page.keyboard.press(TOGGLE_CHORD);
     await expect(pill(page)).toBeVisible();
@@ -99,6 +101,24 @@ test.describe("J-OPEN: the chord opens and collapses the dock, and focus follows
     await onSelectedTab(page);
     await journey.step("the selected tab after the chord again");
     await journey.scanned("the dock opened again on the Log tab");
+    await backlogLoaded(page, rowsFor(backlog));
+    await onSelectedTab(page);
+
+    await journey.finish();
+  });
+
+  test("a fresh page's first chord opens the dock while the backlog streams, and focus lands on the selected tab", async ({ page, backlog }) => {
+    const journey = await fromTheHost(page);
+
+    // Focus is read before the backlog is waited for: the open waits on the dock's first commit, not on the log, and counts no
+    // frame (BEH-QD-1079). In production the chord loads the dock and the stream starts with it; in development the eager
+    // mount has been streaming since the page loaded.
+    await page.keyboard.press(TOGGLE_CHORD);
+    await onSelectedTab(page);
+    await journey.step("the selected tab at the dock's first commit");
+    await backlogLoaded(page, rowsFor(backlog));
+    await onSelectedTab(page);
+    await journey.step("the selected tab once the 5,042 rows are in");
 
     await journey.finish();
   });
