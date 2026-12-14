@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 11
+current_plan: 12
 status: executing
-stopped_at: Completed 128-10-PLAN.md
-last_updated: "2026-12-14T04:42:54.292Z"
+stopped_at: Completed 128-11-PLAN.md
+last_updated: "2026-12-14T05:00:42.613Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 338eed31392788b9a9f984168b1edbfc834b6a5e
+state_head: 6ec3228a808e5076974dcfedee85a93ead30cb80
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 242
+  completed_plans: 243
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 11
+Current Plan: 12
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1303,6 +1303,7 @@ Progress: [█████████░] 89%
 | Phase 128 P08 | 35 min | 3 tasks | 15 files |
 | Phase 128 P09 | 37 min | 3 tasks | 9 files |
 | Phase 128 P10 | 16 min | 3 tasks | 11 files |
+| Phase 128 P11 | 16 min | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -2529,6 +2530,9 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-10: the plain page's catalogue gains docShare (editor, or an empty team list no remedy can be built for), declared before docReview, so the what-if shows its 'no remedy could be built for' footnote
 - [Phase 128]: 128-10: J-PINS reaches Clear stored pins over a seeded unreadable store in its own test, asserting Keep stored pins focused before anything else; three pins make each Remove pin outcome reachable
 - [Phase 128]: 128-10: J-SIM's failed contracts are ledger rows L-108 (run unannounced), L-109 (Why the simulation failed only for a defect), L-110 (Remove chip loses focus), L-111 (.qd-sim cuts a ring)
+- [Phase 128]: 128-11: The plain page's started sandbox cannot be reached: mountDevtools carries no binding seam, so J-SANDBOX-DEV walks the refused tab and the started half is open ledger row L-112, for the owner
+- [Phase 128]: 128-11: The plain page's linked guard, questions and invalidate live behind gate=linked, because two pre-phase specs pin exactly one lens box on the default page; J-LENS loads /?gate=linked
+- [Phase 128]: 128-11: Stop matrix and Stop who can are reached in development under a Slow fault; production cannot hold a run (L-114)
 
 ### Pending Todos
 
@@ -2661,8 +2665,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T04:42:52.701Z
-Stopped at: Completed 128-10-PLAN.md
+Last session: 2026-12-14T05:00:41.023Z
+Stopped at: Completed 128-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
