@@ -42,7 +42,7 @@ describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
     expect(described).not.toBeNull();
     expect(idCell?.querySelector(`#${described ?? ""}`)?.textContent).toBe("trace t-1 · span s-1");
     expect(idCell?.querySelector(".qd-visually-hidden")).not.toBeNull();
-    expect(idCell?.getAttribute("title")).toBe("trace t-1 · span s-1");
+    expect(idCell?.hasAttribute("title")).toBe(false);
     expect(row.querySelector(".qd-col-policy")?.textContent).toBe("docs#abc");
 
     const mark = row.querySelector<HTMLElement>("[data-testid=qadi-erased-mark]");

@@ -235,7 +235,7 @@ function Cell(props: {
   readonly column: (typeof COLUMNS_WITH_CAUSE)[number];
   readonly children?: ReactNode;
   readonly hidden?: true;
-  /** The cell's description: its hover text and, to a reader that reaches the cell, what it adds to its name. */
+  /** Hover text for a cell with no description: a described cell carries its sentence once, by `describedBy` (BEH-QD-1077). */
   readonly title?: string | undefined;
   /** The id of a visually hidden description span inside the cell, which names the cell's description. */
   readonly describedBy?: string | undefined;
@@ -297,11 +297,12 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
       <Cell column="pair" hidden title={view.pairHint}>
         <span className={classes("qd-pair", view.differs && "qd-pair--differs")}>{view.pair}</span>
       </Cell>
-      <Cell column="id" describedBy={idDescribed} title={idText}>
+      <Cell column="id" describedBy={idDescribed}>
         {point !== undefined && <span className="qd-tag qd-point">{point}</span>}
         {view.evaluationId}
+        {/* Hidden from the cell's name, so the sentence is read once, as its description (BEH-QD-1077). */}
         {idText !== undefined && (
-          <span className="qd-visually-hidden" id={idDescribed}>
+          <span className="qd-visually-hidden" id={idDescribed} aria-hidden="true">
             {idText}
           </span>
         )}
