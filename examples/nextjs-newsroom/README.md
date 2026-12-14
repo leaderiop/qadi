@@ -34,6 +34,8 @@ const devtools = devtoolsServer({
   policy: canReadDevtools,
   // the second grant: a viewer who holds it sees the remedies under Why not (`devtools:remedies`)
   remedies: { permission: readRemedies, policy: canReadRemedies },
+  // the third: `qadi explain` and the MCP `explain` tool show a denial's closest branches (`devtools:whyNot`)
+  whyNot: { permission: readWhyNot, policy: canReadWhyNot },
   // from NODE_ENV: development, or production naming the routes it may serve
   ...(process.env.NODE_ENV === "production"
     ? { deployment: "production", allowInProduction: ["decisions", "diagnostics"] }
@@ -47,7 +49,7 @@ const devtools = devtoolsServer({
 ```
 
 - **`deployment` comes from `NODE_ENV`**, chosen here in the host and never by the library. In development the
-  preset serves all five routes (the fifth, `remedies`, because the newsroom passes that option); in production it serves only the ones `allowInProduction` names, each still
+  preset serves all six routes (the fifth and sixth, `remedies` and `whyNot`, because the newsroom passes those options); in production it serves only the ones `allowInProduction` names, each still
   guarded by `devtools:read`, and it refuses to be built in production with none named.
 - **`allowInProduction`** is that statement: the routes a production build may expose. The newsroom names
   `decisions` and `diagnostics`; `backlog` and `permissions` answer 404 there.
@@ -57,6 +59,10 @@ const devtools = devtoolsServer({
   dock explains a denial and offers no remedy. Production mounts the route only when
   `allowInProduction` names `remedies`, which the newsroom does not, so a production dock holds no remedy.
   `e2e/dev/remedies.spec.ts` runs the granted journey on `next dev`.
+- **`whyNot` is a third grant, read outside the page.** It mounts `/api/__why-not`, which answers 204 to a viewer who holds
+  `devtools:read` and `devtools:whyNot` and 403 to any other. `qadi explain` and the MCP `explain` tool ask it before they
+  show a denial's closest branches, or its remedies, which name those branches; the dock's own Why not view needs only
+  `devtools:read`. Hakim holds it and Leila does not (`test/devtools-routes.test.ts`). Production does not name it.
 - **`instrument` is on in development only**: `Shell` defaults it to `NODE_ENV !== "production"`. Off means
   absent: no guard registers and no marker element is rendered, so a production dock reads `guards 0`.
 - **Production loads the dock on demand.** The page is Dormant at load: no shadow root, no pill, and no dock code

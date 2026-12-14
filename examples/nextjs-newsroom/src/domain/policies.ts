@@ -40,6 +40,7 @@ import {
   readDevtools,
   readRemedies,
   readSource,
+  readWhyNot,
   writeArticle,
 } from "./permissions.ts";
 
@@ -173,6 +174,12 @@ export const canReadDevtools: Policy = labeled(
 export const canReadRemedies: Policy = labeled(
   "may verify fixes for this deployment's denials",
   allOf([hasPermission(readDevtools), hasPermission(readRemedies)]),
+);
+
+/** What guards `/__why-not`: `devtools:read` and the why-not grant, which the chief editor holds and the legal reviewer does not. */
+export const canReadWhyNot: Policy = labeled(
+  "may see the closest branches of this deployment's denials",
+  allOf([hasPermission(readDevtools), hasPermission(readWhyNot)]),
 );
 
 /** Draft editing. Not wired to a route — exists for the catalogue and Policy explorer only. */

@@ -14,6 +14,7 @@ import {
   readDevtools,
   readRemedies,
   readSource,
+  readWhyNot,
   writeArticle,
 } from "./permissions.ts";
 
@@ -38,7 +39,7 @@ export const editor: Role<"Editor"> = role({
 
 export const chiefEditor: Role<"ChiefEditor"> = role({
   name: "ChiefEditor",
-  permissions: [publishArticle, readDevtools, readRemedies],
+  permissions: [publishArticle, readDevtools, readRemedies, readWhyNot],
   inherits: [editor],
 });
 

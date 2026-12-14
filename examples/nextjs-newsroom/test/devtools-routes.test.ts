@@ -102,3 +102,13 @@ describe("the remedies route (ADR-QD-246)", () => {
     expect((await get("/__diagnostics", "leila")).status).toBe(200);
   });
 });
+
+describe("the why-not route (ADR-QD-249)", () => {
+  it("answers 204 to the chief editor, who holds the why-not grant, and 403 to the legal reviewer, who reads devtools without it", async () => {
+    const granted = await get("/__why-not", "hakim");
+    expect(granted.status).toBe(204);
+    expect(granted.headers.get("cache-control")).toBe("private, no-store");
+    expect((await get("/__why-not", "leila")).status).toBe(403);
+    expect((await get("/__why-not", "yasmine")).status).toBe(403);
+  });
+});
