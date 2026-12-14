@@ -121,6 +121,7 @@ const TABLE_C: ReadonlyArray<string> = [
   ".qd-row--even",
   ".qd-row--header",
   ".qd-button:hover",
+  ":where(.qd-row--body):hover",
   ".qd-button--primary",
   ".qd-button--primary:hover",
   ".qd-button--destructive",
