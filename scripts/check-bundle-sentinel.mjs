@@ -2,7 +2,7 @@
 /**
  * The build-output sentinel check shared by the Vite examples (ADR-QD-245, DVPRE-03).
  *
- * Usage: `node scripts/check-bundle-sentinel.mjs <dist>` after `vite build` with `build.manifest: true`.
+ * Usage: `node scripts/check-bundle-sentinel.mjs [--development] <dist>` after `vite build` with `build.manifest: true`.
  *
  * The dock renderer writes one string into the DOM it builds (`SENTINEL`), so a minifier cannot drop it as dead
  * code. A page that loads the dock on demand must carry it only in a chunk reached through a dynamic `import()`:
@@ -12,6 +12,11 @@
  * A second, closed list, `ABSENT_EVERYWHERE`, names strings no chunk of a production build may hold, static or dynamic:
  * `qadi-sandbox-live` is the build marker of the island's live sandbox controller, which only a `development` build may
  * carry (ADR-QD-248, INV-QD-501, T-126-14); `qadi-joins-live` is the live joins' (ADR-QD-249, INV-QD-516, T-127-115).
+ *
+ * `--development` reads a development build instead (`vite build --mode development` under the `development` condition,
+ * ADR-QD-251): at least one chunk must hold `DEVELOPMENT_MARKER`, the live sandbox's build marker, so a development
+ * project that was served the production modules fails here. It applies neither rule above: the eager development mount
+ * loads the renderer statically, and the live modules are what that build is for.
  *
  * The walk runs first over planted manifests, each with the answer it must give, so a walk that answers the
  * same thing for everything exits 1 before it reads the real build.
@@ -63,6 +68,15 @@ const absentProblemsOf = (manifest, textOf) =>
     ABSENT_EVERYWHERE.filter((absent) => textOf(key).includes(absent)).map((absent) => `${manifest[key].file} holds "${absent}"`),
   );
 
+/** The marker some chunk of a development build must hold: the live sandbox controller's (INV-QD-501). */
+const DEVELOPMENT_MARKER = "qadi-sandbox-live";
+
+/** The problems with a development manifest, as lines: none when any chunk, entry or lazy, holds `DEVELOPMENT_MARKER`. */
+const developmentProblemsOf = (manifest, textOf) =>
+  Object.keys(manifest).some((key) => textOf(key).includes(DEVELOPMENT_MARKER))
+    ? []
+    : [`no chunk holds "${DEVELOPMENT_MARKER}", so this is not a development build`];
+
 const planted = (manifest, texts) => problemsOf(manifest, (key) => texts[key] ?? "");
 
 const selfCheck = () => {
@@ -88,6 +102,12 @@ const selfCheck = () => {
   if (absentIn(lazyManifest, { d: "qadi-dock-renderer", e: "no marker here" }).length !== 0) {
     wrong.push("chunks that hold no listed string must pass, and the renderer's own sentinel is not on the list");
   }
+  const developmentIn = (manifest, texts) => developmentProblemsOf(manifest, (key) => texts[key] ?? "");
+  if (developmentIn(lazyManifest, { e: "entry", d: "qadi-dock-renderer" }).length !== 1) {
+    wrong.push("a development build with no chunk holding the live marker must fail");
+  }
+  if (developmentIn(lazyManifest, { d: "x qadi-sandbox-live y" }).length !== 0) wrong.push("a development build with the marker in a lazy chunk must pass");
+  if (developmentIn(lazyManifest, { e: "qadi-sandbox-live" }).length !== 0) wrong.push("a development build with the marker in an entry chunk must pass");
   if (wrong.length > 0) {
     console.error(`check-bundle-sentinel: its own check answers wrongly:\n  ${wrong.join("\n  ")}`);
     process.exit(1);
@@ -96,16 +116,24 @@ const selfCheck = () => {
 
 selfCheck();
 
-const dist = process.argv[2];
-if (dist === undefined) {
-  console.error("usage: node scripts/check-bundle-sentinel.mjs <dist>");
+const args = process.argv.slice(2);
+const development = args[0] === "--development";
+const dist = development ? args[1] : args[0];
+if (dist === undefined || args.length !== (development ? 2 : 1)) {
+  console.error("usage: node scripts/check-bundle-sentinel.mjs [--development] <dist>");
   process.exit(1);
 }
 const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf8"));
 const textOfChunk = (key) => readFileSync(join(dist, manifest[key].file), "utf8");
-const problems = [...problemsOf(manifest, textOfChunk), ...absentProblemsOf(manifest, textOfChunk)];
+const problems = development
+  ? developmentProblemsOf(manifest, textOfChunk)
+  : [...problemsOf(manifest, textOfChunk), ...absentProblemsOf(manifest, textOfChunk)];
 if (problems.length > 0) {
-  console.error(`check-bundle-sentinel: ${dist}\n  ${problems.join("\n  ")}`);
+  console.error(`check-bundle-sentinel: ${development ? "--development " : ""}${dist}\n  ${problems.join("\n  ")}`);
   process.exit(1);
+}
+if (development) {
+  console.log(`check-bundle-sentinel: --development ${dist} holds "${DEVELOPMENT_MARKER}", so it is a development build`);
+  process.exit(0);
 }
 console.log(`check-bundle-sentinel: ${dist} holds the renderer only behind a dynamic import and no ${ABSENT_EVERYWHERE.join(", ")}`);
