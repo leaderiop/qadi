@@ -103,6 +103,22 @@ const SHELL_FORCED: ReadonlyArray<string> = [
 ];
 
 /**
+ * A scrolling tablist's edge shade, on each side that has more tabs (BEH-QD-1078, R5).
+ *
+ * Five layers, top first: a `--qd-raised` cover at each end that scrolls with the content (`local`), over a
+ * `--qd-border-strong` shade at each end that stays with the box (`scroll`), over the tablist's own fill. A cover hides its
+ * shade exactly when that end is reached, so no script, observer or class toggle is needed. The shade is `--qd-space-md`
+ * wide, a tab's inline padding, so it never lies under a tab's text. Forcing drops it, and the platform scrollbar is the cue.
+ */
+const OVERFLOW_CUE = [
+  "linear-gradient(to right, var(--qd-raised), var(--qd-raised)) left / var(--qd-space-xl) 100% no-repeat local",
+  "linear-gradient(to right, var(--qd-raised), var(--qd-raised)) right / var(--qd-space-xl) 100% no-repeat local",
+  "linear-gradient(to right, var(--qd-border-strong), transparent) left / var(--qd-space-md) 100% no-repeat scroll",
+  "linear-gradient(to left, var(--qd-border-strong), transparent) right / var(--qd-space-md) 100% no-repeat scroll",
+  "var(--qd-raised)",
+].join(", ");
+
+/**
  * The shell's rules (DVISL-02, DVISL-04, DVISL-06): the pill, the dock in each placement, its
  * body, the separator, the toolbar and its buttons, the tablist, the status strip and the two
  * visually hidden live regions.
@@ -127,7 +143,7 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
   `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); max-height: calc(100vh - var(--qd-banner-block, 0px)); border-top: 1px solid var(--qd-border-strong); }`,
   `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
-  `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; }`,
+  `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; scroll-padding: var(--qd-space-xs); }`,
   `.qd-separator { position: absolute; z-index: 1; padding: var(--qd-space-xs); background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
   `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,
   `.qd-separator--right { top: 0; bottom: 0; left: 0; width: 12px; padding-block: 0; cursor: ew-resize; }`,
@@ -139,7 +155,7 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-button:hover { background: var(--qd-surface); }`,
   `.qd-button[aria-pressed="true"] { background: var(--qd-accent); color: var(--qd-on-accent); font-weight: 600; }`,
   `.qd-button[aria-disabled="true"] { opacity: 0.4; cursor: default; }`,
-  `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; }`,
+  `.qd-tablist { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; background: ${OVERFLOW_CUE}; }`,
   `.qd-tab { min-height: 32px; padding: 0 var(--qd-space-md); background: transparent; color: var(--qd-muted); border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; white-space: nowrap; cursor: pointer; }`,
   `.qd-tab[aria-selected="true"] { background: var(--qd-surface); color: var(--qd-text); font-weight: 600; border-bottom-color: var(--qd-accent); }`,
   `.qd-tab-count { font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; color: var(--qd-muted); }`,
@@ -200,7 +216,8 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log-toolbar .qd-input { width: 144px; }`,
   `.qd-log-toolbar > .qd-points-reason { flex: 1 1 0; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-log-counts { flex: none; }`,
-  `.qd-grid-wrap { position: relative; flex: 1; min-height: 0; }`,
+  // Never below a header and four rows (144px, the matrix box's floor): a narrow dock whose toolbar wraps scrolls its body to the grid instead of drawing it 0px tall (BEH-QD-1078).
+  `.qd-grid-wrap { position: relative; flex: 1; min-height: calc(var(--qd-space-3xl) * 3); }`,
   `.qd-grid { --qd-cols: ${LOG_COLUMNS}; position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; background: var(--qd-surface); border: 1px solid var(--qd-border); }`,
   // The tenth column, drawn only while the dock has a join (BEH-QD-1074): it is a new track after the policy, declared before the container rules so a narrow dock's own tracks win.
   `.qd-grid--cause { --qd-cols: ${LOG_COLUMNS} minmax(0, 1fr); }`,
@@ -270,7 +287,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-insp-origin { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-trace { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
   `.qd-insp-ids, .qd-insp-cause, .qd-insp-erased { margin: 0 0 var(--qd-space-xs); overflow-wrap: anywhere; user-select: text; }`,
-  `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); background: var(--qd-raised); border-bottom: 1px solid var(--qd-border); }`,
+  `.qd-subtabs { display: flex; flex: 0 1 auto; min-width: 0; overflow-x: auto; margin-bottom: var(--qd-space-sm); background: ${OVERFLOW_CUE}; border-bottom: 1px solid var(--qd-border); }`,
   `.qd-subpanel { min-width: 0; }`,
   `.qd-subpanel:focus-visible, .qd-subpanel[data-programmatic-focus], .qd-raw-json:focus-visible, .qd-raw-json[data-programmatic-focus] { outline-offset: -2px; }`,
   `.qd-whynot { display: flex; flex-direction: column; gap: var(--qd-space-lg); min-width: 0; }`,
