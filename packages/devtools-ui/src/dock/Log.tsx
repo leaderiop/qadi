@@ -278,7 +278,6 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
             className="qd-muted"
             data-testid="qadi-erased-mark"
             aria-describedby={erasedDescribed}
-            title={view.erasedDetail}
           >
             {" (erased)"}
             {view.erasedDetail !== undefined && (
@@ -309,9 +308,10 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
       </Cell>
       <Cell column="policy">{view.policy}</Cell>
       {view.cause !== undefined && (
-        <Cell column="cause" describedBy={causeDescribed} title={view.cause.description}>
+        <Cell column="cause" describedBy={causeDescribed}>
           {view.cause.cell}
-          <span className="qd-visually-hidden" id={causeDescribed}>
+          {/* Hidden from the cell's name, as the id cell's is (BEH-QD-1077). */}
+          <span className="qd-visually-hidden" id={causeDescribed} aria-hidden="true">
             {view.cause.description}
           </span>
         </Cell>

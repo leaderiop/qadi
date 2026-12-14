@@ -73,8 +73,10 @@ describe("a row whose resource was reduced", () => {
 
     const [first, second] = bodyRows(dock);
     assert.include(first?.textContent ?? "", "(erased)");
+    const mark = first?.querySelector("[data-testid='qadi-erased-mark']");
+    assert.isFalse(mark?.hasAttribute("title"));
     assert.strictEqual(
-      first?.querySelector("[data-testid='qadi-erased-mark']")?.getAttribute("title"),
+      dock.root.getElementById(mark?.getAttribute("aria-describedby") ?? "")?.textContent,
       "erased by this record's redaction: 2 resource fields",
     );
     assert.notInclude(second?.textContent ?? "", "(erased)");

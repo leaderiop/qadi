@@ -94,7 +94,11 @@ describe("the Log joins a decision to the Command that caused it (DVJOIN-02, BEH
         const cells = queries.queryAllByRole("gridcell");
         // The Command's registered name and the path it ran at, as the recorder saw them.
         assert.strictEqual(cells.at(-1)?.textContent?.startsWith("test/Publish (/Article)"), true);
-        assert.strictEqual(cells.at(-1)?.getAttribute("title"), "caused by Command test/Publish (/Article)");
+        assert.strictEqual(cells.at(-1)?.hasAttribute("title"), false);
+        assert.strictEqual(
+          root.getElementById(cells.at(-1)?.getAttribute("aria-describedby") ?? "")?.textContent,
+          "caused by Command test/Publish (/Article)",
+        );
 
         // A paused page keeps its join: the index is the recorder's, and pausing paints the page and runs no Command.
         const rows = () => queries.queryAllByRole("row").filter((row) => row.getAttribute("aria-rowindex") !== "1");

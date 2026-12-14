@@ -66,7 +66,7 @@ describe("the Log's cause column (BEH-QD-1074)", () => {
       expect(cell?.textContent?.startsWith(dockText.joins.cell(state))).toBe(true);
       expect(cell?.querySelector(`#${described}`)?.textContent).toBe(dockText.joins.description(state));
       expect(cell?.querySelector(".qd-visually-hidden")).not.toBeNull();
-      expect(cell?.getAttribute("title")).toBe(dockText.joins.description(state));
+      expect(cell?.hasAttribute("title")).toBe(false);
     }
     expect(rowOf(dock, "ev-cmd").querySelector(".qd-col-cause")?.firstChild?.textContent).toBe("test/Publish (/Article)");
   });
