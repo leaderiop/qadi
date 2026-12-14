@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 128-02-PLAN.md
-last_updated: "2026-12-14T02:06:41.480Z"
+stopped_at: Completed 128-03-PLAN.md
+last_updated: "2026-12-14T02:25:26.336Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 4e429b9f74b293069996515e86aace4e83353351
+state_head: 4bd691a7eba083f91001071fc0229bdddfb27d05
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 234
+  completed_plans: 235
   percent: 86
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1295,6 +1295,7 @@ Progress: [█████████░] 86%
 | Phase 127 P38 | 13 min | 3 tasks | 2 files |
 | Phase 128 P01 | 10 min | 3 tasks | 8 files |
 | Phase 128 P02 | 10min | 3 tasks | 7 files |
+| Phase 128 P03 | 17 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2504,6 +2505,8 @@ Progress: [█████████░] 86%
 - [Phase 128]: 128-01: plain-page check baseline 29 s at base 7931441 (D-09 budget reference); UI ledger L-01 to L-98 (41 fixed, 42 open, 15 recorded); L-25 (Next lens over an empty registry) left open because 128-UI-SPEC's target reverses the owner's 2026-12-07 acceptance
 - [Phase 128]: BEH-QD-1076 to BEH-QD-1079 and INV-QD-517 to INV-QD-519 written before code; traceability cites only test paths on disk, later plans add theirs (CCR-QD-581)
 - [Phase 128]: ADR-QD-034 amended by a 2026-12-14 addendum: a pre-registered reader may judge a browser harness's measures; pnpm bench stays out of pnpm check
+- [Phase 128]: 128-03: the newsroom's after-goto wait is pageAdopted (hydration.spec.ts's read of window.newsroomE2e, then decideQuiet); Next's is pageHydrated (next-route-announcer attached)
+- [Phase 128]: 128-03: each example's only waitForTimeout is quietFor(page, millis, reason) in e2e/support/Waits.ts; the connected-stream sentence is a literal there (dockText holds none)
 
 ### Pending Todos
 
@@ -2636,8 +2639,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T02:06:33.729Z
-Stopped at: Completed 128-02-PLAN.md
+Last session: 2026-12-14T02:25:24.547Z
+Stopped at: Completed 128-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
