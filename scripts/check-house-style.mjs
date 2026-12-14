@@ -6092,7 +6092,10 @@ const policyWalkPlants = [
 // every `.ts` file under an `examples/*/e2e/` directory, read from the syntax tree
 // (`scripts/lib/e2e-waits-scan.mjs`) so a comment names nothing, `networkidle` in any string or
 // template part is refused, and so is a `waitForTimeout` outside a function bound to `quietFor`,
-// the one absence window each example's `e2e/support/Waits.ts` declares. The `waitForTimeout`s
+// the one absence window each example's `e2e/support/Waits.ts` declares. A retry turns a flaky
+// claim into a passing one, so in those files and in every `examples/*/playwright*.config.ts` a
+// `retries` whose value is not the numeric literal `0` is refused, and so is any `retries` set per
+// project or through `test.describe.configure`. The `waitForTimeout`s
 // inside `quietFor` are counted per file and allowed only where AGENTS.md section 6's
 // `E2E quiet window` table lists the file. Checked in both directions; every run plants one
 // violation per form into a scratch copy and requires each refused (`[e2e-waits-self-check]`).
@@ -6111,26 +6114,70 @@ const E2E_QUIET_BUDGET = {
   // The Next.js newsroom's `quietFor`: the windows after a refusal in which nothing is fetched.
   "examples/nextjs-newsroom/e2e/support/Waits.ts": 1,
 };
+// Every example's Playwright configs, `playwright.config.ts` and any `playwright.<name>.config.ts`.
+const E2E_WAITS_CONFIGS = readdirSync(join(ROOT, "examples")).flatMap((example) =>
+  statSync(join(ROOT, "examples", example)).isDirectory()
+    ? readdirSync(join(ROOT, "examples", example))
+        .filter((entry) => /^playwright[^/]*\.config\.ts$/.test(entry))
+        .map((entry) => `examples/${example}/${entry}`)
+    : [],
+);
+const isE2eWaitsConfig = (rel) => /^examples\/[^/]+\/playwright[^/]*\.config\.ts$/.test(rel);
 const E2E_WAITS_PLANT = "examples/plain-page/e2e/P.ts";
+const E2E_WAITS_PLANT_CONFIG = "examples/plain-page/playwright.planted.config.ts";
 // A plant is one file the reading must answer with exactly the forms in `refused`, and with `quiet`
 // windows inside `quietFor` (0 when absent); an empty `refused` is a control it must pass.
 const e2eWaitsPlants = [
   { what: "`networkidle` as a `waitForLoadState` argument", rel: E2E_WAITS_PLANT, text: 'await page.waitForLoadState("networkidle");\n', refused: ["networkidle"] },
+  { what: "`networkidle` as a `goto` option's `waitUntil`", rel: E2E_WAITS_PLANT, text: 'await page.goto("/", { waitUntil: "networkidle" });\n', refused: ["networkidle"] },
+  { what: "`networkidle` in a template literal", rel: E2E_WAITS_PLANT, text: "await page.waitForLoadState(`networkidle`);\n", refused: ["networkidle"] },
+  { what: "`networkidle` in a template part", rel: E2E_WAITS_PLANT, text: "await page.waitForLoadState(`networkidle${suffix}`);\n", refused: ["networkidle"] },
+  { what: "`networkidle` in a variable later passed", rel: E2E_WAITS_PLANT, text: 'const state = "networkidle";\nawait page.waitForLoadState(state);\n', refused: ["networkidle"] },
+  { what: "`waitForTimeout` in a spec body", rel: E2E_WAITS_PLANT, text: 'test("t", async ({ page }) => {\n  await page.waitForTimeout(300);\n});\n', refused: ["waitForTimeout"] },
+  { what: "`waitForTimeout` in a helper not named `quietFor`", rel: E2E_WAITS_PLANT, text: "export const settle = async (page: Page) => {\n  await page.waitForTimeout(300);\n};\n", refused: ["waitForTimeout"] },
+  { what: "`waitForTimeout` as a string-literal element access", rel: E2E_WAITS_PLANT, text: 'await page["waitForTimeout"](300);\n', refused: ["waitForTimeout"] },
+  { what: "config with `retries: 1`", rel: E2E_WAITS_PLANT_CONFIG, text: "export default defineConfig({ retries: 1 });\n", refused: ["retries"] },
+  { what: "config with `retries: process.env.CI ? 2 : 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: process.env["CI"] ? 2 : 0 });\n', refused: ["retries"] },
+  { what: "config with a project's `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p", retries: 0 }] });\n', refused: ["retries per project"] },
+  { what: "`test.describe.configure({ retries: 1 })` in a spec", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 1 });\n", refused: ["retries in describe.configure"] },
+  { what: "comment naming `networkidle` and `waitForTimeout`", rel: E2E_WAITS_PLANT, text: '// networkidle, page.waitForTimeout(300)\n/** page.waitForLoadState("networkidle") and page.waitForTimeout(300) */\nexport const a = 1;\n', refused: [] },
+  { what: "`waitForTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {\n  await page.waitForTimeout(millis);\n};\n", refused: [], quiet: 1 },
+  { what: "config with `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p" }] });\n', refused: [] },
 ];
 /** The refused forms of one file's reading, one entry per finding. */
-const e2eWaitsFindings = ({ networkidle, stray }) => [
+const e2eWaitsFindings = ({ networkidle, stray, retries }) => [
   ...networkidle.map((line) => ({ form: "networkidle", line })),
   ...stray.map((line) => ({ form: "waitForTimeout", line })),
+  ...retries.flatMap(({ line, kind, zero }) =>
+    kind === "describe"
+      ? [{ form: "retries in describe.configure", line }]
+      : kind === "project"
+        ? [{ form: "retries per project", line }]
+        : zero
+          ? []
+          : [{ form: "retries", line }],
+  ),
 ];
+const E2E_WAITS_SAYS = {
+  networkidle: "`networkidle` names a wait",
+  waitForTimeout: "`waitForTimeout` outside `quietFor`",
+  retries: "`retries` is not the literal `0`",
+  "retries per project": "`retries` is set per project",
+  "retries in describe.configure": "`retries` is set through `test.describe.configure`",
+};
 {
   const scratch = mkdtempSync(join(tmpdir(), "e2e-waits-"));
   try {
-    const real = E2E_WAITS_PREFIXES.flatMap((prefix) =>
+    const specs = E2E_WAITS_PREFIXES.flatMap((prefix) =>
       listEffectUiFiles(join(ROOT, prefix)).map((file) => relative(ROOT, file)),
     );
-    if (real.length === 0) {
+    if (specs.length === 0) {
       throw new Error(`the walk of ${E2E_WAITS_PREFIXES.join(" and ") || "examples/*/e2e/"} found no file, so there is nothing to judge`);
     }
+    if (E2E_WAITS_CONFIGS.length === 0) {
+      throw new Error("the walk of examples/*/playwright*.config.ts found no config, so there is nothing to judge");
+    }
+    const real = [...specs, ...E2E_WAITS_CONFIGS];
     const judged = [
       ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
       ...e2eWaitsPlants.map(({ rel, text }) => ({ rel, text })),
@@ -6151,9 +6198,9 @@ const e2eWaitsFindings = ({ networkidle, stray }) => [
       for (const { form, line } of e2eWaitsFindings(parsed[i])) {
         failures += 1;
         console.error(
-          `${rel}:${line}  [e2e-waits] ${form === "networkidle" ? "`networkidle` names a wait" : "`waitForTimeout` outside `quietFor`"}.\n` +
-            `    An e2e wait is a named state from the example's e2e/support/Waits.ts, and an absence window its one ` +
-            `\`quietFor\` (ADR-QD-251, AGENTS.md section 6).`,
+          `${rel}:${line}  [e2e-waits] ${E2E_WAITS_SAYS[form]}.\n` +
+            `    An e2e wait is a named state from the example's e2e/support/Waits.ts, an absence window its one ` +
+            `\`quietFor\`, and a run is never retried (ADR-QD-251, AGENTS.md section 6).`,
         );
       }
       const { quiet } = parsed[i];
@@ -6172,11 +6219,11 @@ const e2eWaitsFindings = ({ networkidle, stray }) => [
       console.error(`${rel}  [e2e-waits] is in E2E_QUIET_BUDGET but is no file of an example's e2e tree.`);
     }
     e2eWaitsPlants.forEach((plant, j) => {
-      if (!E2E_WAITS_PREFIXES.some((prefix) => plant.rel.startsWith(prefix))) {
+      if (!E2E_WAITS_PREFIXES.some((prefix) => plant.rel.startsWith(prefix)) && !isE2eWaitsConfig(plant.rel)) {
         failures += 1;
         console.error(
-          `${plant.rel}  [e2e-waits-self-check] a planted ${plant.what} lies under no prefix of E2E_WAITS_PREFIXES, ` +
-            `so the walk would not read a file like it.`,
+          `${plant.rel}  [e2e-waits-self-check] a planted ${plant.what} lies under no prefix of E2E_WAITS_PREFIXES ` +
+            `and is no Playwright config, so the walk would not read a file like it.`,
         );
       }
       const reading = parsed[real.length + j];
@@ -6192,7 +6239,7 @@ const e2eWaitsFindings = ({ networkidle, stray }) => [
   } catch (error) {
     failures += 1;
     console.error(
-      `scripts/lib/e2e-waits-scan.mjs  [e2e-waits-scan] could not read the examples' e2e files ` +
+      `scripts/lib/e2e-waits-scan.mjs  [e2e-waits-scan] could not read the examples' e2e files and Playwright configs ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
