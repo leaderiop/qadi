@@ -564,7 +564,7 @@ Shared rules for every phase (project conventions, not extra requirements):
 - [x] **Phase 124: Explaining** - Why-not with verified remedies, a per-decision trace with port-call timing, and a timeline diff (completed 2026-12-08)
 - [x] **Phase 125: Policy work** - Pinned checks, export as an `@effect/vitest` test, a semantic policy diff that flags new access, impact replay of a draft, and a coverage overlay (completed 2026-12-09)
 - [x] **Phase 126: Exploring** - A permissions matrix, who-can, and development-only view-as and fault injection through the sealed environment (completed 2026-12-11)
-- [ ] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins
+- [x] **Phase 127: Beyond the browser** - `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) hosting a read-only MCP server with redaction at its boundary, and Effect DevTools and `MessageLog` joins (completed 2026-12-14)
 - [ ] **Phase 128: Verification** - Keyboard journeys on a 5,000-record backlog in development and production builds, axe in the shadow root, a large-feed benchmark, a UI review and the docs
 
 ### Phase Details
@@ -1131,7 +1131,7 @@ Plans:
   - Write a threat model before planning: MCP is a prompt-injection and disclosure channel (`readOnlyHint` is advisory; read-only is a construction-time property), and the proxy is a credentialed open proxy without the loopback bind and per-run secret.
   - Research flags: `effect/ai/McpServer` and `effect/cli` are `@stability unstable` at 4.2.0 (write against the installed declarations; `protocols` is required on `McpServer.layerStdio`); the `redis` peer of `@effect/platform-node` and the Node floor (CLI e2e skips below it); bundling `effect/ui` for the island asset (LOW; pick esbuild or Vite 8 and ship it in `files`).
   - Take the AGENTS section 16 new-package checklist: `tsconfig.build.json` and `tsconfig.json`, vitest config and coverage threshold, a Stryker config, `exports`, `spec/overview.md`, README. `effect` is a regular `~4.2.0` dependency of the CLI (an app), a conscious exception recorded in an ADR.
-**Plans**: 38/38 plans executed
+**Plans**: 38/38 plans complete
 
 **Wave 1**
 - [x] 127-01-PLAN.md — Base sha and surface snapshot, the CCR ledger, ADR-QD-249 and ADR-QD-250, ADR-QD-049 rev 1.1
@@ -1276,5 +1276,5 @@ Plans:
 | 124. Explaining | 28/28 | Complete    | 2026-12-08 |
 | 125. Policy work | 34/34 | Complete    | 2026-12-09 |
 | 126. Exploring | 38/38 | Complete    | 2026-12-11 |
-| 127. Beyond the browser | 38/38 | In Progress | - |
+| 127. Beyond the browser | 38/38 | Complete    | 2026-12-14 |
 | 128. Verification | 0/TBD | Not started | - |
