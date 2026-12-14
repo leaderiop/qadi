@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 25
+current_plan: 26
 status: executing
-stopped_at: Completed 128-24-PLAN.md
-last_updated: "2026-12-14T10:41:02.605Z"
+stopped_at: Completed 128-25-PLAN.md
+last_updated: "2026-12-14T11:52:19.638Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 66c1838334afe64ef912ff3a411bae9c16329442
+state_head: 4460b5f67b8e2966e51667592fc57b74331b5fbe
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 256
+  completed_plans: 257
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 25
+Current Plan: 26
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1317,6 +1317,7 @@ Progress: [█████████░] 89%
 | Phase 128 P22 | 13 min | 3 tasks | 6 files |
 | Phase 128 P23 | 8 min | 3 tasks | 4 files |
 | Phase 128 P24 | 29min | 3 tasks | 9 files |
+| Phase 128 P25 | 69min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2574,6 +2575,8 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-24: the bench feed's live phase starts on POST /api/__bench-live once the backlog is drawn, so a throttled page is measured under the traffic
 - [Phase 128]: 128-24: the harness names a focused row by its record, not aria-rowindex, and starts presses 200 rows down, because capacity eviction at 500 records/s shifts indexes
 - [Phase 128]: 128-24: measured F3 heap_growth_ratio about 3.9 (bound 1.5) and F4 throttled frame p95 100 ms (bound 66.8) are open misses, never retuned bounds
+- [Phase 128]: 128-25: the sightings rail (policiesSeen) keyed each per-frame walk by its newest record's policy and deep-compared every held policy each frame; a weakly keyed stand-in per matched policy fixed the F1 rate_500 and F4 frame misses and 27.7 MB of F3
+- [Phase 128]: 128-25: F3 heap_growth_ratio is a known gap in ADR-QD-251 (the held log doubles within the page's 10,000 capacity, flat at capacity); the owner decides it before the phase closes
 
 ### Pending Todos
 
@@ -2707,8 +2710,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T10:41:00.886Z
-Stopped at: Completed 128-24-PLAN.md
+Last session: 2026-12-14T11:52:17.455Z
+Stopped at: Completed 128-25-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
