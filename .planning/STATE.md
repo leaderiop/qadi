@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 14
+current_plan: 15
 status: executing
-stopped_at: Completed 128-13-PLAN.md
-last_updated: "2026-12-14T05:50:05.758Z"
+stopped_at: Completed 128-14-PLAN.md
+last_updated: "2026-12-14T06:22:35.095Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: ce25a155dacfff83ecc1c4059b6f9bb7379441bd
+state_head: f12a7816c9341bc9fb49a17a3b72aea895040443
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 245
+  completed_plans: 246
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 14
+Current Plan: 15
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1306,6 +1306,7 @@ Progress: [█████████░] 89%
 | Phase 128 P11 | 16 min | 3 tasks | 13 files |
 | Phase 128 P12 | 8 min | 3 tasks | 7 files |
 | Phase 128 P13 | 36 min | 3 tasks | 18 files |
+| Phase 128 P14 | 29 min | 3 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -2538,6 +2539,10 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-12: the lens popover's sandbox holds are unreachable on every example host today (plain page refuses a sandbox, L-112; Effect UI gates are not locatable, BEH-QD-954); J-LENS asserts no hold in either build, and the holds are open ledger row L-116 for the owner
 - [Phase 128]: Axe: an undecided colour-contrast result on a node a scrolling area cut or scrolled out is decided in view (scrolled there, scanned, scrolled back), never accepted; a node in a scrolling grid or cut only by the viewport is never scrolled to (128-13)
 - [Phase 128]: Unreached policy nodes are drawn in --qd-muted ink, not at 0.55 opacity; the Raw JSON and exported-test pre blocks carry role=region (128-13)
+- [Phase 128]: 128-14: matrix cell names lead with their visible words, the tag from the one cellTag the cell draws (owner approval 3, CCR-QD-596)
+- [Phase 128]: 128-14: an undecided 'partially overlaps other elements' contrast result is accepted only by measurement (ANCESTOR_EDGE_CUT: wholly in view, on top under every line, stacks differ only by background-less ancestors), never by selector
+- [Phase 128]: 128-14: the plain page's Playwright runs two workers; its check is 188 s with this plan's scans (budget 240 s)
+- [Phase 128]: 128-14: the explanation cards are reached through the fixture cookie's closed mode: field and ?log=, example code only
 
 ### Pending Todos
 
@@ -2671,8 +2676,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T05:50:03.154Z
-Stopped at: Completed 128-13-PLAN.md
+Last session: 2026-12-14T06:22:33.408Z
+Stopped at: Completed 128-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
