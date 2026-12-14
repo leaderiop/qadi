@@ -24,7 +24,7 @@
     "test:watch": "vitest",
     "test:tstyche": "node scripts/run-tstyche.mjs",
     "coverage": "vitest run --coverage",
-    "bench": "vitest bench --run",
+    "bench": "vitest bench --run --maxWorkers=6 && pnpm --filter @qadi/example-plain-page bench",
     "bench:self-test": "node scripts/bench/analyze.mjs --self-test",
     "bench:criteria:self-test": "node scripts/bench/criteria.mjs --self-test",
     "surface:self-test": "node scripts/surface-diff.mjs --self-test",

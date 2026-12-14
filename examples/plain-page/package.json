@@ -11,6 +11,7 @@
     "build:dev": "NODE_ENV=development vite build --mode development --outDir dist-dev",
     "preview": "vite preview",
     "test:e2e": "playwright test",
+    "bench": "pnpm build && pnpm build:dev && QADI_BENCH_BUILD=production playwright test -c playwright.bench.config.ts && QADI_BENCH_BUILD=development playwright test -c playwright.bench.config.ts && node ../../scripts/bench/criteria.mjs --measures bench/feed.criteria.json bench/results/production.json bench/results/development.json",
     "check": "pnpm typecheck && pnpm build && node ../../scripts/check-bundle-sentinel.mjs dist && pnpm build:dev && node ../../scripts/check-bundle-sentinel.mjs --development dist-dev && playwright install --with-deps chromium && playwright test"
   },
   "dependencies": {
