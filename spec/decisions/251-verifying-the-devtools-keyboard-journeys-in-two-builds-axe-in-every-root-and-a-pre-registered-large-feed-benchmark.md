@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -367,17 +367,17 @@ and `node scripts/surface-diff.mjs compare` against the phase's base snapshot, w
 
 ## Measured
 
-The harness's first measured run, by plan 25 of phase 128 (CCR-QD-608): `pnpm --filter @qadi/example-plain-page bench < /dev/null`, three
-times on one commit, every line the reader (`node scripts/bench/criteria.mjs --measures`, section l) printed kept verbatim. The plan
+The harness's measured runs, by plan 25 of phase 128 (CCR-QD-608): `pnpm --filter @qadi/example-plain-page bench < /dev/null`, three
+times on one commit (run 1), then three times on the commit of the fix run 1 forced (run 2), every line the reader (`node scripts/bench/criteria.mjs --measures`, section l) printed kept verbatim. The plan
 directory's `128-bench-run.txt` holds the same lines. No bound, measure or scope was changed after a measurement, and a miss is a miss.
 
 **Host and inputs.** macOS 26.6.2 on an Apple M3 Pro (12 cores, 36 GB), `Darwin arm64`, Node v26.13.0, Chromium 158.0.8127.18
-headless from Playwright 1.65.0, Vite 8.1.5. The measured commit is `a836e424f067bba5c748b87c6a15085f23a45ea4`, and
+headless from Playwright 1.65.0, Vite 8.1.5. Run 1's commit is `a836e424f067bba5c748b87c6a15085f23a45ea4`, and
 `feed.criteria.json` is the file committed in `f606771c7248ddd7086e63e895e8fcf812f37a7c`, unchanged since. The host was shared with
 other work: the harness prints the load average (1, 5 and 15 minutes) as each scope starts, and the 1-minute figure was 10 to 31 over
-these runs. A timing here is this host's on that day.
+run 1. A timing here is this host's on that day.
 
-**The printed lines.** Columns, tab-separated: criterion, measure, value, operator, bound, verdict, scope. A record prints `-` for
+**Run 1's printed lines.** Columns, tab-separated: criterion, measure, value, operator, bound, verdict, scope. A record prints `-` for
 its operator and bound and `RECORDED` for its verdict.
 
 ```text
@@ -479,7 +479,7 @@ F1	focus_kept	true	-	-	RECORDED	dev_rate_500
 F3	heap_growth_ratio	3.6797425160999455	-	-	RECORDED	dev_rate_500
 ```
 
-**Each criterion, the same verdict in all three repeats.**
+**Run 1, each criterion, the same verdict in all three repeats.**
 
 - **F1: MISS.** Every `rate_50` measure passes, and so does every `rate_500` measure but one: `frame_p95_ms` at `rate_500` is
   33.40000000000009, 33.400000000000546 and 33.40000000000009 against an inclusive 33.4.
@@ -492,6 +492,165 @@ F3	heap_growth_ratio	3.6797425160999455	-	-	RECORDED	dev_rate_500
 The production `cpu_4x_rate_500` frame p95 (150 ms each time) and keypress-to-paint p95 (25, 23 and 24 ms) are records, printed and
 not judged. The development build's scopes are recorded and not judged, as section k states: React's development checks are not
 what a viewer's production dock runs.
+
+**The cause of the run 1 misses.** One defect was behind the F1 and F4 frame misses and most of F3's growth. It was found with a
+sampling heap profile of the live phase and a CPU profile of a `cpu_4x_rate_50` run, both scratch scripts outside the repository.
+The sightings rail (`policiesSeen` in `packages/devtools/src/model/Catalogue.ts`) is recomputed over every held record whenever the
+log moves. It grouped records by `Equal.equals` against the keys of its own walk, and the walk's first key was the newest record's
+policy, which is new on every frame. So every recompute deep-compared every held policy again, and Effect's equality cache kept each
+compared pair for as long as both policies lived. In the CPU profile, the rail took 2.2 s of the 7.1 s the store updates took
+(structural equality 1.6 s of it). Of the 38 MB the live phase left on the heap, the sampling profile put 27.7 MB on the equality
+cache's map writes under the rail. The fix keeps a weakly keyed stand-in for each policy the rail has matched. A walk resolves new
+records oldest first against the keys of the records before them and then groups by identity, so a held policy is compared once and
+never again. Its test, `a recompute after one new record compares none of the policies it already matched`
+(`packages/devtools/test/model/Catalogue.test.ts`), counts the reads of a policy field on a recompute after one new record: 202
+before the fix, under 10 after it. Fix commit `a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5`.
+
+**Run 2, on the fix commit, three repeats** (the same command and host; the load average is printed above each repeat, and the
+1-minute figure was 42 to 114).
+
+```text
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 1 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	37.300000071525574	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	33.5	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	324.40000009536743	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.54577688199851	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	50.09999999999991	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	69.60000002384186	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	99.90000000000055	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	121.19999992847443	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	206.89999997615814	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.700000047683716	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	53.800000071525574	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	73	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5262689838752832	-	-	RECORDED	dev_rate_500
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 2 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	33.5	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	35	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	335	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.5417679669042321	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	66.70000000000073	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	90.79999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	116.69999999999891	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	23.899999976158142	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	231.30000007152557	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	38.199999928474426	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	58	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	68	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5243845094212716	-	-	RECORDED	dev_rate_500
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 3 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	36.5	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	36.800000071525574	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	344	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.9284037702284575	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	66.70000000000073	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	82.29999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	100.09999999999854	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	121.89999997615814	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	757.8000000715256	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	36.299999952316284	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	61.200000047683716	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	59	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.497491521631363	-	-	RECORDED	dev_rate_500
+```
+
+**Run 2, each criterion.**
+
+- **F1: PASS** in all three repeats. The `rate_500` frame p95 is 16.7, 16.7 and 16.8 ms (it was 33.4 in run 1), and `rate_50` is
+  16.7, 16.8 and 16.7 ms. Every other F1 measure passes.
+- **F2: PASS**: 324, 335 and 344 ms against 1,000.
+- **F3: MISS**: 1.55, 1.54 and 1.93 against 1.5. See the known gap below.
+- **F4: PASS**: frame p95 50.1, 66.7 and 66.7 ms against 66.8, keypress-to-paint p95 70, 91 and 82 ms against 200, and focus kept.
+  Two of the three frame p95 values are four frames, one frame-timer step under the bound, as ADR-QD-242's `rate_500` sat on its
+  bound: on a slower host this measure could fall either side of it.
+- **F5: PASS**: 60 of 60 presses painted and focus kept, in every repeat.
+
+The records, printed and not judged: production `cpu_4x_rate_500` frame p95 99.9, 116.7 and 100.1 ms, keypress-to-paint p95 121,
+24 and 122 ms. The development build's `dev_rate_500` frame p95 was 33.4 ms in each repeat, and its heap ratio 1.53, 1.52 and 1.50.
+
+Recorded: F4 frame_p95_ms missed in run 1, at 116.6, 116.7 and 116.7 ms against 66.8 at `cpu_4x_rate_50`. The cause was the
+island's: the sightings rail's per-frame structural comparison above. With the fix, run 2 passes. What the CPU profile shows a
+throttled frame still spending, each a walk over every held entry on every update: the Changes tab's drop stamps
+(`state/ChangesSession.ts`'s `stampAll`, which builds an entry key string per held entry, about 13% of the main thread), the
+selection's `setTimeline` with the log filter's text of each entry (about 11%), the record pairing (about 7%) and the grid's focus
+fallback set (about 3%). None of them misses a bound today.
+
+Known gap: F3 heap_growth_ratio. The ratio is 1.55, 1.54 and 1.93 against 1.5 after the fix (3.73, 3.72 and 3.78 before it).
+What is left is the held log, not a leak. Three measurements show it, with the sampling heap profiler and a forced collection,
+on the same production build:
+
+- The page with the dock open and its 42 own records holds 5.7 MB. The 5,000-record backlog adds 6.0 MB, about 1.2 KB per record.
+- After the 500 records/s run the log holds 10,000 records (5,042 + 5,000, less the 42 the capacity evicts), and the heap is
+  21.4 to 23.5 MB.
+- Past capacity the heap stays flat. The same feed for 30 s ends at 27.35 MB and for 60 s at 27.63 MB, though 15,000 more records
+  passed through and were evicted in between. A held live record costs about 2.2 KB, and an evicted one leaves nothing behind.
+- What the live phase leaves alive, by the sampling profile at that flat state (18.1 MB sampled): the decoded records (about 31%,
+  the codec's classes and decode), the Changes tab's per-entry key strings (about 23%), the record pairing's per-entry families
+  (about 15%), and the maps, sets and weak maps of the per-entry indexes (about 20%).
+
+The criterion as pre-registered did not measure what it meant to. Its premise is "every model store is bounded, so a growth past
+1.5 is a leak". But the plain page's capacity is 10,000, so a 5,000-record backlog followed by 5,000 live records doubles the held
+log by design, and the held log alone reads 1.8 to 2.0 on this measure in the scratch runs. The backlog heap there is steady at
+11.7 MB, read at once and again 2 s later, and the post-run heap varied from 21.4 to 23.5 MB between identical runs. The harness's
+two lower readings (1.55 and 1.54) imply a lower post-run heap than any scratch run read. This record does not explain that spread,
+and every reading is above the bound. A measure of a
+leak compares the heap at capacity with the heap after more traffic has passed through at capacity, as the 30 s and 60 s runs
+above do. That measure, with the one defect fixed, shows none. Only a superseding record could change F3's measure or bound
+(section k), and this record changes neither.
 
 ## Amendments
 
