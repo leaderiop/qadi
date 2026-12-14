@@ -225,12 +225,30 @@ const owesOf = (cell: GridCell): string | undefined =>
     ? `owes ${[...new Set(cell.obligations.map((obligation) => obligation.id))].join(", ")}`
     : undefined;
 
+/** A cell's visible verdict word on the actions axis. */
+const cellTag: (cell: GridCell) => string = Match.type<GridCell>().pipe(
+  Match.tagsExhaustive({
+    Allow: () => "ALLOW",
+    AllowWithObligation: () => "ALLOW",
+    Deny: () => "DENY",
+    Failed: () => "ERROR",
+    NotCaptured: () => "NOT CAPTURED",
+    NotRun: () => "NOT RUN",
+  }),
+);
+
+/**
+ * A cell's accessible name: the candidate and action, then the cell's visible words in the order drawn, then the sentence.
+ *
+ * The visible words come first and whole (an owing allow's duties included), so the name contains the label a speech user
+ * reads off the screen (WCAG 2.5.3, label in name).
+ */
 const cellName = ({ candidate: who, action, cell }: Pick<MatrixEntry, "candidate" | "action"> & { readonly cell: GridCell }): string => {
-  const lead = `${candidate(who)}, ${action}:`;
+  const lead = `${candidate(who)}, ${action}: ${cellTag(cell)},`;
   return Match.value(cell).pipe(
     Match.tagsExhaustive({
       Allow: () => `${lead} allowed.`,
-      AllowWithObligation: () => `${lead} allowed, ${owesOf(cell)}.`,
+      AllowWithObligation: () => `${lead} ${owesOf(cell)}, allowed.`,
       Deny: () => `${lead} denied.`,
       Failed: ({ error }) => `${lead} could not be answered, ${errorTagOf(error)} failed.`,
       NotCaptured: ({ port }) => `${lead} not captured, the snapshot holds no answer from ${port}.`,
@@ -351,19 +369,7 @@ export const matrixText: MatrixText = {
   notCapturedFix: (liveAvailable) =>
     liveAvailable ? "Run the matrix live once to capture them." : "Take a new snapshot with a live run in the Simulator.",
   stale: (reasons) => `The ${joined(reasons.map((reason) => STALE_WORDS[reason]))} changed since this ran. Run the matrix again to read the current answer.`,
-  cell: (cell) => ({
-    tag: Match.value(cell).pipe(
-      Match.tagsExhaustive({
-        Allow: () => "ALLOW",
-        AllowWithObligation: () => "ALLOW",
-        Deny: () => "DENY",
-        Failed: () => "ERROR",
-        NotCaptured: () => "NOT CAPTURED",
-        NotRun: () => "NOT RUN",
-      }),
-    ),
-    owes: owesOf(cell),
-  }),
+  cell: (cell) => ({ tag: cellTag(cell), owes: owesOf(cell) }),
   cellName,
   fieldCell,
   fieldCellName,

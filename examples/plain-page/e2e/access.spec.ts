@@ -53,7 +53,7 @@ test.describe("the matrix on the plain page (DVEXR-01)", () => {
     await expect(table.getByRole("rowheader")).toHaveCount(3);
     await expect(table.getByRole("gridcell")).toHaveCount(6);
 
-    const editorEdit = table.getByRole("gridcell", { name: "any subject holding role editor, edit: allowed." });
+    const editorEdit = table.getByRole("gridcell", { name: "any subject holding role editor, edit: ALLOW, allowed." });
     await expect(editorEdit).toHaveCount(1);
     await expect(dock(page).getByTestId("qadi-matrix-pane-none")).toBeVisible();
     await editorEdit.click();

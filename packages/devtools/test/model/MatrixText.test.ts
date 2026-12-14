@@ -230,16 +230,16 @@ describe("the cells", () => {
     assert.deepStrictEqual(text.cell(cells.notCaptured), { tag: "NOT CAPTURED", owes: undefined });
   });
 
-  it("MT14 each cell's accessible name states the candidate, the action and the one outcome", () => {
+  it("MT14 each cell's accessible name states the candidate, the action, the cell's visible words first and the one outcome", () => {
     const named = (cell: MatrixCell) => text.cellName({ candidate: candidates.role, action: "edit", cell });
-    assert.strictEqual(named(cells.allow), "any subject holding role editor, edit: allowed.");
-    assert.strictEqual(named(cells.owing), "any subject holding role editor, edit: allowed, owes audit-edit, notify-owner.");
-    assert.strictEqual(named(cells.deny), "any subject holding role editor, edit: denied.");
-    assert.strictEqual(named(cells.failed), "any subject holding role editor, edit: could not be answered, AttributeResolveError failed.");
-    assert.strictEqual(named(cells.untagged), "any subject holding role editor, edit: could not be answered, Defect failed.");
+    assert.strictEqual(named(cells.allow), "any subject holding role editor, edit: ALLOW, allowed.");
+    assert.strictEqual(named(cells.owing), "any subject holding role editor, edit: ALLOW, owes audit-edit, notify-owner, allowed.");
+    assert.strictEqual(named(cells.deny), "any subject holding role editor, edit: DENY, denied.");
+    assert.strictEqual(named(cells.failed), "any subject holding role editor, edit: ERROR, could not be answered, AttributeResolveError failed.");
+    assert.strictEqual(named(cells.untagged), "any subject holding role editor, edit: ERROR, could not be answered, Defect failed.");
     assert.strictEqual(
       named(cells.notCaptured),
-      "any subject holding role editor, edit: not captured, the snapshot holds no answer from AttributeResolver.",
+      "any subject holding role editor, edit: NOT CAPTURED, not captured, the snapshot holds no answer from AttributeResolver.",
     );
   });
 

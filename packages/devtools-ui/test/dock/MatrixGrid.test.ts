@@ -78,10 +78,10 @@ describe("a held matrix is a grid read in words (BEH-QD-1025)", () => {
     expect(cellsOf(dock.root)).toHaveLength(4);
     expect(labels(dock.root)).toEqual(entries.map((entry) => matrixText.cellName(entry)));
     expect(labels(dock.root)).toEqual([
-      "any subject holding role editor, edit: allowed.",
-      "any subject holding role editor, read: allowed.",
-      "any subject holding role reader, edit: denied.",
-      "any subject holding role reader, read: denied.",
+      "any subject holding role editor, edit: ALLOW, allowed.",
+      "any subject holding role editor, read: ALLOW, allowed.",
+      "any subject holding role reader, edit: DENY, denied.",
+      "any subject holding role reader, read: DENY, denied.",
     ]);
     expect(grid?.getAttribute("aria-label")).toBe(dockText.matrix.gridName("docs:edit", "doc-1"));
     expect(Array.from(grid?.querySelectorAll("[role=columnheader]") ?? []).map((head) => head.textContent)).toEqual(["subject", "edit", "read"]);
@@ -151,8 +151,8 @@ describe("a cell is worded by its state, and a failure or a miss is never a deni
     ]);
     expect(cells[1]?.querySelector(".qd-matrix-owes")?.textContent).toBe("owes audit-edit");
     expect(labels(host)).toEqual(mixed.entries.map((entry) => matrixText.cellName(entry)));
-    expect(labels(host)[3]).toBe("any subject holding role reader, read: could not be answered, AttributeResolveError failed.");
-    expect(labels(host)[4]).toBe("alice (typed), edit: not captured, the snapshot holds no answer from AttributeResolver.");
+    expect(labels(host)[3]).toBe("any subject holding role reader, read: ERROR, could not be answered, AttributeResolveError failed.");
+    expect(labels(host)[4]).toBe("alice (typed), edit: NOT CAPTURED, not captured, the snapshot holds no answer from AttributeResolver.");
   });
 
   it("paints an error and a miss in the warn treatment, and only a denial in the deny one", async () => {
@@ -171,7 +171,7 @@ describe("a cell is worded by its state, and a failure or a miss is never a deni
   it("says a failed cell in the model's sentence with the note that a failure is not a denial, and a miss as the not-captured sentence", async () => {
     const failed = await drawGrid(mixed, { axis: "actions", candidate: "Role:role:reader", column: "read", action: "read", resource: "id:doc-1" });
     expect(failed.querySelector("[data-testid=qadi-matrix-failed] .qd-ink--error")?.textContent).toBe(
-      "any subject holding role reader, read: could not be answered, AttributeResolveError failed.",
+      "any subject holding role reader, read: ERROR, could not be answered, AttributeResolveError failed.",
     );
     expect(failed.querySelector("[data-testid=qadi-matrix-failed] .qd-muted")?.textContent).toMatch(/not a denial/i);
     expect(failed.querySelector("[data-verdict]")).toBeNull();
@@ -316,7 +316,7 @@ describe("the grid is one tab stop, and its keys move the roving cell (BEH-QD-10
 
   it("has exactly one tab stop, the first body cell, before any key", async () => {
     const host = await drawGrid(twoByTwo());
-    expect(stopsOf(host)).toEqual(["any subject holding role editor, edit: allowed."]);
+    expect(stopsOf(host)).toEqual(["any subject holding role editor, edit: ALLOW, allowed."]);
     expect(Array.from(host.querySelectorAll("[tabindex='-1']"))).toHaveLength(8);
   });
 
@@ -324,7 +324,7 @@ describe("the grid is one tab stop, and its keys move the roving cell (BEH-QD-10
     const host = await drawGrid(twoByTwo());
     await pressKey(at(host, 1, 1), "ArrowRight");
 
-    expect(stopsOf(host)).toEqual(["any subject holding role editor, read: allowed."]);
+    expect(stopsOf(host)).toEqual(["any subject holding role editor, read: ALLOW, allowed."]);
     expect(document.activeElement).toBe(at(host, 1, 2));
     expect(scrolled).toHaveLength(1);
     expect(scrolled[0]?.node).toBe(at(host, 1, 2));
@@ -362,7 +362,7 @@ describe("the grid is one tab stop, and its keys move the roving cell (BEH-QD-10
   it("only moves the stop, and never scrolls, when a press or a Tab lands focus on a cell", async () => {
     const host = await drawGrid(twoByTwo());
     await inAct(() => at(host, 2, 1)?.focus());
-    expect(stopsOf(host)).toEqual(["any subject holding role reader, edit: denied."]);
+    expect(stopsOf(host)).toEqual(["any subject holding role reader, edit: DENY, denied."]);
     expect(scrolled).toHaveLength(0);
   });
 

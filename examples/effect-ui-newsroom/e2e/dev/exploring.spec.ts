@@ -52,13 +52,13 @@ test.describe("the Access tab in the Effect UI newsroom's development dock", () 
       await expect(table.getByRole("rowheader", { name: `any subject holding role ${name}`, exact: true })).toHaveCount(1);
     }
 
-    const editorCell = table.getByRole("gridcell", { name: "any subject holding role editor, publish: allowed." });
+    const editorCell = table.getByRole("gridcell", { name: "any subject holding role editor, publish: ALLOW, allowed." });
     await expect(editorCell).toHaveCount(1);
     await editorCell.click();
     const pane = dock(page).getByTestId("qadi-matrix-pane");
     await expect(pane.getByTestId("qadi-matrix-pane-title")).toContainText("publish");
     await expect(pane.getByTestId("qadi-matrix-explanation")).not.toBeEmpty();
-    await expect(table.getByRole("gridcell", { name: /holding role reader, publish: denied\.$/ })).toHaveCount(1);
+    await expect(table.getByRole("gridcell", { name: /holding role reader, publish: DENY, denied\.$/ })).toHaveCount(1);
   });
 
   test("the editor, whose session holds the who-can permission, lists who is allowed and who is denied", async ({ page }) => {
