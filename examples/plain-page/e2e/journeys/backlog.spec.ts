@@ -11,6 +11,47 @@ import { grid, openDock, pill } from "../dock.ts";
 import { evaluationIdOf, expect, rowsFor, test } from "../support/Fixture.ts";
 import { backlogLoaded } from "../support/Waits.ts";
 
+/** What `/api/__decisions` answered the page's cookies: its headers and the text of its first frames. */
+interface RawAnswer {
+  readonly contentType: string | null;
+  readonly cacheControl: string | null;
+  readonly text: string;
+}
+
+/**
+ * Reads the decisions route from the page as a stream, until its `synced` frame has arrived or two seconds have passed,
+ * then lets it go: the route holds the stream open, so a read of the whole body would never end.
+ */
+const rawAnswer = (page: Page): Promise<RawAnswer> =>
+  page.evaluate(async () => {
+    const abort = new AbortController();
+    const deadline = setTimeout(() => abort.abort(), 2_000);
+    const response = await fetch("/api/__decisions", { signal: abort.signal });
+    const decoder = new TextDecoder();
+    let text = "";
+    try {
+      const reader = response.body?.getReader();
+      while (reader !== undefined && !/event: synced\ndata: [^\n]*\n\n/.test(text)) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        text += decoder.decode(chunk.value, { stream: true });
+      }
+    } catch {
+      // The deadline's abort: what arrived before it is the answer.
+    } finally {
+      clearTimeout(deadline);
+      abort.abort();
+    }
+    return {
+      contentType: response.headers.get("content-type"),
+      cacheControl: response.headers.get("cache-control"),
+      text,
+    };
+  });
+
+/** The base answer of the route, byte for byte: no record, one `synced` frame. */
+const EMPTY_LOG = 'event: synced\ndata: {"backlog":0}\n\n';
+
 /** Opens the dock: a development page draws its pill at load, so the chord waits for it there. */
 const openLoadedDock = async (page: Page): Promise<void> => {
   if (test.info().project.name === "development") await expect(pill(page)).toBeVisible();
@@ -49,6 +90,36 @@ test.describe("a namespaced backlog over the stream (DVVER-01)", () => {
     await backlogLoaded(again, rowsFor(5_000));
     expect(await endIds(again, rowsFor(5_000)), "a second load of the same namespace and seed").toEqual(ends);
     await again.close();
+  });
+
+  test.describe("the route's raw answer", () => {
+    test.use({ backlog: 3 });
+
+    test("the control: with the fixture's cookie it opens on the backlog's frames, then synced", async ({ page, ns }) => {
+      await page.goto("/");
+      const answer = await rawAnswer(page);
+      expect(answer.contentType).toBe("text/event-stream");
+      expect(answer.text.startsWith("id: 1.1\nevent: backlog\ndata: ")).toBe(true);
+      expect(answer.text).toContain(evaluationIdOf(ns, 2));
+      // Three decisions and the obligation record of the first: four frames, counted as the real route counts them.
+      expect(answer.text.endsWith('event: synced\ndata: {"backlog":4}\n\n')).toBe(true);
+    });
+
+    test("without the cookie it is the base answer: no record, one synced frame", async ({ page }) => {
+      await page.context().clearCookies({ name: "qadi-fixture" });
+      await page.goto("/");
+      const answer = await rawAnswer(page);
+      expect(answer).toEqual({ contentType: "text/event-stream", cacheControl: "no-store", text: EMPTY_LOG });
+    });
+
+    for (const value of ["ns:BAD", "ns:t-malformed|backlog:abc|seed:7"]) {
+      test(`with a value outside the grammar (${value}) it is the base answer`, async ({ page }) => {
+        await page.context().addCookies([{ name: "qadi-fixture", value, domain: "127.0.0.1", path: "/" }]);
+        await page.goto("/");
+        const answer = await rawAnswer(page);
+        expect(answer).toEqual({ contentType: "text/event-stream", cacheControl: "no-store", text: EMPTY_LOG });
+      });
+    }
   });
 
   test.describe("with an empty backlog", () => {
