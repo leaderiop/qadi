@@ -209,11 +209,11 @@ function LogToolbar(
         onChange={(verdict) => model.dock.setFilters({ ...current(), verdict })}
       />
       <button className="qd-button" type="button" aria-pressed={paused} onClick={() => model.timeline.setPaused(!paused)}>
-        {paused ? "paused" : "live"}
+        {paused ? dockText.log.paused : dockText.log.live}
       </button>
       {/* Clears the view and the points; it deliberately does not reach back to any sink's own log. */}
       <button className="qd-button" type="button" onClick={() => changes.clearView()}>
-        clear view
+        {dockText.log.clearView}
       </button>
       {/* Each acts on the selected row; the keys act on the focused one. */}
       <PointControl

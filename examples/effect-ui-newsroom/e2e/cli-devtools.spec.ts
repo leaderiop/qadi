@@ -123,7 +123,7 @@ const openServed = async (page: Page, link: string): Promise<Locator> => {
   await page.goto(link);
   const dock = dockOf(page);
   await expect(dock).toBeVisible({ timeout: 20_000 });
-  await expect(dock.locator(".qd-strip-item--source")).toContainText("stream · connected", { timeout: 15_000 });
+  await expect(dock.locator(".qd-strip-item--source")).toContainText(dockText.strip.stream.connected, { timeout: 15_000 });
   return dock;
 };
 
@@ -240,7 +240,7 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
 
     const dock = dockOf(page);
     await expect(dock).toBeVisible({ timeout: 20_000 });
-    await expect(dock.locator(".qd-strip-item--source")).toContainText("stream · connected", { timeout: 15_000 });
+    await expect(dock.locator(".qd-strip-item--source")).toContainText(dockText.strip.stream.connected, { timeout: 15_000 });
     // Only the reader's records: she is not the dock's subject, and the only thing that makes her records is her own page.
     await filterTo(dock, "yasmine");
     await settled(dock);

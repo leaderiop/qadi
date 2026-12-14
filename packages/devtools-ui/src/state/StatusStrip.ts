@@ -9,7 +9,20 @@
  */
 import * as Match from "effect/Match";
 import type { DecisionRecord } from "@qadi/core";
-import { DiagnosticsStatus, DropTotal, GatesView, TimelineStatus, WiringRead, cliText, describeDrops, dropTotal, faultsText, pinsText, sandboxText } from "@qadi/devtools";
+import {
+  DiagnosticsStatus,
+  DropTotal,
+  GatesView,
+  TimelineStatus,
+  WiringRead,
+  cliText,
+  describeDrops,
+  dockText,
+  dropTotal,
+  faultsText,
+  pinsText,
+  sandboxText,
+} from "@qadi/devtools";
 import type {
   ConnectionView,
   DiagnosticsSnapshot,
@@ -78,10 +91,10 @@ const item = (id: StripItemId, text: string, tone: StripTone): StripItem => ({ i
 const streamOf: (state: SourceState) => StripItem = (state) =>
   Match.value(state).pipe(
     Match.tagsExhaustive({
-      Connecting: () => item("source", "stream · connecting", "Warn"),
-      Connected: () => item("source", "stream · connected", "Healthy"),
-      Refused: ({ status }) => item("source", `stream · refused ${status}`, "Absent"),
-      Disconnected: () => item("source", "stream · reconnecting", "Warn"),
+      Connecting: () => item("source", dockText.strip.stream.connecting, "Warn"),
+      Connected: () => item("source", dockText.strip.stream.connected, "Healthy"),
+      Refused: ({ status }) => item("source", dockText.strip.stream.refused(status), "Absent"),
+      Disconnected: () => item("source", dockText.strip.stream.reconnecting, "Warn"),
     }),
   );
 

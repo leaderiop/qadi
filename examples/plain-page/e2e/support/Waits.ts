@@ -12,16 +12,9 @@
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { explanationText } from "@qadi/devtools";
+import { dockText, explanationText } from "@qadi/devtools";
 import type { DockExplanation } from "@qadi/devtools";
 import { dock, dockHost, grid, tab } from "../dock.ts";
-
-/**
- * The status strip's sentence for a connected stream. `@qadi/devtools`' `dockText` holds no such sentence: the
- * island's own `state/StatusStrip.ts` writes it, and it is not exported, so it is spelled here as the newsroom's
- * CLI spec spells it.
- */
-const STREAM_CONNECTED = "stream · connected";
 
 /**
  * The Decisions grid shows `rows` records: its `aria-rowcount` counts them and the header row, as the island's
@@ -33,7 +26,7 @@ export const backlogLoaded = async (page: Page, rows: number, timeout = 30_000):
 
 /** The status strip says the decision stream is connected. */
 export const streamConnected = async (page: Page): Promise<void> => {
-  await expect(dock(page).locator(".qd-strip-item--source")).toContainText(STREAM_CONNECTED, { timeout: 15_000 });
+  await expect(dock(page).locator(".qd-strip-item--source")).toContainText(dockText.strip.stream.connected, { timeout: 15_000 });
 };
 
 /** The tab whose name starts with `name` is selected, and its panel is shown. */

@@ -264,7 +264,7 @@ function Detail(props: {
       {origin === undefined && entry._tag === "TimelineDecision" && (
         <div className="qd-sim-row">
           <button className="qd-button" type="button" data-testid="qadi-replay" onClick={() => onReplay(entry)}>
-            replay in simulator
+            {dockText.inspector.replayInSimulator}
           </button>
           <button
             className="qd-button"

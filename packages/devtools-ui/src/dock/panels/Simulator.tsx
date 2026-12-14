@@ -19,7 +19,7 @@ import * as Match from "effect/Match";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { EvaluationClock, EvaluationError, EvaluationOutcome } from "@qadi/core";
-import { FAILURE_IS_NOT_A_DENIAL, faultsText, verdictOfOutcome, withheldSentence } from "@qadi/devtools";
+import { FAILURE_IS_NOT_A_DENIAL, dockText, faultsText, verdictOfOutcome, withheldSentence } from "@qadi/devtools";
 import type {
   Baseline,
   FieldView,
@@ -527,7 +527,7 @@ export function Simulator({ session, pins, faults, idBase, announce }: Simulator
         {/* An empty form with a dead run button teaches nobody why it is dead. */}
         Nothing to simulate yet. This screen runs a policy against a subject you describe, and it takes its policies from what the log
         has seen, so it fills up while decisions arrive. Pass a <code>catalogue</code> to name policies that have not run yet, or open a
-        decision and choose <em>replay in simulator</em>.
+        decision and choose <em>{dockText.inspector.replayInSimulator}</em>.
       </p>
     );
   }

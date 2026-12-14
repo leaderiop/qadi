@@ -7,7 +7,7 @@
  * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
- * Only what the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
+ * Only what the Log toolbar's toggle and clear, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
  * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
  */
 import type { Resource } from "@qadi/core";
@@ -27,6 +27,25 @@ interface CopySentences {
 }
 
 export interface DockText {
+  /** The Log toolbar's pause toggle, which reads `live` while the timeline follows and `paused` while it does not, and its clear. */
+  readonly log: {
+    readonly live: string;
+    readonly paused: string;
+    readonly clearView: string;
+  };
+  /** The Inspector's button that puts the selected decision's question in the Simulator. */
+  readonly inspector: {
+    readonly replayInSimulator: string;
+  };
+  /** The status strip's source item for a stream, one sentence per state of the connection. */
+  readonly strip: {
+    readonly stream: {
+      readonly connecting: string;
+      readonly connected: string;
+      readonly refused: (status: number) => string;
+      readonly reconnecting: string;
+    };
+  };
   /** The word a row's verdict is shown as, one per verdict; an outcome with no decision is `NO DECISION`, never `UNKNOWN`. */
   readonly verdicts: { readonly [K in Verdict]: string };
   /**
@@ -191,10 +210,9 @@ export interface DockText {
     readonly tree: string;
     readonly json: string;
     readonly diff: string;
-    /** Why `Diff` cannot be chosen: the visible reason beside the segment, and the full one the button is described by. */
+    /** Why `Diff` cannot be chosen: the visible reason beside the segment, which the button is described by. */
     readonly unavailable: {
       readonly visible: string;
-      readonly full: string;
     };
     readonly run: string;
     readonly stop: string;
@@ -416,6 +434,16 @@ const fallback = (unshown: number): string =>
   `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
 
 export const dockText: DockText = {
+  log: { live: "live", paused: "paused", clearView: "clear view" },
+  inspector: { replayInSimulator: "replay in simulator" },
+  strip: {
+    stream: {
+      connecting: "stream · connecting",
+      connected: "stream · connected",
+      refused: (status) => `stream · refused ${status}`,
+      reconnecting: "stream · reconnecting",
+    },
+  },
   verdicts: {
     Allow: "ALLOW",
     Deny: "DENY",
@@ -554,7 +582,6 @@ export const dockText: DockText = {
     diff: "Diff",
     unavailable: {
       visible: "Needs a draft or a second revision.",
-      full: "Diff needs a draft or a second revision of this policy. Load or simplify a draft to compare it.",
     },
     run: "Run the diff",
     stop: "Stop the diff",

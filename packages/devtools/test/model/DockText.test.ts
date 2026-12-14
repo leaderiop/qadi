@@ -18,6 +18,18 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(dockText.page.fallback(1200)).toBe("1,200 components could not be shown as they were");
   });
 
+  it("the Log toolbar's toggle and clear, the Inspector's replay and the strip's stream item are worded here, as the panels paint them", () => {
+    expect(dockText.log).toEqual({ live: "live", paused: "paused", clearView: "clear view" });
+    expect(dockText.inspector.replayInSimulator).toBe("replay in simulator");
+    const { stream } = dockText.strip;
+    expect([stream.connecting, stream.connected, stream.refused(403), stream.reconnecting]).toEqual([
+      "stream · connecting",
+      "stream · connected",
+      "stream · refused 403",
+      "stream · reconnecting",
+    ]);
+  });
+
   it("a failed pause keeps only the first line of its reason", () => {
     expect(dockText.page.failed("the page moved\n  at somewhere")).toBe("The page could not be paused: the page moved.");
   });
@@ -112,7 +124,6 @@ describe("the dock's own words are built from the values they are given", () => 
       diff.json,
       diff.diff,
       diff.unavailable.visible,
-      diff.unavailable.full,
       diff.run,
       diff.stop,
       diff.compareWith,
@@ -131,7 +142,6 @@ describe("the dock's own words are built from the values they are given", () => 
       "JSON",
       "Diff",
       "Needs a draft or a second revision.",
-      "Diff needs a draft or a second revision of this policy. Load or simplify a draft to compare it.",
       "Run the diff",
       "Stop the diff",
       "Compare with",
