@@ -621,6 +621,8 @@ These are the owner's answers, binding for every plan; a plan that changes a pre
 
 5. **F3 closes as a known gap plus a new pre-registered leak measure (2026-12-14, after 128-25).** F3 (heap after the live phase <= 1.5x the heap after the backlog) stays recorded in ADR-QD-251's Measured section as `Known gap: F3 heap_growth_ratio`, its bound untouched. A superseding ADR (a new id from `scripts/next-id.mjs`) pre-registers F6: the heap is flat once the log is at capacity (growth over a fixed window past capacity within a small stated bound, the window and bound written in the ADR before any F6 run), measured by the harness and judged by the criteria reader, in its own criteria entry; ADR-QD-251 gains a "superseded in part by" link for F3's question only.
 
+6. **F6 closes as a recorded gap plus one final measure F7 (2026-12-14, after ADR-QD-252's run).** F6 stays a known gap in ADR-QD-252 (bound untouched; no leak found; misses from V8 bytecode-flush dips in single used-heap readings). One final superseding ADR pre-registers F7: the sampling heap profiler's live total, read as the median of 5 readings at each end of the window, its bound written before any F7 run. If F7 also misses, it is recorded and the phase moves on; no further superseding ADR for this question.
+
 The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
