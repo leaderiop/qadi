@@ -15,9 +15,9 @@ import { dockText, impactReplayText, policyDiffText } from "@qadi/devtools";
 import { dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
-import { named, onSectionTab, openFromTheHost, pressUntil } from "../support/Open.ts";
+import { named, onSectionTab, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
 import type { LeftOut } from "../support/Open.ts";
-import { listenPolitely, tabShown } from "../support/Waits.ts";
+import { listenPolitely } from "../support/Waits.ts";
 
 /** The plan's sentence before any question is known: the diff is still asking the records' seeds. */
 const NO_QUESTIONS_YET = policyDiffText.plan({ candidates: 0, evaluations: 0, omitted: 0, causesIO: false });
@@ -50,12 +50,6 @@ const JSON_BOX: LeftOut = { when: (who) => who?.tag === "textarea", ledger: "L-1
 const RECORD_SUMMARY = /^[\d,]+ new: /;
 
 const button = (page: Page, name: string): Locator => dock(page).getByRole("button", { name, exact: true });
-
-/** From the dock's selected section tab to the tab whose name starts with `name`, by ArrowRight or ArrowLeft. */
-const toSection = async (page: Page, journey: Journey, key: "ArrowRight" | "ArrowLeft", name: string): Promise<void> => {
-  await pressUntil(page, journey, key, `the ${name} tab`, async (who) => (await onSectionTab(page)) && (who?.label ?? "").startsWith(name));
-  await tabShown(page, new RegExp(`^${name}`));
-};
 
 /** Enter on a toggle that keeps focus, and its `aria-pressed` reads true. */
 const press = async (page: Page, journey: Journey, name: string): Promise<void> => {

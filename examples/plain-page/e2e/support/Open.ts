@@ -95,6 +95,12 @@ export const onSectionTab = (page: Page): Promise<boolean> =>
     (host) => host.shadowRoot?.activeElement?.closest('[role="tablist"]')?.getAttribute("aria-label") === "Qadi devtools sections",
   );
 
+/** From the dock's selected section tab to the tab whose name starts with `name`, by ArrowRight or ArrowLeft. */
+export const toSection = async (page: Page, journey: Journey, key: "ArrowRight" | "ArrowLeft", name: string): Promise<void> => {
+  await pressUntil(page, journey, key, `the ${name} tab`, async (who) => (await onSectionTab(page)) && (who?.label ?? "").startsWith(name));
+  await tabShown(page, new RegExp(`^${name}`));
+};
+
 /** Shift+Tab from inside a tab's panel to the dock's selected section tab. */
 export const backToSectionTab = (page: Page, journey: Journey): Promise<void> =>
   pressUntil(page, journey, "Shift+Tab", "the selected section tab", () => onSectionTab(page));

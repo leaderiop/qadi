@@ -127,6 +127,7 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | L-104 | 128-09 J-POLICIES (`examples/plain-page/e2e/journeys/policies.spec.ts`), both builds | WARNING | A run's finished sentence equal to the polite region's current text is dropped when a record summary is said in the 250 ms the announcer leaves the region empty before saying it again (`state/Announcer.ts`, `say`: the summary takes the later number, so the run's sentence is never written). Seen on the third diff run of one draft, whose end came as the backlog's first summary was due. J-POLICIES waits for that summary before the run | open | Fix wave (plan 27): an action's sentence said again is not superseded by a record summary arriving in its beat (the summary follows it), and J-POLICIES' wait for the summary is removed |
 | L-105 | 128-09 J-POLICIES (`examples/plain-page/e2e/journeys/policies.spec.ts`), both builds | WARNING | A diff run that ends after focus has left its panel for the dock's section tablist still takes focus to its summary heading (`DiffPanel.tsx`'s layout effect for a pressed `run`; `ReplaySection.tsx` has the same shape): a keyboard user who presses `Run the diff` and moves on to another tab is pulled back mid-way (seen once in eight runs, `ArrowRight` from the `Policies` tab then pressed in the panel). J-POLICIES lets a diff run end before leaving its panel, and leaves the tab during the replay, which runs for seconds | open | Fix wave (plan 27): a finished run moves focus only while focus is still in its panel (or on nothing), and J-POLICIES leaves the tab while a diff runs |
 | L-106 | 128-09 J-POLICIES (`examples/plain-page/e2e/journeys/policies.spec.ts`), both builds; 128-UI-SPEC ledger-table row "the Policies rail's selected policy has no ARIA state" | WARNING | The Policies rail's selected button carries no `aria-current` (only the class `.qd-rail-item--selected`), so its selection is not exposed; J-POLICIES reads the class and does not assert `aria-current` | open | Fix wave (plan 27): `aria-current="true"` on the selected rail button, absent on the others (128-UI-SPEC), and J-POLICIES asserts it; L-10's forced-colours bar with it |
+| L-107 | 128-09 J-ROLES (`examples/plain-page/e2e/journeys/roles-services.spec.ts`), both builds; 128-UI-SPEC J-ROLES ("`aria-pressed` on the chosen one") | WARNING | The Roles tab's role chips (`qadi-role-chip`, `RoleViewer.tsx`) carry no `aria-pressed`: the chosen chip is marked only by the class `.qd-button--on`, so which role is shown is not exposed on the chip. J-ROLES reads the class and does not assert `aria-pressed` | open | Fix wave (plan 27): `aria-pressed` on every chip, `true` on the chosen one, and J-ROLES asserts it |
 
 ## The carried items of 128-CONTEXT `<specifics>`
 
@@ -157,6 +158,6 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | status | rows |
 |--------|------|
 | fixed (with a commit) | 41 |
-| open | 50 |
+| open | 51 |
 | recorded (with a reason) | 15 |
-| total | 106 |
+| total | 107 |
