@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 15
+current_plan: 16
 status: executing
-stopped_at: Completed 128-14-PLAN.md
-last_updated: "2026-12-14T06:22:35.095Z"
+stopped_at: Completed 128-15-PLAN.md
+last_updated: "2026-12-14T06:35:07.328Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: f12a7816c9341bc9fb49a17a3b72aea895040443
+state_head: 9cf490b6805b4398739a585b7808f805c17e0efc
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 246
+  completed_plans: 247
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 15
+Current Plan: 16
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1307,6 +1307,7 @@ Progress: [█████████░] 89%
 | Phase 128 P12 | 8 min | 3 tasks | 7 files |
 | Phase 128 P13 | 36 min | 3 tasks | 18 files |
 | Phase 128 P14 | 29 min | 3 tasks | 23 files |
+| Phase 128 P15 | 9 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2543,6 +2544,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-14: an undecided 'partially overlaps other elements' contrast result is accepted only by measurement (ANCESTOR_EDGE_CUT: wholly in view, on top under every line, stacks differ only by background-less ancestors), never by selector
 - [Phase 128]: 128-14: the plain page's Playwright runs two workers; its check is 188 s with this plan's scans (budget 240 s)
 - [Phase 128]: 128-14: the explanation cards are reached through the fixture cookie's closed mode: field and ?log=, example code only
+- [Phase 128]: 128-15: a line colour counts as forced-colours state when the rule gives the line no width or style; five unlisted colour selectors (.qd-row--header, .qd-button:hover, .qd-button--destructive, .qd-card--empty, .qd-tag--muted) are Table C
 
 ### Pending Todos
 
@@ -2676,8 +2678,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T06:22:33.408Z
-Stopped at: Completed 128-14-PLAN.md
+Last session: 2026-12-14T06:35:05.708Z
+Stopped at: Completed 128-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
