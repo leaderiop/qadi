@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 128-06-PLAN.md
-last_updated: "2026-12-14T02:49:27.070Z"
+stopped_at: Completed 128-07-PLAN.md
+last_updated: "2026-12-14T03:05:48.841Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 06691163f9a7cd6cf2b6782d375d14390377930f
+state_head: 74439417a542c79812217f2906b1bcaebf1ff2d1
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 238
+  completed_plans: 239
   percent: 88
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1299,6 +1299,7 @@ Progress: [█████████░] 88%
 | Phase 128 P04 | 5min | 3 tasks | 4 files |
 | Phase 128 P05 | 5min | 3 tasks | 11 files |
 | Phase 128 P06 | 5 min | 3 tasks | 8 files |
+| Phase 128 P07 | 14 min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -2514,6 +2515,8 @@ Progress: [█████████░] 88%
 - [Phase 128]: E2E_QUIET_BUDGET allows one waitForTimeout per example, inside quietFor in e2e/support/Waits.ts; retries must be the literal 0 in specs and configs, never per project or through describe.configure
 - [Phase 128]: 128-05: the bundle sentinel's --development mode requires qadi-sandbox-live in any chunk and applies neither the lazy-renderer rule nor the absent list (the eager mount loads the renderer statically)
 - [Phase 128]: 128-06: the plain-page fixture's synced frame counts the backlog frames sent (decisions plus obligation records), as encodeDecisionStream counts them; backlog times are 50*i+45 so no record ties the page's 42
+- [Phase 128]: 128-07: the journey judge's ring box is the border box grown by max(0, outline-width + outline-offset), the reach of the outline past the border edge
+- [Phase 128]: 128-07: J-MODAL asserts ADR-QD-242's recorded host-modal behaviour: the chord toggles the dock's state under showModal() but moves no focus, and the dock takes none until the dialog closes
 
 ### Pending Todos
 
@@ -2646,8 +2649,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T02:49:25.541Z
-Stopped at: Completed 128-06-PLAN.md
+Last session: 2026-12-14T03:05:46.070Z
+Stopped at: Completed 128-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
