@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -1054,6 +1054,169 @@ Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("the alert region
 `packages/devtools-ui/test/dock/StopCardStyles.test.ts`, `packages/devtools-ui/test/ported/TimelineNotice.test.ts`,
 `packages/devtools-ui/test/ported/StopNotices.characterisation.test.ts` and `packages/devtools-ui/test/ported/DockFrame.stops.characterisation.test.ts`.
 A real screen-reader pass has not been made. Specified in ADR-QD-242.
+
+## BEH-QD-1076: Every state the dock draws by colour has a forced-colours rule in system colours, with a cue that is not colour
+
+> **Decision:** [ADR-QD-251](../decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md) ·
+> **Requirement:** DVVER-02 ·
+> **Invariant:** [INV-QD-519](../invariants.md#inv-qd-519-every-state-the-dock-draws-by-colour-has-a-forced-colours-rule)
+
+```
+REQUIREMENT: A rule of `ISLAND_CSS` draws a state by colour when it is a state modifier (a `--modifier` class, an
+             `[aria-*]` selector, or a `:hover` or `:focus-visible` selector) and it either sets `background`,
+             `background-color` or `box-shadow`, or changes only the colour of a border or outline its base rule
+             already draws (from `transparent` included). A state modifier that adds a border or outline of its
+             own, with a width and a style, is held by the platform: forcing changes its colour and keeps its line.
+
+REQUIREMENT: Every state drawn by colour MUST have a rule inside the `@media (forced-colors: active)` block of its
+             stylesheet section (shell, log, panels, lens, banner), written in system colour keywords only
+             (`Highlight`, `HighlightText`, `CanvasText`, `Canvas`, `ButtonText`, `GrayText`), and MUST carry
+             the state by a cue that is not colour: a bar, a line style, a frame, a shape, a weight, or the
+             state's own words and ARIA state.
+
+REQUIREMENT: `forced-color-adjust: none` MUST appear only on a pure graphic (a status dot, a trace bar, the resize
+             separator's line), on the DENY tag, whose inverted fill is its mark, and on an element whose system
+             keyword the forced-colours journey found the platform replaced; each such element sets every colour
+             property its rule touches to a system keyword. Text and controls otherwise keep the platform's
+             forcing.
+
+REQUIREMENT: Every state modifier of `ISLAND_CSS` MUST stand in exactly one of three closed tables: a state that
+             gains a forced-colours rule, a state held by the platform, or colour that is not a state (with its
+             reason). A state modifier in none of them fails, and so does a row naming a selector the stylesheet
+             no longer has.
+```
+
+**Must not**: rest a state's meaning on an author colour; hide the platform scrollbar of either tablist (no
+`scrollbar-width: none`, no `::-webkit-scrollbar` rule), which is the overflow cue under forced colours; draw ERROR with
+DENY's treatment (INV-QD-006); or put `forced-color-adjust: none` on text or a control the tables do not name.
+
+The states that gain a rule are the ones forcing drops, listed in 128-UI-SPEC's Table A: the focus ring (`outline-color:
+Highlight`), the selected log row, the open who-can row and the selected rail policy (a `3px solid Highlight` bar; the rail
+button gains `aria-current="true"`, so the selection is no longer carried by colour alone), the differing pair row and the
+flipped node or changed what-if row (a `3px dashed CanvasText` bar), the continuation row (dotted), the pressed toggle or
+segment (`Highlight` with `HighlightText`), the selected tab of both tablists (a `Highlight` underline, with the base tab's
+underline `Canvas`), the four verdict tags (ALLOW framed solid, DENY inverted, ERROR framed dashed, NO DECISION framed
+dotted in `GrayText`), the status dots (filled circle, ring, filled square, thin grey ring), the resize separator, the trace
+bars (solid, hatched, empty frame, dashed frame by outcome), the failed sequence arrow (dotted and heavier) and the lens flash
+(the ring stands off the element). The rules that already exist stay: the lens outlines, the matrix cell, the coverage
+swatches and the banner. Which keyword survives the platform's forcing is settled by the forced-colours journey's reading
+of each computed style in Chromium, not by this text; where it finds a keyword replaced, that one element takes
+`forced-color-adjust: none` and its table row says so.
+
+**Tests**:
+
+- `packages/devtools-ui/test/styles/ForcedColours.test.ts`: the three closed tables, read against every state modifier of
+  `ISLAND_CSS`, in both directions.
+- `examples/plain-page/e2e/journeys/forced-colours.spec.ts`: under `page.emulateMedia({ forcedColors: "active" })`, the
+  computed style of each state the journeys reach.
+
+## BEH-QD-1077: An element's description is carried once: an element with `aria-describedby` carries no `title`
+
+> **Decision:** [ADR-QD-251](../decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md) ·
+> **Requirement:** DVVER-02 ·
+> **Invariant:** [INV-QD-476](../invariants.md#inv-qd-476-the-islands-shadow-roots-are-open-and-every-aria-reference-stays-inside-one-root),
+> [INV-QD-517](../invariants.md#inv-qd-517-the-islands-roots-carry-no-axe-violation-at-the-five-wcag-tags-in-any-state-the-journeys-reach-in-either-build)
+
+```
+REQUIREMENT: An element's description MUST be carried once, by `aria-describedby` naming a span in its own root.
+             An element that has `aria-describedby` MUST carry no `title`.
+
+REQUIREMENT: A `title` MAY stay only on an element with no `aria-describedby`, and only where it carries text the
+             element does not show whole (the full value of an ellipsized or shortened line).
+```
+
+**Must not**: carry the same sentence as both a description and a `title` on one element, or describe an element by
+`title` alone where a description span exists for it.
+
+| Element | Before | After |
+|---------|--------|-------|
+| The Log's id cell (`Cell column="id"`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
+| The Log's cause cell (`Cell column="cause"`, development, Effect UI) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
+| The Log's erased mark (`qadi-erased-mark`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
+| The trace copy button (`qadi-trace-copy`, development) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only |
+| The Policies `Diff` segment while unavailable (`qadi-view-diff`) | `aria-describedby` (the visible reason) and `title` (the full reason) | `aria-describedby` only; the visible reason stays beside it |
+| The Lens button while the page is paused (`data-focus="lens"`) | `aria-describedby` and `title`, the same sentence | `aria-describedby` only; with no description (the lens available) its `title` stays |
+| The Lens button with no guard registry | `aria-describedby` (the strip's guards item) and `title` | `aria-describedby` only |
+| `qd-points-reason`, `qadi-access-question`, `qadi-simplify-effect`, the who-can and simulator `why` titles, `WhatIfTable`'s direction | `title` only, the full value of an ellipsized or short line | unchanged: no description names them |
+| Status strip items (`qd-strip-item`) | `title` and a visually hidden span with the same sentence, no `aria-describedby` | unchanged |
+
+The status strip items (`qd-strip-item`) keep their `title`: it is the only carrier a pointer user has for those sentences,
+and the strip is not focusable, so this rule (which reads `aria-describedby`) does not reach them. A real screen-reader pass
+reads one strip item; if it speaks the sentence twice, the change to the strip is made then, as a change the owner sees.
+
+A mouse user loses the hover tooltip on the id, cause and erased cells, the copy button and the `Diff` segment. Each sentence
+stays visible elsewhere: the Inspector holds the id, cause and erased lines whole, the copy button's result line explains
+itself, and the `Diff` reason is shown beside the segment. Pre-phase tests that pinned those `title` attributes, such as the
+cause cell's in `packages/devtools-ui/test/dock/CauseColumn.test.ts`, are updated to the no-title state: an owner-approved
+expectation change (2026-12-14, item 1). Rejected: `title` as the only carrier, because a description from `title` is
+announced inconsistently across screen readers and the hidden span already exists for every case.
+
+**Tests**:
+
+- `packages/devtools-ui/test/dock/DescriptionCarrier.test.ts`: each panel's states rendered, and any element with both
+  `aria-describedby` and `title` refused.
+- `packages/devtools-ui/test/dock/CauseColumn.test.ts`: the cause cell described once, with no `title`.
+- `examples/plain-page/e2e/journeys/log.spec.ts`: Chromium's accessibility tree read for the id and cause cells, the
+  description sentence found exactly once per cell.
+
+## BEH-QD-1078: The dock reflows at 320 px and in the 280 px side dock, and both tablists show that they scroll
+
+> **Decision:** [ADR-QD-251](../decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md) ·
+> **Requirement:** DVVER-02 ·
+> **Invariant:** [INV-QD-518](../invariants.md#inv-qd-518-every-tab-and-every-control-the-dock-draws-is-reachable-by-keyboard-alone-with-focus-visible-and-never-lost-in-both-builds)
+
+| Name | Viewport | Dock |
+|------|----------|------|
+| W-320 | 320×640 | Bottom, the default 320 px height (the 400% reflow width of a 1280 px window) |
+| W-280 | 1280×800 | Right, sized to 280 px by keyboard: `Dock to the right`, then the separator's keys |
+| W-LOG | 720×800, 800×800, 900×800 | Bottom, default; the Log tab only, with and without the `cause` column |
+
+```
+REQUIREMENT: R1, no sideways scroll. At W-320 and W-280, on every tab and in every state the journeys reach, the
+             document's `scrollWidth` MUST equal its `clientWidth`, and no element in the dock's root MUST have a
+             right edge past the dock's right edge. The only horizontal scrollers are `.qd-tablist`,
+             `.qd-subtabs`, `.qd-matrix-scroll` and `.qd-trace-sequence`, each in its own box; their descendants
+             are measured against their scroller, not the dock.
+
+REQUIREMENT: R2, the focused control is wholly in view. After every journey step the focused element's border box
+             MUST lie wholly inside the client box of every scrolling ancestor and of the viewport; for a focused
+             tab that is the existing `scrollIntoView({ block: "nearest", inline: "nearest" })` on focus.
+
+REQUIREMENT: R3, the ring is never cut. Inside a scroller, a row, a tab, a rail item, a panel, a sub-panel, the
+             sequence view, the matrix grid and the banner's buttons MUST keep `outline-offset: -2px`, and for
+             every focused element the ring box (its border box grown by `outline-width` plus a non-negative
+             `outline-offset`) MUST lie inside every scrolling ancestor's client box.
+
+REQUIREMENT: R4, where R3 fails, the scroller whose edge cuts a ring with a positive offset takes
+             `scroll-padding: var(--qd-space-xs)`. No offset is changed to make a step pass.
+
+REQUIREMENT: R5, both tablists show that they scroll. `.qd-tablist` and `.qd-subtabs` MUST carry a CSS-only edge
+             shade on each side that has more tabs, and none on a side the list has reached: one `background`
+             declaration of a start and an end cover in `--qd-raised` attached `local`, over a start and an end
+             shade from `--qd-border-strong` to `transparent`, `--qd-space-md` wide, attached `scroll`, over the
+             base `--qd-raised`. No script, observer or class toggle draws it.
+
+REQUIREMENT: R6, the Log's headers at 720 to 900 px. At W-LOG every Log column header's text MUST be wholly shown
+             (each `columnheader` cell's `scrollWidth` at most its `clientWidth`), with nine columns and with ten.
+             A header found cut is fixed in the column's track in `LOG_COLUMNS`, never by a smaller header; a
+             body cell may ellipsize, and its whole value is in the Inspector.
+```
+
+**Must not**: scroll a root sideways, clip a focused control or its ring, hide a tablist's overflow without a cue, or
+shrink a header or an outline offset to make a step pass.
+
+The edge shade's solid stop is the one token already pinned at 3:1 on the tablists' fill (`--qd-border-strong` on
+`--qd-raised`), and it is no wider than a tab's inline padding, so it never lies under a tab's text. The covers move with
+the content and hide a shade exactly when that end is reached; a tab clipped mid-word (`Explanation` at 320 px) now always
+sits under a visible shade on its side, so the clip reads as more tabs that way. In forced colours the shade is dropped and
+the platform scrollbar is the cue (BEH-QD-1076).
+
+**Tests**:
+
+- `packages/devtools-ui/test/styles/Stylesheet.test.ts`: the tablists' four-layer background, the `-2px` offsets and any
+  `scroll-padding` R4 adds.
+- `examples/plain-page/e2e/journeys/narrow.spec.ts`: R1 to R3 at W-320 and W-280 on every tab, the computed
+  `background-image` of both tablists, and R6 at W-LOG.
 
 ## BEH-QD-1079: Opening the dock focuses the selected tab after the renderer's first commit
 
