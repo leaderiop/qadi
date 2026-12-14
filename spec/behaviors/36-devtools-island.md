@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.10                                            |
+> | Revision       | 1.11                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -1054,3 +1054,44 @@ Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("the alert region
 `packages/devtools-ui/test/dock/StopCardStyles.test.ts`, `packages/devtools-ui/test/ported/TimelineNotice.test.ts`,
 `packages/devtools-ui/test/ported/StopNotices.characterisation.test.ts` and `packages/devtools-ui/test/ported/DockFrame.stops.characterisation.test.ts`.
 A real screen-reader pass has not been made. Specified in ADR-QD-242.
+
+## BEH-QD-1079: Opening the dock focuses the selected tab after the renderer's first commit
+
+> **Decision:** [ADR-QD-251](../decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md) ·
+> **Requirement:** DVVER-02 ·
+> **Invariant:** [INV-QD-518](../invariants.md#inv-qd-518-every-tab-and-every-control-the-dock-draws-is-reachable-by-keyboard-alone-with-focus-visible-and-never-lost-in-both-builds)
+
+```
+REQUIREMENT: When the dock opens, by any of its three opening gestures (the pill pressed, the toggle chord pressed,
+             or the on-demand mount's first open after the diagnostics route's exact 200), focus MUST land on the
+             selected tab (`role="tab"`, `aria-selected="true"`), wearing the ring, once the renderer has
+             `committed` the render that draws that tab, whatever the backlog holds: a 5,042-row log opens
+             exactly as an empty one does.
+
+REQUIREMENT: The wait MUST be for the renderer's first commit, a signal the renderer owns inside `src/dock/` and
+             hands to `mount/` through the existing render input, so `Mount.ts` and `Eager.ts` import no
+             framework. No frame MUST be counted and no timer MUST wait.
+
+REQUIREMENT: At the commit, focus MUST move only if `focusIf()` still holds: a viewer who moved to a host field
+             while the on-demand mount was probing keeps that field.
+
+REQUIREMENT: A renderer that never commits (its chunk failed to load) MUST move no focus and leave no waiting
+             fiber: the wait belongs to the mount's scope and ends when that scope closes.
+```
+
+**Must not**: count frames, wait on a timer, or pull focus from a host field the viewer moved to during the probe.
+
+This replaces the ten-frame wait `mountOpened` had (`FOCUS_FRAMES` in `packages/devtools-ui/src/mount/Eager.ts` and its
+`shortcut:` comment, which asked for the count to be raised once a slow first draw was measured); a 5,000-record backlog is that
+measurement, and the count goes rather than grows. The user-visible bound is the benchmark's F2 in ADR-QD-251: at most 1,000 ms
+from the chord's `keydown` to the focused selected tab on a 5,042-row log, production build, unthrottled. The pre-phase pin on
+the ten-frame cap (`packages/devtools-ui/test/OnDemand.subject.test.ts`, its `FOCUS_FRAMES` and `framesPass`) becomes a pin on
+the first-commit behaviour, an owner-approved expectation change (2026-12-14, item 2).
+
+**Tests**:
+
+- `packages/devtools-ui/test/FocusOnCommit.test.ts`: the signal; focus at the first commit with an empty and a 5,042-row
+  backlog; nothing moved and no fiber left when the renderer never commits.
+- `packages/devtools-ui/test/OnDemand.subject.test.ts`: the on-demand open focuses the selected tab at the commit, and a host
+  field focused during the probe keeps focus.
+- `examples/plain-page/e2e/journeys/shell.spec.ts`: the pill, the chord and the on-demand open, on 5,042 rows, in both builds.
