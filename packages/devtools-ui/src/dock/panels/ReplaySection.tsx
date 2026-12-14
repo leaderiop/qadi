@@ -19,7 +19,7 @@ import { toggled } from "../../state/DiffView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { noReplayViewState, replayView } from "../../state/ReplayView.ts";
 import type { FlipView, IdsDisclosure, ReplayViewState } from "../../state/ReplayView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusIn, focusStillHere, focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
 
@@ -124,15 +124,15 @@ export function ReplaySection({ model, idBase, runs }: ReplaySectionProps): Reac
   const summary = useRef<HTMLDivElement | null>(null);
   const runButton = useRef<HTMLButtonElement | null>(null);
   const pressed = useRef<Pressed | undefined>(undefined);
+  const focusAtPress = useRef<Element | null>(null);
   useLayoutEffect(() => {
     const asked = pressed.current;
     if (asked === undefined || state._tag === "Calibrating" || state._tag === "Replaying") return;
     pressed.current = undefined;
-    if (state._tag === "Done") {
-      if (asked === "run") {
-        if (summary.current !== null) focusWithRing(summary.current);
-      } else if (runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "Cancelled" && asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
+    const target =
+      state._tag === "Done" ? (asked === "run" ? summary.current : runButton.current) : state._tag === "Cancelled" && asked === "stop" ? runButton.current : null;
+    // Only while focus is still in this panel, or on nothing: a viewer who moved on is not pulled back (ledger L-105).
+    if (target !== null && focusStillHere(target, focusAtPress.current)) focusWithRing(target);
   });
 
   if (layout === undefined) return null;
@@ -157,9 +157,10 @@ export function ReplaySection({ model, idBase, runs }: ReplaySectionProps): Reac
             ref={runButton}
             aria-disabled={run.run.disabled ? true : undefined}
             data-testid="qadi-replay-run"
-            onClick={() => {
+            onClick={(event) => {
               if (run.run.disabled) return;
               pressed.current = "run";
+              focusAtPress.current = focusIn(event.currentTarget);
               runs.owe("replay");
               session.run();
             }}
@@ -171,8 +172,9 @@ export function ReplaySection({ model, idBase, runs }: ReplaySectionProps): Reac
               className="qd-button"
               type="button"
               data-testid="qadi-replay-stop"
-              onClick={() => {
+              onClick={(event) => {
                 pressed.current = "stop";
+                focusAtPress.current = focusIn(event.currentTarget);
                 runs.owe("replay");
                 session.stop();
               }}

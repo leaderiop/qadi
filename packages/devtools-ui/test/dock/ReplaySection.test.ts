@@ -102,6 +102,27 @@ describe("the replay section of the Diff view (ADR-QD-247, DVPOL-04)", () => {
     await frames.release();
   });
 
+  it("a replay that ends after focus left its panel leaves focus where it went, and is still announced (ledger L-105)", async () => {
+    const dock = await replayDock(await threeAllows(), withoutOwner);
+    const frames = holdFrames();
+    button(dock, dockText.replay.run).focus();
+    await press(button(dock, dockText.replay.run));
+    await inAct(() => vi.waitFor(() => expect(one(dock, "qadi-replay-status")?.textContent).toBe("Calibrating 3 of 3.")));
+    const section = dock.within.getByRole("tab", /^Policies/);
+    section.focus();
+
+    await inAct(() =>
+      vi.waitFor(async () => {
+        await frames.release();
+        expect(dock.model.impactReplay.getSnapshot()._tag).toBe("Done");
+      }),
+    );
+
+    expect(one(dock, "qadi-replay-summary")).not.toBeNull();
+    expect(dock.root.activeElement).toBe(section);
+    expect(text(dock.root.querySelector("[role=status]"))).toBe("1 changed of 3 compared.");
+  });
+
   it("a replay that ends after its panel unmounted is still announced, once, though nothing of the section is on screen", async () => {
     const dock = await replayDock(await threeAllows(), withoutOwner);
     const frames = holdFrames();

@@ -19,7 +19,7 @@ import { Explanation } from "../../state/ChangesSession.ts";
 import { diffView, noDiffViewState, toggled } from "../../state/DiffView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import type { ColumnView, DiffViewState, RowView, SectionView } from "../../state/DiffView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusIn, focusStillHere, focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { ReplaySection } from "./ReplaySection.tsx";
@@ -136,15 +136,15 @@ export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement
   const summary = useRef<HTMLDivElement | null>(null);
   const runButton = useRef<HTMLButtonElement | null>(null);
   const pressed = useRef<Pressed | undefined>(undefined);
+  const focusAtPress = useRef<Element | null>(null);
   useLayoutEffect(() => {
     const asked = pressed.current;
     if (asked === undefined || state._tag === "Running") return;
     pressed.current = undefined;
-    if (state._tag === "Done") {
-      if (asked === "run") {
-        if (summary.current !== null) focusWithRing(summary.current);
-      } else if (runButton.current !== null) focusWithRing(runButton.current);
-    } else if (state._tag === "Cancelled" && asked === "stop" && runButton.current !== null) focusWithRing(runButton.current);
+    const target =
+      state._tag === "Done" ? (asked === "run" ? summary.current : runButton.current) : state._tag === "Cancelled" && asked === "stop" ? runButton.current : null;
+    // Only while focus is still in this panel, or on nothing: a viewer who moved on is not pulled back (ledger L-105).
+    if (target !== null && focusStillHere(target, focusAtPress.current)) focusWithRing(target);
   });
 
   const { run } = layout;
@@ -192,9 +192,10 @@ export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement
               ref={runButton}
               aria-disabled={run.run.disabled ? true : undefined}
               data-testid="qadi-diff-run"
-              onClick={() => {
+              onClick={(event) => {
                 if (run.run.disabled) return;
                 pressed.current = "run";
+                focusAtPress.current = focusIn(event.currentTarget);
                 runs.owe("diff");
                 session.run();
               }}
@@ -206,8 +207,9 @@ export function DiffPanel({ model, idBase, runs }: DiffPanelProps): ReactElement
                 className="qd-button"
                 type="button"
                 data-testid="qadi-diff-stop"
-                onClick={() => {
+                onClick={(event) => {
                   pressed.current = "stop";
+                  focusAtPress.current = focusIn(event.currentTarget);
                   runs.owe("diff");
                   session.stop();
                 }}

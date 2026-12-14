@@ -30,9 +30,6 @@ const DRAFT_FINDS = policyDiffText.summary({ widenings: 0, narrowings: 1, failur
  */
 const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0, calibrated: 3_602 });
 
-/** The polite region's summary of arriving records (`{n} new: {a} allowed, {d} denied`), said once the backlog has loaded. */
-const RECORD_SUMMARY = /^[\d,]+ new: /;
-
 const button = (page: Page, name: string): Locator => dock(page).getByRole("button", { name, exact: true });
 
 /** Enter on a toggle that keeps focus, and its `aria-pressed` reads true. */
@@ -185,17 +182,16 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await runToSummary(page, journey, heard, DRAFT_FINDS);
     await journey.scanned("the draft's diff finished");
 
-    // The same run again: its sentence equals the region's last, so the announcer empties the region for a beat before saying
-    // it again, and a record summary said in that beat drops it (ledger L-104, closed by the fix wave): the backlog's one
-    // summary is waited for first, so none is due while this run ends.
-    await polite.heard(RECORD_SUMMARY);
+    // The same run again, left while it runs: away to the Roles tab before it ends. Its sentence equals the region's last, so
+    // the announcer empties the region for a beat before saying it again, and a record summary due in that beat follows it
+    // rather than dropping it (ledger L-104). A run that ends after focus left its panel leaves focus where it went (L-105), so
+    // each key away is judged where it lands. Back on Policies, the diff is the model's: its view and its result are there.
     await pressUntil(page, journey, "Shift+Tab", dockText.diff.run, named(dockText.diff.run));
     const again = await listenPolitely(page);
-    await runToSummary(page, journey, (sentence) => again.heard(sentence), DRAFT_FINDS);
-
-    // Away to the Roles tab and back: the diff is the model's, so its view and its result are still there.
+    await page.keyboard.press("Enter");
     await pressUntil(page, journey, "Shift+Tab", "the selected section tab", () => onSectionTab(page), { limit: 60 });
     await toSection(page, journey, "ArrowRight", "Roles");
+    await again.heard(DRAFT_FINDS, 30_000);
     await toSection(page, journey, "ArrowLeft", "Policies");
     await expect(button(page, dockText.diff.diff)).toHaveAttribute("aria-pressed", "true");
     await expect(dock(page).getByTestId("qadi-diff-summary")).toHaveText(DRAFT_FINDS);

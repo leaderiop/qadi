@@ -6,7 +6,8 @@
  * while none did: a record never produces an announcement of its own. The alert is the model's
  * own sentence for a terminal event (`explanationAlert`), set once per stop by the model's stop
  * ledger rule. A user's action result (a copy) replaces the polite text at once, outside the throttle,
- * and the next record summary replaces it in turn. Both texts are counts or the model's fixed sentences: no subject id, resource,
+ * and the next record summary replaces it in turn; a summary due while an action's sentence waits out its beat waits for the
+ * tick after, so it never takes that sentence's place. Both texts are counts or the model's fixed sentences: no subject id, resource,
  * path or cause text from a record or a stop reason ever reaches either store. Time is `Clock`
  * and `Schedule`, so the throttle is exact under `TestClock`.
  */
@@ -167,6 +168,9 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
   // set after the region was emptied, a beat apart. Each write takes a number, so a sentence said during
   // that beat is not overwritten when it ends.
   let latest = 0;
+  // The action sentences waiting out their beat: a record summary due meanwhile waits for the next tick, so it follows the
+  // action and is not said over it (ledger L-104).
+  let beats = 0;
   const say = Effect.fn("qadi.devtoolsUi.say")(function* (text: string) {
     latest += 1;
     const mine = latest;
@@ -178,6 +182,7 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
   });
 
   const tick = Effect.gen(function* () {
+    if (beats > 0) return;
     const now = dropTotal(model.drops.getSnapshot());
     const text = summarise(counts, dropsSince(baseline, now));
     if (text === undefined) return;
@@ -197,7 +202,10 @@ export const makeAnnouncer = Effect.fn("qadi.devtoolsUi.makeAnnouncer")(function
     polite: { subscribe: polite.subscribe, getSnapshot: polite.getSnapshot },
     alert: { subscribe: alert.subscribe, getSnapshot: alert.getSnapshot },
     announce: (text) => {
-      if (polite.getSnapshot() === text) run(say(text));
+      if (polite.getSnapshot() === text) {
+        beats += 1;
+        run(say(text).pipe(Effect.ensuring(Effect.sync(() => (beats -= 1)))));
+      }
       else {
         latest += 1;
         polite.set(text);

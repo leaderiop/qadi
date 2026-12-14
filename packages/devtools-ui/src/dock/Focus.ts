@@ -20,3 +20,22 @@ export const focusWithRing = (element: HTMLElement): void => {
   element.addEventListener("blur", () => element.removeAttribute("data-programmatic-focus"), { once: true });
   element.focus(WITH_RING);
 };
+
+/** The element focus is on in `node`'s root (the dock's shadow root), or `null` when that root holds none. */
+export const focusIn = (node: HTMLElement): Element | null => {
+  const root = node.getRootNode();
+  return root instanceof ShadowRoot ? root.activeElement : null;
+};
+
+/**
+ * Whether a run that ended may move focus to `target`: focus is still in the tabpanel that holds it, still where the press
+ * left it (`atPress`), or on nothing at all (its control left with the run). Focus the viewer moved on, to another tab or to
+ * the host page, stays where they put it (ledger L-105). The dock lives in a shadow root, so focus outside it reads as that
+ * root holding none.
+ */
+export const focusStillHere = (target: HTMLElement, atPress: Element | null): boolean => {
+  const active = focusIn(target);
+  if (active !== null) return active === atPress || (target.closest('[role="tabpanel"]') ?? target).contains(active);
+  const page = target.ownerDocument.activeElement;
+  return page === null || page === target.ownerDocument.body;
+};

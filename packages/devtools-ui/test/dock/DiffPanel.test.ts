@@ -150,6 +150,26 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     expect(one(dock, "qadi-diff-limits")).not.toBeNull();
   });
 
+  it("a diff that ends after focus left its panel leaves focus where it went, and is still announced (ledger L-105)", async () => {
+    const { dock, frames } = await heldRun();
+    button(dock, dockText.diff.run).focus();
+    await press(button(dock, dockText.diff.run));
+    const section = dock.within.getByRole("tab", /^Policies/);
+    section.focus();
+    expect(dock.root.activeElement).toBe(section);
+
+    await inAct(() =>
+      vi.waitFor(async () => {
+        await frames.release();
+        expect(dock.model.policyDiff.getSnapshot()._tag).toBe("Done");
+      }),
+    );
+
+    expect(one(dock, "qadi-diff-summary")).not.toBeNull();
+    expect(dock.root.activeElement).toBe(section);
+    expect(polite(dock)).toBe(one(dock, "qadi-diff-summary")?.textContent);
+  });
+
   it("a diff that ends after its panel unmounted is still announced as its summary, once", async () => {
     const { dock, frames } = await heldRun();
     await press(button(dock, dockText.diff.run));

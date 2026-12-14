@@ -480,6 +480,25 @@ describe("an action result in the polite region (DVEXP-07)", () => {
     }),
   );
 
+  it.effect("a record summary due during an action's beat follows the action, and is not said over it (ledger L-104)", () =>
+    Effect.gen(function* () {
+      const { model, arrive } = fixture();
+      const announcer = yield* makeAnnouncer(model);
+      yield* started;
+      yield* TestClock.adjust("2900 millis");
+      announcer.announce("Diff finished.");
+      announcer.announce("Diff finished.");
+      arrive(many(2, "allow"));
+      // The tick at 3 s falls inside the beat: the action's sentence is still owed, so the summary waits.
+      yield* TestClock.adjust("100 millis");
+      assert.strictEqual(announcer.polite.getSnapshot(), "");
+      yield* TestClock.adjust("150 millis");
+      assert.strictEqual(announcer.polite.getSnapshot(), "Diff finished.");
+      yield* TestClock.adjust("3 seconds");
+      assert.strictEqual(announcer.polite.getSnapshot(), "2 new: 2 allowed");
+    }),
+  );
+
   it.effect("a sentence said during the beat is not overwritten when the beat ends", () =>
     Effect.gen(function* () {
       const { model } = fixture();
