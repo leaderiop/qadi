@@ -257,7 +257,8 @@ const logHeaders = (page: Page): Promise<ReadonlyArray<HeaderReading>> =>
     );
 
 test.describe("W-LOG: the Log's nine column headers read whole at 720, 800 and 900 px (BEH-QD-1078, R6)", () => {
-  test.use({ viewport: { width: 720, height: 800 } });
+  // A measurement of the header row, whose tracks do not depend on the rows: the page's own 42 records are enough.
+  test.use({ viewport: { width: 720, height: 800 }, backlog: 0 });
 
   test("every shown header's text fits its cell at each width", async ({ page, backlog }) => {
     const journey = await openFromTheHost(page, backlog);
@@ -279,7 +280,8 @@ test.describe("W-LOG: the Log's nine column headers read whole at 720, 800 and 9
 });
 
 test.describe("W-1280: the Log in the default 320 px bottom dock (BEH-QD-1078; 124's toolbar)", () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
+  // A measurement of the toolbar and of four whole rows: the page's own 42 records fill the grid past four.
+  test.use({ viewport: { width: 1280, height: 800 }, backlog: 0 });
 
   test("the Log toolbar is one control row, and the grid shows at least four whole rows", async ({ page, backlog }) => {
     const journey = await openFromTheHost(page, backlog);

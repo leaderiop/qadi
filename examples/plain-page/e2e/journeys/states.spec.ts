@@ -14,7 +14,7 @@ import { DockExplanation } from "@qadi/devtools";
 import { TOGGLE_CHORD, allowProbe, openDock, pill } from "../dock.ts";
 import { scanBoth } from "../support/Axe.ts";
 import { MODE_LOG, expect, test } from "../support/Fixture.ts";
-import { dockDormant, explanationShown, quietFor } from "../support/Waits.ts";
+import { dockDormant, explanationShown, quietFor, streamConnected } from "../support/Waits.ts";
 
 /** Opens the dock on the page at `path`: a development page draws its pill at load, so the chord waits for it there. */
 const openAt = async (page: Page, path: string): Promise<void> => {
@@ -27,10 +27,10 @@ const openAt = async (page: Page, path: string): Promise<void> => {
 const PAGE_GUARDS = 1;
 
 /**
- * How long the `Silent` card may take: the model's own window (30 s from the stream's connection, `SILENCE_WINDOW_MILLIS`)
- * and room for a loaded host. It is the wait's bound, not a sleep: the card is waited for as a named state.
+ * The model's silence window, 30 s from the stream's connection (`SILENCE_WINDOW_MILLIS` in `@qadi/devtools`' `Explanation.ts`,
+ * which the package does not export).
  */
-const SILENT_WITHIN = 45_000;
+const SILENCE_WINDOW = 30_000;
 
 test.describe("the explanation cards, reached and scanned (DVVER-02)", () => {
   test.describe("the decision stream refused", () => {
@@ -47,9 +47,15 @@ test.describe("the explanation cards, reached and scanned (DVVER-02)", () => {
     test.use({ backlog: 0, mode: "silent" });
 
     test("a stream that sends no record draws the Silent card once the window has run, which carries no violation", async ({ page }) => {
-      test.setTimeout(SILENT_WITHIN + 30_000);
+      // The page's clock runs as a browser's does until the stream has connected, and is then moved past the window, so the
+      // window runs out by the model's own timer and no test waits 30 s for it.
+      await page.clock.install();
       await openAt(page, "/?log=empty");
-      await explanationShown(page, DockExplanation.Silent({ since: 0 }), SILENT_WITHIN);
+      await streamConnected(page);
+      await expect(async () => {
+        await page.clock.fastForward(SILENCE_WINDOW);
+        await explanationShown(page, DockExplanation.Silent({ since: 0 }), 1_000);
+      }, "the Silent card once the clock has passed the window").toPass();
       await scanBoth(page, "the silent card");
     });
   });
