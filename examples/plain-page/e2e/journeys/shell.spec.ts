@@ -92,11 +92,13 @@ test.describe("J-OPEN: the chord opens and collapses the dock, and focus follows
     await expect(pill(page)).toBeVisible();
     await onPill(page);
     await journey.step("the pill after the chord");
+    await journey.scanned("the collapsed pill");
 
     await page.keyboard.press(TOGGLE_CHORD);
     await tabShown(page, /^Log/);
     await onSelectedTab(page);
     await journey.step("the selected tab after the chord again");
+    await journey.scanned("the dock opened again on the Log tab");
 
     await journey.finish();
   });
@@ -106,11 +108,13 @@ test.describe("J-TABS: the tablist reaches every tab by its keys, and Tab leaves
   test("ArrowRight reaches every tab, ArrowLeft comes back, Home and End jump, Tab moves on", async ({ page, backlog }) => {
     const journey = await openFromTheHost(page, backlog);
     await onTab(page, FIRST_TAB);
+    await journey.scanned(`the ${FIRST_TAB} tab`);
 
     for (const name of TAB_NAMES.slice(1)) {
       await page.keyboard.press("ArrowRight");
       await onTab(page, name);
       await journey.step(`ArrowRight to ${name}`);
+      await journey.scanned(`the ${name} tab`);
     }
     for (const name of TAB_NAMES.slice(0, -1).reverse()) {
       await page.keyboard.press("ArrowLeft");
@@ -156,6 +160,7 @@ test.describe("J-TOOLBAR: every toolbar control and the separator by keyboard (D
     await page.keyboard.press("Enter");
     await lensOn(page);
     await journey.step("Enter on Lens");
+    await journey.scanned("the lens on");
     await page.keyboard.press("Escape");
     await expect(dock(page).getByRole("button", { name: "Lens" })).toHaveAttribute("aria-pressed", "false");
     await onButton(page, "Lens");
@@ -170,14 +175,17 @@ test.describe("J-TOOLBAR: every toolbar control and the separator by keyboard (D
     await onButton(page, "Theme: light");
     await journey.step("Enter: light");
     expect(await surface(page)).toBe(SURFACE.light);
+    await journey.scanned("the theme forced light");
     await page.keyboard.press("Enter");
     await onButton(page, "Theme: dark");
     await journey.step("Enter: dark");
     expect(await surface(page)).toBe(SURFACE.dark);
+    await journey.scanned("the theme forced dark");
     await page.keyboard.press("Space");
     await onButton(page, "Theme: system");
     await journey.step("Space: system");
     expect(await surface(page)).toBe(SURFACE.light);
+    await journey.scanned("the theme following the system");
 
     // The placement moves the dock and keeps focus on its own control, which now names the other placement.
     await page.keyboard.press("Tab");
@@ -186,6 +194,7 @@ test.describe("J-TOOLBAR: every toolbar control and the separator by keyboard (D
     await page.keyboard.press("Enter");
     await onButton(page, "Dock to the bottom");
     await journey.step("Enter: docked right");
+    await journey.scanned("the dock on the right");
     const right = await dock(page).boundingBox();
     const viewport = page.viewportSize();
     expect(right?.width, "the right dock is its default 420 px wide").toBe(420);

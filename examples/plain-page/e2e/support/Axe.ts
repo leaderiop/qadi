@@ -1,0 +1,266 @@
+/**
+ * The one axe scan every plain-page spec and journey runs, inside the island's own shadow roots, at WCAG 2.0, 2.1 and 2.2 A
+ * and AA (ADR-QD-242, DVISL-04; DVVER-02, INV-QD-517).
+ *
+ * `AxeBuilder.include({ fromShadowDom })` names a host and then a selector inside its open root, so the scan reads the
+ * island and never the hostile page around it: the page's own elements break rules on purpose. The roots are every root the
+ * island draws: the dock's, the lens overlay's and the sandbox banner's, each its own host. The rule set and the scope are the
+ * whole claim and neither is narrowed to make a state pass. Each state is scanned in both colour schemes, because the light
+ * and the dark token sets each have to meet the contrast rules.
+ *
+ * Axe also reports an `incomplete` result: a node it could not decide (colour contrast over an overlapped or
+ * translucent surface is the usual one, and the dock is a fixed overlay with a fade and a top-layer popover).
+ * An undecided node is not a pass, so each one fails the scan unless `INCOMPLETE_ACCEPTED` names its rule, its
+ * target, axe's words and why a person has checked it instead, or the measured scroll-edge rule accepts it.
+ *
+ * Moved here from `a11y.spec.ts` unchanged, so every journey calls the same scan (through `Journey.scanned`).
+ *
+ * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+export const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+/**
+ * The `incomplete` results a person has checked and accepted: the rule, a fragment of the node's target, the
+ * words axe gave for not deciding, and the reason. A row is added only with a reason a reviewer can read back,
+ * and a result no row matches fails the scan.
+ *
+ * Measured with the island at `wcag22aa` on 2026-12-06: no violation, and these `incomplete` results and no
+ * other, in both schemes.
+ */
+export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
+  readonly rule: string;
+  readonly target: string;
+  readonly summary: RegExp;
+  readonly reason: string;
+}> = [
+  {
+    rule: "color-contrast",
+    target: '[role="gridcell"]',
+    summary: /partially obscured|overlapped|too short/,
+    reason:
+      "A body row is absolutely positioned inside a scrolled rowgroup, so axe cannot resolve the background of a row whose box lies " +
+      "outside the visible part of it and reports it overlapped or partially obscured, and it will not judge the one- or two-digit " +
+      "milliseconds text. The dock's colour pairs, in both schemes, are computed from its tokens by " +
+      "`packages/devtools-ui/test/styles/theme.contrast.test.ts`, and the rows in view are decided by this same scan.",
+  },
+  {
+    rule: "color-contrast",
+    target: 'button[data-focus="lens"] > span[aria-hidden="true"]',
+    summary: /only non-text characters/,
+    reason:
+      "The Lens button's glyph is an `aria-hidden` icon with no words in it, so there is no text for a text ratio to judge; the " +
+      "button's own name and its boundary are decided by the other rules of this scan.",
+  },
+  {
+    rule: "color-contrast",
+    target: ".qd-node-mark",
+    summary: /only non-text characters/,
+    reason:
+      "A requirement's status mark is a one-character glyph (a tick, a cross or a dot) with no word in it, so there is no text for a " +
+      "text ratio to judge, and its tone is one of the dock's token colours, whose pairs `theme.contrast.test.ts` computes.",
+  },
+  {
+    rule: "label-content-name-mismatch",
+    target: 'button[aria-label="Collapse to pill"]',
+    summary: /visible text is part of the accessible name/,
+    reason:
+      "The button's visible content is the symbol \u2014, which carries no word for the name to contain; label in name (2.5.3) " +
+      "is about a text label, and a symbol is not one.",
+  },
+];
+
+/**
+ * A scroll-edge cut, accepted by measuring it and never by naming a selector (owner decision, 2026-12-10).
+ *
+ * Where a scrolling area's edge (or the viewport edge) cuts a node, axe cannot hit-test the cut part and reports the node
+ * `partially obscured`. The result is accepted only when the page confirms both halves of that reading for the node's own
+ * target: its box straddles an edge of the client box of a scrolling ancestor, or of the viewport, and the element hit at
+ * every sampled point of the node's part inside that box is the node, a descendant or one of its own ancestors (a scroll clip), so no
+ * other element overlaps it. A node wholly inside every such box, wholly outside them, or covered by another element
+ * still fails, on any selector. The dock's colour pairs, in both schemes, are computed from its tokens by
+ * `theme.contrast.test.ts`, and the lines in view are decided by this same scan.
+ */
+const SCROLL_EDGE_CUT = { rule: "color-contrast", summary: /partially obscured/ } as const;
+
+/** axe nests the selectors of one shadow chain in an array inside the target; flattened, each is resolved in the root of the one before. */
+const selectorsOf = (target: ReadonlyArray<unknown>): ReadonlyArray<string> =>
+  target.flatMap((part) => (Array.isArray(part) ? selectorsOf(part) : [String(part)]));
+
+/**
+ * Measures, in the page, whether each target (one selector per shadow level, as axe reports it) is a node a scroll edge
+ * cuts and nothing overlaps. A target that cannot be resolved is not accepted.
+ */
+const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+  page.evaluate((all) => {
+    const resolve = (selectors: ReadonlyArray<string>): Element | null => {
+      let scope: Document | ShadowRoot | null = document;
+      let found: Element | null = null;
+      for (const selector of selectors) {
+        found = scope === null ? null : scope.querySelector(selector);
+        if (found === null) return null;
+        scope = found.shadowRoot;
+      }
+      return found;
+    };
+    const parentOf = (element: Element): Element | null => {
+      if (element.parentElement !== null) return element.parentElement;
+      const root = element.getRootNode();
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+    const isAncestor = (maybe: Element, element: Element): boolean => {
+      for (let up = parentOf(element); up !== null; up = parentOf(up)) if (up === maybe) return true;
+      return false;
+    };
+    const viewport = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    // The client boxes that can cut a node: each scrolling ancestor's, and the viewport's.
+    const edgesOf = (element: Element) => {
+      const boxes = [viewport];
+      for (let up = parentOf(element); up !== null; up = parentOf(up)) {
+        const style = getComputedStyle(up);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const rect = up.getBoundingClientRect();
+        boxes.push({
+          left: rect.left + up.clientLeft,
+          top: rect.top + up.clientTop,
+          right: rect.left + up.clientLeft + up.clientWidth,
+          bottom: rect.top + up.clientTop + up.clientHeight,
+        });
+      }
+      return boxes;
+    };
+    // The element a person would hit at a point: through each open shadow root down to the innermost one.
+    const hitAt = (x: number, y: number): Element | null => {
+      let top: Element | undefined = document.elementsFromPoint(x, y)[0];
+      while (top?.shadowRoot) {
+        const inner: Element | undefined = top.shadowRoot.elementsFromPoint(x, y)[0];
+        if (inner === undefined) break;
+        top = inner;
+      }
+      return top ?? null;
+    };
+    return all.map((selectors) => {
+      const node = resolve(selectors);
+      if (node === null) return false;
+      const box = node.getBoundingClientRect();
+      return edgesOf(node).some((edge) => {
+        const part = {
+          left: Math.max(box.left, edge.left),
+          top: Math.max(box.top, edge.top),
+          right: Math.min(box.right, edge.right),
+          bottom: Math.min(box.bottom, edge.bottom),
+        };
+        if (part.right <= part.left || part.bottom <= part.top) return false;
+        const straddles = box.top < edge.top || box.bottom > edge.bottom || box.left < edge.left || box.right > edge.right;
+        if (!straddles) return false;
+        // Nine points across the part, so an element over one corner of it is found as surely as one over its middle.
+        return [0.1, 0.5, 0.9].every((fx) =>
+          [0.1, 0.5, 0.9].every((fy) => {
+            const hit = hitAt(part.left + (part.right - part.left) * fx, part.top + (part.bottom - part.top) * fy);
+            // Nothing hit at all (a point past the document's last pixel) is nothing overlapping.
+            return hit === null || node.contains(hit) || isAncestor(hit, node);
+          }),
+        );
+      });
+    });
+  }, targets);
+
+/** The dock's root: the island's host on the page's mount point, then the element that holds everything in it. */
+export const DOCK_ROOT = ["#dock-mount > div", ".qd-root"] as const;
+
+/** The lens overlay's root, on `body`, outside the dock's. */
+export const OVERLAY_ROOT = [".qd-lens-host", ".qd-lens-overlay"] as const;
+
+/** The sandbox banner's root: its own host on `body`, outside the dock's and the overlay's, then the region it draws. */
+export const BANNER_ROOT = [".qd-banner-host", ".qd-banner"] as const;
+
+/** Every root the island draws, by the name a failure gives it. */
+const ROOTS: ReadonlyArray<readonly [string, readonly [string, string]]> = [
+  ["dock", DOCK_ROOT],
+  ["lens", OVERLAY_ROOT],
+  ["banner", BANNER_ROOT],
+];
+
+/** The hosts of every root, the ones the animation wait asks. */
+const HOSTS = ROOTS.map(([, root]) => root[0]).join(", ");
+
+/**
+ * The violations and the undecided nodes in one root, as `rule: selector` lines so a failure names what broke.
+ *
+ * It waits for every running animation first: the dock fades in over 120 ms, and a colour read mid-fade is a blend
+ * of the text and the page behind it, which axe then judges as if it were the colour the dock is drawn in.
+ */
+export const violationsIn = async (page: Page, root: readonly [string, string]): Promise<ReadonlyArray<string>> => {
+  await page.evaluate(async (selector) => {
+    // `document.getAnimations()` does not reach into a shadow root, so each root is asked for its own.
+    const hosts = document.querySelectorAll(selector);
+    const roots = Array.from(hosts, (host) => host.shadowRoot).filter((found) => found !== null);
+    await Promise.all(roots.flatMap((found) => found.getAnimations()).map((animation) => animation.finished));
+  }, HOSTS);
+  const results = await new AxeBuilder({ page }).include({ fromShadowDom: [root[0], root[1]] }).withTags(TAGS).analyze();
+  // A scan that checked nothing would pass vacuously.
+  expect(results.passes.length, `axe checked rules in ${root.join(" >> ")}`).toBeGreaterThan(0);
+  const violations = results.violations.flatMap((violation) =>
+    violation.nodes.map((node) => `${violation.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`),
+  );
+  const undecided: string[] = [];
+  for (const incomplete of results.incomplete) {
+    const open = incomplete.nodes.filter((node) => {
+      const target = node.target.join(" >> ");
+      return !INCOMPLETE_ACCEPTED.some(
+        (row) => row.rule === incomplete.id && target.includes(row.target) && row.summary.test(node.failureSummary ?? ""),
+      );
+    });
+    const cut =
+      incomplete.id === SCROLL_EDGE_CUT.rule
+        ? await cutByScrollEdge(
+            page,
+            open.map((node) => selectorsOf(node.target)),
+          )
+        : [];
+    open.forEach((node, index) => {
+      if (cut[index] === true && SCROLL_EDGE_CUT.summary.test(node.failureSummary ?? "")) return;
+      undecided.push(`incomplete ${incomplete.id}: ${node.target.join(" >> ")} (${node.failureSummary ?? ""})`);
+    });
+  }
+  return [...violations, ...undecided];
+};
+
+/** The colour schemes every state is scanned in, in this order. */
+const SCHEMES = ["light", "dark"] as const;
+
+/**
+ * Scans every root the island draws and the page shows (its inner element rendered: a root with nothing drawn has nothing for
+ * axe to check) in the light and then the dark scheme, by `page.emulateMedia`, and puts the scheme the page had back. It fails
+ * on any violation or unaccepted incomplete result, each line naming the root, the scheme, the rule and the target, and fails
+ * when no root is drawn at all, so a state that lost the island cannot pass as scanned.
+ */
+export const scanBoth = async (page: Page, where: string): Promise<void> => {
+  const drawn = await page.evaluate(
+    (roots) =>
+      roots.map(([, [host, inner]]) => {
+        const element = document.querySelector(host)?.shadowRoot?.querySelector(inner);
+        if (element === null || element === undefined) return false;
+        // A `display: contents` element has no box of its own, so what it draws is read through its contents.
+        const contents = document.createRange();
+        contents.selectNodeContents(element);
+        return element.getClientRects().length > 0 || contents.getClientRects().length > 0;
+      }),
+    ROOTS,
+  );
+  const present = ROOTS.filter((_, index) => drawn[index] === true);
+  expect(present.length, `${where}: the island draws a root to scan`).toBeGreaterThan(0);
+  const wasDark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const found: Array<string> = [];
+  for (const colorScheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme });
+    for (const [name, root] of present) {
+      for (const line of await violationsIn(page, root)) found.push(`${name} root (${root.join(" >> ")}), ${colorScheme}: ${line}`);
+    }
+  }
+  await page.emulateMedia({ colorScheme: wasDark ? "dark" : "light" });
+  expect(found, `${where}: axe at the five tags in every root, both schemes`).toEqual([]);
+};

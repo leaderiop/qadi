@@ -18,11 +18,15 @@
  *
  * The scrolling-ancestor walk crosses each shadow root to its host, so the dock's own boxes and the page's both count.
  *
+ * `scanned(where)` runs the one axe scan of `support/Axe.ts` over every root the island draws in the state the journey has
+ * reached, in both colour schemes.
+ *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { watchPolicy } from "../dock.ts";
+import { scanBoth } from "./Axe.ts";
 
 /**
  * Where a step reads focus: the dock's root (the default), the lens overlay's root, the sandbox banner's root, or the host
@@ -47,6 +51,11 @@ export interface Excuse {
 export interface Journey {
   /** Asserts the focused element of `options.root` (the dock's by default) is there, ringed and wholly in view. */
   readonly step: (where: string, options?: StepOptions) => Promise<void>;
+  /**
+   * Scans every root the island draws in the state the journey has reached, in the light and the dark scheme, with the one
+   * axe scan (`support/Axe.ts`); `where` names the state in a failure (DVVER-02, INV-QD-517).
+   */
+  readonly scanned: (where: string) => Promise<void>;
   /** Excuses one failure from every later step, recorded on the test's annotations each time it is used. */
   readonly excuse: (excuse: Excuse) => void;
   /** Asserts the page raised no policy violation, logged no console error and took no trusted pointer event. */
@@ -217,5 +226,7 @@ export const startJourney = async (page: Page): Promise<Journey> => {
     expect(pointers, "the journey took no trusted pointer event").toEqual([]);
   };
 
-  return { step, excuse, finish };
+  const scanned = (where: string): Promise<void> => scanBoth(page, where);
+
+  return { step, scanned, excuse, finish };
 };
