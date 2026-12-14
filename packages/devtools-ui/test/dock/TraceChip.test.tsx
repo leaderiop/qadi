@@ -61,7 +61,7 @@ describe("the trace-id chip (DVJOIN-01, BEH-QD-1073)", () => {
     expect(byId(dock, "qadi-inspector-trace-chip")?.contains(copyButton(dock))).toBe(true);
   });
 
-  it("describes the action by a hidden span in the same root, mirrored in its title", async () => {
+  it("describes the action by a hidden span in the same root, and by no `title` beside it (BEH-QD-1077)", async () => {
     const dock = await selectedDock();
     const button = copyButton(dock);
     const described = button.getAttribute("aria-describedby") ?? "";
@@ -70,7 +70,7 @@ describe("the trace-id chip (DVJOIN-01, BEH-QD-1073)", () => {
     const span = dock.root.querySelector(`#${described}`);
     expect(span?.textContent).toBe(dockText.joins.copyTraceDescription);
     expect(span?.classList.contains("qd-visually-hidden")).toBe(true);
-    expect(button.getAttribute("title")).toBe(dockText.joins.copyTraceDescription);
+    expect(button.hasAttribute("title")).toBe(false);
   });
 });
 

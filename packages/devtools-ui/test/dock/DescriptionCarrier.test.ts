@@ -2,9 +2,10 @@
  * One description carrier per element (BEH-QD-1077): an element with `aria-describedby` carries no `title`, so a reader
  * hears its sentence once. The rule is read over the Log's grid, and shown to report a planted element first.
  */
-import { CausedBy, dockText, erasedText } from "@qadi/devtools";
+import { CausedBy, dockText, entryKey, erasedText } from "@qadi/devtools";
 import type { CommandIndex } from "@qadi/devtools";
 import { beforeEach, describe, expect, it } from "vitest";
+import { inAct } from "./act.ts";
 import { bodyRows, decisionRecord, mountOpen } from "../support/fixtures.ts";
 import type { MountedDock } from "../support/mountDock.ts";
 
@@ -90,5 +91,23 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
     expect(pair?.getAttribute("title")).toBe(PAIR_HINT);
     expect(pair?.hasAttribute("aria-describedby")).toBe(false);
     expect(doubleCarriers(logOf(dock))).toEqual([]);
+  });
+});
+
+describe("the Inspector carries each description once (BEH-QD-1077)", () => {
+  it("draws the Trace sub-view of a traced entry with the copy button's hidden description and no `title`", async () => {
+    const dock = await mountOpen([traced()]);
+    const [row] = dock.model.dock.getSnapshot().rows;
+    if (row === undefined) throw new Error("expected a timeline entry");
+    await inAct(() => dock.model.dock.select(entryKey(row.entry)));
+    await inAct(() => dock.within.getByRole("tab", "Trace").click());
+    const copy = dock.root.querySelector<HTMLElement>("[data-testid=qadi-trace-copy]");
+
+    expect(dock.within.getByRole("tab", "Trace").getAttribute("aria-selected")).toBe("true");
+    expect(describing(dock, copy)?.textContent).toBe(dockText.joins.copyTraceDescription);
+    expect(copy?.hasAttribute("title")).toBe(false);
+    const inspector = dock.root.querySelector("[data-testid=qadi-inspector]");
+    if (inspector === null) throw new Error("expected the Inspector");
+    expect(doubleCarriers(inspector)).toEqual([]);
   });
 });

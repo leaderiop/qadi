@@ -368,7 +368,7 @@ function TraceChipRow(props: {
   };
   return (
     <div className="qd-insp-trace" data-testid="qadi-inspector-trace-chip">
-      <button className="qd-button" type="button" data-testid="qadi-trace-copy" aria-describedby={described} title={chip.description} onClick={copy}>
+      <button className="qd-button" type="button" data-testid="qadi-trace-copy" aria-describedby={described} onClick={copy}>
         {chip.action}
       </button>
       <span className="qd-visually-hidden" id={described}>
