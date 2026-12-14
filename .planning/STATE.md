@@ -4,19 +4,19 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: Not started
-status: planning
-stopped_at: Phase 127 complete, ready to plan Phase 128
-last_updated: "2026-12-14T00:03:35.345Z"
+current_plan: 2
+status: executing
+stopped_at: Completed 128-01-PLAN.md
+last_updated: "2026-12-14T01:54:27.229Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: cc94d87ccb9f07e6b800b9d8c6f035f059511510
+state_head: 5547f42d7df6209ed3a71d05c34de0d4d7505bb4
 progress:
   total_phases: 9
   completed_phases: 8
-  total_plans: 232
-  completed_plans: 232
-  percent: 89
+  total_plans: 272
+  completed_plans: 233
+  percent: 86
 ---
 
 # Project State
@@ -31,12 +31,12 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: Not started
-Total Plans in Phase: 34
-Status: Ready to plan
+Current Plan: 2
+Total Plans in Phase: 40
+Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
 
-Progress: [█████████░] 89%
+Progress: [█████████░] 86%
 
 
 ## Performance Metrics
@@ -1293,6 +1293,7 @@ Progress: [█████████░] 89%
 | Phase 127 P36 | 16 min | 3 tasks | 16 files |
 | Phase 127 P37 | 2h 15m | 3 tasks | 17 files |
 | Phase 127 P38 | 13 min | 3 tasks | 2 files |
+| Phase 128 P01 | 10 min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2498,6 +2499,8 @@ Progress: [█████████░] 89%
 - [Phase 127]: 127-36: qadi mcp's description is true in both modes (read-only unless --dev-writes adds the in-memory draft tools against a development server); eight breaking paragraphs across the four changesets, each with its own 0.13 guide section
 - [Phase 127]: 127-37: equivalent and unreachable mutants are recorded with reasons in the SUMMARY, never suppressed; no source changed, no floor or threshold lowered; the measured commit is 0df1dac44 (127-37-mutation.sha)
 - [Phase 127]: Gate 14 calls every value phase 127 published from @qadi/devtools (joins, runPins, PIN_TEXT_BOUND, simulate, remedyRunOf, RemedyRun, CatalogueWire) through the packed root
+- [Phase 128]: 128-01: ADR-QD-251 and feed.criteria.json (F1 to F5, 17 judged measures, 14 records) committed together before any harness; owner flag 2 on the F2 to F5 bounds settled under the standing rule, a bound now changes only by a superseding ADR
+- [Phase 128]: 128-01: plain-page check baseline 29 s at base 7931441 (D-09 budget reference); UI ledger L-01 to L-98 (41 fixed, 42 open, 15 recorded); L-25 (Next lens over an empty registry) left open because 128-UI-SPEC's target reverses the owner's 2026-12-07 acceptance
 
 ### Pending Todos
 
@@ -2630,8 +2633,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-13T14:51:47.064Z
-Stopped at: Phase 127 complete, ready to plan Phase 128
+Last session: 2026-12-14T01:54:20.141Z
+Stopped at: Completed 128-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
