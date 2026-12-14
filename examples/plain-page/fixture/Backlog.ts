@@ -15,7 +15,8 @@
  *
  * Every tenth decision (not a copy) carries a deterministic trace id and span id, as a record evaluated under a real tracer
  * does. Decision {@link INSPECTED_DENIAL} and its client copy are a denial under a two-leaf `allOf` whose second leaf was never
- * asked, so its Why not lists a branch the trace leaves unmeasured. And the diagnostics route answers, under the same cookie,
+ * asked, so its Why not lists a branch the trace leaves unmeasured; decision 40 re-asks decision 30's question and is answered
+ * the other way ({@link REASKED}), so the two can be compared. And the diagnostics route answers, under the same cookie,
  * a reading whose port-call log holds the calls of decision 0's evaluation ({@link diagnosticsReading}).
  *
  * Example code under Node, read by `vite.config.ts` and by the specs; never packed. Not a library decode site: the cookie
@@ -120,6 +121,13 @@ const spanIdOf = (i: number): string => `5ba7${String(i).padStart(12, "0")}`;
  */
 export const INSPECTED_DENIAL = 20;
 
+/**
+ * One question asked twice in the same environment with the opposite answer: decision `again` re-asks decision `first`'s
+ * question (its subject and resource) and is answered the other way, so marking `first` as point A and comparing at `again`
+ * lists one changed question. Both are traced; their client copies follow them.
+ */
+export const REASKED = { first: 30, again: 40 } as const;
+
 const inspectedPolicy = allOf([policy, hasRole("editor")]);
 const LACKS_READ = "subject lacks permission 'doc:read'";
 const inspectedTrace: DenyingTrace = {
@@ -144,9 +152,13 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
   const random = seeded(fixture.seed);
   const out: Array<StoredRecord> = [];
   let drawn = { subject: "", allowed: true };
+  let first = drawn;
   for (let i = 0; i < fixture.backlog; i += 1) {
     // A copy is the same evaluation seen by the client: the same subject and verdict, so it draws nothing.
     if (!isCopy(i)) drawn = { subject: `u-${fixture.ns}-${String(Math.floor(random() * 8))}`, allowed: random() < 0.7 };
+    // The re-asked question: the first asking's subject, answered the other way (the draws above still run, so the rest stay).
+    if (i === REASKED.first) first = drawn;
+    if (i === REASKED.again) drawn = { subject: first.subject, allowed: !first.allowed };
     const evaluation = isCopy(i) ? i - 1 : i;
     const inspected = evaluation === INSPECTED_DENIAL;
     const evaluationId = evaluationIdOf(fixture.ns, evaluation);
@@ -165,7 +177,7 @@ export const backlogRecords = (fixture: BacklogFixture): ReadonlyArray<StoredRec
           subjectId,
           policy: inspected ? inspectedPolicy : policy,
           action: "read",
-          resource: { id: `doc-${String(i)}` },
+          resource: { id: `doc-${String(evaluation === REASKED.again ? REASKED.first : i)}` },
           outcome: new Decided({ decision }),
           ...(isTraced(i) ? { traceId: traceIdOf(i), spanId: spanIdOf(i) } : {}),
         }),
