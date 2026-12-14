@@ -1,10 +1,10 @@
 ---
 schema_version: 1
-open_count: 2
+open_count: 4
 waived_count: 0
 fixed_count: 5
-total_count: 7
-last_updated: 2026-12-10T04:28:52.318Z
+total_count: 9
+last_updated: 2026-12-14T05:48:21.259Z
 ---
 
 # Broken Windows Ledger
@@ -22,6 +22,8 @@ last_updated: 2026-12-10T04:28:52.318Z
 | 5 | 125 | stub | packages/devtools/src/model/PolicyDiff.ts |  | policyDiff's structural list is always empty until plan 125-15 reads the two explanations aligned by path | fixed |  | 2026-12-09T02:50:42.312Z | 2026-12-09T02:58:53.085Z |
 | 6 | 126 | deviation | packages/devtools-ui/src/dock/panels/AccessForm.tsx |  | Typed-subject card edits the id only: no roles, permissions or attributes chips, and no Observed resources select (no model reading of logged resources exists) | fixed |  | 2026-12-10T01:22:52.187Z | 2026-12-10T02:25:29.564Z |
 | 7 | 126 | stub | packages/devtools-ui/src/sandbox/SandboxLive.ts | 14 | the live sandbox controller's commands answer Done and do nothing until plan 24 wires the controller to a binding's seam | open |  | 2026-12-10T04:28:52.318Z |  |
+| 8 | 128 | unmet-truth | examples/plain-page/e2e/journeys/access.spec.ts |  | Access matrix states (finished, scrolled, cell selected) not scanned: matrix gridcell names omit the visible DENY/ERROR word (axe label-content-name-mismatch, WCAG 2.5.3); changing matrixText.cellName needs owner approval of MT14's pinned names; row 1's rowheader also reads 'partially overlaps other elements' in view | open |  | 2026-12-14T05:48:21.088Z |  |
+| 9 | 128 | unmet-truth | examples/plain-page/e2e/journeys/sandbox.spec.ts |  | BANNER_ROOT never scanned on the plain page: no sandbox can start there (L-112), so the banner is not drawn; the started-sandbox banner scan belongs to the Effect UI newsroom's development project (plan 21) | open |  | 2026-12-14T05:48:21.259Z |  |
 
 ````json
 [
@@ -113,6 +115,32 @@ last_updated: 2026-12-10T04:28:52.318Z
     "status": "open",
     "reason": "",
     "recorded_at": "2026-12-10T04:28:52.318Z",
+    "resolved_at": null,
+    "milestone": "v1.16"
+  },
+  {
+    "id": 8,
+    "kind": "unmet-truth",
+    "phase": "128",
+    "file": "examples/plain-page/e2e/journeys/access.spec.ts",
+    "line": null,
+    "description": "Access matrix states (finished, scrolled, cell selected) not scanned: matrix gridcell names omit the visible DENY/ERROR word (axe label-content-name-mismatch, WCAG 2.5.3); changing matrixText.cellName needs owner approval of MT14's pinned names; row 1's rowheader also reads 'partially overlaps other elements' in view",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-14T05:48:21.088Z",
+    "resolved_at": null,
+    "milestone": "v1.16"
+  },
+  {
+    "id": 9,
+    "kind": "unmet-truth",
+    "phase": "128",
+    "file": "examples/plain-page/e2e/journeys/sandbox.spec.ts",
+    "line": null,
+    "description": "BANNER_ROOT never scanned on the plain page: no sandbox can start there (L-112), so the banner is not drawn; the started-sandbox banner scan belongs to the Effect UI newsroom's development project (plan 21)",
+    "status": "open",
+    "reason": "",
+    "recorded_at": "2026-12-14T05:48:21.259Z",
     "resolved_at": null,
     "milestone": "v1.16"
   }
