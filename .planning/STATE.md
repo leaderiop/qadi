@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 21
+current_plan: 22
 status: executing
-stopped_at: Completed 128-20-PLAN.md
-last_updated: "2026-12-14T08:49:52.797Z"
+stopped_at: Completed 128-21-PLAN.md
+last_updated: "2026-12-14T09:40:38.986Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 5e9f5ddf21979bd70c81e9848208f3629449b056
+state_head: ef66ff0ba44a94e3daaa7d1d40b333cb47b2ca77
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 252
+  completed_plans: 253
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 21
+Current Plan: 22
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1313,6 +1313,7 @@ Progress: [█████████░] 89%
 | Phase 128 P18 | 11 min | 3 tasks | 11 files |
 | Phase 128 P19 | 35min | 3 tasks | 13 files |
 | Phase 128 P20 | 52 min | 5 tasks | 16 files |
+| Phase 128 P21 | 47 min | 3 tasks | 19 files |
 
 ## Accumulated Context
 
@@ -2561,6 +2562,9 @@ Progress: [█████████░] 89%
 - [Phase 128]: Focus on open waits for the renderer's first commit: an Effect Deferred on IslandInput (committed) completed from Dock's first layout effect; FOCUS_FRAMES removed (BEH-QD-1079, owner approval 2)
 - [Phase 128]: Axe's undecided contrast over a gradient is decided from a capture with the text hidden (measuredContrast), never by selector (owner approval 4); the three INCOMPLETE_ACCEPTED rows are gone
 - [Phase 128]: The plain page's Silent card is reached by page.clock install before load and fastForward after streamConnected; W-LOG and W-1280 run at backlog 0
+- [Phase 128]: 128-21: the Effect UI newsroom's scan and judge are copies of the plain page's; a row of INCOMPLETE_ACCEPTED is matched against axe's own node.html too, and the dock host is devtools-host or devtools-apart-host
+- [Phase 128]: 128-21: newsroom journeys find Log rows by evaluation id or trace, never by aria-rowindex (the log caps at 500)
+- [Phase 128]: 128-21: L-112 and L-116 resolved (newsroom sandbox-keyboard.spec.ts; one keyboard case in Next's dev/sandbox.spec.ts); L-118 recorded; a label inside a pressed button takes the on-accent ink
 
 ### Pending Todos
 
@@ -2694,8 +2698,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T08:49:51.057Z
-Stopped at: Completed 128-20-PLAN.md
+Last session: 2026-12-14T09:40:36.344Z
+Stopped at: Completed 128-21-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
