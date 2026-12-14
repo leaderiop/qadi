@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 13
+current_plan: 14
 status: executing
-stopped_at: Completed 128-12-PLAN.md
-last_updated: "2026-12-14T05:11:40.717Z"
+stopped_at: Completed 128-13-PLAN.md
+last_updated: "2026-12-14T05:50:05.758Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: c32983b642697b8a897dd463307b38d21023895b
+state_head: ce25a155dacfff83ecc1c4059b6f9bb7379441bd
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 244
+  completed_plans: 245
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 13
+Current Plan: 14
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1305,6 +1305,7 @@ Progress: [█████████░] 89%
 | Phase 128 P10 | 16 min | 3 tasks | 11 files |
 | Phase 128 P11 | 16 min | 3 tasks | 13 files |
 | Phase 128 P12 | 8 min | 3 tasks | 7 files |
+| Phase 128 P13 | 36 min | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -2535,6 +2536,8 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-11: The plain page's linked guard, questions and invalidate live behind gate=linked, because two pre-phase specs pin exactly one lens box on the default page; J-LENS loads /?gate=linked
 - [Phase 128]: 128-11: Stop matrix and Stop who can are reached in development under a Slow fault; production cannot hold a run (L-114)
 - [Phase 128]: 128-12: the lens popover's sandbox holds are unreachable on every example host today (plain page refuses a sandbox, L-112; Effect UI gates are not locatable, BEH-QD-954); J-LENS asserts no hold in either build, and the holds are open ledger row L-116 for the owner
+- [Phase 128]: Axe: an undecided colour-contrast result on a node a scrolling area cut or scrolled out is decided in view (scrolled there, scanned, scrolled back), never accepted; a node in a scrolling grid or cut only by the viewport is never scrolled to (128-13)
+- [Phase 128]: Unreached policy nodes are drawn in --qd-muted ink, not at 0.55 opacity; the Raw JSON and exported-test pre blocks carry role=region (128-13)
 
 ### Pending Todos
 
@@ -2634,6 +2637,7 @@ Progress: [█████████░] 89%
 - [Phase 124 transition]: Why not, verified remedies behind a guarded `/__remedies` route (default read AND remedies, ADR-QD-246 rev 1.5), the Trace and Sequence views, Changes between two log points, Effect UI time travel per recorded root, and `dockText` in `@qadi/devtools`
 - [Phase 124] Review closed: 1 critical, 23 warnings, 22 info; 45 fixed in three fixer passes, IN-03 no change (necessity); owner rounds H to M approved six pre-phase expectation changes; regression at 8e2517aeb's parent d6d991181: every `pnpm check` step exit 0, nine mutation runs 92.19–98.97; verification 7/7, owner validation passed (Sequence view with port calls, 280 px lens popover and calibration-refusal title not checked by eye); security 50/50 closed; validation compliant; UI review 17/24, its nine fixes applied.
 - [Phase 124] Commit 7627a54e5 does not compile on its own (the helper lands in the next commit); the Next e2e in `pnpm check` runs on the committed ports 3211/3212, so run the gate only while the owner's tunnel is down.
+- 128-13: Access matrix states unscanned until the owner approves new matrix cell names (MT14): gridcell names omit the visible DENY/ERROR word (WCAG 2.5.3)
 
 ### Roadmap Evolution
 
@@ -2667,8 +2671,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T05:11:39.130Z
-Stopped at: Completed 128-12-PLAN.md
+Last session: 2026-12-14T05:50:03.154Z
+Stopped at: Completed 128-13-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
