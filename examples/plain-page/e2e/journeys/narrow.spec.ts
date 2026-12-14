@@ -238,3 +238,77 @@ test.describe("J-NARROW at W-280: 1280 × 800, the dock moved right and sized to
     await walk(page, narrow, false);
   });
 });
+
+/** A header cell's text and the box it has: R6 reads that the text needs no more than the box. */
+interface HeaderReading {
+  readonly text: string;
+  readonly scrollWidth: number;
+  readonly clientWidth: number;
+}
+
+/** The Log grid's shown column headers (a hidden column's is not drawn), in order. */
+const logHeaders = (page: Page): Promise<ReadonlyArray<HeaderReading>> =>
+  dock(page)
+    .getByRole("grid", { name: "Decisions" })
+    .evaluate((grid) =>
+      Array.from(grid.querySelectorAll<HTMLElement>('[role="columnheader"]'))
+        .filter((cell) => cell.getClientRects().length > 0)
+        .map((cell) => ({ text: (cell.textContent ?? "").trim(), scrollWidth: cell.scrollWidth, clientWidth: cell.clientWidth })),
+    );
+
+test.describe("W-LOG: the Log's nine column headers read whole at 720, 800 and 900 px (BEH-QD-1078, R6)", () => {
+  test.use({ viewport: { width: 720, height: 800 } });
+
+  test("every shown header's text fits its cell at each width", async ({ page, backlog }) => {
+    const journey = await openFromTheHost(page, backlog);
+    for (const width of [720, 800, 900]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(async () => (await dock(page).boundingBox())?.width, { message: `the bottom dock follows the ${String(width)} px viewport` }).toBe(width);
+      const headers = await logHeaders(page);
+      test.info().annotations.push({
+        type: `W-LOG ${String(width)} px`,
+        description: headers.map((header) => `${header.text} ${String(header.clientWidth)}/${String(header.scrollWidth)}`).join(", "),
+      });
+      expect(headers.map((header) => header.text), `${String(width)} px: nine columns, no cause column on this page`).toHaveLength(9);
+      for (const header of headers) {
+        expect(header.scrollWidth, `${String(width)} px: the ${header.text} header's text fits its cell`).toBeLessThanOrEqual(header.clientWidth);
+      }
+    }
+    await journey.finish();
+  });
+});
+
+test.describe("W-1280: the Log in the default 320 px bottom dock (BEH-QD-1078; 124's toolbar)", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test("the Log toolbar is one control row, and the grid shows at least four whole rows", async ({ page, backlog }) => {
+    const journey = await openFromTheHost(page, backlog);
+    const toolbar = dock(page).locator(".qd-log-toolbar");
+    // Read as `policies-toolbar.spec.ts` reads its toolbar: every control's top lies within the first control's height.
+    const tops = await toolbar.evaluate((node) =>
+      Array.from(node.children)
+        .map((child) => child.getBoundingClientRect())
+        .filter((rect) => rect.width > 0 && rect.height > 0)
+        .map((rect) => ({ top: rect.top, height: rect.height })),
+    );
+    const first = tops[0];
+    expect(first, "the toolbar has controls").toBeDefined();
+    for (const control of tops) {
+      expect(control.top, "each control starts on the first control's row").toBeGreaterThanOrEqual((first?.top ?? 0) - 0.5);
+      expect(control.top, "each control starts on the first control's row").toBeLessThan((first?.top ?? 0) + (first?.height ?? 0));
+    }
+    const whole = await dock(page)
+      .getByRole("grid", { name: "Decisions" })
+      .evaluate((grid) => {
+        const box = grid.getBoundingClientRect();
+        const header = grid.querySelector('[role="row"]')?.getBoundingClientRect();
+        const top = header === undefined ? box.top : header.bottom;
+        const bottom = box.top + grid.clientTop + grid.clientHeight;
+        return Array.from(grid.querySelectorAll(".qd-row--body"))
+          .map((row) => row.getBoundingClientRect())
+          .filter((rect) => rect.top >= top - 0.5 && rect.bottom <= bottom + 0.5).length;
+      });
+    expect(whole, "at least four whole rows below the header").toBeGreaterThanOrEqual(4);
+    await journey.finish();
+  });
+});

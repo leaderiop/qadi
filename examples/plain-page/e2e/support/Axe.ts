@@ -31,6 +31,17 @@ export const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
  * Measured with the island at `wcag22aa` on 2026-12-06: no violation, and these `incomplete` results and no
  * other, in both schemes.
  */
+/**
+ * Why a tab over a tablist's edge shade is accepted undecided (BEH-QD-1078, R5): measured 2026-12-14, the sections' tabs, their
+ * counts and the Inspector's sub-view tabs, each reported with axe's words for a background it cannot compute.
+ */
+const UNDER_THE_EDGE_SHADE =
+  "R5's edge shade is a background gradient on `.qd-tablist` and `.qd-subtabs`, and axe computes no colour under a gradient, so " +
+  "every tab that leaves its own background transparent (all but the selected one, which paints `--qd-surface`) and its count " +
+  "are undecided. A tab's text sits on the tablist's `--qd-raised`: the shade is `--qd-space-md` wide, a tab's own inline " +
+  "padding, so it lies under a tab's text only where the scroller's edge already cuts that tab. `muted on raised` and " +
+  "`text on raised` are computed in both schemes by `theme.contrast.test.ts`, and the selected tab is decided by this same scan.";
+
 export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
   readonly rule: string;
   readonly target: string;
@@ -99,6 +110,10 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "nothing hit at any of its points). The grid is never scrolled by this scan, because scrolling it moves the log's own " +
       "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
   },
+  { rule: "color-contrast", target: "#tab-", summary: /background gradient/, reason: UNDER_THE_EDGE_SHADE },
+  { rule: "color-contrast", target: "-subview-", summary: /background gradient/, reason: UNDER_THE_EDGE_SHADE },
+  // A one-character count over the gradient has no contrast axe can compute, which axe 4.14 words as text too short to judge.
+  { rule: "color-contrast", target: ".qd-tab-count", summary: /background gradient|too short to determine/, reason: UNDER_THE_EDGE_SHADE },
 ];
 
 /**

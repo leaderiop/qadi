@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.15                                            |
+> | Revision       | 1.16                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.16 (2026-12-14): BEH-QD-1078: the five layers as the background shorthand and its longhands, the reflow fixes the narrow journey found, W-1280's Log, and its tests (CCR-QD-603)<br>1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -1258,10 +1258,11 @@ REQUIREMENT: R4, where R3 fails, the scroller whose edge cuts a ring with a posi
              `scroll-padding: var(--qd-space-xs)`. No offset is changed to make a step pass.
 
 REQUIREMENT: R5, both tablists show that they scroll. `.qd-tablist` and `.qd-subtabs` MUST carry a CSS-only edge
-             shade on each side that has more tabs, and none on a side the list has reached: one `background`
-             declaration of a start and an end cover in `--qd-raised` attached `local`, over a start and an end
-             shade from `--qd-border-strong` to `transparent`, `--qd-space-md` wide, attached `scroll`, over the
-             base `--qd-raised`. No script, observer or class toggle draws it.
+             shade on each side that has more tabs, and none on a side the list has reached: five background
+             layers, a start and an end cover in `--qd-raised` attached `local`, over a start and an end shade
+             from `--qd-border-strong` to `transparent`, `--qd-space-md` wide, attached `scroll`, over the base
+             `--qd-raised`, declared as the `background` shorthand for the base and its longhands after it for
+             the four gradients. No script, observer or class toggle draws it.
 
 REQUIREMENT: R6, the Log's headers at 720 to 900 px. At W-LOG every Log column header's text MUST be wholly shown
              (each `columnheader` cell's `scrollWidth` at most its `clientWidth`), with nine columns and with ten.
@@ -1278,12 +1279,29 @@ the content and hide a shade exactly when that end is reached; a tab clipped mid
 sits under a visible shade on its side, so the clip reads as more tabs that way. In forced colours the shade is dropped and
 the platform scrollbar is the cue (BEH-QD-1076).
 
+What the narrow journey found and the island now does: the Log grid keeps a header and four rows (`.qd-grid-wrap`'s
+`min-height`, the matrix box's 144 px floor), so a 320 px dock whose toolbars wrap scrolls its body to the grid instead of
+drawing it 0 px tall; a filter segment wraps its buttons (`.qd-segment`) instead of passing a 280 px dock's edge; below a
+400 px container a panel's padding is `--qd-space-sm`, so the matrix box holds its 144 px row header and one whole 112 px
+column; `.qd-dock-body`, `.qd-inspector` and `.qd-pins` take R4's `scroll-padding`; and a chip editor (the Access form's and
+the subject card's) scrolls its focused input back into its scroller's view, the nearest way, after a new chip wraps its row
+and moves it, because the browser does not scroll a focused element that layout moved (R2).
+
+At W-1280, with the default 320 px bottom dock, the Log toolbar is one control row and the grid shows at least four whole
+rows.
+
 **Tests**:
 
-- `packages/devtools-ui/test/styles/Stylesheet.test.ts`: the tablists' four-layer background, the `-2px` offsets and any
-  `scroll-padding` R4 adds.
-- `examples/plain-page/e2e/journeys/narrow.spec.ts`: R1 to R3 at W-320 and W-280 on every tab, the computed
-  `background-image` of both tablists, and R6 at W-LOG.
+- `packages/devtools-ui/test/styles/Reflow.test.ts`: the tablists' five-layer background, no rule hiding the scrollbar, the
+  Log grid's floor, the wrapping segment, the panel's padding below 400 px and every `scroll-padding` R4 added.
+- `packages/devtools-ui/test/styles/Stylesheet.test.ts`: the `-2px` offsets.
+- `packages/devtools-ui/test/dock/ChipInView.test.ts`: a chip editor's focused input asks to be scrolled into view after
+  Enter adds a chip, and an unfocused one never does.
+- `examples/plain-page/e2e/journeys/narrow.spec.ts`: in both builds, R1 to R3 at W-320 and W-280 (reached by keyboard) across
+  every section tab, the Log's grid, the Inspector's sub-tablist and `Test` toolbar, a Pins card and the Access grid; the
+  sub-tablist scrolling at W-320 and four gradients in both tablists' computed `background-image`; R6 at W-LOG with nine
+  columns; and the Log toolbar and grid at W-1280. The ten-column case of R6 is read where a page has a join, in the Effect
+  UI newsroom's journeys.
 
 ## BEH-QD-1079: Opening the dock focuses the selected tab after the renderer's first commit
 
