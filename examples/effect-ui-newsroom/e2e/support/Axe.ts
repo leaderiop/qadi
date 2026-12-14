@@ -125,7 +125,9 @@ const elementsMatching = (page: Page, nodes: ReadonlyArray<{ readonly html: stri
         ({ all, rows }) =>
           all.map((html) => {
             const parsed = document.createElement("template");
-            parsed.innerHTML = html;
+            // Without its `style` attributes, which no row names: parsing one is a `style-src-attr` violation on a page served under
+            // `style-src 'self'` (the CLI-served page), in any document of the page, and the scan must raise none of its own.
+            parsed.innerHTML = html.replace(/\sstyle="[^"]*"/g, "");
             const element = parsed.content.firstElementChild;
             return rows.map((row) => {
               try {
@@ -701,7 +703,7 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
     const hosts = document.querySelectorAll(selector);
     const roots = Array.from(hosts, (host) => host.shadowRoot).filter((found) => found !== null);
     await Promise.all(roots.flatMap((found) => found.getAnimations()).map((animation) => animation.finished));
-  }, HOSTS);
+  }, `${HOSTS}, ${root[0]}`);
   const results = await new AxeBuilder({ page }).include({ fromShadowDom: [root[0], root[1]] }).withTags(TAGS).analyze();
   // A scan that checked nothing would pass vacuously.
   expect(results.passes.length, `axe checked rules in ${root.join(" >> ")}`).toBeGreaterThan(0);
@@ -764,6 +766,12 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
   return [...violations, ...undecided];
 };
 
+/** Where {@link scanBoth} finds the dock's host when the page is not the newsroom's own. */
+export interface ScanOptions {
+  /** The dock's host selector (the island's host element), in place of the newsroom's: the CLI-served page mounts it on `body`. */
+  readonly dockHost?: string;
+}
+
 /** The colour schemes every state is scanned in, in this order. */
 const SCHEMES = ["light", "dark"] as const;
 
@@ -773,7 +781,10 @@ const SCHEMES = ["light", "dark"] as const;
  * on any violation or unaccepted incomplete result, each line naming the root, the scheme, the rule and the target, and fails
  * when no root is drawn at all, so a state that lost the island cannot pass as scanned.
  */
-export const scanBoth = async (page: Page, where: string): Promise<void> => {
+export const scanBoth = async (page: Page, where: string, options?: ScanOptions): Promise<void> => {
+  const dockHost = options?.dockHost;
+  const roots: typeof ROOTS =
+    dockHost === undefined ? ROOTS : ROOTS.map(([name, root]) => [name, name === "dock" ? ([dockHost, root[1]] as const) : root] as const);
   const drawn = await page.evaluate(
     (roots) =>
       roots.map(([, [host, inner]]) => {
@@ -784,9 +795,9 @@ export const scanBoth = async (page: Page, where: string): Promise<void> => {
         contents.selectNodeContents(element);
         return element.getClientRects().length > 0 || contents.getClientRects().length > 0;
       }),
-    ROOTS,
+    roots,
   );
-  const present = ROOTS.filter((_, index) => drawn[index] === true);
+  const present = roots.filter((_, index) => drawn[index] === true);
   expect(present.length, `${where}: the island draws a root to scan`).toBeGreaterThan(0);
   const wasDark = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
   const found: Array<string> = [];

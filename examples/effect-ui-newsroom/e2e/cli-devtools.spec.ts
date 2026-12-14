@@ -15,11 +15,15 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { cliText, dockText, sandboxText } from "@qadi/devtools";
+import { devtoolsPath } from "@qadi/http";
 import { karimPoliticsDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
 import { SESSION_COOKIE } from "../src/server/session.ts";
 import { startEdgeUpstream } from "./support/EdgeUpstream.ts";
 import type { EdgeUpstream } from "./support/EdgeUpstream.ts";
+import { startJourney } from "./support/Journey.ts";
+import type { Journey } from "./support/Journey.ts";
+import { TAB_NAMES, TOGGLE_CHORD, tabShown } from "./support/Keys.ts";
 import { runDevtools, startDevtools } from "./support/QadiProcess.ts";
 import type { RunningQadi } from "./support/QadiProcess.ts";
 import { quietFor } from "./support/Waits.ts";
@@ -121,6 +125,75 @@ const openServed = async (page: Page, link: string): Promise<Locator> => {
   await expect(dock).toBeVisible({ timeout: 20_000 });
   await expect(dock.locator(".qd-strip-item--source")).toContainText("stream · connected", { timeout: 15_000 });
   return dock;
+};
+
+/**
+ * The served dock's host: the island's own element, which the served page mounts on its `body`, beside the hosts the lens overlay
+ * and the sandbox banner put there. The keyboard judge and the axe scan read the dock's root through it.
+ */
+const SERVED_DOCK_HOST = "body > div:not(.qd-lens-host, .qd-banner-host)";
+
+/**
+ * The grant probes the newsroom's production server does not mount (`allowInProduction: ["decisions", "diagnostics"]`), as the
+ * served dock asks them through the proxy's first upstream: each is answered 404, the dock's designed reading of an absent grant,
+ * and only those failed loads are not counted as a journey's console errors.
+ */
+const UNMOUNTED = [devtoolsPath("remedies", "/u/0"), devtoolsPath("whoCan", "/u/0"), devtoolsPath("whyNot", "/u/0")];
+
+/** What is focused in the served dock's root, read through the root; `undefined` when focus is not in the dock. */
+interface Focused {
+  readonly role: string | null;
+  readonly focus: string | null;
+  readonly label: string;
+  readonly selected: string | null;
+  readonly sectionTab: boolean;
+}
+
+const focusedServed = (page: Page): Promise<Focused | undefined> =>
+  page.locator(SERVED_DOCK_HOST).evaluate((host) => {
+    const active = host.shadowRoot?.activeElement;
+    if (active === null || active === undefined) return undefined;
+    return {
+      role: active.getAttribute("role"),
+      focus: active.getAttribute("data-focus"),
+      label: (active.getAttribute("aria-label") ?? active.textContent ?? "").trim(),
+      selected: active.getAttribute("aria-selected"),
+      sectionTab: active.closest('[role="tablist"]')?.getAttribute("aria-label") === "Qadi devtools sections",
+    };
+  });
+
+/** Focus is on the served dock's selected section tab whose name starts with `name`. */
+const onSelectedTab = (page: Page, name: string): Promise<void> =>
+  expect
+    .poll(
+      async () => {
+        const who = await focusedServed(page);
+        return who?.sectionTab === true && who.selected === "true" && who.label.startsWith(name);
+      },
+      { message: `focus is on the selected ${name} tab` },
+    )
+    .toBe(true);
+
+/**
+ * Opens the link with the keyboard judge installed, waits for the stream connected, and opens the dock by the chord. The served
+ * page opens the dock itself once it has loaded, focus on the selected Log tab, so the chord first closes it to its pill and then
+ * opens it again, focus back on the selected Log tab; every stop is judged.
+ */
+const openByChord = async (page: Page, link: string): Promise<{ readonly journey: Journey; readonly dock: Locator }> => {
+  const journey = await startJourney(page, { dockHost: SERVED_DOCK_HOST });
+  const dock = await openServed(page, link);
+  await onSelectedTab(page, "Log");
+  await journey.step("the selected Log tab the served page opened the dock on");
+  await page.keyboard.press(TOGGLE_CHORD);
+  await expect(dock).toHaveCount(0);
+  await expect.poll(async () => (await focusedServed(page))?.focus, { message: "focus is on the pill" }).toBe("pill");
+  await journey.step("the chord closes the dock to its pill");
+  await page.keyboard.press(TOGGLE_CHORD);
+  await expect(dock).toBeVisible();
+  await onSelectedTab(page, "Log");
+  await journey.step("the chord opens the dock again");
+  await tabShown(page, "Log");
+  return { journey, dock };
 };
 
 /** Every `qadi` this case started, stopped at its end by its own pid. */
@@ -332,5 +405,30 @@ test.describe("qadi devtools in front of the newsroom's production server (DVCLI
     expect(refused.stderr).toContain(cliText.duplicateEnvironment(1, 2, "Server"));
     // Nothing was served: no link was printed, so there is nothing to open.
     expect(refused.stdout).toBe("");
+  });
+});
+
+test.describe("qadi devtools by keyboard and axe, the production dock it serves (DVVER-01, DVVER-02; INV-QD-517, INV-QD-518)", () => {
+  test("every tab of the served dock once by keyboard from the chord, each stop judged and each tab scanned in both schemes", async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(180_000);
+    const qadi = await startDevtools([UPSTREAM], await editorHeaders(request));
+    started.push(qadi);
+    const { journey, dock } = await openByChord(page, qadi.link);
+
+    // The served dock's sections are the dock's own, every one of them.
+    await expect(dock.getByRole("tablist", { name: "Qadi devtools sections" }).getByRole("tab")).toHaveCount(TAB_NAMES.length);
+    const [first, ...rest] = TAB_NAMES;
+    await journey.scanned(`the ${first ?? ""} tab`);
+    for (const name of rest) {
+      await page.keyboard.press("ArrowRight");
+      await onSelectedTab(page, name);
+      await journey.step(`ArrowRight to ${name}`);
+      await tabShown(page, name);
+      await journey.scanned(`the ${name} tab`);
+    }
+    await journey.finish({ unmounted: UNMOUNTED });
   });
 });

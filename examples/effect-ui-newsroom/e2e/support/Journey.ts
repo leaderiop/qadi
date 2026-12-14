@@ -130,8 +130,19 @@ interface Reading {
 /** The binding the pointer guard reports through. */
 const POINTER_BINDING = "__qadiJourneyPointer";
 
+/** Where a journey finds the dock when the page is not the newsroom's own. */
+export interface JourneyOptions {
+  /**
+   * The dock's host selector (the island's host element), in place of {@link DOCK_HOST}: the page `qadi devtools` serves mounts
+   * the dock on its `body`. Every `step` in the dock's root and every `scanned` reads it.
+   */
+  readonly dockHost?: string;
+}
+
 /** Installs the judge on `page`; call it before the page's first `goto`. */
-export const startJourney = async (page: Page): Promise<Journey> => {
+export const startJourney = async (page: Page, options?: JourneyOptions): Promise<Journey> => {
+  const dockHost = options?.dockHost;
+  const hosts: Readonly<Record<Exclude<JourneyRoot, "host">, string>> = dockHost === undefined ? HOSTS : { ...HOSTS, dock: dockHost };
   const policy = await watchPolicy(page);
   const pointers: Array<string> = [];
   await page.exposeFunction(POINTER_BINDING, (type: unknown) => {
@@ -249,7 +260,7 @@ export const startJourney = async (page: Page): Promise<Journey> => {
         }
         return { found: undefined, who, ring, outside };
       },
-      { root, selector: root === "host" ? undefined : HOSTS[root], islands: Object.values(HOSTS).join(", ") },
+      { root, selector: root === "host" ? undefined : hosts[root], islands: Object.values(hosts).join(", ") },
     );
 
   const excuses: Array<Excuse> = [];
@@ -289,7 +300,7 @@ export const startJourney = async (page: Page): Promise<Journey> => {
     expect(pointers, "the journey took no trusted pointer event").toEqual([]);
   };
 
-  const scanned = (where: string): Promise<void> => scanBoth(page, where);
+  const scanned = (where: string): Promise<void> => scanBoth(page, where, dockHost === undefined ? undefined : { dockHost });
 
   return { step, scanned, excuse, finish };
 };
