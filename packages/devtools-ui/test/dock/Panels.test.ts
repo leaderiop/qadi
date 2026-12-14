@@ -252,6 +252,15 @@ describe("the Roles tab renders today's role viewer inside the island (DVISL-05,
     expect(text(empty.panel.querySelector("[data-testid=qadi-roles-empty]"))).toContain("not something the log can observe");
   });
 
+  it("exposes the chosen role on its chip as aria-pressed, true on the chosen chip and false on the others (ledger L-107)", async () => {
+    const { dock, panel } = await showing(/^Roles/, { catalogue: { roles: [editor, commenter] } });
+    const pressed = (root: Element): ReadonlyArray<string | null> =>
+      Array.from(root.querySelectorAll("[data-testid=qadi-role-chip]")).map((chip) => chip.getAttribute("aria-pressed"));
+    expect(pressed(panel)).toEqual(["true", "false"]);
+    await inAct(() => panel.querySelectorAll<HTMLElement>("[data-testid=qadi-role-chip]")[1]?.click());
+    expect(pressed(dock.within.getByRole("tabpanel"))).toEqual(["false", "true"]);
+  });
+
   it("states the parent names the role graph dropped, and follows a configure of them", async () => {
     const { dock, panel } = await showing(/^Roles/, { catalogue: { roles: [editor] }, unknownParents: ["ghost", "phantom"] });
     expect(text(panel.querySelector("[data-testid=qadi-unknown-parents]"))).toBe(

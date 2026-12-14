@@ -116,6 +116,7 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
               key={candidate.name}
               className={position === index ? "qd-button qd-button--on" : "qd-button"}
               type="button"
+              aria-pressed={position === index}
               data-testid="qadi-role-chip"
               onClick={() => choice.choose(candidate)}
             >

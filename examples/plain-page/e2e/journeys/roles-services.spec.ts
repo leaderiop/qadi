@@ -43,13 +43,12 @@ test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01
     await page.keyboard.press("Shift+Tab");
     expect(await onStop(stops, 2), "Shift+Tab from the separator is on the last chip").toBe(true);
     await journey.step("Shift+Tab to the reader chip");
-    // The chosen chip is read from its class: a chip carries no `aria-pressed` today (ledger L-107, closed by the fix wave, which
-    // asserts it here).
+    // The chosen chip says so on itself: `aria-pressed` is true on it and false on every other chip (ledger L-107).
     await page.keyboard.press("Enter");
     await expect(shown).toHaveText("reader");
     expect(await onStop(stops, 2), "Enter keeps focus on the reader chip").toBe(true);
-    await expect(chips.nth(1)).toHaveClass(/qd-button--on/);
-    await expect(chips.nth(0)).not.toHaveClass(/qd-button--on/);
+    await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(chips.nth(0)).toHaveAttribute("aria-pressed", "false");
     await journey.step("Enter on the reader chip");
     await journey.scanned("the Roles tab showing reader");
     await page.keyboard.press("Shift+Tab");
@@ -58,7 +57,8 @@ test.describe("J-ROLES and J-SERVICES: the enumerated tabs by keyboard (DVVER-01
     await page.keyboard.press("Space");
     await expect(shown).toHaveText("editor");
     expect(await onStop(stops, 1), "Space keeps focus on the editor chip").toBe(true);
-    await expect(chips.nth(0)).toHaveClass(/qd-button--on/);
+    await expect(chips.nth(0)).toHaveAttribute("aria-pressed", "true");
+    await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "false");
     await journey.step("Space on the editor chip");
 
     await journey.finish();
