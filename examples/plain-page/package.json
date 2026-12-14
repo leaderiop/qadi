@@ -8,6 +8,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "vite build",
+    "build:dev": "NODE_ENV=development vite build --mode development --outDir dist-dev",
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm build && node ../../scripts/check-bundle-sentinel.mjs dist && playwright install --with-deps chromium && playwright test"

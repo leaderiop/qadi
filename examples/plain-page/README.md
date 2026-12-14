@@ -23,7 +23,9 @@ never relaxed to make the page render.
 The page calls `mountDevtools(host, { url: "/api", source, gates })` and nothing else decides how it loads: the
 package's `imports` map does (`#mount`).
 
-- **Development** (`vite`, which resolves the `development` condition): the eager mount draws the pill at once.
+- **Development** (`vite`, which resolves the `development` condition, or `pnpm build:dev`, which builds `dist-dev` under it and
+  is served by `vite preview --outDir dist-dev --port 3232` under the same policy): the eager mount draws the pill at once, and
+  `#sandbox`, `#timeTravel` and `#joins` resolve to their live modules.
 - **Production** (`vite build`, served by `vite preview` on port 3231): the on-demand mount draws nothing at load, so the
   page is Dormant. The toggle chord (`Alt+Shift+KeyQ`) makes one request to `/api/__diagnostics`; only a 200 whose body
   decodes loads the dock's own chunk, and a 403 loads nothing and shows nothing. The preview stands in for a host's
@@ -94,5 +96,7 @@ three-engine measurement is in the phase's threat model.
 | `e2e/production.spec.ts` | The page is Dormant at load; the chord opens it through the probe. The three style policies above hold with the counts stated; the lens overlay from the lazily loaded chunk renders styled with no violation; focus stays where the viewer moved it during the probe, and otherwise lands on the selected tab; the network holds no renderer before the 200 or after a 403; the page's global property names and symbols are the same after the dock loads; the Sandbox tab's panel holds only `The sandbox is available in development builds only.` with no control, and no script response holds `qadi-sandbox-live` (ADR-QD-248). |
 | `e2e/csp-and-modal.spec.ts` | The pill, the open dock and the lens overlay render styled under `style-src 'self'` with no violation; a policy violation is observable, so a clean run is not vacuous; a host `showModal()` dialog puts the dock out of reach until it closes (the ADR's "Host modals"). |
 
-Chromium only, one worker, no retries, against the production build on port 3231. Every spec that needs the pill or the open dock
+Chromium only, one worker, no retries. The `production` project runs every spec against the production build on port 3231; the
+`development` project runs the specs under `e2e/journeys/` against the development build on port 3232, and
+`e2e/journeys/build.spec.ts` shows each project serves its own build. Every spec that needs the pill or the open dock
 sets the `qadi-probe` cookie, presses the chord and waits for the dock (`openDock`, and `showPill` to collapse it again).

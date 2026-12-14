@@ -96,8 +96,14 @@ const devtoolsRoutes: Plugin = {
   },
 };
 
-export default defineConfig({
+/**
+ * The development build (`pnpm build:dev`, ADR-QD-251) names the `development` condition itself, so `#mount`, `#sandbox`,
+ * `#timeTravel` and `#joins` resolve to their live modules; every other mode keeps Vite's default conditions. Its preview
+ * is the same server on 3232 (`vite preview --outDir dist-dev --port 3232`), under the same policy and middleware.
+ */
+export default defineConfig(({ mode }) => ({
   build: { outDir: "dist", manifest: true },
   plugins: [devtoolsRoutes],
   preview: { host: "127.0.0.1", port: PORT, strictPort: true },
-});
+  ...(mode === "development" ? { resolve: { conditions: ["module", "browser", "development"] } } : {}),
+}));
