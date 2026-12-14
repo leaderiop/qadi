@@ -74,6 +74,20 @@ const nextOption = async (page: Page, select: Locator): Promise<void> => {
   await expect(select).toHaveValue(next.value);
 };
 
+/**
+ * The rail button at `index` is the selected one: it carries the selected class and `aria-current="true"`, and no other rail
+ * button carries an `aria-current` (BEH-QD-1076; the class draws the forced-colours bar, the attribute states it).
+ */
+const railSelected = async (rail: Locator, index: number): Promise<void> => {
+  await expect(rail.nth(index)).toHaveClass(/qd-rail-item--selected/);
+  const count = await rail.count();
+  await expect
+    .poll(() => rail.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-current"))), {
+      message: `rail button ${String(index + 1)} alone is aria-current="true"`,
+    })
+    .toEqual(Array.from({ length: count }, (_, at) => (at === index ? "true" : null)));
+};
+
 /** Enter on `Run the diff`, then the finished run's summary heading takes focus and the polite region says its sentence. */
 const runToSummary = async (page: Page, journey: Journey, heard: (sentence: string) => Promise<void>, finds?: string): Promise<void> => {
   await page.keyboard.press("Enter");
@@ -113,9 +127,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     expect(names.at(-1), "the declared docReview is the rail's last").toBe("docReviewnever evaluated");
     await page.keyboard.press("Enter");
     await expect(rail.last()).toBeFocused();
-    // The selection is read from the class: the selected button carries no `aria-current` today (ledger L-106, closed by the fix
-    // wave, which asserts it here).
-    await expect(rail.last()).toHaveClass(/qd-rail-item--selected/);
+    await railSelected(rail, names.length - 1);
     await journey.step("Enter on the declared docReview");
     await journey.scanned("the declared docReview in the Tree view");
 
@@ -146,7 +158,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     // A draft of docRead: its JSON, edited by keyboard and loaded.
     await pressUntil(page, journey, "Shift+Tab", "the rail's docRead", (who) => (who?.label ?? "").startsWith("docRead"));
     await page.keyboard.press("Enter");
-    await expect(rail.first()).toHaveClass(/qd-rail-item--selected/);
+    await railSelected(rail, 0);
     await journey.step("Enter on docRead");
     await pressUntil(page, journey, "Tab", dockText.diff.json, named(dockText.diff.json));
     await press(page, journey, dockText.diff.json);

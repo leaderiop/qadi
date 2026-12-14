@@ -3,8 +3,8 @@
  *
  * The page is put in forced colours before it loads (`page.emulateMedia({ forcedColors: "active" })`), and the journey walks
  * J-TABS and the states the Log and the Inspector show, reading the computed style of each Table A state it reaches: the
- * selected and the unselected tabs, the pressed buttons, each verdict tag and status dot tone in view and the separator on
- * every tab; a differing row, the selected row, the trace bars of decision 0's port calls and the focused separator on the
+ * selected and the unselected tabs, the pressed buttons, each verdict tag and status dot tone in view, the separator and the
+ * Policies rail's selected policy on every tab; a differing row, the selected row, the trace bars of decision 0's port calls and the focused separator on the
  * way. Each reading is compared with a probe element in the same root given the Table A rule's declarations and
  * `forced-color-adjust: none`, so the probe holds the rule's system colours as written. A stylesheet's text does not say
  * what the platform's forcing keeps; this reading does, and it is the arbiter of Table A (128-UI-SPEC "J-FC is the arbiter").
@@ -136,6 +136,9 @@ const expectShell = async (page: Page, where: string, seen: Set<string>): Promis
   for (const name of await expectEachDrawn(page, VERDICT, where)) seen.add(name);
   for (const name of await expectEachDrawn(page, DOT, where)) seen.add(name);
   await expectDrawn(host.locator(".qd-separator:not(:focus-visible)"), SEPARATOR, `${where}: the separator`);
+  if ((await expectDrawn(host.locator(".qd-rail-item--selected"), SELECTED_ROW, `${where}: the selected rail policy`)) > 0) {
+    seen.add("qd-rail-item--selected");
+  }
 };
 
 /** The tabs of the dock's own sections, by their visible names, in the tablist's order. */
@@ -241,7 +244,7 @@ test.describe("J-FC: under forced colours every Table A state the journey reache
     expect(await expectDrawn(dockHost(page).locator(".qd-separator"), SEPARATOR, "the separator after focus left it")).toBe(1);
 
     test.info().annotations.push({ type: "forced colours tones in view", description: [...seen].sort().join(" ") });
-    for (const name of ["qd-verdict--allow", "qd-verdict--deny", "qd-strip-dot--healthy"]) {
+    for (const name of ["qd-verdict--allow", "qd-verdict--deny", "qd-strip-dot--healthy", "qd-rail-item--selected"]) {
       expect(seen.has(name), `.${name} was in view and read`).toBe(true);
     }
     await journey.finish();
