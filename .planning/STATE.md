@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 22
+current_plan: 23
 status: executing
-stopped_at: Completed 128-21-PLAN.md
-last_updated: "2026-12-14T09:40:38.986Z"
+stopped_at: Completed 128-22-PLAN.md
+last_updated: "2026-12-14T09:55:46.154Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: ef66ff0ba44a94e3daaa7d1d40b333cb47b2ca77
+state_head: 19a221ff8871907a289e9f00c8503b509441c8f3
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 253
+  completed_plans: 254
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 22
+Current Plan: 23
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1314,6 +1314,7 @@ Progress: [█████████░] 89%
 | Phase 128 P19 | 35min | 3 tasks | 13 files |
 | Phase 128 P20 | 52 min | 5 tasks | 16 files |
 | Phase 128 P21 | 47 min | 3 tasks | 19 files |
+| Phase 128 P22 | 13 min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -2565,6 +2566,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-21: the Effect UI newsroom's scan and judge are copies of the plain page's; a row of INCOMPLETE_ACCEPTED is matched against axe's own node.html too, and the dock host is devtools-host or devtools-apart-host
 - [Phase 128]: 128-21: newsroom journeys find Log rows by evaluation id or trace, never by aria-rowindex (the log caps at 500)
 - [Phase 128]: 128-21: L-112 and L-116 resolved (newsroom sandbox-keyboard.spec.ts; one keyboard case in Next's dev/sandbox.spec.ts); L-118 recorded; a label inside a pressed button takes the on-accent ink
+- [Phase 128]: 128-22: the CLI-served dock opens itself on load, so its keyboard pass closes it to the pill and reopens it by the chord; the strip is read, not focused; the newsroom Axe.ts parses axe's element copy without style attributes so a strict style-src page sees no violation of the scan's own
 
 ### Pending Todos
 
@@ -2698,8 +2700,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T09:40:36.344Z
-Stopped at: Completed 128-21-PLAN.md
+Last session: 2026-12-14T09:55:43.574Z
+Stopped at: Completed 128-22-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
