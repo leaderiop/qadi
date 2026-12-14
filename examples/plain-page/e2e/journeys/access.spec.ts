@@ -240,6 +240,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     // Left out in production (ledger L-114): no fault holds the run, so Stop matrix is never drawn long enough to reach.
     await expect(stopMatrix).toHaveCount(0);
     await journey.step("Enter on Run matrix ends on its summary heading");
+    await journey.scanned("the matrix finished");
 
     // The group Matrix axes, then the grid by its keys.
     const axes = panel.getByRole("group", { name: dockText.matrix.axesGroup, exact: true });
@@ -259,6 +260,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await gridKey(page, journey, "Control+Home", { role: "columnheader", label: dockText.matrix.corner });
     await gridKey(page, journey, "ArrowRight", { role: "columnheader" });
     await gridKey(page, journey, "Control+End", { role: "gridcell" });
+    await journey.scanned("the matrix grid scrolled to its last cell");
     await page.keyboard.press("Enter");
     const cells = grid.getByRole("gridcell");
     await expect(cells.last()).toHaveAttribute("aria-selected", "true");
@@ -269,6 +271,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await expect(cells.last()).toHaveAttribute("aria-selected", "false");
     await journey.step("Space selects the cell before it");
     await expect(panel.getByTestId("qadi-matrix-pane-title")).toContainText("read");
+    await journey.scanned("a matrix cell selected, its pane shown");
 
     // Open in Simulator: the pane's button lands on the Simulator's tabpanel.
     const open = button(panel, "Open in Simulator");

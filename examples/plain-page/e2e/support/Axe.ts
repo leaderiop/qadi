@@ -99,6 +99,20 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "nothing hit at any of its points). The grid is never scrolled by this scan, because scrolling it moves the log's own " +
       "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
   },
+  {
+    rule: "color-contrast",
+    target: ".qd-matrix-rowhead",
+    summary: /partially overlaps other elements/,
+    reason:
+      "A matrix row header whose two lines of text straddle the bottom of the Access tabpanel's own box: the Access tab has no scroller " +
+      "of its own, so its tabpanel is as tall as the dock body and its content overflows it into the dock body's scroll (ledger L-113), " +
+      "and axe finds the tabpanel under one line and not under the other, so it reads the two stacks as an overlap. No scroll can move " +
+      "the header inside that box, so the in-view decision cannot settle it (measured 2026-12-14, production, row 1 at the matrix's " +
+      "finish: the header [17,675 257,720] scrolled into view, its lines [25,681 198,695] and [25,699 68,713], the tabpanel's box " +
+      "ending between them, and the header itself first at every point of both lines; its 600-weight 12 px text is rgb(20,22,26) on " +
+      "rgb(236,239,243) light, 15.7:1, and rgb(230,232,236) on rgb(28,31,38) dark, 13.4:1). Growing the tabpanel to its content " +
+      "instead was tried and refused: the focused tabpanel would then be taller than the dock body and never wholly in view.",
+  },
 ];
 
 /**
