@@ -1,7 +1,7 @@
 /**
- * The shell's keyboard journeys on a 5,042-row log, in both builds (DVVER-01; UI-SPEC J-OPEN).
+ * The shell's keyboard journeys on a 5,042-row log, in both builds (DVVER-01; UI-SPEC J-OPEN, J-TABS, J-TOOLBAR, J-MODAL).
  *
- * J-TABS, J-TOOLBAR and J-MODAL follow J-OPEN. Every key is pressed through `page.keyboard`, and every press is followed by the journey judge's `step`
+ * Every key is pressed through `page.keyboard`, and every press is followed by the journey judge's `step`
  * (`support/Journey.ts`): focus on an element of the root the step names, the island's ring on it, and the element and its
  * ring wholly in view. Each journey ends with `finish`: no policy violation, no console error, no pointer.
  *
@@ -65,6 +65,23 @@ const focusInPanel = (page: Page): Promise<"panel" | "inside" | "outside"> =>
     if (active.getAttribute("role") === "tabpanel") return "panel";
     return active.closest('[role="tabpanel"]') === null ? "outside" : "inside";
   });
+
+/**
+ * Whether the dock element `selector` names can take focus: the element is asked to focus by script and the answer is read
+ * back through the dock's root, after which focus is put back where it was. Under a host modal the dock is inert, so it
+ * cannot.
+ */
+const dockTakesFocus = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((target) => {
+    const root = document.querySelector("#dock-mount > div")?.shadowRoot;
+    const element = root?.querySelector(target);
+    if (root === null || root === undefined || !(element instanceof HTMLElement)) throw new Error(`no ${target} in the dock`);
+    const before = document.activeElement;
+    element.focus();
+    const took = root.activeElement === element;
+    if (took && before instanceof HTMLElement) before.focus();
+    return took;
+  }, selector);
 
 /** Focus is on the dock's selected tab: the state a toggle chord that opens the dock leaves (BEH-QD-1079). */
 const onSelectedTab = (page: Page): Promise<void> =>
@@ -268,6 +285,69 @@ test.describe("J-TOOLBAR: every toolbar control and the separator by keyboard (D
     await page.keyboard.press("End");
     await expect(separator).toHaveAttribute("aria-valuenow", (await separator.getAttribute("aria-valuemax")) ?? "");
     await journey.step("End on the separator");
+
+    await journey.finish();
+  });
+});
+
+test.describe("J-MODAL: a host modal makes the dock inert, and closing it gives the dock back (DVVER-01, ADR-QD-242 Host modals)", () => {
+  test("with the host's dialog open by keyboard the dock takes no focus and the chord moves none, and closing it restores both", async ({
+    page,
+    backlog,
+  }) => {
+    const journey = await openFromTheHost(page, backlog);
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(pill(page)).toBeVisible();
+    await onPill(page);
+    await journey.step("the pill after the chord");
+
+    // The host's dialog button is the last host control before the dock, so Shift+Tab reaches it from the pill.
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByTestId("open-host-dialog")).toBeFocused();
+    await journey.step("Shift+Tab to the host's dialog button", { root: "host" });
+    await page.keyboard.press("Enter");
+    const dialog = page.getByTestId("host-dialog");
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((node) => node.matches(":modal")), "the dialog is modal: showModal()").toBe(true);
+    await expect(page.getByTestId("close-host-dialog")).toBeFocused();
+    await journey.step("Enter opens the modal on its close button", { root: "host" });
+
+    // Tab stays inside the modal: its close button, then the browser's own stop, then the close button again; never the dock.
+    for (const press of [1, 2]) {
+      await page.keyboard.press("Tab");
+      expect(await focusedInDock(page), `Tab ${String(press)} inside the modal does not reach the dock`).toBeUndefined();
+    }
+    await expect(page.getByTestId("close-host-dialog")).toBeFocused();
+    await journey.step("Tab around the modal back to its close button", { root: "host" });
+    expect(await dockTakesFocus(page, '[data-focus="pill"]'), "the pill takes no focus under the modal").toBe(false);
+
+    // The chord is a window listener, so it still toggles the dock's state (ADR-QD-242 records it), but the dock it opens
+    // is inert under the modal: focus stays on the dialog and no tab can take it. The second chord collapses it again.
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(dock(page)).toHaveCount(1);
+    await expect(page.getByTestId("close-host-dialog")).toBeFocused();
+    expect(await focusedInDock(page), "the chord moved no focus into the dock").toBeUndefined();
+    await journey.step("the chord under the modal leaves focus on the dialog", { root: "host" });
+    expect(await dockTakesFocus(page, '[role="tab"][aria-selected="true"]'), "the selected tab takes no focus under the modal").toBe(false);
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(pill(page)).toBeVisible();
+    await expect(page.getByTestId("close-host-dialog")).toBeFocused();
+    await journey.step("the chord again under the modal leaves focus on the dialog", { root: "host" });
+
+    // The escape is the host's own: close the dialog by keyboard, and the dock answers the chord with focus again.
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId("open-host-dialog")).toBeFocused();
+    await journey.step("Enter closes the modal, focus back on its opener", { root: "host" });
+    expect(await dockTakesFocus(page, '[data-focus="pill"]'), "the pill takes focus once the modal has closed").toBe(true);
+    await page.keyboard.press(TOGGLE_CHORD);
+    await tabShown(page, /^Log/);
+    await onSelectedTab(page);
+    await journey.step("the chord after the modal opens the dock on the selected tab");
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(pill(page)).toBeVisible();
+    await onPill(page);
+    await journey.step("the chord again collapses it to the pill");
 
     await journey.finish();
   });
