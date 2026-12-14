@@ -66,6 +66,20 @@ const denied = (options: { readonly evaluationId: string; readonly at: number; r
 const labels = (sightings: ReadonlyArray<{ readonly label: string }>) =>
   sightings.map((s) => s.label);
 
+/** A policy equal to `hasPermission(read)` whose `permission` field counts each time a comparison or a hash reads it. */
+const counted = (reads: { count: number }): Policy => {
+  const base = hasPermission(read);
+  const policy = { ...base };
+  Object.defineProperty(policy, "permission", {
+    enumerable: true,
+    get: () => {
+      reads.count += 1;
+      return base.permission;
+    },
+  });
+  return policy;
+};
+
 describe("the assumption this module rests on", () => {
   it("Effect compares policies structurally, not by reference", () => {
     // If this ever became reference equality, every row of the rail would be a
@@ -237,6 +251,29 @@ describe("policiesSeen", () => {
 
     assert.strictEqual(policiesSeen(timeline)[0]?.firstAt, 100);
     assert.strictEqual(policiesSeen(timeline)[0]?.lastAt, 700);
+  });
+
+  /**
+   * The rail is recomputed on every frame that changes the log, over every held record. A walk that compared each
+   * held policy with this walk's own newest one did a deep comparison per held record per frame, and Effect's equality
+   * cache kept every pair it compared for as long as both policies lived: at 500 records/s on a 10,000-record log that
+   * was most of the dock's frame and about 27 MB the large-feed benchmark found held after the run (ADR-QD-251).
+   */
+  it("a recompute after one new record compares none of the policies it already matched", () => {
+    const reads = { count: 0 };
+    const held = fold(
+      Array.from({ length: 100 }, (_, i) => allowed({ evaluationId: `e${String(i)}`, at: i, policy: counted(reads) })),
+    );
+    assert.strictEqual(policiesSeen(held)[0]?.count, 100);
+
+    reads.count = 0;
+    const seen = policiesSeen(ingestAll(held, [allowed({ evaluationId: "e100", at: 100, policy: counted(reads) })]));
+    assert.deepStrictEqual(
+      seen.map((sighting) => sighting.count),
+      [101],
+    );
+    // The new record's policy is hashed and matched once; none of the hundred held before it is read again.
+    assert.isBelow(reads.count, 10);
   });
 });
 
