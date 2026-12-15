@@ -218,6 +218,17 @@ describe("survivingNeighbour: where focus goes when its entry is evicted (BEH-QD
     expect(survivingNeighbour("k5", before, before.slice(3))).toBe("k5");
   });
 
+  it("answers a focus that survived without building a set of the whole list (128-25 profile)", () => {
+    // Iterating the list is what a set of it costs; a surviving focus is found by index, and the list is never iterated.
+    const current = before.slice(3);
+    Object.defineProperty(current, Symbol.iterator, {
+      value: () => {
+        throw new Error("iterated the whole list");
+      },
+    });
+    expect(survivingNeighbour("k5", before, current)).toBe("k5");
+  });
+
   it("moves to the next newer surviving entry", () => {
     expect(survivingNeighbour("k5", before, ["k0", "k1", "k2", "k3", "k4", "k7", "k8"])).toBe("k7");
   });

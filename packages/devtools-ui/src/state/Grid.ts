@@ -206,8 +206,9 @@ export const survivingNeighbour = (
   currentKeys: ReadonlyArray<string>,
 ): string | undefined => {
   if (focus === undefined || currentKeys.length === 0) return undefined;
+  // The common case, on every update: the focus survived. Found by index, so no set of the whole list is built for it.
+  if (currentKeys.includes(focus)) return focus;
   const current = new Set(currentKeys);
-  if (current.has(focus)) return focus;
   const at = previousKeys.indexOf(focus);
   const newer = at < 0 ? undefined : previousKeys.slice(at + 1).find((key) => current.has(key));
   const older = at < 0 ? undefined : previousKeys.slice(0, at).findLast((key) => current.has(key));
