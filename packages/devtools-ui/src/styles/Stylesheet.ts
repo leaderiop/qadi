@@ -214,8 +214,9 @@ const LOG_FORCED: ReadonlyArray<string> = [
   `.qd-verdict--none { border: 1px dotted GrayText; }`,
 ];
 
-// The verdict track fits `NO DECISION`; the id takes a whole share, since an evaluation id is what a reader compares, and policy a 0.6 share (L-121).
-const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(0, 0.6fr)";
+// The verdict track fits `NO DECISION`; the id takes a whole share, since an evaluation id is what a reader compares, and policy a 0.6
+// share (L-121). Policy's floor is `auto`, which only its header raises, so at 720 px its share never cuts `POLICY` (R6).
+const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(auto, 0.6fr)";
 const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); }`,
   `.qd-lane-caption { margin: 0 0 var(--qd-space-xs); }`,
@@ -245,6 +246,7 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-col-ms { text-align: right; font-variant-numeric: tabular-nums; color: var(--qd-muted); }`,
   `.qd-col-id, .qd-col-policy, .qd-col-cause { color: var(--qd-muted); }`,
+  `.qd-row--header .qd-col-policy { min-width: max-content; }`,
   // The ms column is right-aligned and the pair column left-aligned; a step between them keeps MS and PAIR two words.
   `.qd-col-pair { padding-left: var(--qd-space-sm); }`,
   `.qd-point { margin-right: var(--qd-space-xs); color: var(--qd-text); background: transparent; border-color: var(--qd-border-strong); }`,

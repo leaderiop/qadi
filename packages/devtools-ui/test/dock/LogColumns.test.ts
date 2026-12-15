@@ -173,8 +173,10 @@ describe("the nine-column template and where its columns go (BEH-QD-986)", () =>
   const cols = (container?: string): string | undefined =>
     declarationsOf(ISLAND_CSS, ".qd-grid", container === undefined ? undefined : { container }).get("--qd-cols");
 
-  it("is nine tracks wide: `verdict` fits NO DECISION at 88px, `id` takes a whole share and `policy` 0.6 of one (L-121)", () => {
-    expect(cols()).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(0, 0.6fr)");
+  it("is nine tracks wide: `verdict` fits NO DECISION at 88px, `id` takes a whole share and `policy` 0.6 of one, floored by its header (L-121, R6)", () => {
+    expect(cols()).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(auto, 0.6fr)");
+    // Only the header raises the policy track's `auto` floor: every other cell's is 0, so a long policy name never widens it.
+    expect(declarationsOf(ISLAND_CSS, ".qd-row--header .qd-col-policy").get("min-width")).toBe("max-content");
   });
 
   it("drops `policy` below 720px, `ms` and `id` below 560px and `pair` below 400px, by container query only", () => {
