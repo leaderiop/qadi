@@ -45,13 +45,14 @@ describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
     expect(idCell?.hasAttribute("title")).toBe(false);
     expect(row.querySelector(".qd-col-policy")?.textContent).toBe("docs#abc");
 
-    // The resource cell carries the erased mark's description, out of its name, so a reader meets the sentence once.
-    const resourceCell = row.querySelector<HTMLElement>(".qd-col-resource");
-    const markDescription = resourceCell?.getAttribute("aria-describedby");
+    const mark = row.querySelector<HTMLElement>("[data-testid=qadi-erased-mark]");
+    const markDescription = mark?.getAttribute("aria-describedby");
     expect(markDescription).not.toBeNull();
-    expect(resourceCell?.querySelector(`#${markDescription ?? ""}`)?.textContent).toBe(erasedText({ resourceId: 1 }));
-    expect(resourceCell?.querySelector(`#${markDescription ?? ""}`)?.getAttribute("aria-hidden")).toBe("true");
-    expect(row.querySelector("[data-testid=qadi-erased-mark]")?.hasAttribute("aria-describedby")).toBe(false);
+    expect(mark?.querySelector(`#${markDescription ?? ""}`)?.textContent).toBe(erasedText({ resourceId: 1 }));
+    // The resource cell names the same sentence, out of its name, so a reader meets it once, as the cell's description.
+    const resourceCell = row.querySelector<HTMLElement>(".qd-col-resource");
+    expect(resourceCell?.getAttribute("aria-describedby")).toBe(markDescription);
+    expect(mark?.querySelector(`#${markDescription ?? ""}`)?.getAttribute("aria-hidden")).toBe("true");
 
     const plain = rowOf(bodyRows(dock), "ev-bare");
     expect(plain.querySelector(".qd-col-policy")?.textContent).toBe("inline");

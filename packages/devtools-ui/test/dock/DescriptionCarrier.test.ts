@@ -81,11 +81,11 @@ describe("the Log carries each description once (BEH-QD-1077)", () => {
     expect(describing(dock, cause)?.textContent).toBe(dockText.joins.description(publish));
     expect(describing(dock, cause)?.getAttribute("aria-hidden")).toBe("true");
     expect(cause?.hasAttribute("title")).toBe(false);
-    // The resource cell carries the mark's sentence as its description, out of its name, as the id and cause cells do: a
-    // description on the mark, a generic span, is one a screen reader may never announce.
+    // The resource cell names the mark's sentence as its description, out of its name, as the id and cause cells do: the
+    // description of the mark alone, a generic span, is one a screen reader may never announce.
     expect(describing(dock, resource)?.textContent).toBe(erasedText({ resourceId: 1 }));
     expect(describing(dock, resource)?.getAttribute("aria-hidden")).toBe("true");
-    expect(mark?.hasAttribute("aria-describedby")).toBe(false);
+    expect(describing(dock, mark)).toBe(describing(dock, resource));
     expect(resource?.hasAttribute("title")).toBe(false);
     expect(mark?.hasAttribute("title")).toBe(false);
     expect(doubleCarriers(dock.root)).toEqual([]);

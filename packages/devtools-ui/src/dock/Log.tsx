@@ -278,12 +278,12 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
       </Cell>
       <Cell column="subject">{view.subject}</Cell>
       <Cell column="action">{view.action}</Cell>
-      {/* The cell carries the erased mark's description, as the id cell carries its own: a description on the mark itself, a
-          generic span, is one a screen reader may never announce (BEH-QD-1077). */}
+      {/* The cell names the erased mark's sentence too, the way the id cell names its own: a screen reader may never announce
+          the description of the mark alone, a generic span (BEH-QD-1077). */}
       <Cell column="resource" describedBy={erasedDescribed}>
         {view.resource}
         {view.erased !== undefined && (
-          <span className="qd-muted" data-testid="qadi-erased-mark">
+          <span className="qd-muted" data-testid="qadi-erased-mark" aria-describedby={erasedDescribed}>
             {" (erased)"}
             {view.erasedDetail !== undefined && (
               <span className="qd-visually-hidden" id={erasedDescribed} aria-hidden="true">
