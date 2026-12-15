@@ -626,6 +626,8 @@ These are the owner's answers, binding for every plan; a plan that changes a pre
 7. **Log column tracks (2026-12-15, L-121).** Approved: the verdict track fits `NO DECISION` (88px), id `minmax(0, 1fr)`, policy `minmax(0, 0.6fr)`, overrides kept in step; the pre-phase pins at `LogColumns.test.ts:171-178` are updated. Record as "owner-approved expectation change (2026-12-15, item 7)".
 8. **The absent status dot (2026-12-15, L-08).** Approved: `.qd-strip-dot--absent` fills with `var(--qd-muted)`, not the deny colour; the pre-phase pin at `ShellStyles.test.ts:140` is updated. Record as "owner-approved expectation change (2026-12-15, item 8)".
 
+9. **Sentence-case dock button labels (2026-12-15, L-122).** Approved: every dock button label is sentence case (`Live`, `Clear view`, `Replay in simulator`, …), its words in `dockText`; the pre-phase pins that look buttons up by name (`Log.test.ts:258,260,326`, `ChangesPanel.test.ts:91`, `ported/Dock.test.ts:146-156`, `InspectorViews.test.ts:230`, `RemediesAbsent.test.ts:96`, `ported/Simulator.test.ts:68`, and any journey/e2e that names them) are updated. Record as "owner-approved expectation change (2026-12-15, item 9)".
+
 The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
