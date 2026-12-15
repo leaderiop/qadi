@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.6                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249; superseded in part by ADR-QD-252 (F3's question only) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.7 (2026-12-15): Sections j and l: the live phase starts on POST /api/__bench-live, and the root bench script carries --maxWorkers=6 (CCR-QD-622)<br>1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -215,8 +215,14 @@ Playwright config (`playwright.bench.config.ts`: one worker, Chromium headless, 
 preview, `127.0.0.1:3233`, so it measures the shipped mount end to end under the strict policy.
 
 The preview's decisions route, in a bench mode the bench cookie `qadi-bench` selects, serves the 5,000-record backlog of section c
-and then streams live records at 50 and at 500 records/s for 10 s each, deterministic (record `i` is the same in every run), through
-the real wire encoding and `sourceFromStream`. The measures are ADR-QD-242's: one in-page `requestAnimationFrame` sampler (the frame
+and then, once the harness posts `/api/__bench-live` (an exact `204`, sent when the backlog is drawn and a row focused), streams live
+records at 50 and at 500 records/s for 10 s each, deterministic (record `i` is the same in every run), through
+the real wire encoding and `sourceFromStream`.
+
+> Superseded 2026-12-15 (CCR-QD-622): "serves the 5,000-record backlog of section c and then streams live records". The live phase
+> waits for the harness's `POST /api/__bench-live` (`examples/plain-page/vite.config.ts`, `bench/feed.measure.ts`), so every run is
+> measured from the same point after the backlog is drawn.
+ The measures are ADR-QD-242's: one in-page `requestAnimationFrame` sampler (the frame
 delta, the row elements in every open root, the focused row's index), a `longtask` observer, and keypress-to-paint from an
 ArrowDown's `keydown` timestamp to the end of the first frame whose focused row differs; 60 scroll steps of 2,000 px and 60
 ArrowDown presses, 80 ms apart. Two are added: open-to-interactive (the chord's `keydown` to the selected tab focused on a 5,042-row
@@ -294,7 +300,7 @@ from this commit on a bound changes only by a record that supersedes this one.
 
 ### l. The reader
 
-`pnpm bench` runs the harness. The root `bench` script becomes `vitest bench --run && pnpm --filter @qadi/example-plain-page bench`,
+`pnpm bench` runs the harness. The root `bench` script becomes `vitest bench --run --maxWorkers=6 && pnpm --filter @qadi/example-plain-page bench`,
 and the example's `bench` script builds, serves and runs the harness, which writes its run files into the git-ignored
 `examples/plain-page/bench/results/`. The reader is the existing criteria reader: `scripts/bench/criteria.mjs` gains a `--measures`
 input (a run file of named measures with scopes, the shape of ADR-QD-242's `results.json`) beside its `vitest --outputJson` input,
@@ -305,6 +311,9 @@ cases: a pass, a miss of each kind, a bound met exactly, a measure the criteria 
 `pnpm bench` stays out of `pnpm check` (ADR-QD-034: a timing threshold on a shared runner fails for reasons unrelated to the
 change). The reader's self-test is in it, as gate 34 (`node scripts/bench/criteria.mjs --self-test`); that row's text changes and
 the step stays one. Rejected: a second reader script, because two readers of one criteria form drift.
+
+> Superseded 2026-12-15 (CCR-QD-622): "`vitest bench --run && pnpm --filter @qadi/example-plain-page bench`". The root `bench` script
+> in `package.json` carries `--maxWorkers=6` on its `vitest bench` step.
 
 ### m. A miss is a finding
 

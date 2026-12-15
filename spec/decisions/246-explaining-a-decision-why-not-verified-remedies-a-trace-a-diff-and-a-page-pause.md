@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.7                                                                |
+> | Revision       | 1.8                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions); amended 2026-12-09 (ADR-QD-248: one `Grant` and `fetchGrant` replace `RemediesGrant`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.8 (2026-12-15): Note: the explaining models as built, the policy-walk scan reads packages/cli/src, DevtoolsCapability has whyNot, five inspector sub-views, and the pill's name sentence reported (CCR-QD-622)<br>1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -443,3 +443,16 @@ SUMMARY and edits both files and this section in the same commit.
 > called, and the diff's limits say so (`StrengtheningWithheld`); the diff then compares only the known questions and their
 > weakenings, which reveal nothing the viewer does not already hold. The grant is read exactly as point b reads it (an exact 204,
 > per activation and per `subjectKey`). See [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+> **Note (2026-12-15, CCR-QD-622): the explaining models as built, read against the code.** Three statements above were true when
+> written and later grew. `POLICY_WALK_BUDGET` reads `packages/cli/src` as well as `packages/devtools/src` and
+> `packages/devtools-ui/src` (`POLICY_WALK_PREFIXES` in `scripts/check-house-style.mjs`, AGENTS.md section 13c), still with the two rows
+> point a names and none for the CLI. `DevtoolsCapability` is `"remedies" | "whoCan" | "whyNot"` (`packages/devtools/src/model/Grants.ts`):
+> the why-not grant is [ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md)'s,
+> read by the MCP server and never by the dock. The inspector's sub-views are five, `Why not`, `Explanation`, `Trace`, `Raw JSON` and
+> `Test` (`SubView` in `packages/devtools-ui/src/state/InspectorView.ts`), the fifth
+> [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)'s. The
+> Surface table's `remediesGrant` input, store and row are the `grants` of the 2026-12-09 amendment in point b. *As built:* point f's
+> rule that `devtools-ui/src/state/` writes no sentence of its own is kept, and one module misses it: `state/Pill.ts` builds the
+> pill's accessible name, `Qadi devtools: {n} allowed, … Open with {chord}.`, from its own template rather than from `dockText`
+> (a code gap reported by CCR-QD-622, not fixed by it). The text and the notes above are history and stay as written.

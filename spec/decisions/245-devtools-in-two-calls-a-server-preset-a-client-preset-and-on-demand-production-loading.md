@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-245                                                       |
-> | Revision       | 1.6                                                                |
+> | Revision       | 1.7                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-236, ADR-QD-237, ADR-QD-242, ADR-QD-053; amended 2026-12-07 (ADR-QD-246: the `remedies` option and route); amended 2026-12-08 (ADR-QD-247: the `testExport` option); amended 2026-12-09 (ADR-QD-248: the `whoCan` option and route); amended 2026-12-10 (ADR-QD-248: the `subjects` option, the seventeenth); amended 2026-12-10 (ADR-QD-248: the provided feed's `sandbox` seam) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.6 (2026-12-10): Note: amended by ADR-QD-248, ProvidedDevtoolsFeed's development-only sandbox seam (CCR-QD-565)<br>1.5 (2026-12-10): Note: amended by ADR-QD-248, the subjects option, the seventeenth (CCR-QD-568)<br>1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
+> | Change History | 1.7 (2026-12-15): Note: the presets as built, the whyNot option and route (seven routes) and the upstreams option (eighteen options) (CCR-QD-622)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, ProvidedDevtoolsFeed's development-only sandbox seam (CCR-QD-565)<br>1.5 (2026-12-10): Note: amended by ADR-QD-248, the subjects option, the seventeenth (CCR-QD-568)<br>1.4 (2026-12-09): Note: amended by ADR-QD-248, the whoCan option and route (CCR-QD-568)<br>1.3 (2026-12-08): Note: amended by ADR-QD-247, the testExport mount option, the sixteenth (CCR-QD-561)<br>1.2 (2026-12-07): Note: amended by ADR-QD-246, the remedies option and route (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the pre-stated surface diff in compare form (CCR-QD-551)<br>1.0 (2026-12-07): accepted, with the server and client presets, the `#mount` condition, on-demand loading and the measured CSP table (CCR-QD-551) |
 
 ---
 
@@ -395,3 +395,14 @@ exact-shape type pins and the packed-package probe hold them, one name each. In 
 > a development build and no mount option carries it. The Effect UI wrapper reads the same seam from `sandboxSeamOf(gates)` of the
 > host's gate registry. The seventeen mount options are unchanged. The text above is history and stays as written. See
 > [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+> **Note (2026-12-15, CCR-QD-622): the presets as built, read against the code.** The notes above stop at six routes and seventeen
+> mount options. `devtoolsServer` and `devtoolsRoutes` also take `whyNot?: { permission; policy? }`, which mounts a seventh guarded
+> route, `whyNot` (path segment `__why-not`, an exact `204`, behind its own permission and absent when the option is); `DevtoolsRoute`
+> holds seven members, `allowInProduction` can name `"whyNot"`, and naming it without the option is refused at the call
+> ([ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md), BEH-QD-1065). So
+> development mounts the four read routes and each optional route its option names, up to seven, and point a's "Development mounts
+> all four" and point a's list of four route names are the record's first state. `MountDevtoolsOptions` holds eighteen options:
+> `upstreams?`, the labels of the upstreams a CLI-served dock reads (ADR-QD-249), is the eighteenth
+> (`packages/devtools-ui/src/Options.ts`; `packages/http/src/DevtoolsRouteAddress.ts`; `packages/devtools/src/server/DevtoolsServer.ts`).
+> The text and the notes above are history and stay as written.

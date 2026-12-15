@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-241                                                       |
-> | Revision       | 1.9                                                                |
+> | Revision       | 1.10                                                                |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-185, ADR-QD-191, ADR-QD-193, ADR-QD-222, ADR-QD-237; amended 2026-12-05 (ADR-QD-242: the model gains the `connection` and `explanation` stores); amended 2026-12-08 (ADR-QD-247: the pin, diff, replay and coverage stores); amended 2026-12-10 (ADR-QD-248: the matrix store, the who-can store, the faults store, the sandbox lane store, the candidates accumulator and the subjects input) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.9 (2026-12-10): Note: amended by ADR-QD-248, the sandbox lane store and its bounds row (CCR-QD-568)<br>1.8 (2026-12-10): Note: amended by ADR-QD-248, the faults store and its bounds row (CCR-QD-568)<br>1.7 (2026-12-10): Note: amended by ADR-QD-248, the who-can store and its bounds row (CCR-QD-568)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
+> | Change History | 1.10 (2026-12-15): Note: the model as built, twenty-six stores, thirty-three ModelBounds rows, fifteen configure steps, DockModelOptions with pinStorage, runForEachArray (CCR-QD-622)<br>1.9 (2026-12-10): Note: amended by ADR-QD-248, the sandbox lane store and its bounds row (CCR-QD-568)<br>1.8 (2026-12-10): Note: amended by ADR-QD-248, the faults store and its bounds row (CCR-QD-568)<br>1.7 (2026-12-10): Note: amended by ADR-QD-248, the who-can store and its bounds row (CCR-QD-568)<br>1.6 (2026-12-10): Note: amended by ADR-QD-248, the matrix store, the candidates accumulator and the subjects input (CCR-QD-568)<br>1.5 (2026-12-08): Note: amended by ADR-QD-247, the pin, diff, replay and coverage stores and their bounds (CCR-QD-561)<br>1.4 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.3 (2026-12-05): point 4: the status is Reading or Stopped either way, and no state is named Ended<br>1.2 (2026-12-05): an as-built amendment: eight places the code is more exact than the first wording (CCR-QD-539)<br>1.1 (2026-12-05): the Measured addendum: B1 passes at 1.034 and B2 at 5.852 ms over 5 runs each, criteria unedited (CCR-QD-536)<br>1.0 (2026-12-05): accepted, with the two benchmarks pre-registered before any model code (CCR-QD-536) |
 
 ---
 
@@ -399,3 +399,16 @@ BEH-QD-932 and INV-QD-475 state what it decides.
 > traffic consumer reads it. `ModelStoreName` grows with it, so a store without a row is still a compile error, and BEH-QD-700's list is
 > restated. The text above is history and stays as written. See
 > [ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+> **Note (2026-12-15, CCR-QD-622): the model as built, read against the code.** The notes above stop at twenty-five stores and thirty-two
+> `ModelBounds` rows. The model holds twenty-six stores: those the notes name, `grants` and `whyNot`
+> ([ADR-QD-246](./246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md), the latter a `Ring` row of
+> `WHY_NOT_BRANCH_BOUND`), and `commands`
+> ([ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md), BEH-QD-1075, a `Ring`
+> row of `COMMAND_INDEX_BOUND`), with seven accumulators (`pendingBatch`, `pairIndex`, `sightings`, `portCalls`, `storedPins`,
+> `coverageNodes`, `candidates`), so `ModelBounds` holds thirty-three rows (`ModelStoreName` and `ModelAccumulatorName` in
+> `packages/devtools/src/model/ModelBounds.ts`). `configure` has fifteen steps, not the amendment's nine, and still ends with
+> `bounds.refresh()` (`DockModel.ts`). `DockModelOptions` is `{ nextFrame?, pinStorage? }` (point 8 names `nextFrame` alone;
+> `pinStorage` is [ADR-QD-247](./247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)'s).
+> Point 4's `Stream.runForEachChunk` is `Stream.runForEachArray` in `effect` 4.2.0 (`TimelineStore.ts` `runSource`). The text and the
+> notes above are history and stay as written.

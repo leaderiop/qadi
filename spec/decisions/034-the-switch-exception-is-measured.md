@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-034                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-07-27                                     |
-> | Status         | Accepted — amended by ADR-QD-092               |
+> | Status         | Accepted — amended by ADR-QD-092; amended 2026-12-14 (ADR-QD-251: a bench reader may read measures from a browser harness) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architectural Decision                         |
-> | Change History | 1.3 (2026-12-14): Addendum: a bench reader may read measures from a browser harness (ADR-QD-251); pnpm bench stays out of pnpm check (CCR-QD-581)<br>1.2 (2026-10-05): Addendum — `mergeFields` is no longer a switch; the budget is three, measured first (ADR-QD-092, CCR-QD-174)<br>1.1 (2026-09-07): Addendum — the cited benchmark has drifted since this ADR was written and was never re-run; the workload and end-to-end figures below are historical, not currently reproducible<br>1.0 (2026-07-27): Initial release (CCR-QD-040) |
+> | Change History | 1.4 (2026-12-15): Status names the ADR-QD-251 amendment of 2026-12-14 (CCR-QD-622)<br>1.3 (2026-12-14): Addendum: a bench reader may read measures from a browser harness (ADR-QD-251); pnpm bench stays out of pnpm check (CCR-QD-581)<br>1.2 (2026-10-05): Addendum — `mergeFields` is no longer a switch; the budget is three, measured first (ADR-QD-092, CCR-QD-174)<br>1.1 (2026-09-07): Addendum — the cited benchmark has drifted since this ADR was written and was never re-run; the workload and end-to-end figures below are historical, not currently reproducible<br>1.0 (2026-07-27): Initial release (CCR-QD-040) |
 
 ---
 
