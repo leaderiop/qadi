@@ -5,16 +5,22 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-02                                    |
-> | Revision       | 0.28 (draft)                                   |
+> | Revision       | 0.29 (draft)                                   |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                   |
-> | Change History | 0.28 (2026-12-10): The Access screen's port faults are drawn under the `development` condition only, through the Sandbox screen's `#sandbox` resolution; a production dock shows no fault control (ADR-QD-248, INV-QD-501)<br>0.27 (2026-12-10): Phase 126's exploring is drawn from what was built: the Access screen, with its matrix, Who can view, port faults and the strip's fault item, and the Sandbox screen, with the page's banner and the Log's sandbox lane (ADR-QD-248, CCR-QD-569)<br>0.26 (2026-12-09): Phase 125's policy work is drawn from what was built: the Policy explorer's Diff view and coverage overlay, the Role viewer's Never asked this session, the Simulator's pins, the Inspector's Test view and the Pins screen (ADR-QD-247, CCR-QD-563)<br>0.25 (2026-12-07): the Decision log and Inspector are built in the @qadi/devtools-ui island, not @qadi/devtools/react (CCR-QD-555)<br>0.24 (2026-12-07): the port-call card notes devtoolsServer's layer (CCR-QD-553)<br>0.23 (2026-12-06): screen 7 is the Guards tab of the island (CCR-QD-546)<br>0.22 (2026-11-24): Screen React: a pick is kept across a tab switch and its row is marked again on return, without a second scroll (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.21 (2026-11-19): Screens 6 and React: the diagnostics feed samples the wiring and the hydration counts, not `runDiagnostics`, which the root no longer exports (ARCH-107, CCR-QD-451)<br>0.20 (2026-11-16): Screen 6: a default with no name reads defaulted — unnamed (ARCH-94 review WR-01, CCR-QD-438)<br>0.19 (2026-11-16): Screen 6: a port reads defaulted when it is its fail-closed default or any wrapper that carries it, derived or hand-written by spreading (ARCH-94, CCR-QD-438)<br>0.18 (2026-11-12): Screens 6 and React state the diagnostics poll's status (ARCH-82, CCR-QD-425)<br>0.17 (2026-11-12): @qadi/testing's clock option is deterministic, the simulator's word (ARCH-81, CCR-QD-424)<br>0.16 (2026-11-11): §5 says the screen is a view of the dock's session: the dropdown, the cost line, the baseline sentence and the result's reading are the session's, and the session owns its runs through a scope (ARCH-73, BEH-QD-460, BEH-QD-461, CCR-QD-415)<br>0.15 (2026-11-10): §1 says every panel's verdict colour comes from one treatment, and §2 that the Inspector and the Simulator read the outcome once, through readOutcome (ARCH-67, BEH-QD-429, BEH-QD-430, CCR-QD-409)<br>0.14 (2026-11-10): §5 says the three subject rows and four fixture rows are one description each in the model, and the what-if table drops and remedies a signature (ARCH-61, lost ARCH-48, ADR-QD-047, CCR-QD-400)<br>0.13 (2026-11-09): §3 and §4 say what the explorer and the role viewer show is kept across a tab switch, in a session the dock owns (ARCH-58, BEH-QD-337, CCR-QD-394)<br>0.12 (2026-10-07): §6 and §7 say the dock samples the diagnostics when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>0.11 (2026-10-07): §5 states the session, the signatures row and the refused run (ARCH-20, CCR-QD-199)<br>0.10 (2026-10-07): §2 and §6 say five port spans and four other ports; §6 names the registry's card order and says what a defaulted card shows (`PortReport.defaulted`), and its counts of `name?` shapes and required services are corrected (ARCH-21, CCR-QD-198)<br>0.9 (2026-10-05): §6 names a decision log's `clear` in place of the removed `decisionSinkRing`'s (CCR-QD-181)<br>0.8 (2026-08-24): §7's gap notes closed against what was built — hydration counts (CCR-QD-072) and the instance registry and lens (CCR-QD-073); recorded in CCR-QD-074<br>0.7 (2026-08-24): The resolver-call gap closed, and the note corrected — annotating the spans was half of it, and a reader was the other half (CCR-QD-071)<br>0.6 (2026-08-24): Screen 5 built, and §5 corrected on two counts it had asserted since the first draft — it runs on `@qadi/core`'s own layers rather than `@qadi/testing`'s, and "never against live resolvers" was the wrong rule (CCR-QD-070)<br>0.5 (2026-08-24): Screens 3, 4, 6 and 7 built; three of the five remaining gaps had already closed in earlier increments and this document had not been told (CCR-QD-068)<br>0.4 (2026-08-24): Screens 1 and 2 built; their normative rules are BEH-QD-203–210 (CCR-QD-067)<br>0.3 (2026-08-24): Six gaps resolved in code rather than left recorded — depth, provenance, unknown-parent reporting, trace diff, per-decision cache outcome, cache flush (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; four screens described capabilities that do not exist, each now marked **Gap** rather than left to be discovered during implementation (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.29 (2026-12-15): read claim by claim against the code: eleven tabs, the remaining gaps, the treatment's path, the Log's and the Inspector's departures from the design, the Changes tab's place and the Guards tab's lens, each old sentence kept as a blockquote (CCR-QD-617)<br>0.28 (2026-12-10): The Access screen's port faults are drawn under the `development` condition only, through the Sandbox screen's `#sandbox` resolution; a production dock shows no fault control (ADR-QD-248, INV-QD-501)<br>0.27 (2026-12-10): Phase 126's exploring is drawn from what was built: the Access screen, with its matrix, Who can view, port faults and the strip's fault item, and the Sandbox screen, with the page's banner and the Log's sandbox lane (ADR-QD-248, CCR-QD-569)<br>0.26 (2026-12-09): Phase 125's policy work is drawn from what was built: the Policy explorer's Diff view and coverage overlay, the Role viewer's Never asked this session, the Simulator's pins, the Inspector's Test view and the Pins screen (ADR-QD-247, CCR-QD-563)<br>0.25 (2026-12-07): the Decision log and Inspector are built in the @qadi/devtools-ui island, not @qadi/devtools/react (CCR-QD-555)<br>0.24 (2026-12-07): the port-call card notes devtoolsServer's layer (CCR-QD-553)<br>0.23 (2026-12-06): screen 7 is the Guards tab of the island (CCR-QD-546)<br>0.22 (2026-11-24): Screen React: a pick is kept across a tab switch and its row is marked again on return, without a second scroll (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.21 (2026-11-19): Screens 6 and React: the diagnostics feed samples the wiring and the hydration counts, not `runDiagnostics`, which the root no longer exports (ARCH-107, CCR-QD-451)<br>0.20 (2026-11-16): Screen 6: a default with no name reads defaulted — unnamed (ARCH-94 review WR-01, CCR-QD-438)<br>0.19 (2026-11-16): Screen 6: a port reads defaulted when it is its fail-closed default or any wrapper that carries it, derived or hand-written by spreading (ARCH-94, CCR-QD-438)<br>0.18 (2026-11-12): Screens 6 and React state the diagnostics poll's status (ARCH-82, CCR-QD-425)<br>0.17 (2026-11-12): @qadi/testing's clock option is deterministic, the simulator's word (ARCH-81, CCR-QD-424)<br>0.16 (2026-11-11): §5 says the screen is a view of the dock's session: the dropdown, the cost line, the baseline sentence and the result's reading are the session's, and the session owns its runs through a scope (ARCH-73, BEH-QD-460, BEH-QD-461, CCR-QD-415)<br>0.15 (2026-11-10): §1 says every panel's verdict colour comes from one treatment, and §2 that the Inspector and the Simulator read the outcome once, through readOutcome (ARCH-67, BEH-QD-429, BEH-QD-430, CCR-QD-409)<br>0.14 (2026-11-10): §5 says the three subject rows and four fixture rows are one description each in the model, and the what-if table drops and remedies a signature (ARCH-61, lost ARCH-48, ADR-QD-047, CCR-QD-400)<br>0.13 (2026-11-09): §3 and §4 say what the explorer and the role viewer show is kept across a tab switch, in a session the dock owns (ARCH-58, BEH-QD-337, CCR-QD-394)<br>0.12 (2026-10-07): §6 and §7 say the dock samples the diagnostics when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>0.11 (2026-10-07): §5 states the session, the signatures row and the refused run (ARCH-20, CCR-QD-199)<br>0.10 (2026-10-07): §2 and §6 say five port spans and four other ports; §6 names the registry's card order and says what a defaulted card shows (`PortReport.defaulted`), and its counts of `name?` shapes and required services are corrected (ARCH-21, CCR-QD-198)<br>0.9 (2026-10-05): §6 names a decision log's `clear` in place of the removed `decisionSinkRing`'s (CCR-QD-181)<br>0.8 (2026-08-24): §7's gap notes closed against what was built — hydration counts (CCR-QD-072) and the instance registry and lens (CCR-QD-073); recorded in CCR-QD-074<br>0.7 (2026-08-24): The resolver-call gap closed, and the note corrected — annotating the spans was half of it, and a reader was the other half (CCR-QD-071)<br>0.6 (2026-08-24): Screen 5 built, and §5 corrected on two counts it had asserted since the first draft — it runs on `@qadi/core`'s own layers rather than `@qadi/testing`'s, and "never against live resolvers" was the wrong rule (CCR-QD-070)<br>0.5 (2026-08-24): Screens 3, 4, 6 and 7 built; three of the five remaining gaps had already closed in earlier increments and this document had not been told (CCR-QD-068)<br>0.4 (2026-08-24): Screens 1 and 2 built; their normative rules are BEH-QD-203–210 (CCR-QD-067)<br>0.3 (2026-08-24): Six gaps resolved in code rather than left recorded — depth, provenance, unknown-parent reporting, trace diff, per-decision cache outcome, cache flush (CCR-QD-061)<br>0.2 (2026-08-24): Audited against the code; four screens described capabilities that do not exist, each now marked **Gap** rather than left to be discovered during implementation (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
-**All seven screens are built, and Phase 125 added an eighth, Pins (section 8).** Screen 5 came last because it *runs*
+**All seven screens are built, Phase 125 added an eighth, Pins (section 8), and Phase 126 the Access and Sandbox screens
+(sections 9 and 10), eleven tabs in all** (`TAB_ORDER`, `packages/devtools-ui/src/state/Tabs.ts`).
+
+> Superseded 2026-12-15 (CCR-QD-617): "**All seven screens are built, and Phase 125 added an eighth, Pins (section 8).**"
+> The sentence predates Phase 126's two screens.
+
+Screen 5 came last because it *runs*
 evaluations rather than reading records, which is a different risk class — and
 the class turned out to name the design: `Effect.provide` cannot remove a service
 from a context, so a simulator that supplied only what it needed would write a
@@ -39,10 +45,14 @@ Each screen below states what the library now supplies, and carries a **Gap**
 note only where something genuinely remains. Six gaps recorded in revision 0.2
 were closed in code rather than left as a backlog — see
 [behaviour 25](../behaviors/25-inspection.md). What remains is listed honestly:
-obligation discharge state, resolver-call recording, a policy registry, per-gate
-enumeration, and cache TTL. See
+the state of each individual obligation and cache TTL. Resolver-call recording (screen 2), the policy rail (screen 3) and
+per-gate enumeration (screen 7) closed below, and a decision's obligation gate outcome is an `ObligationRecord`. See
 [00-overview.md](./00-overview.md#feature-set-v1-by-what-its-data-plane-can-supply)
 for the summary table.
+
+> Superseded 2026-12-15 (CCR-QD-617): "What remains is listed honestly: obligation discharge state, resolver-call recording,
+> a policy registry, per-gate enumeration, and cache TTL." Three of the five closed in the sections below and the fourth
+> narrowed to per-duty state.
 
 ## 1. Decision log
 
@@ -61,15 +71,29 @@ Rules:
 - row click opens the inspector on that evaluation.
 
 Every panel's verdict colour and label come from one treatment
-(`react/VerdictTreatment.ts`): the log's verdict tag, a live guard's state in the
-questions panel and a policy node's mark in the tree. A denial is solid red and a
+(`packages/devtools-ui/src/state/VerdictTreatment.ts`): the log's verdict tag, a live guard's state in the
+Guards tab and a policy node's mark in the tree.
+
+> Superseded 2026-12-15 (CCR-QD-617): "(`react/VerdictTreatment.ts`): the log's verdict tag, a live guard's state in the
+> questions panel …". The treatment moved to the island with the dock (CCR-QD-546), and the questions panel is the Guards tab.
+
+ A denial is solid red and a
 failure outlined amber in every panel
 ([BEH-QD-429](../behaviors/28-devtools-screens.md#beh-qd-429-every-panel-shows-a-verdict-through-one-treatment)).
 
 **Built** — the Log tab of the `@qadi/devtools-ui` island (`src/dock/Log.tsx`), specified normatively by
-[BEH-QD-205–207](../behaviors/27-devtools-timeline.md). One departure from the
-design above, and it is deliberate: the pair badge reads *continued* /
-*continues* / *differs* rather than *hydrated* / *recheck*. **Nothing in a
+[BEH-QD-205–207](../behaviors/27-devtools-timeline.md). It departs from the design above, each deliberately: the pair
+badge reads *continued* / *continues* / *differs* rather than *hydrated* / *recheck*, and `p` moves to the other row of a
+pair; the columns add `policy` after the id, and a `cause` column on an Effect UI host whose time-travel recorder keeps the
+Command index (BEH-QD-1074); the environment segment lists `All` and the environments the records carry rather than a
+fixed SRV/CLI, and the verdict segment `Any` and one option per verdict, `Allow` included; `Live`/`Paused` and
+`Clear view` sit in the Log's own toolbar, with the counts line `decisions · denied · errors`.
+
+> Superseded 2026-12-15 (CCR-QD-617): "One departure from the design above, and it is deliberate: the pair badge reads
+> *continued* / *continues* / *differs* rather than *hydrated* / *recheck*." The built Log departs from the design in its
+> columns and segments too.
+
+The pair words are chosen this way because **nothing in a
 record says which half is which** — `environment` is a free-form label a sink
 stamped — so the roles come from time instead, which is true of a hydrated
 re-check, of replicas, and of anything else sharing an id.
@@ -100,7 +124,16 @@ Panels:
 - **Trace** — resolver calls, cache hit/miss, history port touches.
 
 **Built** — the Inspector panel of the `@qadi/devtools-ui` island (`src/dock/panels/Inspector.tsx`), specified normatively by
-[BEH-QD-208–209](../behaviors/27-devtools-timeline.md). The short-circuit
+[BEH-QD-208–209](../behaviors/27-devtools-timeline.md). The built header departs from the design above: it holds the
+environment and verdict tags, the policy line (`policy {name#hash}` or `inline policy`), the ids line (`evaluation`,
+`trace`, `span`), a `caused by` line where a join exists, what the redaction erased, and `Replay in simulator` with
+`Pin question`; the action, resource, subject and duration are the Log row's. The four panels are the `Explanation`
+sub-view (the tree, the visible fields and the obligations) and the `Trace` sub-view (the port calls), described below.
+
+> Superseded 2026-12-15 (CCR-QD-617): the design's header and panels above were read as what shipped; the header names no
+> action, resource, subject, duration or span name, and the panels are sub-views.
+
+The short-circuit
 rendering is the load-bearing part: an unevaluated node reads *never resolved*
 and never as a cross, and a trace truncated below the root reads *not disclosed*
 rather than *never resolved* — the two are distinguishable because a composite
@@ -138,7 +171,8 @@ after a calibration, and shows a verified remedy only to a viewer holding the re
 and `Raw JSON` shows the record the sink received, copyable
 ([BEH-QD-985](../behaviors/38-devtools-explaining.md#beh-qd-985-rawrecordjson-is-encodesinkrecordstring-of-the-record-the-sink-received),
 [BEH-QD-990](../behaviors/38-devtools-explaining.md#beh-qd-990-copying-goes-through-one-island-module-and-answers-copied-unavailable-or-refused)).
-The dock gains a `Changes` tab, third of eight (nine since the `Pins` tab, ADR-QD-247), that reads the diff of two log points marked with `m` and `c`
+The dock gains a `Changes` tab, third of eleven since the `Pins`, `Access` and `Sandbox` tabs (ADR-QD-247, ADR-QD-248)
+(third of eight when written, then of nine with `Pins`), that reads the diff of two log points marked with `m` and `c`
 ([BEH-QD-983 to BEH-QD-984, BEH-QD-988](../behaviors/38-devtools-explaining.md#beh-qd-988-the-changes-tab-reads-the-diff-of-two-marked-log-points)),
 and the lens popover of a denied gate states its closest branch
 ([BEH-QD-989](../behaviors/38-devtools-explaining.md#beh-qd-989-the-lens-popover-shows-a-denied-gates-closest-branch-and-never-a-remedy)).
@@ -447,10 +481,14 @@ sample is accepted
   `useDecisionSuspense` instance with its render state; stale entries show
   `Rechecking` rather than the old verdict
   ([ADR-QD-017](../decisions/017-stale-decisions-are-not-decisions.md)); each
-  question has a "highlight" → lens, and the page can be picked from. A pick is
-  kept across a tab switch and its row is marked again on return, without a second
-  scroll; picking and a highlight end when the panel is left
-  ([BEH-QD-738](../behaviors/28-devtools-screens.md#beh-qd-738-leaving-the-react-panel-ends-picking-and-clears-the-highlight-and-the-pick-is-kept)).
+  question has a `Highlight N` → lens, and the page can be picked from. The lens is a toolbar toggle that works from
+  every tab, so leaving this tab ends neither picking nor a highlight
+  ([BEH-QD-949](../behaviors/36-devtools-island.md#beh-qd-949-the-lens-is-a-toolbar-toggle-that-works-from-every-tab)).
+
+  > Superseded 2026-12-15 (CCR-QD-617): "A pick is kept across a tab switch and its row is marked again on return, without
+  > a second scroll; picking and a highlight end when the panel is left (BEH-QD-738)." That was the React panel's rule; the
+  > island's amendment above already said picking outlives the tab, and the bullet still said the opposite.
+
   **Built**, behind `QadiProvider`'s `instrument`. Hydrated entries do not show a pair id:
   a seed is superseded the moment the client answers (BEH-QD-151), so an instance
   row would be showing the client's own decision and calling it the server's.

@@ -35,7 +35,11 @@ The documents here now describe what exists, and mark every remaining gap
   can supply
 - [`01-shell.md`](./01-shell.md) — dock overlay + element-picking lens, and the
   CLI shell for the deployments a host's dock cannot serve
-- [`02-screens.md`](./02-screens.md) — all seven screens and the Pins screen, with the gaps named
+- [`02-screens.md`](./02-screens.md) — all seven screens, the Pins screen and the Access and Sandbox screens, with the
+  gaps named
+
+  > Superseded 2026-12-15 (CCR-QD-617): "all seven screens and the Pins screen, with the gaps named". Phase 126 added
+  > sections 9 and 10.
 - [`adr-draft-devtools-reads-sinks.md`](./adr-draft-devtools-reads-sinks.md) —
   **withdrawn**, superseded by ADR-QD-044; kept because what it got wrong is
   worth knowing
@@ -93,7 +97,8 @@ documents and those disagree, those win.
 and the surface: `@qadi/devtools` ships a headless model — sources, timeline,
 verdicts, pairing, the policy/trace zip, filters, selection, simulation, port
 calls, gate instances and diagnostics sampling — and `@qadi/devtools-ui` draws **all seven
-screens**, and the Pins screen Phase 125 added, in a dock island the host mounts (ADR-QD-242). Since phase 123 a team adopts it in
+screens**, the Pins screen Phase 125 added and the Access and Sandbox screens Phase 126 added, eleven tabs, in a dock island
+the host mounts (ADR-QD-242). Since phase 123 a team adopts it in
 **two calls** (ADR-QD-245, [behaviour 37](../behaviors/37-devtools-presets.md)):
 `devtoolsServer` (`@qadi/devtools/server`) on the server owns the log, the port-call collector and
 the guarded routes, and `<QadiDevtools url="/api" />`, `mountDevtools(element, { url })` or
@@ -102,6 +107,9 @@ rebuild. A production server mounts only the routes it names, and every build bu
 loads the dock only after the server's diagnostics route answers 200. Since phase 124 the inspector explains a decision
 (why-not with verified remedies for a holder of the remedies grant, a trace, the raw record) and a `Changes` tab diffs two log
 points ([behaviour 38](../behaviors/38-devtools-explaining.md), ADR-QD-246).
+
+> Superseded 2026-12-15 (CCR-QD-617): "…draws **all seven screens**, and the Pins screen Phase 125 added, in a dock island
+> the host mounts". The sentence predates Phase 126's Access and Sandbox tabs.
 
 > Superseded 2026-12-07 (CCR-QD-553): "…and `@qadi/devtools/react` renders **all seven
 > screens** in a dock the host mounts." The React panel was replaced by the island in CCR-QD-546, and
@@ -131,10 +139,14 @@ leaves out is registered in the table above against `01-shell.md`.
 > what exists is therefore maintained by hand, which is what CCR-QD-025 and
 > CCR-QD-034 already recorded going wrong twice elsewhere.
 
-The dock needs **no frontend build tooling**: `tsc` only, styles as inline
-objects, and nothing that runs on import. That last point is a constraint rather
-than a preference, because `@qadi/devtools` declares `"sideEffects": false` and a
+The dock needs **no frontend build tooling**: `tsc` only, its styles one constant text adopted into its shadow root
+(BEH-QD-934), and nothing that runs on import. That last point is a constraint rather
+than a preference, because `@qadi/devtools-ui` and `@qadi/devtools` declare `"sideEffects": false` and a
 bundler may drop a module whose only job is a side effect.
+
+> Superseded 2026-12-15 (CCR-QD-617): "`tsc` only, styles as inline objects, … because `@qadi/devtools` declares
+> `"sideEffects": false`". The island replaced the inline objects with one adopted stylesheet (CCR-QD-546), and the dock is
+> `@qadi/devtools-ui`'s.
 
 > **Corrected in CCR-QD-076.** This paragraph read "The repository still has **no
 > frontend build tooling** — no bundler, no CSS pipeline, no dev server, no
