@@ -6,11 +6,11 @@ current_phase: 128
 current_phase_name: Verification
 current_plan: 28
 status: executing
-stopped_at: Completed 128-27-PLAN.md
-last_updated: "2026-12-15T01:32:42.029Z"
+stopped_at: Completed 128-27 part E (the second review pass's findings)
+last_updated: "2026-12-15T15:55:21.553Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: d3289a86b729f73c170ef66545156bd27ddfcb50
+state_head: e16f55049a77bc2939666124370d402a5cb93edc
 progress:
   total_phases: 9
   completed_phases: 8
@@ -2583,6 +2583,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-27: every dock button label is sentence case from dockText, the renderer's literal button words included (owner approval 9)
 - [Phase 128]: 128-27: the per-update walks over held entries are removed (record-identity drop stamps, per-entry search text and entry key built once in const WeakMaps, row-reusing pairing, index-first surviving focus); F4 throttled frame p95 16.8 to 33.3 ms, F6 passes, F3 stays the known gap
 - [Phase 128]: 128-27: visual-only minors the example pages cannot produce (L-19, L-45, L-46, L-47, L-79) are recorded with the tests that hold each rule
+- [Phase 128]: 128-27 part E: the second review pass's findings are ledger rows L-125 to L-139; every WARNING (and L-122 reopened) is fixed with a test; NEW-18 is recorded because one wrapping actions row would change the pre-phase pin InspectorViews.test.ts:225-226 (reported to the owner); the side dock's gutter is 4 px, not the review's 12 px, so W-280 keeps the matrix's whole column
 
 ### Pending Todos
 
@@ -2716,8 +2717,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-15T01:32:40.405Z
-Stopped at: Completed 128-27-PLAN.md
+Last session: 2026-12-15T15:55:18.868Z
+Stopped at: Completed 128-27 part E (the second review pass's findings)
 Resume file: None
 
 ## Operator Next Steps
