@@ -6,7 +6,8 @@
  * two of its forty records were decided by two earlier revisions of that name, so choosing the declared one offers a Diff of
  * revisions with `Compare with` (two earlier ones to choose from). Its own policy, `docRead`, decides every backlog record, so
  * a draft of it loaded from the JSON view gives the diff its bound of 500 recorded questions, whose run the spec holds after
- * its first chunk for `Stop the diff` (`support/Frames.ts`), and the replay of its 5,038 recorded decisions runs for seconds, long enough to leave the tab while it runs.
+ * its first chunk for `Stop the diff` (`support/Frames.ts`), and the replay of its 5,038 recorded decisions is held the same way for
+ * `Stop replay`, and otherwise runs for seconds, long enough to leave the tab while it runs.
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -200,13 +201,15 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await expect(button(page, dockText.diff.diff)).toHaveAttribute("aria-pressed", "true");
     await expect(dock(page).getByTestId("qadi-diff-summary")).toHaveText(DRAFT_FINDS);
 
-    // Replay decisions: Stop replay returns focus to its button and the cancel is announced.
+    // Replay decisions: Stop replay returns focus to its button and the cancel is announced. The replay is held after its
+    // first chunk as the diff was, so Stop is reached however loaded the host is, and the scan sees it still running.
     const replay = button(page, dockText.replay.run);
     await pressUntil(page, journey, "Tab", dockText.replay.run, named(dockText.replay.run), { limit: 40 });
+    const replayFrames = await holdFrames(page);
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(button(page, dockText.replay.stop)).toBeFocused();
-    await journey.step("Tab to Stop replay while the replay runs");
+    await journey.step("Tab to Stop replay while the replay runs, its frames held");
     // The replay over the 5,042 rows in progress, scanned with its Stop control shown; it is still running after the scan.
     await journey.scanned("a replay in progress, Stop replay shown");
     await expect(button(page, dockText.replay.stop)).toBeFocused();
@@ -214,6 +217,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await expect(replay).toBeFocused();
     await heard(impactReplayText.cancelledAnnouncement);
     await journey.step("Enter on Stop replay, focus back on Replay decisions");
+    await replayFrames.release();
 
     // A replay to its end: focus on its finished heading, and the sentence pinned.
     const replayed = await listenPolitely(page);
