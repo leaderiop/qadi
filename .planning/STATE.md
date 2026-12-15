@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 27
+current_plan: 28
 status: executing
-stopped_at: Completed 128-25-PLAN.md
-last_updated: "2026-12-14T23:01:29.931Z"
+stopped_at: Completed 128-27-PLAN.md
+last_updated: "2026-12-15T01:32:42.029Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: 5f06af2a3d4f6289facd20c5319f86a4cc36d401
+state_head: d3289a86b729f73c170ef66545156bd27ddfcb50
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 258
+  completed_plans: 259
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 27
+Current Plan: 28
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1319,6 +1319,7 @@ Progress: [█████████░] 89%
 | Phase 128 P24 | 29min | 3 tasks | 9 files |
 | Phase 128 P25 | 69min | 3 tasks | 8 files |
 | Phase 128 P26 | 50 min | 3 tasks | 4 files |
+| Phase 128 P27 | 147min | 3 tasks | 104 files |
 
 ## Accumulated Context
 
@@ -2578,6 +2579,10 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-24: measured F3 heap_growth_ratio about 3.9 (bound 1.5) and F4 throttled frame p95 100 ms (bound 66.8) are open misses, never retuned bounds
 - [Phase 128]: 128-25: the sightings rail (policiesSeen) keyed each per-frame walk by its newest record's policy and deep-compared every held policy each frame; a weakly keyed stand-in per matched policy fixed the F1 rate_500 and F4 frame misses and 27.7 MB of F3
 - [Phase 128]: 128-25: F3 heap_growth_ratio is a known gap in ADR-QD-251 (the held log doubles within the page's 10,000 capacity, flat at capacity); the owner decides it before the phase closes
+- [Phase 128]: 128-27: owner approval 7's Log policy track is floored by its header (minmax(auto, 0.6fr), header min-width: max-content) so BEH-QD-1078 R6 holds at 720 px; the owner should know the pinned string differs from the approval's text by that floor
+- [Phase 128]: 128-27: every dock button label is sentence case from dockText, the renderer's literal button words included (owner approval 9)
+- [Phase 128]: 128-27: the per-update walks over held entries are removed (record-identity drop stamps, per-entry search text and entry key built once in const WeakMaps, row-reusing pairing, index-first surviving focus); F4 throttled frame p95 16.8 to 33.3 ms, F6 passes, F3 stays the known gap
+- [Phase 128]: 128-27: visual-only minors the example pages cannot produce (L-19, L-45, L-46, L-47, L-79) are recorded with the tests that hold each rule
 
 ### Pending Todos
 
@@ -2711,8 +2716,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-14T11:52:17.455Z
-Stopped at: Completed 128-25-PLAN.md
+Last session: 2026-12-15T01:32:40.405Z
+Stopped at: Completed 128-27-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
