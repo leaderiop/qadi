@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-252                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — supersedes ADR-QD-251 in part (F3's question only: whether the dock's memory is bounded); reads ADR-QD-034, ADR-QD-241, ADR-QD-242; superseded in part by ADR-QD-253 (the question only; F6 stays recorded here) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-14): Superseded in part by ADR-QD-253: the question is asked a last time as F7 there; F6's measure, bound and known gap stand (CCR-QD-610)<br>1.1 (2026-12-14): Measured: F6's first run, three repeats, every printed line; F6 a known gap, no leak found (CCR-QD-609 extended)<br>1.0 (2026-12-14): Accepted, with F6 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F6 run (CCR-QD-609) |
+> | Change History | 1.3 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.2 (2026-12-14): Superseded in part by ADR-QD-253: the question is asked a last time as F7 there; F6's measure, bound and known gap stand (CCR-QD-610)<br>1.1 (2026-12-14): Measured: F6's first run, three repeats, every printed line; F6 a known gap, no leak found (CCR-QD-609 extended)<br>1.0 (2026-12-14): Accepted, with F6 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F6 run (CCR-QD-609) |
 
 ---
 
@@ -309,6 +309,28 @@ needs a record that supersedes this one. This gap goes to the owner before the p
 > the question, whether the dock's memory is bounded, is asked there for the last time as F7: the sampling heap profiler's live total
 > over the same window, the median of five readings at each end, at most 1.05, pre-registered before any F7 run. F6's measure, bound
 > and known gap above stand as written.
+**Run 2: after the fix wave removed the per-update walks (2026-12-15, CCR-QD-615).** ADR-QD-251's run 3 (its Measured section
+holds every line the reader printed); F6's lines are kept here. With the per-update walks gone, F6 passes in all three repeats:
+1.012, 1.012 and 1.015 against 1.05 (run 1: 1.13, 0.98 and 1.14, a miss in two of three). No bound, measure, window or scope was changed; the
+known gap above is kept as the record of run 1, and ADR-QD-253's F7 is still the measure this question closed on.
+
+**Host and inputs.** The same host as the runs above: Darwin arm64, Node v26.13.0, Chromium 158.0.8127.18 headless from Playwright 1.65.0. The measured commit is `43f2d30d384e741160ed499fe30bbeb97e08df89`, which holds the four walk removals (`562b3eeb7`, `38fcaa24f`, `af1f5f04f`, `ad248b9b7`) and nothing after them that the benchmark reads, and `feed.criteria.json` is the file committed in `2ad6e9fbb314721e58f11ec6022594d4d2da1671`, unchanged. The host was quiet: the harness prints the load average as each scope starts, and the 1-minute figure over each whole repeat ranged 3.24 to 4.41, 2.49 to 3.56, 2.33 to 4.81.
+
+```text
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 1 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 3.67
+F6	heap_window_ratio	1.0117089319768193	<=	1.05	PASS	capacity_rate_500
+F6	heap_window_start_mb	27.57876968383789	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	27.901687622070312	-	-	RECORDED	capacity_rate_500
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 2 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 3.56
+F6	heap_window_ratio	1.011662016524406	<=	1.05	PASS	capacity_rate_500
+F6	heap_window_start_mb	27.678268432617188	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	28.001052856445312	-	-	RECORDED	capacity_rate_500
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 3 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 2.85
+F6	heap_window_ratio	1.0149927011682813	<=	1.05	PASS	capacity_rate_500
+F6	heap_window_start_mb	27.69495391845703	-	-	RECORDED	capacity_rate_500
+F6	heap_window_end_mb	28.11017608642578	-	-	RECORDED	capacity_rate_500
+```
+
 
 ## Related
 

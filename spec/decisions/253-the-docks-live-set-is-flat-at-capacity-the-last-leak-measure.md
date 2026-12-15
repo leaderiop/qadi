@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-253                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — supersedes ADR-QD-252 in part (the question only: whether the dock's memory is bounded; F6 stays recorded there); reads ADR-QD-251 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-14): Measured: F7's run, three repeats, every printed line; F7 passes in all three, the question closed (CCR-QD-610 extended)<br>1.0 (2026-12-14): Accepted, with F7 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F7 run (CCR-QD-610) |
+> | Change History | 1.2 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.1 (2026-12-14): Measured: F7's run, three repeats, every printed line; F7 passes in all three, the question closed (CCR-QD-610 extended)<br>1.0 (2026-12-14): Accepted, with F7 pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any F7 run (CCR-QD-610) |
 
 ---
 
@@ -296,6 +296,27 @@ the first two repeats here, at lower loads.
 
 This closes the question of whether the dock's memory is bounded, as section g and the owner's approval 6 decided: F3 and F6 stay
 recorded as known gaps of their measures, and F7 passes.
+**Run 2: after the fix wave removed the per-update walks (2026-12-15, CCR-QD-615).** ADR-QD-251's run 3 (its Measured section
+holds every line the reader printed); F7's lines are kept here. F7 passes in all three repeats: 1.024, 1.027 and 0.976 against 1.05.
+No bound, measure or scope was changed.
+
+**Host and inputs.** The same host as the runs above: Darwin arm64, Node v26.13.0, Chromium 158.0.8127.18 headless from Playwright 1.65.0. The measured commit is `43f2d30d384e741160ed499fe30bbeb97e08df89`, which holds the four walk removals (`562b3eeb7`, `38fcaa24f`, `af1f5f04f`, `ad248b9b7`) and nothing after them that the benchmark reads, and `feed.criteria.json` is the file committed in `2ad6e9fbb314721e58f11ec6022594d4d2da1671`, unchanged. The host was quiet: the harness prints the load average as each scope starts, and the 1-minute figure over each whole repeat ranged 3.24 to 4.41, 2.49 to 3.56, 2.33 to 4.81.
+
+```text
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 1 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 3.67
+F7	live_total_ratio	1.0240753348582152	<=	1.05	PASS	capacity_sampled_rate_500
+F7	live_total_start_mb	13.772331237792969	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	14.103904724121094	-	-	RECORDED	capacity_sampled_rate_500
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 2 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 3.56
+F7	live_total_ratio	1.0274373159494798	<=	1.05	PASS	capacity_sampled_rate_500
+F7	live_total_start_mb	13.608150482177734	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	13.981521606445312	-	-	RECORDED	capacity_sampled_rate_500
+# run 2 43f2d30d384e741160ed499fe30bbeb97e08df89 repeat 3 of 3; 2026-12-15; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD 43f2d30d384e741160ed499fe30bbeb97e08df89; feed.criteria.json 2ad6e9fbb314721e58f11ec6022594d4d2da1671; 1-minute load at capacity_sampled_rate_500 2.85
+F7	live_total_ratio	0.9756714155918762	<=	1.05	PASS	capacity_sampled_rate_500
+F7	live_total_start_mb	14.203792572021484	-	-	RECORDED	capacity_sampled_rate_500
+F7	live_total_end_mb	13.858234405517578	-	-	RECORDED	capacity_sampled_rate_500
+```
+
 
 ## Related
 

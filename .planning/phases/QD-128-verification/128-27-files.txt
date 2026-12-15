@@ -117,3 +117,61 @@ examples/plain-page/e2e/support/Axe.ts
 spec/README.md
 .planning/phases/QD-128-verification/128-ui-ledger.md
 .planning/phases/QD-128-verification/128-27-files.txt
+
+## Part D — performance, the owner's items 7 to 9, the minors and the plan's close
+# rows: L-08 fixed (fb1d774f6, item 8); L-121 fixed (fb1d774f6, 94e3e36cd, item 7); L-122 fixed (6a012f36a, item 9);
+#       L-95 fixed (43f2d30d3); L-19, L-45, L-46, L-47, L-79 recorded; L-34 and L-96's website half open for plans 128-28/29
+# perf: stampAll (562b3eeb7), setTimeline + filter text + entry keys (38fcaa24f), record pairing (af1f5f04f), grid focus
+#       fallback set (ad248b9b7); J-POLICIES Stop replay held (d2c7f7832); bench x3 into ADR-QD-251/252/253 Measured (CCR-QD-615)
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/forced-colours.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/inspector.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/plain-page/e2e/policies-toolbar.spec.ts
+packages/devtools-ui/src/dock/panels/Inspector.tsx
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/src/dock/panels/QuestionsPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/WhatIfTable.tsx
+packages/devtools-ui/src/Mount.ts
+packages/devtools-ui/src/Options.ts
+packages/devtools-ui/src/state/ChangesSession.ts
+packages/devtools-ui/src/state/Grid.ts
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/test/dock/ChangesPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/InspectorViews.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/LogColumns.test.ts
+packages/devtools-ui/test/dock/RemediesAbsent.test.ts
+packages/devtools-ui/test/dock/ShellStyles.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/ported/Dock.test.ts
+packages/devtools-ui/test/ported/Lifetimes.test.ts
+packages/devtools-ui/test/ported/PolicyExplorer.test.ts
+packages/devtools-ui/test/ported/Simulator.test.ts
+packages/devtools-ui/test/state/AccessView.test.ts
+packages/devtools-ui/test/state/ChangesSession.test.ts
+packages/devtools-ui/test/state/Grid.test.ts
+packages/devtools/src/model/DockSession.ts
+packages/devtools/src/model/DockText.ts
+packages/devtools/src/model/Filters.ts
+packages/devtools/src/model/PairIndex.ts
+packages/devtools/src/model/Timeline.ts
+packages/devtools/src/model/TimelineStore.ts
+packages/devtools/test/model/DockSession.test.ts
+packages/devtools/test/model/DockText.test.ts
+packages/devtools/test/model/Timeline.test.ts
+packages/devtools/test/model/TimelineStore.test.ts
+spec/behaviors/36-devtools-island.md
+spec/decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md
+spec/decisions/252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md
+spec/decisions/253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md
+spec/README.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-REVIEW.md
+.planning/phases/QD-128-verification/128-27-files.txt
+.planning/phases/QD-128-verification/128-27-SUMMARY.md

@@ -175,3 +175,42 @@ Registry audit: not applicable (no `components.json`).
 - `packages/devtools-ui/src/styles/Stylesheet.ts`, `dock/Shell.tsx`, `dock/Renderer.tsx`, `dock/panels/Inspector.tsx`, `dock/panels/PolicyExplorer.tsx`, `dock/panels/RoleViewer.tsx`
 - `examples/nextjs-newsroom/src/client/HydrationDrops.tsx`
 - Screenshots: `dev-forced-1280-{access-matrix-grid,state-nosource,log-pair-selected,policies-docread-coverage}`, `dev-dark-1280-{log-orphan-nodecision,lens-hostile}`, `dev-dark-320-sections-end`, `dev-dark-side280-inspector-explanation`, `newsroom-dev-light-{1280-sandbox-banner,800-log-cause}`, `cli-light-320-served-log`, `prod-light-1280-matrix-bound`
+
+## Closing (plan 128-27)
+
+Every row this review judged still open, and its own new findings (L-119 to L-124), with the state the fix wave left it in. The
+ledger (`128-ui-ledger.md`) carries each row's reason and evidence. No BLOCKER or WARNING is open; the two open rows are the website
+pages, which plans 128-28 and 128-29 own.
+
+| ledger id | severity | final state |
+|-----------|----------|-------------|
+| L-07 | WARNING | fixed `97e3bcb25` (128-27 part A) |
+| L-08 | WARNING | fixed `fb1d774f6` (128-27 part D) |
+| L-10 | minor | fixed `97e3bcb25` (128-27 part A) |
+| L-13 | minor | fixed `97e3bcb25` (128-27 part A) |
+| L-15 | minor | recorded (128-27 part A) |
+| L-16 | WARNING | fixed `97e3bcb25` (128-27 part A) |
+| L-19 | minor | recorded (128-27 part D) |
+| L-26 | WARNING | fixed `d7b886588` |
+| L-29 | minor | recorded (128-27 part C) |
+| L-30 | minor | recorded (128-27 part C) |
+| L-34 | spec row | open: plans 128-28 and 128-29 (the website pages) |
+| L-45 | minor | recorded (128-27 part D) |
+| L-46 | minor | recorded (128-27 part D) |
+| L-47 | minor | recorded (128-27 part D) |
+| L-59 | WARNING | recorded (128-27 part B) |
+| L-62 | minor | recorded (128-27 part A) |
+| L-77 | minor | recorded (128-27 part B) |
+| L-79 | minor | recorded (128-27 part D) |
+| L-95 | spec row | fixed `43f2d30d3` (128-27 part D) |
+| L-96 | spec row | open: the website half, plans 128-28 and 128-29; its served-page half fixed `2ee3483c2`, `20f1c0df2` |
+| L-107 | WARNING | fixed `2501000ee` (128-27 part B) |
+| L-114 | spec row | fixed `b7860e3d3` (128-27 part B) |
+| L-115 | WARNING | fixed `b84aef15e` (128-27 part B) |
+| L-118 | WARNING | fixed `00900f7dc` (128-27 part B) |
+| L-119 | BLOCKER | fixed `e6abfdf8c` (128-27 part A) |
+| L-120 | WARNING | fixed `2cb659455` (128-27 part A) |
+| L-121 | WARNING | fixed `fb1d774f6`, `94e3e36cd` (128-27 part D) |
+| L-122 | WARNING | fixed `6a012f36a` (128-27 part D) |
+| L-123 | WARNING | fixed `97e3bcb25` (128-27 part A) |
+| L-124 | minor | recorded (128-27 part A) |
