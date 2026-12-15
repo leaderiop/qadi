@@ -2139,6 +2139,35 @@ export const gates: GateRegistry = makeGateRegistry({
 
 The dock groups guards by `gateKeyOf` (the policy's reference identity joined with the resource's canonical key) and no longer by `Equal.equals` on the policy body, so a gate that holds only a reference joins the guard that holds the body when they ask the same question on the same resource. The decisions are [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md) and [ADR-QD-240](https://github.com/leaderiop/qadi/blob/main/spec/decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md).
 
+## 0.13: a gate instance carries its decision's id
+
+`GateInstance` (from `@qadi/core`) gains `decisionId: string | undefined`, the evaluation id of the decision the gate renders,
+so the dock joins a guard to its row in the log. Both bindings fill it from the one `outcomeOf` read, through the new
+`decisionIdOf`: the decision's `evaluationId` for an `Allowed` or `Denied` outcome (a client's own decision or a settled seed),
+and `undefined` while `Pending`, `Rechecking` or `Failed`. It is an identity for a link, never a verdict: nothing reads it to
+decide, reuse or cache a decision.
+
+A reader of the registry changes nothing. A writer that builds a `GateInstance` itself, a binding of your own or a test double,
+sets the field, to `decisionIdOf(outcome)` or to `undefined`:
+
+```typescript
+import { DecisionOutcome, GatePolicy, decisionIdOf, hasRole } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
+
+export const pendingGate: GateInstance = {
+  id: "edit-button",
+  binding: "react",
+  kind: "Can",
+  policy: GatePolicy.Body({ policy: hasRole("editor") }),
+  resource: undefined,
+  state: "Pending",
+  decisionId: decisionIdOf(DecisionOutcome.Pending()),
+  element: undefined,
+};
+```
+
+The decision is [ADR-QD-243](https://github.com/leaderiop/qadi/blob/main/spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
+
 ## 0.13: the timeline store takes a batch and keeps its pairing
 
 A backlog or a live chunk is one fold and one publish. `TimelineStore.acceptMany(records)` folds a batch in the order it arrived and tells each subscriber once, so a 5,000-record backlog is one notification and a listener sees no intermediate snapshot. A listener that throws on a batch ends the read with the whole batch already in the snapshot; it used to end it after the first record.
@@ -2738,10 +2767,11 @@ export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe
 `@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It needs Node `>=22.19.0` and brings its own `effect`, so it runs with no install in the project:
 
 ```sh
-QADI_TOKEN=… npx @qadi/cli tail https://api.example.com/__qadi
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+npx @qadi/cli tail https://api.example.com/__qadi
 ```
 
-Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag. A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
+Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag or an argument. Every command, flag, tool and exit code is on [the `@qadi/cli` page](/docs/packages/cli/). A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
 
 ## 0.13: why-not has its own grant route
 
