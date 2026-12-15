@@ -172,7 +172,8 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-strip-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid transparent; }`,
   `.qd-strip-dot--healthy { background: var(--qd-allow); }`,
   `.qd-strip-dot--warn { background: var(--qd-warn); }`,
-  `.qd-strip-dot--absent { background: var(--qd-deny); }`,
+  // Absent is a state of the stream, not a verdict, so it never takes a verdict colour; filled, where not handed and muted are hollow (L-08).
+  `.qd-strip-dot--absent { background: var(--qd-muted); }`,
   `.qd-strip-dot--not-handed, .qd-strip-dot--muted { border-color: var(--qd-muted); }`,
   // The panel is the one scroller under the toolbar and the strip, so neither scrolls away with a deep focus, and its block-end
   // padding is the room after a tab's last control. Its floor keeps it usable in a short dock, whose body then scrolls instead.
@@ -213,7 +214,8 @@ const LOG_FORCED: ReadonlyArray<string> = [
   `.qd-verdict--none { border: 1px dotted GrayText; }`,
 ];
 
-const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px minmax(0, 1fr)";
+// The verdict track fits `NO DECISION`; the id takes a whole share, since an evaluation id is what a reader compares, and policy a 0.6 share (L-121).
+const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(0, 0.6fr)";
 const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); }`,
   `.qd-lane-caption { margin: 0 0 var(--qd-space-xs); }`,
@@ -261,9 +263,9 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-card-body { margin: var(--qd-space-sm) 0 0; }`,
   `.qd-card-fix { margin: var(--qd-space-sm) 0 0; color: var(--qd-muted); }`,
   `.qd-notice { padding: var(--qd-space-xs) var(--qd-space-sm); background: var(--qd-warn-tint); border: 1px solid var(--qd-warn); font-weight: 600; }`,
-  `@container (width < 720px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 56px 88px 96px; } .qd-col-policy, .qd-col-cause { display: none; } }`,
-  `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px 88px; } .qd-col-ms, .qd-col-id { display: none; } }`,
-  `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 72px; } .qd-col-pair { display: none; } }`,
+  `@container (width < 720px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr); } .qd-col-policy, .qd-col-cause { display: none; } }`,
+  `@container (width < 560px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 88px; } .qd-col-ms, .qd-col-id { display: none; } }`,
+  `@container (width < 400px) { .qd-grid { --qd-cols: 64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px; } .qd-col-pair { display: none; } }`,
   `@media (forced-colors: active) { ${LOG_FORCED.join(" ")} }`,
 ];
 

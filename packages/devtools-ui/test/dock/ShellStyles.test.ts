@@ -132,12 +132,12 @@ describe("the shell's rules (DVISL-02, DVISL-04, DVISL-06, ADR-QD-242)", () => {
     declares(".qd-tab-count", { "font-size": "11px", color: "var(--qd-muted)" });
   });
 
-  it(".qd-strip wraps its items 4 px by 16 px apart, and each dot is 8 px with one tone class per state", () => {
+  it(".qd-strip wraps its items 4 px by 16 px apart, and each dot is 8 px with one tone class per state, the absent dot filled muted and never in a verdict colour (L-08)", () => {
     declares(".qd-strip", { display: "flex", "flex-wrap": "wrap", gap: "var(--qd-space-xs) var(--qd-space-lg)", "font-size": "12px" });
     declares(".qd-strip-dot", { width: "8px", height: "8px" });
     declares(".qd-strip-dot--healthy", { background: "var(--qd-allow)" });
     declares(".qd-strip-dot--warn", { background: "var(--qd-warn)" });
-    declares(".qd-strip-dot--absent", { background: "var(--qd-deny)" });
+    declares(".qd-strip-dot--absent", { background: "var(--qd-muted)" });
     declares(".qd-strip-dot--not-handed", { "border-color": "var(--qd-muted)" });
     declares(".qd-strip-dot--muted", { "border-color": "var(--qd-muted)" });
   });
