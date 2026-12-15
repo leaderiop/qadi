@@ -50,7 +50,7 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   await expect(meta(page)).toContainText("draft");
   const dock = await openDock(page);
 
-  // The Log is a virtualised grid: its `aria-rowcount` counts the header, and a row is addressed by its `aria-rowindex`.
+  // The Log is a virtualised grid: its `aria-rowcount` counts the header, and a row has its place in `aria-rowindex`.
   const grid = dock.getByRole("grid");
   const rowCount = async (): Promise<number> => Number(await grid.getAttribute("aria-rowcount"));
   // The Log is quiet once the count holds still: the page's own decisions arrive for a moment after it loads.
@@ -76,13 +76,24 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   expect((await page.request.get(`/api/articles/${pausePoliticsDraft.id}`)).status()).toBe(200);
   await expect.poll(rowCount, { timeout: 15_000 }).toBeGreaterThan(known);
   const recorded = await quiet();
+  // That decision's evaluation id, read now, so the row is found by it below and not by a position the publish's rows move.
+  const evaluationId = await dock
+    .locator(`[role="row"][aria-rowindex="${known + 1}"] .qd-col-id`)
+    .evaluate((cell) =>
+      Array.from(cell.childNodes)
+        .filter((node) => node.nodeType === Node.TEXT_NODE)
+        .map((node) => node.textContent ?? "")
+        .join("")
+        .trim(),
+    );
+  if (evaluationId === "") throw new Error("the decision recorded before the publish shows no evaluation id");
 
   // The publish: the page shows it, and the decisions it invalidates add rows to the Log after the one above.
   await page.getByTestId("publish-button").click();
   await expect(meta(page)).toContainText("published", { timeout: 15_000 });
   await expect.poll(rowCount, { timeout: 15_000 }).toBeGreaterThan(recorded);
 
-  await dock.locator(`[role="row"][aria-rowindex="${known + 1}"]`).click();
+  await grid.locator('[role="row"]').filter({ has: page.locator(".qd-col-id", { hasText: evaluationId }) }).click();
   const inspector = dock.getByRole("tabpanel", { name: "Inspector" });
   const pause = inspector.getByRole("button", { name: "Pause page here" });
   await expect(pause).toBeVisible();

@@ -42,16 +42,20 @@ const SECOND_DRAFT = "a-006";
 const THIRD_DRAFT = "a-010";
 const KEYBOARD_DRAFT = "a-018";
 
-/** One Log row as the join reads it: its place in the grid, its trace, the policy it names, and its `cause` cell and description. */
+/**
+ * One Log row as the join reads it: its place in the grid, its evaluation id, its trace, the policy it names, and its `cause`
+ * cell and description.
+ */
 interface LogRow {
   readonly index: number;
+  readonly evaluationId: string;
   readonly trace: string;
   readonly policy: string;
   readonly cause: string;
   readonly description: string;
 }
 
-/** The Log's body rows now drawn: the grid is virtualised, and a row is addressed by its `aria-rowindex`. */
+/** The Log's body rows now drawn: the grid is virtualised, so only these are in the document. */
 const readRows = (page: Page): Promise<ReadonlyArray<LogRow>> =>
   dock(page)
     .getByRole("grid", { name: "Decisions" })
@@ -64,6 +68,12 @@ const readRows = (page: Page): Promise<ReadonlyArray<LogRow>> =>
         return [
           {
             index: Number(row.getAttribute("aria-rowindex")),
+            // The id cell's own text: the point tag and the hidden description are elements, the id is its text node.
+            evaluationId: Array.from(id.childNodes)
+              .filter((node) => node.nodeType === Node.TEXT_NODE)
+              .map((node) => node.textContent ?? "")
+              .join("")
+              .trim(),
             trace: /trace ([0-9a-f]+)/.exec(id.textContent ?? "")?.[1] ?? "",
             policy: row.querySelector(".qd-col-policy")?.textContent ?? "",
             cause: cause.firstChild?.textContent ?? "",
@@ -73,9 +83,15 @@ const readRows = (page: Page): Promise<ReadonlyArray<LogRow>> =>
       }),
     );
 
-/** The row of a Log whose id cell carries `trace`, selected by its `aria-rowindex`. */
-const rowAt = (page: Page, index: number): Locator =>
-  dock(page).getByRole("grid", { name: "Decisions" }).locator(`[role="row"][aria-rowindex="${index}"]`);
+/**
+ * The Log row of `row`'s decision, found by its evaluation id rather than its `aria-rowindex`: a row's index moves once the
+ * log is full and drops its oldest record, its evaluation id does not.
+ */
+const rowOf = (page: Page, row: LogRow): Locator =>
+  dock(page)
+    .getByRole("grid", { name: "Decisions" })
+    .locator('[role="row"]')
+    .filter({ has: page.locator(".qd-col-id", { hasText: row.evaluationId }) });
 
 /** The trace id a request carries in its W3C `traceparent` header: the Command's, since the browser sets it for the request. */
 const traceOf = (request: Request): string => {
@@ -144,7 +160,7 @@ test.describe("the caused-by join in the development build (DVJOIN-02, BEH-QD-10
     expect(traced.filter((row) => row.cause !== dockText.joins.cell(command(FIRST_DRAFT))).map((row) => row.index)).toEqual([]);
 
     // The Inspector's line, on the row the cause column named.
-    await rowAt(page, decision.index).click();
+    await rowOf(page, decision).click();
     const inspector = dock(page).getByRole("tabpanel", { name: "Inspector" });
     await expect(inspector.getByTestId("qadi-inspector-ids")).toContainText(`trace ${trace}`);
     await expect(inspector.getByTestId("qadi-inspector-cause")).toHaveText(dockText.joins.description(command(FIRST_DRAFT)));
@@ -174,7 +190,9 @@ test.describe("the caused-by join in the development build (DVJOIN-02, BEH-QD-10
       expect(row.description).toBe(dockText.joins.description(none));
     }
 
-    await rowAt(page, later[0]?.index ?? 0).click();
+    const first = later[0];
+    if (first === undefined) throw new Error("unreachable: the poll holds");
+    await rowOf(page, first).click();
     await expect(dock(page).getByRole("tabpanel", { name: "Inspector" }).getByTestId("qadi-inspector-cause")).toHaveText(
       dockText.joins.description(none),
     );
@@ -193,7 +211,7 @@ test.describe("the trace chip in the development build (DVJOIN-01, BEH-QD-1073)"
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const { trace, decision } = await publish(page, THIRD_DRAFT);
 
-    await rowAt(page, decision.index).click();
+    await rowOf(page, decision).click();
     const inspector = dock(page).getByRole("tabpanel", { name: "Inspector" });
     // The row's own trace id, read from the Inspector's ids line, is the one the request carried.
     const ids = (await inspector.getByTestId("qadi-inspector-ids").textContent()) ?? "";
