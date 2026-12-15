@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-39                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-15): BEH-QD-1014: a finished diff or replay moves focus only while focus is in its panel, where the press left it, or on nothing (CCR-QD-612)<br>1.10 (2026-12-09): CCR-QD-567: the simulator's seal is named `sealed`, and says what it shadows (sink, cache, metric registry, tracer, log level)<br>1.9 (2026-12-09): The next link points at 40 — Exploring (CCR-QD-566)<br>1.8 (2026-12-09): BEH-QD-994, BEH-QD-995, BEH-QD-997, BEH-QD-999, BEH-QD-1001, BEH-QD-1002, BEH-QD-1005, BEH-QD-1009, BEH-QD-1013 and BEH-QD-1014: two tabs converge on the pins through the storage event (PinStorage.changed) with the residual window stated; the strip's pins item is never healthy while an asserted pin cannot run; Open in Simulator is aria-disabled for an unresolved pin, the tally is a card title and a pin from a withheld record is announced; the export's fixtures are core's fixture builders and an unasserted pin reproduces only when decided; the diff's occupancy is exact and its stale line offers a re-run; the end of a run is announced by the shell; the ModelBounds row is policyDiff (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010, BEH-QD-1013 and BEH-QD-1015 to BEH-QD-1017: an earlier revision is the one first seen earlier; a record that does not calibrate is asked only behind the grant, unnamed; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished; coverage counts what the fold admitted and says a draft serves no decisions; a diff with no widening says its narrowings; the replay counts only the records it compared, on one line (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
+> | Change History | 1.12 (2026-12-15): Read claim by claim against the code: BEH-QD-994's PIN_TEXT_BOUND is public with runPins; BEH-QD-999 counts eleven tabs and quotes What if and Replay in simulator in sentence case; BEH-QD-1003's exportTestText lists failed; BEH-QD-1004's options take onPair; each old sentence kept as a blockquote (CCR-QD-620)<br>1.11 (2026-12-15): BEH-QD-1014: a finished diff or replay moves focus only while focus is in its panel, where the press left it, or on nothing (CCR-QD-612)<br>1.10 (2026-12-09): CCR-QD-567: the simulator's seal is named `sealed`, and says what it shadows (sink, cache, metric registry, tracer, log level)<br>1.9 (2026-12-09): The next link points at 40 — Exploring (CCR-QD-566)<br>1.8 (2026-12-09): BEH-QD-994, BEH-QD-995, BEH-QD-997, BEH-QD-999, BEH-QD-1001, BEH-QD-1002, BEH-QD-1005, BEH-QD-1009, BEH-QD-1013 and BEH-QD-1014: two tabs converge on the pins through the storage event (PinStorage.changed) with the residual window stated; the strip's pins item is never healthy while an asserted pin cannot run; Open in Simulator is aria-disabled for an unresolved pin, the tally is a card title and a pin from a withheld record is announced; the export's fixtures are core's fixture builders and an unasserted pin reproduces only when decided; the diff's occupancy is exact and its stale line offers a re-run; the end of a run is announced by the shell; the ModelBounds row is policyDiff (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010, BEH-QD-1013 and BEH-QD-1015 to BEH-QD-1017: an earlier revision is the one first seen earlier; a record that does not calibrate is asked only behind the grant, unnamed; a kept diff result is marked stale when its questions move; Stop classifies the pairs that finished; coverage counts what the fold admitted and says a draft serves no decisions; a diff with no widening says its narrowings; the replay counts only the records it compared, on one line (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-09): BEH-QD-994 and BEH-QD-995: a stored pin id is an integer from 1 to 2^52 and a list that repeats an id is refused whole (`Malformed`), so a list the session cannot address is never loaded (INV-QD-490, ADR-QD-247, CCR-QD-564)<br>1.5 (2026-12-09): BEH-QD-996, BEH-QD-1000 to BEH-QD-1002 and BEH-QD-1005, BEH-QD-1006, BEH-QD-1009, BEH-QD-1010: a named pin resolves through the host's declared policies in the badge and the export, and a diff question is built on its seed with every witness the question that was run and named by one phrase (ADR-QD-247, CCR-QD-564)<br>1.4 (2026-12-09): BEH-QD-1000 to BEH-QD-1017 rewritten as built, with compiled examples for the export, the diff, the replay and the coverage reading, and the test paths each is pinned by; the document is Effective (ADR-QD-247, CCR-QD-564)<br>1.3 (2026-12-09): BEH-QD-994 to BEH-QD-999 rewritten as built, with a compiled example and the test paths each is pinned by; the opening states the replay shipped by the owner's decision (ADR-QD-247, CCR-QD-564)<br>1.2 (2026-12-09): BEH-QD-1010 to BEH-QD-1014 marked stopped at the replay-source spike (ADR-QD-247 Measured, CCR-QD-564)<br>1.1 (2026-12-08): BEH-QD-995 to BEH-QD-1017 written as decided, with INV-QD-490 to INV-QD-496 (ADR-QD-247, CCR-QD-564)<br>1.0 (2026-12-08): BEH-QD-994 and the document's opening, written as decided before the code (ADR-QD-247, CCR-QD-564) |
 
 _Previous: [38 — Explaining a Decision](./38-devtools-explaining.md)_ · _Next: [40 — Exploring](./40-devtools-exploring.md)_
 
@@ -68,8 +68,13 @@ export type PinOrigin = Data.TaggedEnum<{
 }>;
 export type PinExpectation = "Allow" | "Deny";
 export type PinAssertion = "Pass" | "Fail";
-// package-private: PIN_BOUND = 200, PIN_TEXT_BOUND = 1_000_000, makePin, PinParts, PinCommandResult
+// public: PIN_TEXT_BOUND = 1_000_000, and `runPins` from PinSession.ts (a host with no dock runs its pins, ADR-QD-249)
+// package-private: PIN_BOUND = 200, makePin, PinParts, PinCommandResult
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "package-private: PIN_BOUND = 200, PIN_TEXT_BOUND = 1_000_000, makePin, PinParts,
+> PinCommandResult". `PIN_TEXT_BOUND` is a root export of `@qadi/devtools` (`packages/devtools/src/index.ts`, commit
+> d9887c00f), published with `runPins`, which `qadi mcp`'s assertions run (`packages/cli/src/mcp/Assertions.ts`).
 
 ```
 REQUIREMENT: A `Pin` MUST be a question the Simulator could run plus where it came from, and nothing captured. It MUST NOT hold
@@ -410,7 +415,8 @@ export interface PinSession extends ReadableStore<PinsSnapshot> {
 ```
 
 ```
-REQUIREMENT: `TabId` MUST gain `"pins"`, placed after `simulator` (the dock has nine tabs), and the `Pins` tab MUST list each pin in
+REQUIREMENT: `TabId` MUST gain `"pins"`, placed after `simulator` (the dock has eleven tabs, `Access` and `Sandbox` added after
+             `Pins` by ADR-QD-248), and the `Pins` tab MUST list each pin in
              the store's order with its label, its policy line (the name and the hash it was pinned at, or "inline"), its origin
              line, its expectation (`None`, `Allow`, `Deny`), its badge, its assertion and its draft badge, and the actions "Open
              in Simulator", "Copy as test", "Rename pin" and "Remove pin"; the tab's own label MUST carry the pin count
@@ -435,8 +441,8 @@ REQUIREMENT: With no pin the tab MUST show a card that says how to pin and names
              refusal. Asking to clear stored pins MUST move focus to "Keep stored pins", keeping them back to "Clear stored pins", and
              clearing to the tabpanel.
 
-REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "what if", needing no run) and in the lens popover for a linked
-             gate only, and on an Inspector row wherever "replay in simulator" is offered, which is every decision row; a decision
+REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "What if", needing no run) and in the lens popover for a linked
+             gate only, and on an Inspector row wherever "Replay in simulator" is offered, which is every decision row; a decision
              with no policy to replay offers neither. A record whose outcome was withheld from the viewer is still pinned (the pin holds
              the question and the policy, never the withheld outcome), and the pin MUST be announced with
              `pinsText.announce.pinnedFromWithheld`: "Pinned: {label}. The record was withheld from this viewer, so its outcome is
@@ -445,17 +451,26 @@ REQUIREMENT: "Pin question" MUST be offered in the Simulator (after "what if", n
              part or a control shows in `PinsView.ts`, and a control that cannot act carries the reason it cannot.
 ```
 
-The tab list is pinned by `packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (nine tabs,
+> Superseded 2026-12-15 (CCR-QD-620): "`TabId` MUST gain `"pins"`, placed after `simulator` (the dock has nine tabs)" and
+> ""Pin question" MUST be offered in the Simulator (after "what if", …) … wherever "replay in simulator" is offered". The dock
+> has eleven tabs (`packages/devtools-ui/src/state/Tabs.ts`), and every dock button reads in sentence case, `What if` and
+> `Replay in simulator` among them (`dockText`, commit 6a012f36a, L-122).
+
+The tab list is pinned by `packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (eleven tabs,
 `Pins` after `Simulator`), the panel by `packages/devtools-ui/test/dock/PinsPanel.test.ts` (the list, the empty card, an
 expectation, the commands, the storage states, the focus moves) and `packages/devtools-ui/test/state/PinsView.test.ts` (the layout
 as values), the entry points by `packages/devtools-ui/test/dock/Simulator.test.ts` (Pin question and Update pin),
 `packages/devtools-ui/test/dock/InspectorViews.test.ts` (the Inspector's Pin question) and `packages/devtools-ui/test/dock/Popover.test.ts`
 (the popover's, in the order `Decision`, `Open in inspector`, `Pin question`, `Close`), and the model's commands by
 `packages/devtools/test/model/PinSession.test.ts`, `packages/devtools/test/model/DockModel.pins.test.ts` and
-`packages/devtools/test/model/PinsText.test.ts`. The dock's end-to-end specs cover the nine tabs
+`packages/devtools/test/model/PinsText.test.ts`. The dock's end-to-end specs cover the eleven tabs
 (`examples/plain-page/e2e/a11y.spec.ts`, `examples/plain-page/e2e/isolation.spec.ts`) and a pin that survives a reload in a real
 browser (`examples/effect-ui-newsroom/e2e/dev/policy-work.spec.ts`). Specified in
 [ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+> Superseded 2026-12-15 (CCR-QD-620): "(nine tabs, `Pins` after `Simulator`)" and "The dock's end-to-end specs cover the
+> nine tabs". `Tabs.test.ts`, `Shell.test.ts` and `examples/plain-page/e2e/a11y.spec.ts` hold eleven.
+
 ---
 
 ## BEH-QD-1000: `exportTest` takes a closed `ExportSource` that cannot hold a `Question`, and answers `Exported` or `NotExportable`
@@ -680,10 +695,14 @@ and the placeholders, skips and the catalogue form are `packages/devtools/test/m
 ```ts
 // packages/devtools/src/model/ExportTestText.ts, public from "@qadi/devtools"; labels in `dockText.exportTest` ({ tab, copy, select, hide })
 // `exportTestText`: lead, blockName, copyResult("Copied" | "Unavailable" | "Refused"), notExportable(source, reason), reason,
-// placeholder, placeholdersHeading, reproduces, skipped, preparing, embeddedPolicy, declaredPolicy, leftOut({ noExpectation, unresolved })
+// placeholder, placeholdersHeading, reproduces, skipped, preparing, failed(reason), embeddedPolicy, declaredPolicy, leftOut({ noExpectation, unresolved })
 // packages/devtools-ui/src/state/InspectorView.ts: `SubView` is "whyNot" | "explanation" | "trace" | "rawJson" | "test"
 // packages/devtools-ui/src/state/TestExportSession.ts: the session that runs `exportTest` for one source at a time
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): the listing of `exportTestText`'s members left out `failed`, the sentence "The test
+> could not be prepared: {reason}" the second requirement quotes; it is `exportTestText`'s
+> (`packages/devtools/src/model/ExportTestText.ts`, commit 64aac32bc).
 
 ```
 REQUIREMENT: "Copy as test" MUST be offered on a pin, on a Log row's Inspector in a fifth sub-view `Test` placed after `Raw JSON`
@@ -739,11 +758,15 @@ export const policyDiff: (
   loaded: Policy,
   draft: Policy,
   questions: ReadonlyArray<DiffQuestion>,
-  options?: PolicyDiffOptions, // { chunk?, frame?, progress?, limits? }: no source and no clock, so a live source is refused by type
+  options?: PolicyDiffOptions, // { chunk?, frame?, progress?, onPair?, limits? }: no source and no clock, so a live source is refused by type
 ) => Effect.Effect<PolicyDiff>;
 // packages/devtools/src/model/OutcomeChange.ts, package-private: the change classes the timeline diff and this diff share
 // (`changesOf`, `changeOf`, `ClassChange`, `sameObligations`, `canonical`, `diffVerdictOfOutcome`); `ChangeKind` is "verdict" | "visibleFields" | "obligations"
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): the options were listed as `{ chunk?, frame?, progress?, limits? }`.
+> `PolicyDiffOptions` (`packages/devtools/src/model/PolicyDiff.ts`) also takes `onPair`, told each question's pair as it
+> finishes, so a stop keeps the pairs that finished (BEH-QD-1009, commit bd1b97859).
 
 ```
 REQUIREMENT: `policyDiff` MUST run both policies through `simulate` (`Fixtures`, the `deterministic` clock) on every question of a

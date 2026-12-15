@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.9                                            |
+> | Revision       | 1.10                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.10 (2026-12-15): Read claim by claim against the code: BEH-QD-976's result words carry their marks; BEH-QD-977's DevtoolsRoute has seven members; BEH-QD-978 names Grants.test.ts; BEH-QD-981's trace summary counts interrupted calls; BEH-QD-985's rawRecordJson takes a sandbox lane entry; BEH-QD-986's cause column and the erased mark's description; BEH-QD-987 and BEH-QD-988 count eleven tabs and give the copy sentences to dockText; BEH-QD-991's service carries the Command index; BEH-QD-992's pause point is one position per session; BEH-QD-993's scan covers the CLI's source; each old sentence kept as a blockquote (CCR-QD-620)<br>1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_ · _Next: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -403,8 +403,9 @@ REQUIREMENT: A remedy MUST be shown only after calibration (BEH-QD-975). Per lis
              not establish, MUST be `DoesNotSuffice` with its verdict.
 
 REQUIREMENT: The list MUST be ordered by result (verified, does not suffice, could not verify), then combined fixes before
-             single remedies, then combined fixes by branch rank, and worded "verified: this would allow", "does not
-             suffice: still {verdict}" or "could not verify: {error}. A failure is not a denial." Remedies MUST NOT be
+             single remedies, then combined fixes by branch rank, and worded "✓ verified: this would allow", "does not
+             suffice: still {verdict}" or "! could not verify: {error}. A failure is not a denial.", the mark leading each
+             so a colour is never the only cue. Remedies MUST NOT be
              matched to a branch's leaves by their label, which is prose. A requirement no edit could be built for
              MUST be listed in `skipped` with its reason, and an empty list MUST say so (`noRemedy`), not read as an
              error.
@@ -416,6 +417,11 @@ REQUIREMENT: Three blockers MUST never be satisfied by a remedy: a `Deny` row th
              sweep's baseline and edits) and whether they reach the host's stores, and a failure of the run MUST be
              `CouldNotVerify` per remedy and not an abort.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): the second requirement quoted the result words as "verified: this would allow" and
+> "could not verify: {error}. A failure is not a denial." `whyNotText.remedyResult`
+> (`packages/devtools/src/model/WhyNotText.ts`) leads the first with `✓ ` and the third with `! `, as it has since the
+> sentences were written (commit 0900e9576).
 
 Remedies are a recipe for gaining access, so this section's runner is behind the remedies grant (BEH-QD-978, INV-QD-485). The
 report is a value, and the example turns it into the lines the panel lists, verified first:
@@ -453,10 +459,14 @@ Pinned by `packages/devtools/test/model/WhyNotRemedies.test.ts` (the three resul
 export interface RemediesRouteOptions extends DevtoolsRouteOptions {}
 export const remediesRoute: <P extends Permission>(permission: P, policy: Policy, options?: RemediesRouteOptions) => Layer;
 // packages/http/src/DevtoolsRouteAddress.ts
-export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies";
+export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan" | "whyNot";
 // the option `devtoolsRoutes` and `devtoolsServer` take
 readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined };
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): the listing gave `DevtoolsRoute` five members, ending at `"remedies"`.
+> `packages/http/src/DevtoolsRouteAddress.ts` names seven: the who-can and why-not grant routes followed (ADR-QD-248), each
+> mounted only when its option is given and, in production, named.
 
 ```
 REQUIREMENT: `remediesRoute` MUST mount `GET` at `devtoolsPath("remedies", prefix)` (`/__remedies`) through `addGuardedRoute`,
@@ -567,14 +577,18 @@ export const mayShowRemedies = fetchGrant("remedies", {
 }).pipe(Effect.map(Grant.$is("Granted")));
 ```
 
-Pinned by `packages/devtools/test/model/RemediesGrant.test.ts` (an exact 204, every other answer, a dying headers effect, an
-interruption), `packages/devtools-ui/test/Preset.remedies.test.ts` (one probe per run after the first reading, the host's header,
+Pinned by `packages/devtools/test/model/Grants.test.ts` (an exact 204, every other answer, a dying headers effect, an
+interruption, for every capability `fetchGrant` probes), `packages/devtools-ui/test/Preset.remedies.test.ts` (one probe per run after the first reading, the host's header,
 a new `subjectKey` starting `NotGranted`, an in-process mount granted with no request),
 `packages/devtools/test/model/DockModel.remedies.test.ts` (the model's grant and the Simulator that follows it),
 `packages/devtools/test/model/WhyNotSession.test.ts` (the plan, the runner gate and the withdrawn grant),
 `packages/devtools-ui/test/dock/RemediesAbsent.test.ts` (no remedy text, section or control in either panel for a refused viewer),
 `examples/effect-ui-newsroom/e2e/devtools.spec.ts`, `examples/effect-ui-newsroom/e2e/dev/explaining.spec.ts` and
 `examples/nextjs-newsroom/e2e/dev/remedies.spec.ts` (a reader-only persona sees no remedy). Specified in ADR-QD-246.
+
+> Superseded 2026-12-15 (CCR-QD-620): the first test named was `packages/devtools/test/model/RemediesGrant.test.ts`. It was
+> replaced by `packages/devtools/test/model/Grants.test.ts` when `fetchGrant` replaced `fetchRemediesGrant` (BEH-QD-1028,
+> commit 4e9b03c87), and the requirements above, kept as written, are read through that probe.
 
 ---
 
@@ -721,10 +735,18 @@ REQUIREMENT: Every number MUST be milliseconds on the record's clock, the proces
              record's error text MUST NOT be read.
 ```
 
-`traceText` words the value (`evaluate {ms} ms · {cache} · {n} port calls`, plus `· {f} failed`), the one set of sentences the island,
-the CLI and the MCP server share, and with no collector the Trace reads "Calls not retained: no port-call collector saw this
-evaluation." The example runs one evaluation through two delayed ports under the collector and reads its trace, every number exact
-because the clock is the test's:
+`traceText` words the value (`evaluate {ms} ms · {cache} · {n} port calls`, plus `· {f} failed` and `· {i} interrupted` for the calls
+that ended so, an interrupted call never counted failed, and `evaluate` with no number when the duration is absent), the one set of
+sentences the island, the CLI and the MCP server share, and with no collector the Trace reads "Calls not retained: no port-call
+collector saw this evaluation. For a server record, calls appear once the server's diagnostics reading includes them."
+
+> Superseded 2026-12-15 (CCR-QD-620): "`traceText` words the value (`evaluate {ms} ms · {cache} · {n} port calls`, plus
+> `· {f} failed`) … with no collector the Trace reads "Calls not retained: no port-call collector saw this evaluation."".
+> `traceText.summary` (`packages/devtools/src/model/TraceText.ts`) counts interrupted calls apart (commit 14b1f5365) and
+> drops the number when the duration is absent, and the not-collected sentence carries a second sentence for a server record.
+
+The example runs one evaluation through two delayed ports under the collector and reads its trace, every number exact because the
+clock is the test's:
 
 ```typescript
 import * as Duration from "effect/Duration";
@@ -1024,14 +1046,19 @@ export type RawRecordJson = Data.TaggedEnum<{
   Encoded: { readonly text: string };
   NotEncodable: { readonly reason: string }; // the encoder refusal's tag, e.g. Circular
 }>;
-export const rawRecordJson: (entry: TimelineEntry) => RawRecordJson;
+export const rawRecordJson: (entry: TimelineEntry | SandboxLaneEntry) => RawRecordJson;
 export const erasedText: (erased: DecisionRecord["erased"]) => string | undefined;
 ```
 
+> Superseded 2026-12-15 (CCR-QD-620): the listing typed the parameter `(entry: TimelineEntry)`. Since the sandbox lane
+> (BEH-QD-1037, commit b22988cee) `packages/devtools/src/model/RawRecord.ts` takes a `TimelineEntry | SandboxLaneEntry`.
+
 ```
-REQUIREMENT: `rawRecordJson` MUST take a `TimelineEntry` and nothing else and MUST answer `Encoded` with core's
-             `encodeSinkRecordString` of the entry's record, the one record each entry holds (an orphan's is its
-             obligation record, so the text is one line of JSON with no join), applying no second redaction. It MUST
+REQUIREMENT: `rawRecordJson` MUST take a `TimelineEntry` or a sandbox `SandboxLaneEntry` (BEH-QD-1037) and nothing else and
+             MUST answer `Encoded` with core's `encodeSinkRecordString` of the entry's record, the one record each entry holds
+             (an orphan's is its obligation record, so the text is one line of JSON with no join), applying no second
+             redaction; a lane entry's text is one object of exactly `sandbox` (the origin) and `record` (that same encoding,
+             embedded as it is), so a copied lane record says it came from the sandbox. It MUST
              answer `NotEncodable` with the refusal's tag and nothing of the record when the encoder refuses. It MUST NOT
              be callable with a `Question` or a simulation outcome (a type pin with a positive twin). The text MUST equal,
              byte for byte, the encoding of what a capturing sink with the same `Redaction` captured, through the stream
@@ -1042,6 +1069,11 @@ REQUIREMENT: `erasedText` MUST say what a record's redaction took out as one sen
              one, skipping a class counted zero, and MUST answer `undefined` for an absent or empty `erased`, which
              renders nothing. It is distinct from `erasedInputOf`, which says only what changes a replay's input.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "`rawRecordJson` MUST take a `TimelineEntry` and nothing else and MUST answer
+> `Encoded` with core's `encodeSinkRecordString` of the entry's record … applying no second redaction." A sandbox lane
+> entry is a second accepted argument (BEH-QD-1037), whose text wraps the same encoding with its origin; a `Question` and a
+> simulation outcome are still refused.
 
 The text is computed when asked, so the timeline keeps one copy of a record and not two. The example reads the raw text of a recorded
 entry and what its redaction erased:
@@ -1089,29 +1121,43 @@ twin). Specified in ADR-QD-246.
 // packages/devtools-ui/src/state/LogRow.ts, internal to the island
 // LogRowView gains: traceId, spanId (blank when the record has none), policy, erasedDetail
 // idDescription(view): "trace {traceId} · span {spanId}", a part left out when the record has none, undefined with neither
-// grid columns (Log.tsx): env, subject, action, resource, verdict, ms, pair, id, policy
+// grid columns (Log.tsx): env, subject, action, resource, verdict, ms, pair, id, policy, then cause while the dock has a join
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): the listing ended the columns at `policy`. `packages/devtools-ui/src/dock/Log.tsx`
+> adds a tenth, `cause`, while the dock holds a join (`COLUMNS_WITH_CAUSE`, BEH-QD-1074, commit 11dac8e02).
 
 ```
 REQUIREMENT: A row MUST show the evaluation id, the policy cell and what was erased. The grid MUST have nine columns, in order
-             `env`, `subject`, `action`, `resource`, `verdict`, `ms`, `pair`, `id` and `policy`: the `id` column is the former
+             `env`, `subject`, `action`, `resource`, `verdict`, `ms`, `pair`, `id` and `policy`, and a tenth, `cause`, while the
+             dock holds a join (BEH-QD-1074): the `id` column is the former
              `evaluation` column, whose cell carries the trace and span ids in its accessible description, and the `policy`
              column shows the record's `policyRef`, `inline` for a decision with none and blank for an unattached outcome.
-             The erased mark's title MUST mirror `erasedText` (classes, counts and paths), so what was taken out is listed
-             and not only counted. The inspector header MUST repeat every id in full.
+             The erased mark's accessible description, a hidden span its resource cell names too, MUST mirror `erasedText`
+             (classes, counts and paths), so what was taken out is listed and not only counted, and the mark carries no
+             `title` (one description carrier, BEH-QD-1077). The inspector header MUST repeat every id in full.
 
-REQUIREMENT: The columns MUST give way by container width only, never by viewport: below 720 px the `policy` column is hidden,
-             below 560 px `ms` and `id` too, and below 400 px `pair` too. Container queries on the dock body MUST be the
+REQUIREMENT: The columns MUST give way by container width only, never by viewport: below 720 px the `policy` column (and
+             `cause`, where it is drawn) is hidden, below 560 px `ms` and `id` too, and below 400 px `pair` too. Container queries on the dock body MUST be the
              only mechanism, so a dock in a narrow panel on a wide page reads as it does on a narrow page.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "The grid MUST have nine columns, in order … `id` and `policy` … The erased mark's
+> title MUST mirror `erasedText` (classes, counts and paths)" and "below 720 px the `policy` column is hidden". The `cause`
+> column joined while the dock has a join (BEH-QD-1074), hidden below 720 px with `policy`
+> (`packages/devtools-ui/src/styles/Stylesheet.ts`), and the mark's sentence moved from a `title` to the hidden span its `aria-describedby` and its resource
+> cell name (owner-approved 2026-12-14, item 1; `packages/devtools-ui/test/dock/LogColumns.test.ts`).
 
 The row's words are `@qadi/devtools`' (`erasedText`) and one literal here, and the renderer writes none of its own (INV-QD-478). The
 cells are a pure function of the entry, so the rule is a state test and the layout a DOM one. Pinned by
 `packages/devtools-ui/test/state/LogRow.test.ts` (the cells, the id description, the blank policy of an orphan),
-`packages/devtools-ui/test/dock/LogColumns.test.ts` (the nine columns, the erased title, the container-query rules),
+`packages/devtools-ui/test/dock/LogColumns.test.ts` (the nine columns, the erased mark's description, the container-query rules),
 `packages/devtools-ui/test/dock/Log.test.ts` and `packages/devtools-ui/test/state/Grid.test.ts` (the grid over them) and
 `packages/devtools-ui/test/ported/Inspector.test.ts` (the header's ids). The `ts` fence stays so, because a column's fit is a layout fact
 that happy-dom cannot assert. Specified in ADR-QD-246.
+
+> Superseded 2026-12-15 (CCR-QD-620): "`packages/devtools-ui/test/dock/LogColumns.test.ts` (the nine columns, the erased
+> title, the container-query rules)". The test now reads the erased mark's description and asserts it has no `title`.
 
 ---
 
@@ -1139,8 +1185,9 @@ REQUIREMENT: The inspector MUST hold a labelled nested `tablist` ("Decision view
              wrapping, Home and End to the first and last.
 
 REQUIREMENT: The sub-view state and every sentence MUST live outside the renderer: `devtools-ui/src/state/` holds the view
-             list, the keys, the header's lines and the copy sentences, and every other sentence is a function in
-             `@qadi/devtools` (`whyNotText`, `traceText`, `explanationText`, `erasedText`). An orphan's header MUST have no
+             list, the keys, the header's lines and which copy sentence each copy result shows, and every sentence is a member
+             of `@qadi/devtools` (`whyNotText`, `traceText`, `explanationText`, `erasedText`, and `dockText.rawJson` for the
+             Raw JSON view's lead, label, buttons and copy sentences). An orphan's header MUST have no
              policy line, and its span id MUST be the `qadi.discharge` span's. The panel the sub-views share MUST be named,
              so a reader of the inspector's own tabpanel is not given the nested one.
 
@@ -1150,14 +1197,22 @@ REQUIREMENT: The Raw JSON view MUST show `rawRecordJson`'s text in a selectable 
              (BEH-QD-978) and its results MUST be announced only by the mounted panel.
 ```
 
+> Superseded 2026-12-15 (CCR-QD-620): "`devtools-ui/src/state/` holds the view list, the keys, the header's lines and the
+> copy sentences, and every other sentence is a function in `@qadi/devtools`". The copy sentences are `dockText.rawJson`'s
+> (`packages/devtools/src/model/DockText.ts`, commit c69c8500f), and `state/InspectorView.ts` only maps each copy result
+> to one of them.
+
 The sub-views are a DOM structure with focus moves, so the `ts` fence above lists the state signatures and the sub-view behaviour is pinned
 where a DOM can show it. Pinned by `packages/devtools-ui/test/state/InspectorView.test.ts` (the lists, the default, the keys, the
 header), `packages/devtools-ui/test/dock/InspectorViews.test.ts` (the tablist, the default view, a new selection, Raw JSON's block and
 its Selection call, the fallback sentence), `packages/devtools-ui/test/ported/Inspector.test.ts`
 (the header and the Explanation view over the new frame), `packages/devtools-ui/test/dock/WhyNotPanel.test.ts` and
 `packages/devtools-ui/test/dock/RemediesAbsent.test.ts` (Why not with and without the grant), and the examples' end-to-end specs
-`examples/plain-page/e2e/a11y.spec.ts` and `examples/plain-page/e2e/isolation.spec.ts` (the dock's nine tabs, and the isolation of its
+`examples/plain-page/e2e/a11y.spec.ts` and `examples/plain-page/e2e/isolation.spec.ts` (the dock's eleven tabs, and the isolation of its
 shadow root). Specified in ADR-QD-246.
+
+> Superseded 2026-12-15 (CCR-QD-620): "(the dock's nine tabs, …)". `a11y.spec.ts` scans eleven, Access and Sandbox added
+> by ADR-QD-248 (`packages/devtools-ui/src/state/Tabs.ts` `TAB_ORDER`).
 
 ---
 
@@ -1174,8 +1229,11 @@ export interface PointsSession {
   readonly compare: (key: string) => string | undefined; // the refusal sentence, or undefined
   readonly clear: () => void;
 }
-// packages/devtools-ui/src/state/Tabs.ts: TabId gains "changes", third of eight
+// packages/devtools-ui/src/state/Tabs.ts: TabId gains "changes", third of the eleven `TAB_ORDER` holds
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "`TabId` gains "changes", third of eight". `Changes` is still third; the dock has
+> eleven tabs since `Pins` (ADR-QD-247) and `Access` and `Sandbox` (ADR-QD-248).
 
 ```
 REQUIREMENT: In the Log, `m` MUST mark the selected row as point A (and clear both points when it already is A, a new A clearing
@@ -1186,7 +1244,7 @@ REQUIREMENT: In the Log, `m` MUST mark the selected row as point A (and clear bo
              the button's reason MUST name what would let it act, in the order a reader meets them: a row, then point A, then a
              row other than point A. A row that is both points MUST read A.
 
-REQUIREMENT: A compare MUST switch to the `Changes` tab and announce the diff. The dock MUST have nine tabs (eight until ADR-QD-247 added `Pins`, after `Simulator`), `Changes` third, and
+REQUIREMENT: A compare MUST switch to the `Changes` tab and announce the diff. The dock MUST have eleven tabs (eight until ADR-QD-247 added `Pins`, after `Simulator`, and nine until ADR-QD-248 added `Access` and `Sandbox`), `Changes` third, and
              its count MUST be the changed and omitted questions of the shown diff ("Changes 0" for an empty diff). Its empty
              state MUST explain how to mark, so no panel is blank, and each changed row MUST open its two explanations side by
              side, the flipped node marked in both trees of one policy and the two policies named when they differ. A row
@@ -1201,12 +1259,18 @@ REQUIREMENT: The scope lines MUST state what the diff cannot: the records droppe
              a decision was made from.
 ```
 
+> Superseded 2026-12-15 (CCR-QD-620): "The dock MUST have nine tabs (eight until ADR-QD-247 added `Pins`, after
+> `Simulator`), `Changes` third". `TAB_ORDER` (`packages/devtools-ui/src/state/Tabs.ts`) holds eleven, `Access` and
+> `Sandbox` before `Guards` (ADR-QD-248).
+
 Pinned by `packages/devtools-ui/test/state/PointsSession.test.ts` (the marks, the compare rule, the button reasons, the tags), `packages/devtools-ui/test/state/ChangesSession.test.ts`
 (the diff, the stamps, the cards), `packages/devtools-ui/test/dock/ChangesPanel.test.ts` (the panel: the empty state, the rows, the two trees, the scope lines),
 `packages/devtools-ui/test/dock/LogColumns.test.ts` and `packages/devtools-ui/test/dock/Log.test.ts` (the toolbar, the keys and the tags),
 `packages/devtools-ui/test/state/Tabs.test.ts` and `packages/devtools-ui/test/dock/Shell.test.ts` (the `Changes` tab and its count) and
-`examples/plain-page/e2e/a11y.spec.ts` (the nine tabs). The `ts` fence stays so, because the behaviour is a DOM structure and key bindings that
+`examples/plain-page/e2e/a11y.spec.ts` (the eleven tabs). The `ts` fence stays so, because the behaviour is a DOM structure and key bindings that
 the model above cannot run. Specified in ADR-QD-246.
+
+> Superseded 2026-12-15 (CCR-QD-620): "`examples/plain-page/e2e/a11y.spec.ts` (the nine tabs)". The spec counts eleven.
 
 ---
 
@@ -1293,7 +1357,8 @@ export const pageLogs: Layer.Layer<never> = MessageLog.fanout([
 ```
 REQUIREMENT: `devtoolsTimeTravel` MUST provide a bounded `MessageLog.makeMemory({ size })` (1,000 by default), a
              `BrowserHost.Controllables` registry that every root the host mounts registers with, and a
-             `DevtoolsTimeTravel` service whose `page` is the pause the dock drives (`latest`, `pauseAt`, `resume`), and MUST
+             `DevtoolsTimeTravel` service whose `page` is the pause the dock drives (`latest`, `pauseAt`, `resume`) and whose
+             `commands` is the page's Command index the same recorder keeps (BEH-QD-1074), and MUST
              leave `devtoolsMount`'s args unchanged: `devtoolsMount` reads the service with `Effect.serviceOption` in its own
              context. The layer MUST resolve through the package `imports` condition `#timeTravel` to the real layer under
              `development` and to `Layer.empty` under every other condition, and MUST be typed `Layer.Layer<never>` under
@@ -1306,6 +1371,10 @@ REQUIREMENT: A host that pauses its page MUST mount the dock in a root that regi
              dock mounted inside the page it pauses disappears on the first pause. The dock's root shares only
              `DevtoolsTimeTravel` and records nothing in the page's log.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "a `DevtoolsTimeTravel` service whose `page` is the pause the dock drives (`latest`,
+> `pauseAt`, `resume`)". The service's shape (`packages/devtools-ui/src/effect-ui/TimeTravelService.ts`) is `{ page, commands }`:
+> the recorder also keeps the Command index the Log's cause column reads (BEH-QD-1074, commit 11dac8e02).
 
 The built type is `Layer.Layer<never>`, not `Layer.Layer<DevtoolsTimeTravel>`: a layer's output is contravariant, so the real layer, which
 provides more, is assignable to `Layer.Layer<never>`, the empty one's type, and both resolutions share that type with no cast, and nothing in a host's program asks for the service by type, because the
@@ -1329,18 +1398,25 @@ real host, and its absence from the production build). Specified in ADR-QD-246.
 
 ```ts
 // packages/devtools-ui/src/PagePause.ts and state/PageSession.ts, internal to the island
+export type LogPositions = ReadonlyMap<string, number>; // the newest log position of each session the page recorded
 export interface PagePause {
-  readonly latest: () => number | undefined; // the newest log position the page recorded
-  readonly pauseAt: (seq: number) => Effect.Effect<PauseReport, PauseFailed>;
+  readonly latest: () => LogPositions; // empty before anything was recorded
+  readonly pauseAt: (at: LogPositions) => Effect.Effect<PauseReport, PauseFailed>; // each root at its own session's position
   readonly resume: Effect.Effect<void>;
 }
 export interface PauseReport { readonly unshown: number; readonly topLayer: boolean }
-export interface Stamp { readonly seq: number; readonly at: number } // the page's log position and the page clock's time
+export interface Stamp { readonly positions: LogPositions; readonly at: number } // every session's position and the page clock's time
 export interface PageSession { /* state, stamps, pause(key, announce), resume(announce?) */ }
 ```
 
+> Superseded 2026-12-15 (CCR-QD-620): the listing gave `latest: () => number | undefined`, `pauseAt: (seq: number)` and
+> `Stamp { seq, at }`. A position is comparable only within its own session (each root numbers its entries from 1, and a hot
+> remount is a new session), so `packages/devtools-ui/src/PagePause.ts` and `state/PageSession.ts` stamp a row with every
+> session's position and pause each root at its own (commit 6d29381dd).
+
 ```
-REQUIREMENT: An entry's pause point MUST be the page's `MessageLog` position when the dock first held it, stamped as
+REQUIREMENT: An entry's pause point MUST be the page's `MessageLog` positions when the dock first held it, one per session the
+             page recorded, each root paused at its own session's position, stamped as
              records arrive (with the page clock's time, `HH:MM:SS.mmm` in 24-hour form) and kept only while the entry is in
              the timeline; a record's own `at` MUST NOT be used, and an entry held before the page recorded anything MUST offer
              no pause and say "The page's state was not recorded for this row: it arrived before recording started, or its
@@ -1357,6 +1433,9 @@ REQUIREMENT: There MUST be one pause at a time: pausing at another row moves it,
              disabled with "The page is paused. Resume it to use the lens." and an open lens MUST leave. The polite region
              MUST say "Page paused at {time}." (with the same clause) and "Page resumed.".
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "An entry's pause point MUST be the page's `MessageLog` position when the dock first
+> held it". It is one position per session (`Stamp.positions`), as the listing above now states.
 
 The pause is read once from a mount's first options and never from a later `configure`, so a dock rebuilt for a new subject still
 holds it. The behaviour is a session over an injected handle and the DOM that draws it, so the `ts` fence lists the two types a
@@ -1385,9 +1464,11 @@ Specified in ADR-QD-246.
 ```
 
 ```
-REQUIREMENT: In `packages/devtools/src` and `packages/devtools-ui/src` (the `.tsx` files of the dock included), every occurrence of
+REQUIREMENT: In `packages/devtools/src`, `packages/devtools-ui/src` (the `.tsx` files of the dock included) and
+             `packages/cli/src`, every occurrence of
              `foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` and `childrenOf` MUST be counted per
-             file from the syntax tree, with a planted violation for each name and one in the dock on every run, and MUST be
+             file from the syntax tree, with a planted violation for each name, one in the dock and one under the CLI's source on
+             every run, and MUST be
              allowed only in `Remedies.ts` (enumerating the candidate requirements of a policy) and `WhyNot.ts` (`childrenOf`
              only, to address the sub-policy at a branch's path, so evaluate-all runs exactly that part through `simulate`),
              checked in both directions and against AGENTS.md section 6's table. The scan has no type information, so a
@@ -1398,6 +1479,11 @@ REQUIREMENT: `AgreementFeature` MUST gain `whyNot`, whose runner MUST assert tha
              undetermined deny row), and that a remedy's result equals `evaluate` of the edited question, with a pinned
              comparison count of 15 so a corpus that stops comparing fails.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-620): "In `packages/devtools/src` and `packages/devtools-ui/src` … with a planted violation
+> for each name and one in the dock on every run". `POLICY_WALK_PREFIXES` (`scripts/check-house-style.mjs`) names
+> `packages/cli/src/` too, with no budget row, so the CLI cannot walk a policy (ADR-QD-250, commit 57f794d0e, AGENTS.md
+> section 13c).
 
 Pinned by `scripts/check-house-style.mjs` (`[policy-walk]`, `[policy-walk-names]`, `[policy-walk-table]` and `[policy-walk-self-check]`, run by
 `pnpm check`) and `packages/devtools/test/agreement/Agreement.test.ts` (the member and its count). Specified in ADR-QD-246.
