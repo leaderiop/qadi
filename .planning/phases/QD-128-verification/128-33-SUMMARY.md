@@ -73,8 +73,8 @@ status: complete
 
 - **Tracer (C-387):** BEH-QD-972's closed `WhyNot` union, its blockers and its one ranking hold against `packages/devtools/src/model/WhyNot.ts` and its tests. True, gates 10 and 12 green.
 - **C-388 to C-472 (85 rows), all 46 sections covered.** The plan's 86 rows: **63 true, 21 corrected, 2 historical**.
-  - BEH 38 has 46 rows: 31 true, 13 corrected and 2 historical.
-  - BEH 39 has 40 rows: 32 true and 8 corrected.
+  - BEH 38 has 44 rows: 27 true, 15 corrected and 2 historical.
+  - BEH 39 has 42 rows: 36 true and 6 corrected.
 - **Corrected in BEH 38 (Rev 1.10):**
   - BEH-QD-976: the remedy results read `✓ verified: this would allow` and `! could not verify: …`.
   - BEH-QD-977: `DevtoolsRoute` has seven members, with `whoCan` and `whyNot`.
