@@ -26,9 +26,10 @@ const DRAFT_FINDS = policyDiffText.summary({ widenings: 0, narrowings: 1, failur
 
 /**
  * What the replay of that draft says: it asks `doc:write`, which no record answered, so none of the decisions that reproduce
- * can run under it.
+ * can run under it. 3,601 reproduce: backlog decision 0 has its resource id erased (the erased mark J-AT reads), and an
+ * erased record does not calibrate.
  */
-const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0, calibrated: 3_602 });
+const REPLAY_FINDS = impactReplayText.finishedAnnouncement({ changed: 0, same: 0, calibrated: 3_601 });
 
 const button = (page: Page, name: string): Locator => dock(page).getByRole("button", { name, exact: true });
 
