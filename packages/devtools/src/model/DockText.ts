@@ -55,9 +55,14 @@ export interface DockText {
     readonly apply: string;
     readonly load: string;
   };
-  /** The Guards tab's button that hands the host's invalidate function every question it holds. */
+  /**
+   * The Guards tab's button that hands the host's invalidate function every question it holds, and a question's button that
+   * outlines the guards asking it with an element, with the reason it is disabled when none has one.
+   */
   readonly guards: {
     readonly invalidateAll: string;
+    readonly highlight: (count: number) => string;
+    readonly highlightNone: string;
   };
   /** The Inspector's button that puts the selected decision's question in the Simulator. */
   readonly inspector: {
@@ -471,7 +476,11 @@ export const dockText: DockText = {
     onlyChanged: "Only what changed",
   },
   explorer: { simplify: "Simplify", cancel: "Cancel", apply: "Apply", load: "Load" },
-  guards: { invalidateAll: "Invalidate all" },
+  guards: {
+    invalidateAll: "Invalidate all",
+    highlight: (count) => `Highlight ${count.toLocaleString("en-US")}`,
+    highlightNone: "none of these guards has an element to point at",
+  },
   inspector: { replayInSimulator: "Replay in simulator" },
   strip: {
     stream: {
@@ -662,14 +671,14 @@ export const dockText: DockText = {
       candidates: "candidates",
       declaredRoles: "Declared roles",
       noRole: "No role",
-      typedSubjects: "typed subjects",
+      typedSubjects: "Typed subjects",
       subjectHeading: "subject",
       subjectId: "id",
       removeItem: (name) => `Remove ${name}`,
       addSubject: "Add subject",
       addSimulatorSubject: "Add the Simulator's subject",
       removeSubject: "Remove subject",
-      directoryHeading: "directory subjects",
+      directoryHeading: "Directory subjects",
       directoryToggle: "Directory subjects",
       loadDirectory: (loaded) => (loaded ? "Reload directory subjects" : "Load directory subjects"),
       actions: "Actions",

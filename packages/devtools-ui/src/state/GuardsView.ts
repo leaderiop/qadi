@@ -12,7 +12,7 @@
 import * as Data from "effect/Data";
 import { GatePolicy } from "@qadi/core";
 import type { GateInstance, GateState } from "@qadi/core";
-import { displayOfGateState, entryKey, explanationTopOf, gateDecisionLink, gateLinkReason, whyNot, whyNotText } from "@qadi/devtools";
+import { displayOfGateState, dockText, entryKey, explanationTopOf, gateDecisionLink, gateLinkReason, whyNot, whyNotText } from "@qadi/devtools";
 import type { DisplayState, Timeline, WhyNot } from "@qadi/devtools";
 import { Locatability, locatability } from "../lens/Geometry.ts";
 import { resourceText, shortEvaluationId } from "./Words.ts";
@@ -76,9 +76,9 @@ export interface HighlightControl {
 export const highlightControl = (asking: ReadonlyArray<{ readonly id: string; readonly element?: unknown }>): HighlightControl => {
   const ids = asking.filter((one) => Locatability.$is("Locatable")(locatability(one))).map((one) => one.id);
   return {
-    text: `highlight ${String(ids.length)}`,
+    text: dockText.guards.highlight(ids.length),
     ids: ids.length === 0 ? undefined : ids,
-    title: ids.length === 0 ? "none of these guards has an element to point at" : undefined,
+    title: ids.length === 0 ? dockText.guards.highlightNone : undefined,
   };
 };
 

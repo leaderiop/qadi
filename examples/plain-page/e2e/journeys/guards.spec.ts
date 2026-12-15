@@ -3,13 +3,13 @@
  *
  * The page is loaded with `gate=linked` (`src/main.ts`), which registers a second guard, a `Cannot` over the host's `Linked action`
  * button linked to the page's record `ev-1`, and hands the dock the question both guards ask and an invalidate. The tab then draws
- * the three kinds of control `QuestionsPanel.tsx` has: `highlight 2` on the question (both guards have an element), `Show decision`
+ * the three kinds of control `QuestionsPanel.tsx` has: `Highlight 2` on the question (both guards have an element), `Show decision`
  * on the linked guard (the widget's guard reports no decision id and says so in plain text) and `invalidate all`.
  *
  * Its controls come from the page, so the journey enumerates them as J-ROLES does (`walkStops`, `support/Open.ts`): the tabpanel's
  * tabbable elements collected in DOM order through the dock's root, each reached by exactly one Tab, the next Tab on the separator.
  * No stop is a `note`, and no `note` the panel draws is tabbable. Then, back by Shift+Tab: `invalidate all` calls the page's
- * invalidate and keeps focus; `highlight 2` keeps focus; and `Show decision` lands on the Log's tabpanel with the `ev-1` row
+ * invalidate and keeps focus; `Highlight 2` keeps focus; and `Show decision` lands on the Log's tabpanel with the `ev-1` row
  * selected, the grid anchored on it and its stop on it, so the first Tab into the grid lands on that row (ledger L-115).
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
@@ -39,7 +39,7 @@ const backTo = async (page: Page, journey: Journey, target: Locator, what: strin
 };
 
 test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () => {
-  test("every stop once in DOM order and no note among them; invalidate all, highlight 2, and Show decision landing on the linked row", async ({
+  test("every stop once in DOM order and no note among them; invalidate all, Highlight 2, and Show decision landing on the linked row", async ({
     page,
     backlog,
   }) => {
@@ -47,7 +47,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await toSection(page, journey, "ArrowLeft", "Guards");
     const panel = dock(page).getByTestId("qadi-questions");
     // The question is read on the model's interval: the enumeration waits until the tab has drawn it and its two guards.
-    const highlight = button(panel, "highlight 2");
+    const highlight = button(panel, "Highlight 2");
     const show = button(panel, "Show decision");
     const invalidate = button(panel, "Invalidate all");
     await expect(highlight).toBeVisible();
@@ -58,7 +58,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
 
     const stops = await walkStops(page, journey, "Guards");
     const names = await stops.evaluate((all) => all.map((element) => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim()));
-    expect(names.slice(1), "the Guards tabpanel's stops after itself, in DOM order").toEqual(["highlight 2", "Show decision", "Invalidate all"]);
+    expect(names.slice(1), "the Guards tabpanel's stops after itself, in DOM order").toEqual(["Highlight 2", "Show decision", "Invalidate all"]);
     expect(await stops.evaluate((all) => all.filter((element) => element.closest('[role="note"]') !== null).length), "no stop is a note").toBe(0);
     expect(
       await panel.evaluate((node) =>
@@ -74,12 +74,12 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     await expect(invalidate).toBeFocused();
     await journey.step("Enter on invalidate all");
 
-    // highlight 2: both guards have an element, so it is not disabled, and focus stays.
-    await pressUntil(page, journey, "Shift+Tab", "highlight 2", () => isFocused(highlight));
+    // Highlight 2: both guards have an element, so it is not disabled, and focus stays.
+    await pressUntil(page, journey, "Shift+Tab", "Highlight 2", () => isFocused(highlight));
     await expect(highlight).not.toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Enter");
     await expect(highlight).toBeFocused();
-    await journey.step("Enter on highlight 2");
+    await journey.step("Enter on Highlight 2");
     await journey.scanned("two guards highlighted");
 
     // Show decision: the Log's tabpanel, with the linked record's row selected.

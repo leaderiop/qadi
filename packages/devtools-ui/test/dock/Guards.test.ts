@@ -88,7 +88,7 @@ describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
 
     expect(byTestId(tab, "qadi-question")).toHaveLength(1);
     expect(byTestId(tab, "qadi-instance").map((row) => row.textContent)).toEqual(expect.arrayContaining([expect.stringContaining("Allowed"), expect.stringContaining("Denied")]));
-    expect(byTestId(tab, "qadi-highlight")[0]?.textContent).toBe("highlight 2");
+    expect(byTestId(tab, "qadi-highlight")[0]?.textContent).toBe("Highlight 2");
   });
 
   it("names the hydration block's state, and offers Invalidate all only when the host gave one", async () => {
@@ -171,7 +171,7 @@ describe("a guard the lens cannot outline (DVISL-07)", () => {
     expect(byTestId(tab, "qadi-instance-unlocatable")[0]?.textContent).toBe(HEADLESS_REASON);
     const highlight = byTestId(tab, "qadi-highlight")[0];
     if (highlight === undefined) throw new Error("no highlight button");
-    expect(highlight.textContent).toBe("highlight 0");
+    expect(highlight.textContent).toBe("Highlight 0");
     expect(highlight.getAttribute("aria-disabled")).toBe("true");
     expect(highlight.getAttribute("title")).toBe("none of these guards has an element to point at");
 
@@ -199,7 +199,7 @@ describe("a guard the lens cannot outline (DVISL-07)", () => {
 
     expect(byTestId(tab, "qadi-instance-unlocatable")).toHaveLength(1);
     const highlight = byTestId(tab, "qadi-highlight")[0];
-    expect(highlight?.textContent).toBe("highlight 1");
+    expect(highlight?.textContent).toBe("Highlight 1");
     expect(highlight?.hasAttribute("aria-disabled")).toBe(false);
   });
 });

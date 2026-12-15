@@ -18,6 +18,15 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(dockText.page.fallback(1200)).toBe("1,200 components could not be shown as they were");
   });
 
+  it("the Guards tab's highlight button is counted in sentence case, and its reason when it is disabled is the dock's (L-122)", () => {
+    expect([dockText.guards.highlight(0), dockText.guards.highlight(2), dockText.guards.highlight(1234)]).toEqual([
+      "Highlight 0",
+      "Highlight 2",
+      "Highlight 1,234",
+    ]);
+    expect(dockText.guards.highlightNone).toBe("none of these guards has an element to point at");
+  });
+
   it("every dock button word is sentence case, as the review's button-case finding asks (L-122)", () => {
     const words = [
       ...Object.values(dockText.log),
@@ -259,11 +268,11 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "candidates",
       "Declared roles",
       "No role",
-      "typed subjects",
+      "Typed subjects",
       "Add subject",
       "Add the Simulator's subject",
       "Remove subject",
-      "directory subjects",
+      "Directory subjects",
       "Directory subjects",
       "Actions",
       "Add action",

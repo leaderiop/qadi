@@ -118,14 +118,14 @@ describe("highlightControl (DVISL-05)", () => {
   it("counts only the guards that have an element, and offers no command when none has", () => {
     const none = highlightControl([guard({ id: "a" }), guard({ id: "b" })]);
 
-    expect(none).toEqual({ text: "highlight 0", ids: undefined, title: "none of these guards has an element to point at" });
+    expect(none).toEqual({ text: "Highlight 0", ids: undefined, title: "none of these guards has an element to point at" });
 
     const host = document.createElement("div");
     document.body.appendChild(host);
     const some = highlightControl([guard({ id: "a", element: host }), guard({ id: "b" })]);
     host.remove();
 
-    expect(some).toEqual({ text: "highlight 1", ids: ["a"], title: undefined });
+    expect(some).toEqual({ text: "Highlight 1", ids: ["a"], title: undefined });
   });
 });
 
