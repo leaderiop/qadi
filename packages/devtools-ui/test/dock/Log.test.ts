@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NO_DROPS } from "@qadi/core";
-import { SourceState, explanationFix, explanationText } from "@qadi/devtools";
+import { SourceState, dockText, explanationFix, explanationText } from "@qadi/devtools";
 import type { Source } from "@qadi/devtools";
 import { gridWindow } from "../../src/state/Grid.ts";
 import { ISLAND_CSS } from "../../src/styles/Stylesheet.ts";
@@ -356,6 +356,22 @@ describe("the empty log explains itself (DVISL-06, ADR-QD-242)", () => {
     expect(card.querySelector("[aria-live], [role=status], [role=alert]")).toBeNull();
     expect(card.getAttribute("aria-live")).toBeNull();
     expect(dock.within.queryByRole("grid", "Decisions")).toBeNull();
+  });
+
+  it("says it waits for the first decision while a source that answered holds none, until the Silent card (NEW-20)", async () => {
+    const dock = await inAct(() => mountDock({ source: sourceOf([]) }));
+    await open(dock);
+
+    expect(dock.model.explanation.getSnapshot()._tag).toBe("Showing");
+    const waiting = dock.root.querySelector("[data-testid=qadi-log-waiting]");
+    expect(waiting?.textContent).toBe("Waiting for the first decision.");
+    expect(waiting?.textContent).toBe(dockText.logWaiting);
+    expect(waiting?.classList.contains("qd-muted")).toBe(true);
+
+    const held = await inAct(() => mountDock({ source: sourceOf(records(2)) }));
+    await settled(held, 2);
+    await open(held);
+    expect(held.root.querySelector("[data-testid=qadi-log-waiting]")).toBeNull();
   });
 
   it("shows the Refused words for a source refused with 403", async () => {

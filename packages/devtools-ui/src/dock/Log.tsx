@@ -589,6 +589,12 @@ export function Log(props: LogProps): ReactElement {
                 <span id={titleId}>{notice}</span>
               </div>
             )}
+            {/* A source that answered and has sent nothing yet: said in words until the Silent card takes over (NEW-20). */}
+            {dock.rows.length === 0 && dock.counts.decisions + dock.counts.orphans === 0 && (
+              <p className="qd-muted" data-testid="qadi-log-waiting">
+                {dockText.logWaiting}
+              </p>
+            )}
             <DecisionGrid
               key="page"
               root={root}
