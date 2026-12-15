@@ -56,6 +56,7 @@ export default defineConfig({
             { label: "@qadi/http", slug: "docs/packages/http" },
             { label: "@qadi/devtools", slug: "docs/packages/devtools" },
             { label: "@qadi/devtools-ui", slug: "docs/packages/devtools-ui" },
+            { label: "@qadi/cli", slug: "docs/packages/cli" },
             { label: "@qadi/testing", slug: "docs/packages/testing" },
             { label: "@qadi/promise", slug: "docs/packages/promise" },
             { label: "@qadi/predicate-sql", slug: "docs/packages/predicate-sql" },
