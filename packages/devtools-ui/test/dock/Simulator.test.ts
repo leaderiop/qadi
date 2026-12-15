@@ -72,6 +72,19 @@ describe("a policy the log has seen (DVISL-05)", () => {
     expect(clocks.map((button) => button.getAttribute("aria-pressed")).sort()).toEqual(["false", "true"]);
   });
 
+  it("draws its prose in body text, not the label style, and puts the subject's id in the label column its fields use (NEW-13, NEW-14)", async () => {
+    const dock = await openSimulator([stored("e1", 1)]);
+    await press(one(dock, "qadi-simulator-run"));
+
+    // The label style (.qd-small, 600) is for field labels; the cost, the duration and the fixtures note are sentences.
+    for (const id of ["qadi-simulator-cost", "qadi-simulator-duration"]) expect(one(dock, id).classList.contains("qd-small"), id).toBe(false);
+    const note = one(dock, "qadi-fixtures-card").querySelector("p");
+    expect(note?.classList.contains("qd-small")).toBe(false);
+    expect(note?.classList.contains("qd-muted")).toBe(true);
+    const idLabel = dock.root.querySelector<HTMLElement>('label[for="qadi-subject-id"]');
+    expect(idLabel?.classList.contains("qd-sim-label")).toBe(true);
+  });
+
   it("marks a source that cannot be used aria-disabled with its reason, and a press on it changes nothing", async () => {
     const dock = await openSimulator([stored("e1", 1)]);
     const snapshot = one(dock, "qadi-source-Snapshot");

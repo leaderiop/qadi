@@ -87,7 +87,7 @@ function Duration({ outcome, clock }: { readonly outcome: EvaluationOutcome; rea
   const text = durationText(outcome, clock);
   if (text === undefined) return null;
   return (
-    <span className="qd-muted qd-small" data-testid="qadi-simulator-duration">
+    <span className="qd-muted" data-testid="qadi-simulator-duration">
       {text}
     </span>
   );
@@ -400,7 +400,7 @@ function Controls(props: {
       <PinButtons buttons={buttons} pins={pins} announce={announce} />
 
       {/* Before the sweep, never after it: a count discovered afterwards is not a warning. And it is the count the sweep runs. */}
-      <span className={cost.warns ? "qd-small qd-ink--error" : "qd-muted qd-small"} data-testid="qadi-simulator-cost">
+      <span className={cost.warns ? "qd-ink--error" : "qd-muted"} data-testid="qadi-simulator-cost">
         {cost.sentence}
       </span>
     </div>
@@ -512,7 +512,7 @@ function FixturesCard({ snapshot, session }: CardProps): ReactElement {
     <section className="qd-insp-panel" data-testid="qadi-fixtures-card">
       <div className="qd-insp-heading">fixtures — what the ports would answer</div>
       <Fields fields={snapshot.fields} holder="Port" session={session} />
-      <p className="qd-muted qd-small">
+      <p className="qd-muted">
         Edges, events and signatures are attributed to the subject above, and the ones naming it follow a rename; one naming somebody
         else is shown in full and stays. A port left empty answers the way an unwired one does, so a policy that needs it denies for the
         reason a misconfigured deployment would.

@@ -125,7 +125,7 @@ export function SubjectCard<F extends FieldView>(props: {
     <section className="qd-insp-panel" data-testid={testId}>
       <div className="qd-insp-heading">{heading}</div>
       <div className="qd-sim-row">
-        <label className="qd-muted qd-small" htmlFor={idInputId}>
+        <label className="qd-muted qd-small qd-sim-label" htmlFor={idInputId}>
           {idLabel}
         </label>
         <input id={idInputId} className="qd-input" value={idValue} data-testid={idTestId} onChange={(event) => onRename(event.target.value)} />
