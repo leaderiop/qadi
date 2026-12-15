@@ -116,7 +116,7 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | L-93 | 127-UI-REVIEW visual-check ledger "280px side dock: no Inspector element passes the right edge" | minor | Not checked in 127's review | fixed `24e25736c` (128-26 review: J-NARROW's 280px side dock; `dev-dark-side280-inspector-*` shows nothing past the edge) | The 280px side-dock pass of the journeys (CONTEXT D-14) |
 | L-94 | 127-UI-SPEC states row "Ten Log columns at a narrow-but-above-720px container" | spec row | At 720 to about 900px the ten Log columns share 350 to 520px; cells ellipsize | fixed (128-26 review, observed: at 720, 800 and 900 px every header reads, `newsroom-dev-light-800-log-cause.png`; cells ellipsize as the contract allows) | CONTEXT D-14 (the Log at 720 to 900px keeps every column header readable or described) and the review (D-21) |
 | L-95 | 127-UI-SPEC Color ("In forced colours, the chip's 1px border becomes CanvasText … Phase 128 verifies this") | spec row | The trace chip's border and button in forced colours | fixed `43f2d30d3` (128-27 part D): J-FC, in the development build where the joins are live, reads the trace chip's copy button on decision 0 under forced colours: its 1px border computes to `CanvasText`, as 127-UI-SPEC Color says; production draws no chip | CONTEXT D-12, the forced-colours journey |
-| L-96 | 127-UI-SPEC "No new key is added … keyboard journeys are Phase 128's"; 127-CONTEXT deferrals (keyboard journeys and axe on the served page; the website pages for the CLI and the MCP server) | spec row | A keyboard pass and axe on the page `qadi devtools` serves; the website pages for the CLI and the MCP server | open: partly fixed (128-26 review): the served page's keyboard and axe pass landed `2ee3483c2`, `20f1c0df2`; the website pages for the CLI and the MCP server (CONTEXT D-25) are plans 128-28 and 128-29's, not the fix wave's (128-27 part D) | CONTEXT D-07 and D-25 |
+| L-96 | 127-UI-SPEC "No new key is added … keyboard journeys are Phase 128's"; 127-CONTEXT deferrals (keyboard journeys and axe on the served page; the website pages for the CLI and the MCP server) | spec row | A keyboard pass and axe on the page `qadi devtools` serves; the website pages for the CLI and the MCP server | fixed: the served page's keyboard and axe pass `2ee3483c2`, `20f1c0df2` (128-26 review); the website page for the CLI and the MCP server `ab2abf7df`, `f4ff33c3e` (128-29: `docs/packages/cli.md` documents the four commands, the seven MCP tools and their grants, `--redact`, `--dev-writes`, the exit codes and the credentials, linked from the sidebar; gates 29 `node scripts/check-website-doc-examples.mjs` and 30 `node scripts/check-website-build.mjs` pass) | CONTEXT D-07 and D-25 |
 | L-97 | 127-VERIFICATION human verification 1 to 3 (the Effect DevTools trace, the terminal and served-dock look, a third-party MCP client) | spec row | Three human checks of phase 127 | recorded: passed by the owner on 2026-12-14 | None |
 | L-98 | 127-UI-REVIEW visual-check ledger (served page, cause cell and caused-by line, terminal output goldens, cause column width, cause column under 720px, chip row placement, refusal tone) | minor | Cited or checked from code in 127's review | recorded: cited or checked; their defects are L-84 to L-90 | None |
 | L-99 | 128-08 J-LOG (`examples/plain-page/e2e/journeys/log.spec.ts`), both builds | WARNING | `Clear filters` on the filtered-empty card loses focus: Enter clears the filters, the card and its button unmount, and the dock's root holds no focused element (the document's focus is on `body`); the step `Enter on Clear filters` is left out of J-LOG | fixed `b5e469476` (128-27 part B: `Clear filters` focuses the Log's filter with the ring before its card leaves; `Log.test.ts` fails before; J-LOG's `Enter on Clear filters` step is judged) | Fix wave (plan 27): focus lands in the Log after the rows return (for example the filter or the grid's tab-stop row), and J-LOG's `Enter on Clear filters` step is added back |
@@ -194,6 +194,18 @@ naming the same `MS PAIR` header, folded into L-123 by the rule above) and one m
 has a BLOCKER and WARNINGs, so the fix wave (plan 27, CONTEXT D-23) owes them.
 
 ## Counts
+
+After plan 128-29 (the CLI and MCP website page):
+
+| status | rows |
+|--------|------|
+| fixed (with a commit, a plan or an observed screenshot) | 105 |
+| open | 0 |
+| recorded (with a reason) | 32 |
+| resolved (by plan 128-21, orchestrator decision) | 2 |
+| total | 139 |
+
+No row is open.
 
 After plan 128-28 (the presets' website pages):
 
