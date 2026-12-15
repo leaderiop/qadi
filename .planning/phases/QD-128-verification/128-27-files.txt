@@ -88,3 +88,32 @@ spec/traceability.md
 .planning/phases/QD-128-verification/128-ui-ledger.md
 .planning/phases/QD-128-verification/128-UI-SPEC.md
 .planning/phases/QD-128-verification/128-27-files.txt
+
+## Part C — test determinism and infrastructure
+# rows: L-26 fixed by d7b886588 (128-12; production J-LENS reads --qd-x/y/w/h within 1 px, confirmed here);
+#       L-29 recorded (the normative sentinel BEH-QD-970 / INV-QD-482 reads); L-30 recorded (the Next example styles inline throughout, no CSP)
+# items: e2e-waits refuses timer sleeps (5385ec736); newsroom e2e runner finds playwright (29aacca3a); joins/page-pause row
+#        locators by evaluation id (06ba04b6f); the edge measurements and the in-view rule seen refusing (dff266a92); J-LOG split
+#        by stage (ad0fba722); Stop the diff held by frames, Compare with by type-ahead (717a0d1ce); CCR-QD-613 and the ledger
+#        in the part's last commit. No excuse or LeftOut is left in any journey (judges.spec.ts's planted excuse is the judge's test).
+# Source files of part C: 0 (packages untouched).
+scripts/check-house-style.mjs
+scripts/lib/e2e-waits-scan.mjs
+AGENTS.md
+examples/effect-ui-newsroom/e2e/decideQuiet.ts
+examples/effect-ui-newsroom/e2e/support/Waits.ts
+examples/effect-ui-newsroom/e2e/layout.spec.ts
+examples/effect-ui-newsroom/e2e/hydration.spec.ts
+examples/effect-ui-newsroom/e2e/support/QadiProcess.ts
+examples/effect-ui-newsroom/e2e/dev/joins.spec.ts
+examples/effect-ui-newsroom/e2e/dev/page-pause.spec.ts
+examples/effect-ui-newsroom/scripts/e2e.mjs
+examples/nextjs-newsroom/e2e/support/Waits.ts
+examples/plain-page/e2e/journeys/backlog.spec.ts
+examples/plain-page/e2e/journeys/judges.spec.ts
+examples/plain-page/e2e/journeys/log.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/support/Axe.ts
+spec/README.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-27-files.txt
