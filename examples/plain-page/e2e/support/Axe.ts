@@ -51,6 +51,17 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
   },
   {
     rule: "color-contrast",
+    target: 'div[aria-describedby="log-title-',
+    summary: /partially obscured|overlapped/,
+    reason:
+      "A described cell of a body row (its id or its cause), the case of the gridcell row above: axe names a cell that carries an " +
+      "`aria-describedby` by that attribute, not by its role (measured 2026-12-15, J-LOG's segments test on Deny: the id cell of " +
+      "row 1,427, which carries a trace, at y 346 to 364, wholly above the grid's client box at y 533 to 677). The grid is never scrolled by this scan, because " +
+      "scrolling it moves the log's own position; the colour pairs are computed by `theme.contrast.test.ts`, and a row in view is " +
+      "decided by this same scan.",
+  },
+  {
+    rule: "color-contrast",
     target: 'button[data-focus="lens"] > span[aria-hidden="true"]',
     summary: /only non-text characters/,
     reason:
@@ -322,7 +333,7 @@ const selectorsOf = (target: ReadonlyArray<unknown>): ReadonlyArray<string> =>
  * Measures, in the page, whether each target (one selector per shadow level, as axe reports it) is a node a scroll edge
  * cuts and nothing overlaps. A target that cannot be resolved is not accepted.
  */
-const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+export const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
   page.evaluate((all) => {
     const resolve = (selectors: ReadonlyArray<string>): Element | null => {
       let scope: Document | ShadowRoot | null = document;
@@ -413,7 +424,7 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
 const ANCESTOR_EDGE_CUT = { rule: "color-contrast", summary: /partially overlaps other elements/ } as const;
 
 /** Measures, in the page, whether each target (one selector per shadow level) is a node only a transparent ancestor's edge cuts. */
-const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+export const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
   page.evaluate((all) => {
     const resolve = (selectors: ReadonlyArray<string>): Element | null => {
       let scope: Document | ShadowRoot | null = document;
@@ -478,7 +489,9 @@ const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<stri
  * other elements`), because the part out of view has no drawn background to read. Such a node is not accepted: the scan scrolls it
  * into view (`scrollIntoView`, nearest edge, instantly), runs the same rules on it and on every other such node now wholly in view,
  * and puts every scroll position back. A node is decided when axe passes or fails it there; one that is still undecided, or that
- * will not come wholly into view, fails. A node inside a grid that scrolls (the log) is never scrolled to, because scrolling that
+ * will not come wholly into view, fails. axe does not read a node past the viewport's own edge at all (seen in `judges.spec.ts`:
+ * a line below the viewport is in no result, a line a scroller holds above its box inside the viewport is undecided), so this
+ * rule decides what a scroller hides inside the viewport, and a journey's steps bring the rest into view to be scanned. A node inside a grid that scrolls (the log) is never scrolled to, because scrolling that
  * grid moves the log's own position, and is left to the rows above; a node only the viewport cuts is not either, because the
  * page's scroll does not move the island.
  */
