@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-28                                    |
-> | Revision       | 1.106                                           |
+> | Revision       | 1.107                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.106 (2026-12-15): The island note counts eleven tabs, Sandbox between Access and Guards; the old sentence kept as a blockquote (CCR-QD-618)<br>1.105 (2026-12-10): BEH-QD-700 states the sandboxLane store: twenty-five stores and thirty-two bounds rows (DVEXR-03, ADR-QD-248, CCR-QD-568)<br>1.104 (2026-12-10): BEH-QD-700 states the faults store: twenty-four stores and thirty-one bounds rows (DVEXR-04, ADR-QD-248, CCR-QD-568)<br>1.103 (2026-12-10): The island note counts ten tabs, Access between Pins and Guards (ADR-QD-248, CCR-QD-568)<br>1.102 (2026-12-10): BEH-QD-700 states the whoCan store: twenty-three stores and thirty bounds rows (DVEXR-02, ADR-QD-248, CCR-QD-568)<br>1.101 (2026-12-10): BEH-QD-700 states the matrix store and the candidates accumulator, twenty-two stores and twenty-nine bounds rows (DVEXR-01, ADR-QD-248, CCR-QD-568)<br>1.100 (2026-12-09): CCR-QD-567: the simulator's seal is named `sealed`, and says what it shadows (sink, cache, metric registry, tracer, log level)<br>1.99 (2026-12-09): BEH-QD-700 and BEH-QD-926 count twenty-one stores and twenty-seven bound rows and name pins, policyDiff, impactReplay and coverage; the island note counts nine tabs, Pins after Simulator (ADR-QD-247, CCR-QD-564)<br>1.98 (2026-12-08): The island note counts eight tabs, Changes third (BEH-QD-988, CCR-QD-560)<br>1.97 (2026-12-07): BEH-QD-700 and BEH-QD-926 count seventeen stores and twenty-one bound rows: the whyNot store, a Ring of the branch bound (DVEXP-01, ADR-QD-246, CCR-QD-558)<br>1.96 (2026-12-07): BEH-QD-700 and BEH-QD-926 count sixteen stores and twenty bound rows: the remediesGrant store, Fixed (DVEXP-02, ADR-QD-246, CCR-QD-558)<br>1.95 (2026-12-06): The island pointer, BEH-QD-700 and BEH-QD-926 count fifteen stores and nineteen bound rows, BEH-QD-738 amended for the toolbar lens, and the DevtoolsDock names read as the island (CCR-QD-547)<br>1.94 (2026-12-06): BEH-QD-611: the four wired services that are not ports read not a port (DVISL-05, CCR-QD-547)<br>1.93 (2026-12-05): BEH-QD-233: the registry's collision reporter is told the colliding registration's binding, and an Effect UI collision is not worded as two React roots (phase 121 review WR-05)<br>1.92 (2026-12-05): BEH-QD-918 to BEH-QD-920, BEH-QD-926 and BEH-QD-929 to BEH-QD-932 new; BEH-QD-217, BEH-QD-233, BEH-QD-581, BEH-QD-582, BEH-QD-584, BEH-QD-585, BEH-QD-692 and BEH-QD-700 restated for core's registry and gateKeyOf (ADR-QD-239, ADR-QD-241, CCR-QD-539)<br>1.91 (2026-12-04): BEH-QD-584: @qadi/react's registry reports a listener's throw instead of swallowing it (CCR-QD-522)<br>1.90 (2026-12-04): note: deep identity for feed inputs is closed as decided by ADR-QD-192; a host memoises its inputs (CCR-QD-520)<br>1.89 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.88 (2026-12-01): BEH-QD-699, 700 and 754 restated; BEH-QD-754 retitled (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.87 (2026-12-01): BEH-QD-848..852 new; BEH-QD-617, 619, 796 to 799 and BEH-QD-583, 465, 618, 735 restated (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.86 (2026-11-30): BEH-QD-833 and BEH-QD-834 new: one idle store with each pre-build snapshot the built feed's own, and a stopped feed's facts its row of one closed table; BEH-QD-776 restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.85 (2026-11-28): BEH-QD-811 to BEH-QD-814 new; BEH-QD-773, BEH-QD-745, BEH-QD-636, BEH-QD-733, BEH-QD-755 and BEH-QD-616 restated for the prologue's cell, the pair writer and the failure memo (ARCH-142, ADR-QD-208, CCR-QD-487)<br>1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
+> | Change History | 1.107 (2026-12-15): Read claim by claim against the code, first half: the React glue, the lens's modules and exits, the island's reading and gates inputs, the public model names (explorer, dock session, dock model, role summary, display state, record outcome, gates feed), the dock model's inputs and its twenty-five stores with grants, the island's stop card and focus ring, the timeline feed's members, and the dock's moved tests; each old sentence kept as a blockquote (CCR-QD-618)<br>1.106 (2026-12-15): The island note counts eleven tabs, Sandbox between Access and Guards; the old sentence kept as a blockquote (CCR-QD-618)<br>1.105 (2026-12-10): BEH-QD-700 states the sandboxLane store: twenty-five stores and thirty-two bounds rows (DVEXR-03, ADR-QD-248, CCR-QD-568)<br>1.104 (2026-12-10): BEH-QD-700 states the faults store: twenty-four stores and thirty-one bounds rows (DVEXR-04, ADR-QD-248, CCR-QD-568)<br>1.103 (2026-12-10): The island note counts ten tabs, Access between Pins and Guards (ADR-QD-248, CCR-QD-568)<br>1.102 (2026-12-10): BEH-QD-700 states the whoCan store: twenty-three stores and thirty bounds rows (DVEXR-02, ADR-QD-248, CCR-QD-568)<br>1.101 (2026-12-10): BEH-QD-700 states the matrix store and the candidates accumulator, twenty-two stores and twenty-nine bounds rows (DVEXR-01, ADR-QD-248, CCR-QD-568)<br>1.100 (2026-12-09): CCR-QD-567: the simulator's seal is named `sealed`, and says what it shadows (sink, cache, metric registry, tracer, log level)<br>1.99 (2026-12-09): BEH-QD-700 and BEH-QD-926 count twenty-one stores and twenty-seven bound rows and name pins, policyDiff, impactReplay and coverage; the island note counts nine tabs, Pins after Simulator (ADR-QD-247, CCR-QD-564)<br>1.98 (2026-12-08): The island note counts eight tabs, Changes third (BEH-QD-988, CCR-QD-560)<br>1.97 (2026-12-07): BEH-QD-700 and BEH-QD-926 count seventeen stores and twenty-one bound rows: the whyNot store, a Ring of the branch bound (DVEXP-01, ADR-QD-246, CCR-QD-558)<br>1.96 (2026-12-07): BEH-QD-700 and BEH-QD-926 count sixteen stores and twenty bound rows: the remediesGrant store, Fixed (DVEXP-02, ADR-QD-246, CCR-QD-558)<br>1.95 (2026-12-06): The island pointer, BEH-QD-700 and BEH-QD-926 count fifteen stores and nineteen bound rows, BEH-QD-738 amended for the toolbar lens, and the DevtoolsDock names read as the island (CCR-QD-547)<br>1.94 (2026-12-06): BEH-QD-611: the four wired services that are not ports read not a port (DVISL-05, CCR-QD-547)<br>1.93 (2026-12-05): BEH-QD-233: the registry's collision reporter is told the colliding registration's binding, and an Effect UI collision is not worded as two React roots (phase 121 review WR-05)<br>1.92 (2026-12-05): BEH-QD-918 to BEH-QD-920, BEH-QD-926 and BEH-QD-929 to BEH-QD-932 new; BEH-QD-217, BEH-QD-233, BEH-QD-581, BEH-QD-582, BEH-QD-584, BEH-QD-585, BEH-QD-692 and BEH-QD-700 restated for core's registry and gateKeyOf (ADR-QD-239, ADR-QD-241, CCR-QD-539)<br>1.91 (2026-12-04): BEH-QD-584: @qadi/react's registry reports a listener's throw instead of swallowing it (CCR-QD-522)<br>1.90 (2026-12-04): note: deep identity for feed inputs is closed as decided by ADR-QD-192; a host memoises its inputs (CCR-QD-520)<br>1.89 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.88 (2026-12-01): BEH-QD-699, 700 and 754 restated; BEH-QD-754 retitled (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.87 (2026-12-01): BEH-QD-848..852 new; BEH-QD-617, 619, 796 to 799 and BEH-QD-583, 465, 618, 735 restated (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.86 (2026-11-30): BEH-QD-833 and BEH-QD-834 new: one idle store with each pre-build snapshot the built feed's own, and a stopped feed's facts its row of one closed table; BEH-QD-776 restated (ARCH-146, ADR-QD-212, CCR-QD-491)<br>1.85 (2026-11-28): BEH-QD-811 to BEH-QD-814 new; BEH-QD-773, BEH-QD-745, BEH-QD-636, BEH-QD-733, BEH-QD-755 and BEH-QD-616 restated for the prologue's cell, the pair writer and the failure memo (ARCH-142, ADR-QD-208, CCR-QD-487)<br>1.84 (2026-11-27): BEH-QD-796 to BEH-QD-800 new: the join reads the gates feed's two reads through two matchers over one folded input (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.83 (2026-11-26): BEH-QD-776 to BEH-QD-780 new; BEH-QD-759 restated for the reducer, with the three new test files in its Pinned by and its Decision line naming ADR-QD-201; BEH-QD-509 links BEH-QD-776 and BEH-QD-777 (CCR-QD-480)<br>1.82 (2026-11-25): BEH-QD-771 to BEH-QD-773 new; BEH-QD-507, BEH-QD-519 and BEH-QD-637 split an interruption from outside from a run that interrupts itself; BEH-QD-521 to BEH-QD-525, BEH-QD-636, BEH-QD-742, BEH-QD-744 and BEH-QD-745 name the stated run and the prologue in their text or pins; the INV-QD-313 links move (CCR-QD-479)<br>1.81 (2026-11-25): BEH-QD-761 to BEH-QD-765 new; BEH-QD-699 renamed to five computed stores with its links; BEH-QD-700, BEH-QD-735, BEH-QD-741, BEH-QD-742, BEH-QD-743 and BEH-QD-218 restated for the hydration store (CCR-QD-477)<br>1.80 (2026-11-25): BEH-QD-756 states what each of the four pinned refusals of useConfigured refuses, and that only the fourth tells a function property from a method (CCR-QD-476)<br>1.79 (2026-11-25): the mutation enforcement of the lens session names the devtools mutation run over src/model, not a lens group of stryker.devtools.mjs (CCR-QD-476)<br>1.78 (2026-11-25): BEH-QD-756 states the three pinned refusals of useConfigured, each a @ts-expect-error beside an accepted twin (CCR-QD-476)<br>1.77 (2026-11-25): BEH-QD-756 to BEH-QD-760, and BEH-QD-734 and BEH-QD-736 re-pinned (CCR-QD-476)<br>1.76 (2026-11-25): BEH-QD-737 pinned-by: the two subscription titles and the lens questions characterisation (CCR-QD-476)<br>1.75 (2026-11-25): the new test file DiagnosticsFeed.superseded.test.ts is named where a superseded run's sample and the sampled flag are pinned (CCR-QD-475)<br>1.74 (2026-11-25): the test that pins a sample's four fields reads the raw sample and is named for it (CCR-QD-475)<br>1.73 (2026-11-25): BEH-QD-323, BEH-QD-617, BEH-QD-637, BEH-QD-639, BEH-QD-640 and BEH-QD-699 restated; the Invariant lines of BEH-QD-751 to BEH-QD-755 link INV-QD-411 and INV-QD-412 (CCR-QD-475)<br>1.72 (2026-11-25): BEH-QD-751 to BEH-QD-755: the diagnostics fold, its sink, Off by the constant, the reading's fields and the transition table (CCR-QD-475)<br>1.71 (2026-11-25): the module and its two test files are renamed from DiagnosticsStore to Diagnostics (CCR-QD-475)<br>1.70 (2026-11-25): BEH-QD-656 carries the Amended 2026-11-25 banner for the requirement that a listener's throw on a record or a sample ends the read or poll; its Pinned by and BEH-QD-742's name LF1 to LF3 (CCR-QD-473)<br>1.69 (2026-11-25): BEH-QD-656 gains the requirement that a listener's throw on a record or a sample ends the read or poll and says Stopped; the Pinned by of BEH-QD-656, BEH-QD-728, BEH-QD-741, BEH-QD-742 and BEH-QD-745 name DL1 to DL9 and the lens DL10, DL18 to DL20, F32 and TF37's two reads (CCR-QD-473)<br>1.68 (2026-11-24): BEH-QD-742 to BEH-QD-745 new; BEH-QD-465, BEH-QD-656, BEH-QD-699, BEH-QD-700, BEH-QD-728 and BEH-QD-735 restated (CCR-QD-473)<br>1.67 (2026-11-24): BEH-QD-741 (CCR-QD-473)<br>1.66 (2026-11-24): BEH-QD-736, BEH-QD-739: hover and choose from idle are reached only headlessly or by a script in the click's task (CCR-QD-472)<br>1.65 (2026-11-24): BEH-QD-737: the adapter does not catch a subscriber's failure, replacing 'reaches the dispatch' (CCR-QD-472)<br>1.64 (2026-11-24): BEH-QD-736: hover and choose from idle are reached by the adapter between a pick and its listeners coming off (CCR-QD-472)<br>1.63 (2026-11-24): BEH-QD-739: a hover leaves the reveal and moves nothing from idle (CCR-QD-472)<br>1.62 (2026-11-24): BEH-QD-737 and BEH-QD-739 restated: the swallowed click's default action, the click placed by its element when it reports no pointer, the capture wording, and the reveal dropped by cancel and highlight (ADR-QD-193, CCR-QD-472)<br>1.61 (2026-11-24): BEH-QD-737 to BEH-QD-739 new; BEH-QD-234, BEH-QD-700 and BEH-QD-735 restated (ADR-QD-193, CCR-QD-472)<br>1.60 (2026-11-24): BEH-QD-736: the lens is a headless session, and a no-op publishes nothing (ADR-QD-193, CCR-QD-472)<br>1.59 (2026-11-24): BEH-QD-731: a bare timeline feed starts no read and shows what the empty source showed (ADR-QD-192, CCR-QD-471)<br>1.58 (2026-11-24): BEH-QD-731 to BEH-QD-735 new; BEH-QD-465, BEH-QD-584, BEH-QD-619 and BEH-QD-636 to BEH-QD-639 restated (ADR-QD-192, CCR-QD-471)<br>1.57 (2026-11-24): the feeds and the dock model are built bare (ADR-QD-192, CCR-QD-471)<br>1.56 (2026-11-24): the compiled diagnostics fence builds bare and configures (ADR-QD-192, CCR-QD-471)<br>1.55 (2026-11-24): DiagnosticsOptions accepts undefined per field (ADR-QD-192, CCR-QD-471)<br>1.54 (2026-11-24): BEH-QD-726, BEH-QD-727 and BEH-QD-730 new; BEH-QD-636 and BEH-QD-656 restated for the one store and the bound a capacity means (ADR-QD-191, CCR-QD-470)<br>1.53 (2026-11-24): BEH-QD-728 and INV-QD-401: a capacity the timeline refuses changes nothing in configure (ADR-QD-191, CCR-QD-470)<br>1.52 (2026-11-23): BEH-QD-466: the simulation session holds a SeededChoice (ADR-QD-187, CCR-QD-466)<br>1.51 (2026-11-22): BEH-QD-696: the inherited, non-enumerable and symbol-keyed cases are pinned by one test of a key whose such fields differ (CCR-QD-464)<br>1.50 (2026-11-22): BEH-QD-615 and BEH-QD-699: the questions and services store tests are titled for what they hold, once per key field (CCR-QD-464)<br>1.49 (2026-11-22): BEH-QD-698: the two release tests' titles are shortened (CCR-QD-464)<br>1.48 (2026-11-22): BEH-QD-700: the store-list test compares names as a set and the section claims no order (CCR-QD-464)<br>1.47 (2026-11-22): BEH-QD-698: a build whose parent subscribe throws, and a close whose release throws, are stated; its pinned-by paragraph is wrapped (CCR-QD-464)<br>1.46 (2026-11-22): BEH-QD-696 to BEH-QD-700: own enumerable string-keyed key fields, a parent whose subscribe throws, the derived stores named, the ordinal history in a dated note, and what the store-list test holds (CCR-QD-464)<br>1.45 (2026-11-22): BEH-QD-700 cites ADR-QD-185 and the change register only (CCR-QD-464)<br>1.44 (2026-11-22): BEH-QD-696 to BEH-QD-700: a derived store behind the dock model's stores; BEH-QD-465, BEH-QD-583 and BEH-QD-656 amended (ARCH-119, CCR-QD-464)<br>1.43 (2026-11-22): BEH-QD-615 drops the ordinal and is pinned by the per-store test<br>1.42 (2026-11-22): BEH-QD-616: the model holds no gate-watch state; its join is a derived store<br>1.41 (2026-11-22): BEH-QD-465 and BEH-QD-583 name the read half of a store ReadableStore (ARCH-119, CCR-QD-464)<br>1.40 (2026-11-22): BEH-QD-692: a throwing reporter is named by the option the caller passed (ARCH-118, ADR-QD-184, CCR-QD-463)<br>1.39 (2026-11-22): BEH-QD-507, BEH-QD-519 and BEH-QD-637 amended: a stopped reason is causeMessage's text of the cause (ADR-QD-182, CCR-QD-461)<br>1.38 (2026-11-21): BEH-QD-656: a capacity change's publish stops no read, and the diagnostics poll's Stopped is held (ARCH-115, CCR-QD-459)<br>1.37 (2026-11-20): BEH-QD-656 new; BEH-QD-638 amended: every listener is called, and what they threw is rethrown (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.36 (2026-11-19): BEH-QD-638 says a release that throws is swallowed, not stated (BEH-QD-584) (review iteration 3)<br>1.35 (2026-11-19): BEH-QD-638 narrows its no-escape rule to the registry and the thunk; a feed subscribe listener must not throw; BEH-QD-636's pin names TF24 (review iteration 2)<br>1.34 (2026-11-19): BEH-QD-636: a configure after the scope closed reads and publishes nothing (Phase 60 review WR-02)<br>1.33 (2026-11-19): BEH-QD-636..640; BEH-QD-323, 465, 506, 510 amended (ARCH-107, CCR-QD-451)<br>1.32 (2026-11-18): BEH-QD-616..620; BEH-QD-323, 465, 506, 507, 583, 584, 585 amended (ARCH-103, CCR-QD-447)<br>1.31 (2026-11-18): BEH-QD-611..615; BEH-QD-465, 573, 575, 216 amended (ARCH-102, CCR-QD-446)<br>1.30 (2026-11-16): BEH-QD-583: pinned by M38 and M45, M46 (review iteration 3 IN-04, IN-06; ARCH-96, CCR-QD-440)<br>1.29 (2026-11-16): BEH-QD-584: an unsubscribe that throws is not stated; configure swaps the registry before it re-merges; the same registry is not subscribed again after a watch that worked; an unrenderable throw is a fixed sentence (review iteration 3 IN-01, IN-02, IN-05; ARCH-96, CCR-QD-440)<br>1.28 (2026-11-16): BEH-QD-584: a configure after a failed subscribe subscribes again, with the same registry or another; a silent mend stays Failed until read (review iteration 2 IN-03; ARCH-96, CCR-QD-440)<br>1.27 (2026-11-16): BEH-QD-583: the same failure is the same name and message, not the stack (review iteration 2 IN-02; ARCH-96, CCR-QD-440)<br>1.26 (2026-11-16): BEH-QD-584: an unsubscribe that throws is stated and never repeated (review iteration 2 WR-01; ARCH-96, CCR-QD-440)<br>1.25 (2026-11-16): BEH-QD-583 and BEH-QD-584: a registry that throws is stated as the Failed gates view and its rows make no claim; Listed carries nothing; a closed model reads no registry (review WR-01, IN-02, IN-03; ARCH-96, CCR-QD-440)<br>1.24 (2026-11-16): BEH-QD-581 to 585; BEH-QD-465 amended and BEH-QD-217 corrected: the gate registry is the dock model's eighth store (ARCH-96, CCR-QD-440)<br>1.23 (2026-11-16): BEH-QD-215: a defaulted port with no name reads 'defaulted — unnamed' (ARCH-94 review WR-01)<br>1.22 (2026-11-16): BEH-QD-573 and BEH-QD-575 new; BEH-QD-215's defaulted is read from isPortDefault, not a name (ARCH-94, CCR-QD-438)<br>1.21 (2026-11-14): BEH-QD-521 to BEH-QD-525 new: one module owns a run a newer run supersedes (CCR-QD-428)<br>1.20 (2026-11-12): BEH-QD-519 and BEH-QD-520 new: the timeline states a stop and restarts; BEH-QD-465 (eight readouts), BEH-QD-509 and BEH-QD-510 restated (CCR-QD-427)<br>1.19 (2026-11-12): review fixes: a closed feed and a repeated command publish nothing; the notice keeps a persistent status region, alerts once per stop and shows its focus (ARCH-82, BEH-QD-507, BEH-QD-509, INV-QD-313, CCR-QD-425)<br>1.18 (2026-11-12): BEH-QD-465 restated (seven stores) and BEH-QD-323 restated (the model polls; useDiagnostics returns { status, reading }); BEH-QD-506..510 new (ARCH-82, CCR-QD-425)<br>1.17 (2026-11-11): The one internal hook, useGates, is in useGate.ts (ARCH-76, CCR-QD-418, ADR-QD-140)<br>1.16 (2026-11-11): BEH-QD-465 — the dock is one model (makeDockModel owns the six stores and pushes the rail, one configure, the model reads its source in its own scope); BEH-QD-466 — a choice from a list has one shape (HeldChoice's three arms, one cell in both sessions); BEH-QD-389's note names the dock model, not the owned hook (ARCH-74, ADR-QD-047 amendment, CCR-QD-416)<br>1.15 (2026-11-10): BEH-QD-429 (every panel shows a verdict through one treatment) and BEH-QD-430 (a record's outcome and obligation are read once) (ARCH-67, CCR-QD-409)<br>1.14 (2026-11-10): BEH-QD-399 added: the role tree is the role walk as flat rows, keyed by identity, stack-safe at 20,000 deep, a repeated role a leaf pointing at its first occurrence; BEH-QD-214's diamond requirement amended to match (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.13 (2026-11-10): BEH-QD-389 — the dock's tab, filters, selection and replay are a session the dock owns: pair the whole timeline then filter, count the whole timeline, select opens the inspector, replay opens the simulator and re-seeds (ARCH-63, ADR-QD-047, CCR-QD-405)<br>1.12 (2026-11-09): BEH-QD-337 — what the explorer shows is a session the dock owns; BEH-QD-211 and BEH-QD-213 gain a sentence each (ARCH-58, ADR-QD-047, CCR-QD-394)<br>1.11 (2026-11-08): BEH-QD-233 — every surface registers through one internal useGates over a writer the provider resolves once (ARCH-49, ADR-QD-111, CCR-QD-388)<br>1.10 (2026-10-08): the screens' mechanics (`policiesSeen`, `PolicyTree`, the lens) are package-private; specified here because the dock relies on them (ARCH-40, ADR-QD-047, CCR-QD-321)<br>1.9 (2026-10-08): BEH-QD-323 — a reading supplied to the dock is one `reading` prop of `DiagnosticsReading`, merged field by field by `mergeReading`, replacing the five props `wiring`, `activity`, `portCalls`, `questions` and `hydration`; the superseded `hydrationMismatches` is removed from the dock and `QuestionsPanel` (**breaking**, ARCH-44, reverses the layout half of ARCH-24's D-24-c, CCR-QD-241)<br>1.8 (2026-10-08): BEH-QD-323 — under a `QadiProvider` the shared build comes from `useDevtoolsFeed()`'s layer, the provider's own build, rather than a hoisted context (ARCH-34, BEH-QD-327, CCR-QD-240)<br>1.7 (2026-10-08): BEH-QD-233 — a registry built by `makeGateRegistry` reports a colliding id by default (ARCH-43, CCR-QD-250)<br>1.6 (2026-10-08): BEH-QD-211 — two structurally equal *declared* policies are one entry under the first declared name, and the explorer and the role viewer keep what they show when their list moves (ARCH-33, INV-QD-107, CCR-QD-206)<br>1.5 (2026-10-07): BEH-QD-233 — a hook that asks several questions (`usePolicies`, `useQuestions`) lists one instance per question, each under `<useId>/<name>`; the panel shows the new kind strings as they are (ARCH-23, ADR-QD-103, CCR-QD-201)<br>1.4 (2026-10-07): BEH-QD-323 — diagnostics are sampled by the model, and a sample that changed nothing changes nothing; BEH-QD-218's table says what the dock can obtain for itself when handed `diagnostics` (ARCH-24, CCR-QD-200)<br>1.3 (2026-10-07): BEH-QD-215 — all seven required services are listed (`CustomPredicate` and `SignatureHistory` were missing); the five port rows are the registry's, in its order, and each says whether it is the description's fail-closed default, or a wrapper around it (`PortReport.defaulted`) (ARCH-21, CCR-QD-198)<br>1.2 (2026-10-05): BEH-QD-216 names a decision log's `clear` rather than the removed `decisionSinkRing`'s (CCR-QD-181)<br>1.1 (2026-08-24): BEH-QD-233, BEH-QD-234 — a guard may record that it exists, and the lens points at one; BEH-QD-217's per-instance prohibition withdrawn and its keying requirement restated; its hydration-counts requirement superseded by BEH-QD-231 (CCR-QD-072, CCR-QD-073)<br>1.0 (2026-08-24): Initial release (CCR-QD-068) |
 
 _Previous: [27 — The Devtools Timeline](./27-devtools-timeline.md)_
 
@@ -297,6 +297,10 @@ after.
 > `describeCall`'s sentence plus the suffix as a call row's text ([BEH-QD-613](#beh-qd-613-a-cards-recent-calls-are-a-closed-union-the-panel-prints)), and not in `ServicesPanel.tsx`.
 > `ServicesPanel.reading.test.tsx` keeps one case, the five consequences byte for byte, and the call readings are pinned in
 > `PortCards.test.ts`. The paragraph above is kept as written.
+>
+> > Read 2026-12-15 (CCR-QD-618): the one case is `packages/devtools-ui/test/ported/ServicesPanel.reading.test.ts` now,
+> > ported unchanged with the dock to `@qadi/devtools-ui` (phase 122, ADR-QD-242); `ServicesPanel.tsx` is
+> > `packages/devtools-ui/src/dock/panels/ServicesPanel.tsx`.
 
 ## BEH-QD-575: A new port asks devtools only for what the compiler names
 
@@ -403,7 +407,14 @@ layer* cannot distinguish instances. It was read as establishing that nothing
 can, and the original note went further still: *"an instance registry would
 breach AGENTS.md §13 twice over."* It breaches neither. Decisions stay out of
 React state — the registry holds who is asking, never what the answer was — and
-the React glue is still one `useSyncExternalStore` call in `QadiProvider.tsx`.
+the React glue that reads a decision is `@effect/atom-react`'s `useAtomValue`
+(CCR-QD-150); the package's `useSyncExternalStore` calls read stores that hold no
+verdict: the sandbox slot in `QadiProvider.tsx`, one atom of an override's registry in
+`useGate.ts` and the gate registry in `useGateInstances` (AGENTS.md §13).
+
+> Superseded 2026-12-15 (CCR-QD-618): "…and the React glue is still one `useSyncExternalStore` call in `QadiProvider.tsx`."
+> `packages/react/src` reads decisions through `@effect/atom-react` and makes three `useSyncExternalStore` calls
+> (`QadiProvider.tsx`, `useGate.ts`, `hooks.ts`), none over a decision.
 
 > **Correction.** This paragraph previously ended "because it is `@qadi/devtools`
 > that subscribes." `@qadi/devtools` has no dependency on `@qadi/react` and
@@ -453,8 +464,12 @@ REQUIREMENT: A dock mounted with no optional props MUST render every tab, and
              each empty screen MUST say why it is empty.
 ```
 
-Four of the six screens read data the dock cannot obtain for itself without
-being told where to look: it samples the diagnostics only when handed
+Some of the dock's screens (eleven tabs since ADR-QD-248) read data the dock cannot
+obtain for itself without being told where to look:
+
+> Superseded 2026-12-15 (CCR-QD-618): "Four of the six screens read data…". The count was the React dock's;
+> `TAB_ORDER` (`packages/devtools-ui/src/state/Tabs.ts`) holds eleven tabs, and the table below keeps the screens
+> whose empty states it names. it samples the diagnostics only when handed
 `diagnostics` ([BEH-QD-323](#beh-qd-323-diagnostics-are-sampled-by-the-model-and-a-sample-that-changed-nothing-changes-nothing)),
 and with no props it samples nothing. A blank panel is indistinguishable from a
 broken one; an empty state naming the prop, or naming what the log cannot
@@ -604,12 +619,23 @@ registry nothing here can write to.
 ## BEH-QD-234: The lens points at a guard, in both directions
 
 ```ts
-export const boxesOf: (instances: ReadonlyArray<{ id: string; element?: unknown }>) => ReadonlyArray<GateBox>;
-export const drawLens: (target: Document, boxes: ReadonlyArray<GateBox>) => void;
-export const gateIdAt: (target: Document, x: number, y: number, instances: …) => string | undefined;
+// @qadi/devtools-ui, lens/Geometry.ts and lens/Overlay.ts
+export const boxesOf: (instances: ReadonlyArray<LocatedGate>) => ReadonlyArray<GateBox>;
+export const gateIdAt: (
+  target: Document, x: number, y: number,
+  instances: ReadonlyArray<LocatedGate>, skip?: ReadonlyArray<ShadowRoot>,
+) => string | undefined;
+export const acquireOverlay: (input: OverlayInput) => Effect<Overlay, never, Scope>;
 ```
 
-> Package-private since [CCR-QD-321](../README.md#document-history): `GateBox`, `boxesOf`, `drawLens`, `gateIdAt`. Specified because the screens rely on it; a host reaches the behaviour through `DevtoolsDock`, not through these names (ADR-QD-047).
+> Package-private: `GateBox`, `LocatedGate`, `boxesOf`, `gateIdAt` and `acquireOverlay` are modules of `@qadi/devtools-ui`'s
+> `lens/` (`Geometry.ts` measures, `Overlay.ts` draws, `Driver.ts` wires the pick), outside its barrel. Specified because the
+> screens rely on them; a host reaches the behaviour through the island's `Lens` toggle (ADR-QD-242).
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing named `boxesOf` over `{ id; element? }`, `drawLens(target, boxes)` and
+> `gateIdAt(target, x, y, instances)`, "Package-private since CCR-QD-321: `GateBox`, `boxesOf`, `drawLens`, `gateIdAt`", of
+> `@qadi/devtools`. The lens moved to `@qadi/devtools-ui`'s `lens/` (ADR-QD-242); `drawLens` is gone, an overlay is acquired
+> in a scope (`acquireOverlay`), and `gateIdAt` skips the island's own roots.
 
 ```
 REQUIREMENT: The marker MUST NOT change the host's layout.
@@ -659,13 +685,19 @@ and the dock's own controls keep working while the mode is on.
 REQUIREMENT: Picking MUST have an exit that does not require a reload.
 ```
 
-Five: the toggle, the pick, `Escape`, a highlight asked for while picking, and leaving
-the panel. Leaving the panel, by a tab switch or by any other unmount, ends picking,
-removes every overlay and detaches the listeners, and keeps the pick: a dock that left
-overlays behind would deface the page it was debugging, and a lens left picking with
-nothing listening would be a mode nobody can see and nothing can exit
+Five: the `Lens` toggle, the pick, `Escape`, a highlight asked for while picking, and the dock's unmount. The lens is a
+toolbar toggle that works from every tab, so a tab switch ends neither picking nor a highlight
+([BEH-QD-949](./36-devtools-island.md#beh-qd-949-the-lens-is-a-toolbar-toggle-that-works-from-every-tab)). The dock's
+unmount ends picking, removes every overlay and detaches the listeners, and keeps the pick: a dock that left overlays
+behind would deface the page it was debugging, and a lens left picking with nothing listening would be a mode nobody can
+see and nothing can exit
 ([BEH-QD-738](#beh-qd-738-leaving-the-react-panel-ends-picking-and-clears-the-highlight-and-the-pick-is-kept),
 [BEH-QD-736](#beh-qd-736-the-lens-is-a-headless-session-and-a-no-op-publishes-nothing)).
+
+> Superseded 2026-12-15 (CCR-QD-618): "Five: the toggle, the pick, `Escape`, a highlight asked for while picking, and leaving
+> the panel. Leaving the panel, by a tab switch or by any other unmount, ends picking…". That was the React panel's rule;
+> BEH-QD-738's amendment of 2026-12-06 and `packages/devtools-ui/src/lens/Driver.ts` (three exits of its own: the pick,
+> `Escape`, the unmount) let picking outlive a tab switch.
 
 ```
 REQUIREMENT: A guard MUST be found by element identity, never by a selector.
@@ -722,8 +754,13 @@ export const mergeReading: (
 ) => Diagnostics;
 export const useDiagnostics: (options?: DiagnosticsOptions) => DiagnosticsSnapshot;
 // <QadiDevtools diagnostics={{ layer, collector, intervalMillis }} questions={atoms.asked} />
-// <QadiDevtools reading={{ wiring, activity, hydration, portCalls, questions }} />
+// a reading taken elsewhere is the model's `reading` input; the island's is the one its `url` polls
 ```
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing's last line read
+> `// <QadiDevtools reading={{ wiring, activity, hydration, portCalls, questions }} />`. `MountDevtoolsOptions`
+> (`packages/devtools-ui/src/Options.ts`) has no `reading`: the mount polls `<url>/__diagnostics` and hands that reading to
+> the model's `DockModelInputs.reading`.
 
 The Services and React panels read four things that are pulled rather than
 pushed: the wiring report, port activity, hydration counts and the port-call
@@ -782,11 +819,15 @@ panel blank, which [BEH-QD-218](#beh-qd-218-every-screen-degrades-to-an-explanat
 forbids.
 
 ```
-REQUIREMENT: A reading supplied explicitly to the dock, as its `reading` prop,
-             MUST take precedence over a sampled one, field by field: a field
-             the reading carries wins, a field it omits falls through to the
-             sample, and an explicit empty list is a value.
+REQUIREMENT: A reading supplied explicitly to the dock model, as its `reading` input
+             (in the island, the reading its `url` polls), MUST take precedence over a
+             sampled one, field by field: a field the reading carries wins, a field it
+             omits falls through to the sample, and an explicit empty list is a value.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-618): "A reading supplied explicitly to the dock, as its `reading` prop, MUST take precedence…".
+> The island has no `reading` option; `packages/devtools-ui/src/Mount.ts` passes the polled reading as the model's
+> `reading` input, and `mergeReading` is unchanged.
 
 A supplied reading answers a different question: what another process, or a
 fixture, reported. Sampling this process cannot supply it. It is one value, a
@@ -807,8 +848,12 @@ whether or not a reporter is supplied
 The prop and the panel branch that showed it only when `hydration` was absent are
 removed; with nothing read, the panel says how to read it.
 
-Gates are not sampled. They stay a prop the host feeds from its subscription to
-`@qadi/react`'s registry ([ADR-QD-080](../decisions/080-a-gate-registry-belongs-to-its-atom-set.md)).
+Gates are not sampled. The dock takes core's gate registry as its `gates` input and its model subscribes in its own
+scope ([BEH-QD-584](#beh-qd-584-the-gate-registry-is-a-model-input-subscribed-for-the-models-scope),
+[ADR-QD-080](../decisions/080-a-gate-registry-belongs-to-its-atom-set.md)).
+
+> Superseded 2026-12-15 (CCR-QD-618): "They stay a prop the host feeds from its subscription to `@qadi/react`'s registry." Since
+> ADR-QD-162 the host hands the registry once and the gates feed subscribes; since ADR-QD-239 the registry is core's.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -837,9 +882,13 @@ export const makeHeldChoiceStore: <A>(
 ) => HeldChoiceStore<A>;
 ```
 
-> Package-private since [CCR-QD-394](../README.md#document-history): `ExplorerSession`
-> and `HeldChoiceStore`. Specified because the dock relies on them; a host reaches the
-> behaviour through `DevtoolsDock`, not through these names (ADR-QD-047).
+> Package-private since [CCR-QD-394](../README.md#document-history): `makeExplorerSession` and `makeHeldChoiceStore`.
+> The types `ExplorerSession` and `HeldChoiceStore` are exported from `@qadi/devtools`' root, because a dock model member
+> names them (phase 121). Specified because the dock relies on them; a host reaches the behaviour through the dock.
+>
+> > Superseded 2026-12-15 (CCR-QD-618): "Package-private since CCR-QD-394: `ExplorerSession` and `HeldChoiceStore`." Both types
+> > are in `packages/devtools/src/index.ts` (commit 994f43d24, every type a dock model member names is public); the two
+> > constructors are not.
 
 The explorer's chosen policy, draft, preview and JSON pane, and the role viewer's
 chosen role, used to be component state: lost with the tab, and governed by event
@@ -886,16 +935,19 @@ the model's, so it is under the model's coverage bar and the mutation gate.
 > **Decision:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) (amended, CCR-QD-405)
 
 ```ts
-export type TabId = "log" | "inspector" | "policies" | "roles" | "services" | "simulator" | "questions";
+export type TabId =
+  | "log" | "inspector" | "changes" | "policies" | "roles" | "services"
+  | "simulator" | "pins" | "access" | "sandbox" | "questions";
 export const makeDockSession: (init: DockSessionInit) => DockSession;
 export interface DockSessionInit {
   readonly timeline: Timeline;
+  readonly paired: ReadonlyArray<PairedEntry>;
   readonly simulation: { readonly replay: (entry: TimelineEntry) => void };
 }
 export interface DockSession {
   readonly subscribe: (listener: () => void) => () => void;
   readonly getSnapshot: () => DockSnapshot;
-  readonly setTimeline: (timeline: Timeline) => void;
+  readonly setTimeline: (timeline: Timeline, paired: ReadonlyArray<PairedEntry>) => void;
   readonly setTab: (tab: TabId) => void;
   readonly setFilters: (filters: Filters) => void;
   readonly select: (key: string) => void;
@@ -903,11 +955,15 @@ export interface DockSession {
 }
 ```
 
-> Package-private since [CCR-QD-405](../README.md#document-history): `DockSession`, and the
-> hook that owned it, now owned by the dock model
-> ([BEH-QD-465](#beh-qd-465-the-dock-is-one-model)). Specified because the dock relies on
-> it; a host reaches the behaviour through `DevtoolsDock`, not through this name
-> (ADR-QD-047).
+> Package-private since [CCR-QD-405](../README.md#document-history): `makeDockSession`, and the hook that owned the
+> session, now owned by the dock model ([BEH-QD-465](#beh-qd-465-the-dock-is-one-model)). The types `DockSession`,
+> `DockSnapshot` and `TabId` are exported from `@qadi/devtools`' root, because the dock model's `dock` member names them.
+> Specified because the dock relies on them.
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing's `TabId` held seven tabs, `DockSessionInit` had no `paired`, `setTimeline` took
+> the timeline alone, and the note read "Package-private since CCR-QD-405: `DockSession`, and the hook that owned it".
+> `packages/devtools/src/model/DockSession.ts` holds eleven tabs (`changes`, `pins`, `access`, `sandbox` added by
+> BEH-QD-988 and ADR-QD-247/248) and the paired rows; `packages/devtools/src/index.ts` exports the three types.
 
 The dock's tab, the log's filters and the selected row used to be `useState`s, and the
 rows, counts and selection memos over them: rules a reviewer acts on, reachable only
@@ -1027,29 +1083,31 @@ export interface DockModelInputs {
   readonly catalogue?: Catalogue | undefined;
   readonly diagnostics?: DiagnosticsOptions | undefined;
   readonly gates?: GateRegistry | undefined;
-  readonly ports?: EvaluationPortsLayer | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
+  readonly questionsIntervalMillis?: number | undefined;
   readonly reading?: DiagnosticsReading | undefined;
+  readonly ports?: EvaluationPortsLayer | undefined;
   readonly source?: Source | undefined;
+  readonly grants?: Grants | undefined;
+  readonly subjects?: SubjectDirectory | undefined;
+  readonly commands?: (() => CommandIndex) | undefined;
 }
 export interface DockModel {
-  readonly timeline: TimelineStore;
-  readonly diagnostics: DiagnosticsReadout;
-  readonly timelineStatus: TimelineStatusReadout;
-  readonly questions: ReadableStore<QuestionsSnapshot>;
-  readonly services: ReadableStore<ServicesView>;
-  readonly dock: DockSession;
-  readonly explorer: ExplorerSession;
-  readonly roles: HeldChoiceStore<Role>;
-  readonly simulation: SimulationSession;
+  // the stores BEH-QD-700 lists, twenty-five, and:
   readonly sightings: () => ReadonlyArray<PolicySighting>;
   readonly configure: (inputs: DockModelInputs) => void;
 }
-export const makeDockModel: () => Effect.Effect<DockModel, never, Scope.Scope>;
+export const makeDockModel: (options?: DockModelOptions) => Effect.Effect<DockModel, never, Scope.Scope>;
 ```
 
-> Package-private (ADR-QD-099), like `DockSession`: a host reaches the behaviour
-> through `DevtoolsDock`. Specified because the dock relies on it.
+> Public since phase 121 (`makeDockModel`, `DockModel`, `DockModelInputs`, `DockModelOptions` in `@qadi/devtools`' root):
+> a host builds, configures and reads a model through the root alone, and the island builds one in its mount's scope.
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing held eight inputs (no `questionsIntervalMillis`, `grants`, `subjects` or
+> `commands`), eleven `DockModel` members and `makeDockModel: () => …`, and the note read "Package-private (ADR-QD-099), like
+> `DockSession`: a host reaches the behaviour through `DevtoolsDock`." `packages/devtools/src/model/DockModel.ts` holds the
+> twelve inputs and the `DockModelOptions` argument (`nextFrame`, `pinStorage`), and commit 9601a7045 exported the model
+> from the root.
 
 The dock built the timeline, the policy rail, the explorer, the role choice, the
 simulation and its own session in React and joined them with layout effects, so the
@@ -1169,9 +1227,14 @@ diagnostics start at `Starting` with no reading; this is accepted
 REQUIREMENT: The dock model's stores MUST be exactly the members of `DockModel` that have
              `subscribe` and `getSnapshot`: `timeline`, `dock`, `explorer`, `roles`,
              `simulation`, `diagnostics`, `timelineStatus`, `drops`, `connection`, `explanation`,
-             `bounds`, `questions`, `services`, `hydration`, `remediesGrant`, `whyNot` and `lens`; `sightings` is a thunk and
-             not a store.
+             `bounds`, `questions`, `services`, `hydration`, `grants`, `whyNot`, `pins`,
+             `policyDiff`, `impactReplay`, `coverage`, `matrix`, `whoCan`, `faults`, `sandboxLane`
+             and `lens`; `sightings` is a thunk and not a store.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-618): the requirement named seventeen stores, one of them `remediesGrant`. The model's
+> one grants store is `grants` (`ReadableStore<Grants>`, one `Grant` per capability) since commit 444e6e454, and the
+> list held by `packages/devtools/test/model/DockModel.test.ts` is the twenty-five above.
 
 This section is the one place the model's stores are named and counted, twenty-five of them (twenty-four until ADR-QD-248 added `sandboxLane`, twenty-three until it added `faults`, twenty-two until it added `whoCan`, twenty-one until it added `matrix`, seventeen until ADR-QD-247 added `pins`, `policyDiff`, `coverage` and `impactReplay`, sixteen until ADR-QD-246 added `whyNot`, fifteen until it added `remediesGrant`, thirteen until ADR-QD-242 added `connection` and `explanation`, and eleven until ADR-QD-241 added `drops` and `bounds`), in no particular order. A test of
 a built model compares the names of the members that have `subscribe` and `getSnapshot` with a list, as a set, and fails
@@ -1185,11 +1248,17 @@ the Services tab's port cards
 ([BEH-QD-615](#beh-qd-615-the-services-store-is-one-moment-and-keeps-its-reference-when-nothing-moved)); `lens` is the
 highlight lens's session, built with no input ([BEH-QD-736](#beh-qd-736-the-lens-is-a-headless-session-and-a-no-op-publishes-nothing)); `hydration` is the
 questions tab's hydration block as a view of the shown reading
-([BEH-QD-763](#beh-qd-763-the-hydration-store-is-one-moment-keyed-on-the-counts-and-the-unsampled-flag-by-identity)); `remediesGrant` is the closed `RemediesGrant`
-the model was handed, `NotGranted` until a `configure` says `Granted` (ADR-QD-246), and with it `NotGranted` the Simulator's sweep derives no remedy; `whyNot` is the why-not session of the selected denial (BEH-QD-974, BEH-QD-978): `NoDenial`, `Ready` or `Running`, with `evaluateAll`, `verifyRemedies` and `stop`, built over the dock's selection, the simulation session and the grant store, and interrupting its run when the selection changes. `pins` is the pin session: the pins, each with one closed badge (BEH-QD-996); `policyDiff` is the Policies tab's diff session (BEH-QD-1009); `impactReplay` is the replay session (BEH-QD-1014); `coverage` is the session coverage and its choice of source (BEH-QD-1015) ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)). `diagnostics`, `questions`, `services` and
+([BEH-QD-763](#beh-qd-763-the-hydration-store-is-one-moment-keyed-on-the-counts-and-the-unsampled-flag-by-identity)); `grants` is the closed `Grants` the model was handed, one `Grant` per capability (`remedies`, `whoCan`, `whyNot`), each
+`NotGranted` until a `configure` says `Granted` (ADR-QD-246, ADR-QD-248), and with `remedies` `NotGranted` the Simulator's sweep
+derives no remedy; `whyNot` is the why-not session of the selected denial (BEH-QD-974, BEH-QD-978): `NoDenial`, `Ready` or `Running`, with `evaluateAll`, `verifyRemedies` and `stop`, built over the dock's selection, the simulation session and the grant store, and interrupting its run when the selection changes. `pins` is the pin session: the pins, each with one closed badge (BEH-QD-996); `policyDiff` is the Policies tab's diff session (BEH-QD-1009); `impactReplay` is the replay session (BEH-QD-1014); `coverage` is the session coverage and its choice of source (BEH-QD-1015) ([ADR-QD-247](../decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md)). `diagnostics`, `questions`, `services` and
 `hydration` are derived stores
 ([BEH-QD-699](#beh-qd-699-the-dock-models-five-computed-stores-are-derived-stores)), as is the sightings rail, which the
 model keeps and does not expose; `lens` is not one, because nothing computes it: a `configure` publishes nothing on it.
+
+> Superseded 2026-12-15 (CCR-QD-618): "`remediesGrant` is the closed `RemediesGrant` the model was handed, `NotGranted` until a
+> `configure` says `Granted` (ADR-QD-246), and with it `NotGranted` the Simulator's sweep derives no remedy". Commit
+> 444e6e454 replaced it with one `grants` store (`packages/devtools/src/model/Grants.ts`); the count's history above keeps
+> the name the store had when ADR-QD-246 added it.
 
 > **Noted 2026-11-22 (CCR-QD-464).** Earlier records counted the policy rail among the stores. They call the diagnostics
 > the seventh store, the timeline status the eighth readout, `questions` the eighth store and `services` the ninth; those
@@ -1273,9 +1342,12 @@ interface RoleRow {
 }
 ```
 
-> Package-private: `RoleRow` and `roleSummary` (`packages/devtools/src/model/RoleTree.ts`).
-> Specified because the role viewer relies on them; a host reaches the behaviour
-> through `DevtoolsDock`.
+> Package-private: `RoleRow` (`packages/devtools/src/model/RoleTree.ts`). `roleSummary`, which returns the rows, is
+> exported from `@qadi/devtools`' root, because the island's role viewer reads it. Specified because the role viewer
+> relies on them.
+>
+> > Superseded 2026-12-15 (CCR-QD-618): "Package-private: `RoleRow` and `roleSummary`". `packages/devtools/src/index.ts` exports
+> > `roleSummary` (commit 08b26f5d6, the model names the island reads are public).
 
 The role viewer drew its tree from a copy of the role walk of its own. That copy
 keyed roles by name, recursed natively and re-walked every repeated subtree. It is
@@ -1306,8 +1378,10 @@ linear in the graph, where re-walking drew about 2^k rows for k stacked diamonds
 
 Pinned by `packages/devtools/test/model/RoleTree.test.ts` (same-named pair, 10,000-
 and 20,000-deep chains, stacked diamonds) and through the viewer by
-`packages/devtools/test/react/RoleViewer.test.tsx` (a 20,000-deep chain renders;
+`packages/devtools-ui/test/ported/RoleViewer.test.ts` (a 20,000-deep chain renders;
 rows are siblings; the diamond's repeated row points at its first occurrence).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/RoleViewer.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-429: Every panel shows a verdict through one treatment
 
@@ -1321,10 +1395,13 @@ type DisplayState =
 const treatmentOf: (state: DisplayState) => Treatment;
 ```
 
-> Package-private: `DisplayState` (`model/Verdict.ts`), `displayOfGateState`
-> (`model/Gates.ts`) and `treatmentOf` (`react/VerdictTreatment.ts`). Specified
-> because every panel relies on them; a host reaches the behaviour through
-> `DevtoolsDock`.
+> `DisplayState` (`model/Verdict.ts`) and `displayOfGateState` (`model/Gates.ts`) are exported from `@qadi/devtools`' root;
+> `treatmentOf` is package-private, in `@qadi/devtools-ui`'s `src/state/VerdictTreatment.ts`, and names a tone the
+> stylesheet draws. Specified because every panel relies on them.
+>
+> > Superseded 2026-12-15 (CCR-QD-618): "Package-private: `DisplayState` (`model/Verdict.ts`), `displayOfGateState`
+> > (`model/Gates.ts`) and `treatmentOf` (`react/VerdictTreatment.ts`)." Commit 08b26f5d6 exported the first two, and the
+> > treatment moved to the island with the dock.
 
 The verdict badge, a live guard's state in the questions panel and a policy
 node's mark in the tree each chose their own colours. The questions panel coloured
@@ -1355,12 +1432,16 @@ REQUIREMENT: A guard state this build does not know MUST be shown as itself,
              muted, never coloured as though it were an answer.
 ```
 
-Pinned by `packages/devtools/test/react/VerdictTreatment.test.tsx` (every state
-has a treatment; Deny and Error differ in every channel; the badge, the questions
-panel and the tree read it), `packages/devtools/test/react/QuestionsPanel.gates.test.tsx`
+Pinned by `packages/devtools-ui/test/state/VerdictTreatment.test.ts` (every state
+has a label and a tone; a denial is never shown like a failure in any channel, the word, the tone or what the
+stylesheet draws), `packages/devtools-ui/test/ported/QuestionsPanel.gates.test.ts`
 ("SHOWS A DENIAL AND A FAILURE DIFFERENTLY (INV-QD-006)") and
 `packages/devtools/test/model/Gates.test.ts` (`displayOfGateState`, and an
 unknown or inherited-name state read as `Unrecognised`).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/VerdictTreatment.test.tsx` (every state has a treatment; Deny
+> and Error differ in every channel; the badge, the questions panel and the tree read it),
+> `packages/devtools/test/react/QuestionsPanel.gates.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242) (the DOM cases in commit cc017beb5).
 
 ## BEH-QD-430: A record's outcome and obligation are read once
 
@@ -1371,6 +1452,7 @@ unknown or inherited-name state read as `Unrecognised`).
 ```ts
 type RecordOutcome =
   | { _tag: "Failed"; error: EvaluationError; obligation: ObligationState }
+  | { _tag: "Withheld"; kept: WithheldKept; obligation: ObligationState }
   | { _tag: "Denied"; tree: InspectNode; obligation: ObligationState }
   | { _tag: "Allowed"; tree: InspectNode; fields: Allow["visibleFields"];
       duties: ReadonlyArray<Obligation>; obligation: ObligationState };
@@ -1379,14 +1461,18 @@ type ObligationState =
   | { _tag: "Reported"; outcome: ObligationOutcome };
 const readOutcome: (
   policy: Policy,
-  outcome: EvaluationOutcome,
+  outcome: DecisionRecordOutcome,
   reported: ObligationRecord | undefined,
 ) => RecordOutcome;
 ```
 
-> Package-private: `readOutcome`, `RecordOutcome` and `ObligationState`
-> (`packages/devtools/src/model/Inspect.ts`). Specified because the Inspector and
-> the Simulator rely on them; a host reaches the behaviour through `DevtoolsDock`.
+> `readOutcome`, `RecordOutcome` and `ObligationState` (`packages/devtools/src/model/Inspect.ts`) are exported from
+> `@qadi/devtools`' root, because the island's Inspector and Simulator read them. A record a sink withheld reads
+> `Withheld`, with what the redaction kept and no tree.
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing had no `Withheld` arm and took an `EvaluationOutcome`, and the note read
+> "Package-private: `readOutcome`, `RecordOutcome` and `ObligationState`". Commit 53bf2e78b added the withheld record's arm
+> (every devtools reader handles a withheld record) and commit 08b26f5d6 exported the three names.
 
 The Inspector and the Simulator each re-derived a decision's tree, fields, duties
 and obligation state from its outcome, through their own helpers and a nested
@@ -1405,8 +1491,10 @@ any row, whatever the decision listed. The Simulator passes no report, because a
 simulation discharges nothing.
 
 Pinned by `packages/devtools/test/model/Inspect.test.ts` ("readOutcome") and,
-through the screen, by `packages/devtools/test/react/Inspector.test.tsx`, whose
+through the screen, by `packages/devtools-ui/test/ported/Inspector.test.ts`, whose
 characterisation pins were written before the change and hold unchanged after it.
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/Inspector.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-506: The diagnostics poll is the dock model's seventh store, with a closed status
 
@@ -1474,8 +1562,10 @@ publishes.
 
 Pinned by `packages/devtools/test/model/DiagnosticsFeed.test.ts` under `TestClock` (F1 to
 F27), `packages/devtools/test/model/DockModel.test.ts` (M18 to M28), and through the dock
-by `packages/devtools/test/react/DiagnosticsScreens.test.tsx`. Specified in
+by `packages/devtools-ui/test/ported/DiagnosticsScreens.test.ts`. Specified in
 ADR-QD-047 (CCR-QD-425).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/DiagnosticsScreens.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-507: A defect stops the poll visibly, and a restart resumes it
 
@@ -1552,8 +1642,10 @@ once, and nothing would ever follow it.
 Pinned by `packages/devtools/test/model/DiagnosticsFeed.test.ts` (F1 to F27),
 `packages/devtools/test/model/DiagnosticsFeed.stop.test.ts` (DX1 to DX7: a collector that
 interrupts itself is stopped, and every interruption from outside states nothing) and, through
-the screens, by `packages/devtools/test/react/DiagnosticsScreens.test.tsx` (D4 to D11).
+the screens, by `packages/devtools-ui/test/ported/DiagnosticsScreens.test.ts` (D4 to D11).
 Specified in ADR-QD-047 (CCR-QD-425).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/DiagnosticsScreens.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-508: The diagnostics and the timeline live as long as their owner's scope
 
@@ -1585,10 +1677,13 @@ REQUIREMENT: StrictMode's double mount MUST release the first build before the s
 REQUIREMENT: A change to the timeline's capacity MUST keep the store the host holds.
 ```
 
-Pinned by `packages/devtools/test/react/DiagnosticsLifetime.test.tsx` (H1 to H3, K1 to K5),
-`packages/devtools/test/react/TimelineLifetime.test.tsx` (L1 to L4) and
+Pinned by `packages/devtools-ui/test/ported/Lifetimes.test.ts` (H1 to H3 and K1 to K5 for the diagnostics, L1 to L4 for the
+timeline, across a mount, an unmount and a mount again) and
 `packages/devtools/test/model/TimelineFeed.test.ts` (TF1 to TF8). Specified in ADR-QD-047
 (CCR-QD-425), ADR-QD-137.
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/DiagnosticsLifetime.test.tsx` (H1 to H3, K1 to K5),
+> `packages/devtools/test/react/TimelineLifetime.test.tsx` (L1 to L4)"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242), one file for both.
 
 ## BEH-QD-509: Every screen that reads the diagnostics states its status the same way
 
@@ -1635,8 +1730,13 @@ rendered empty for `Off`, `Live` and `Stopped`, so it adds no visible space, and
 REQUIREMENT: The screen root a restart moves focus to MUST keep a visible focus indication.
 ```
 
-The root is a programmatic focus target and not a tab stop, and it sets no `outline`, so the
-browser's own focus ring shows where a keyboard user's focus went when the button left.
+The root is the screen's `tabpanel`, a tab stop (`tabindex="0"`, BEH-QD-941), and the restart puts focus on it with the
+island's one `:focus-visible` ring (`focusWithRing`, `packages/devtools-ui/src/dock/panels/StoppedBox.tsx`), so a keyboard
+user sees where focus went when the button left.
+
+> Superseded 2026-12-15 (CCR-QD-618): "The root is a programmatic focus target and not a tab stop, and it sets no `outline`, so
+> the browser's own focus ring shows…". In the island the root is the tabpanel, and the ring is the stylesheet's
+> (`2px solid var(--qd-accent)`, N14).
 
 ```
 REQUIREMENT: While no sample is accepted, the messages that read an absent field as "not
@@ -1650,11 +1750,13 @@ not been read yet, not that the host never supplied it.
 REQUIREMENT: `Off` and `Live` MUST add nothing visible to a screen.
 ```
 
-Pinned by `packages/devtools/test/react/DiagnosticsNotice.test.tsx` (N1 to N15: N14 is the
-screen root's focus ring and N15 is Restart's colours), `packages/devtools/test/react/theme.contrast.test.ts`
+Pinned by `packages/devtools-ui/test/ported/DiagnosticsNotice.test.ts` (N1 to N15: N14 is the
+screen root's focus ring and N15 is Restart's colours), `packages/devtools-ui/test/styles/theme.contrast.test.ts`
 (CT1 to CT6, the notice's colour pairs measured from the tokens) and
-`packages/devtools/test/react/DiagnosticsScreens.test.tsx` (D1 to D11). Specified in
+`packages/devtools-ui/test/ported/DiagnosticsScreens.test.ts` (D1 to D11). Specified in
 ADR-QD-047 (CCR-QD-425, CCR-QD-427).
+
+> Superseded 2026-12-15 (CCR-QD-618): the three paths under `packages/devtools/test/react/`; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-510: The public hooks are adapters over scoped feeds, read through one store-snapshot hook
 
@@ -1720,8 +1822,11 @@ export const SamplerLine = () => {
 
 Pinned by `packages/devtools/test/react/useStoreSnapshot.test.tsx` (S1 to S3),
 `packages/devtools/test/react/useDiagnostics.test.tsx`, `useTimeline.test.tsx` (UT1 to UT3
-for the timeline's status and restart), `DiagnosticsLifetime.test.tsx` and
-`TimelineLifetime.test.tsx`. Specified in ADR-QD-047 (CCR-QD-425, CCR-QD-427).
+for the timeline's status and restart) and `packages/devtools-ui/test/ported/Lifetimes.test.ts`. Specified in ADR-QD-047
+(CCR-QD-425, CCR-QD-427).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`DiagnosticsLifetime.test.tsx` and `TimelineLifetime.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242), one file for
+> both.
 
 ## BEH-QD-519: A defect stops the timeline visibly, and a restart resumes it
 
@@ -1816,31 +1921,46 @@ Specified in ADR-QD-047 (CCR-QD-427).
 
 > **Decision:** [ADR-QD-047](../decisions/047-a-headless-devtools-model.md) (amended, CCR-QD-427)
 
-The Log, the Inspector, the Policies explorer and the Simulator render from the timeline.
-Roles, Services and Questions do not. The dock renders one notice above the four, built
-from the same stopped box the diagnostics notice uses
-([BEH-QD-509](#beh-qd-509-every-screen-that-reads-the-diagnostics-states-its-status-the-same-way)),
-so a stop reads the same wherever it is first seen.
+The Log, the Inspector, the Changes tab, the Policies explorer and the Simulator render from the timeline; Roles,
+Services, Pins, Access, Sandbox and Guards do not. The Log draws its own card, and the shell draws one stop card first in
+the tabpanel of the other four, built from the same stopped box the diagnostics notice uses
+([BEH-QD-509](#beh-qd-509-every-screen-that-reads-the-diagnostics-states-its-status-the-same-way)), so a stop reads the
+same wherever it is first seen. The announcement is the dock root's, once per stop
+([BEH-QD-958](./36-devtools-island.md#beh-qd-958-a-stop-is-announced-once-in-one-sentence-and-its-card-is-not-live)).
+
+> Superseded 2026-12-15 (CCR-QD-618): "The Log, the Inspector, the Policies explorer and the Simulator render from the timeline.
+> Roles, Services and Questions do not. The dock renders one notice above the four…". `SHELL_DRAWS_TIMELINE_STOP`
+> (`packages/devtools-ui/src/state/StopCard.ts`) holds a closed row per tab of eleven, with the Changes tab drawn and the
+> Log drawing its own.
 
 ```
-REQUIREMENT: A stopped timeline MUST render the notice as the dock body's first child on
-             the Log, Inspector, Policies and Simulator screens, and the other three MUST
-             render none.
+REQUIREMENT: A stopped timeline MUST render its card first in the tabpanel on the Inspector,
+             Changes, Policies and Simulator tabs, the Log MUST draw its own, and Roles,
+             Services, Pins, Access, Sandbox and Guards MUST render none.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-618): "…MUST render the notice as the dock body's first child on the Log, Inspector, Policies and
+> Simulator screens, and the other three MUST render none."
 
 Which screens read the timeline is data, a record closed over the tab ids, so a tab added
 later must state which it is before it compiles.
 
 ```
-REQUIREMENT: The alert MUST hold the lead "Timeline stopped." and the body "The source
-             failed with an unexpected error and is no longer delivering decisions. What
-             it delivered before it stopped is kept, and nothing new will arrive."
-             verbatim, with the reason after it in a labelled block.
+REQUIREMENT: The dock root's alert MUST hold "Timeline stopped. The source failed with an
+             unexpected error and is no longer delivering decisions." The card MUST carry no
+             alert and show the lead "Timeline stopped." and the body "The source failed with
+             an unexpected error and is no longer delivering decisions. What it delivered
+             before it stopped is kept, and nothing new will arrive." verbatim as plain text,
+             with the reason after it in a collapsed block labelled "Why the timeline stopped".
 ```
 
-The alert carries the lead and the body only. The reason is a stack trace, so it follows the
-alert in a block labelled "Why the timeline stopped", and a screen reader does not read it
-aloud.
+The alert carries one sentence, the lead and the body's first sentence (`explanationAlert`), and never the reason. The
+reason is a stack trace, so it stays in the card's collapsed block, and a screen reader does not read it aloud.
+
+> Superseded 2026-12-15 (CCR-QD-618): "The alert MUST hold the lead "Timeline stopped." and the body "…nothing new will arrive."
+> verbatim, with the reason after it in a labelled block." and "The alert carries the lead and the body only. The reason…
+> follows the alert in a block labelled…". The island's alert is the root's one region and the card is not live
+> (BEH-QD-958, `packages/devtools/src/model/Explanation.ts` `explanationAlert`).
 
 ```
 REQUIREMENT: A stop MUST be announced once however many screens the reviewer visits,
@@ -1849,17 +1969,25 @@ REQUIREMENT: A stop MUST be announced once however many screens the reviewer vis
              and shown, MUST be announced afresh.
 ```
 
-Moving among the four screens keeps the same notice mounted, so it does not alert again. A
-stop that happened while the reviewer was on Roles, Services or Questions has not been
-announced, so the first of the four screens visited announces it.
+Moving among the tabs does not alert again, because the announcement is the root's and not a card's. A stop that happens
+while the reviewer is on Roles, Services or Guards is announced when it happens, and the card waits on the Log for the
+reviewer's return (TN8).
+
+> Superseded 2026-12-15 (CCR-QD-618): "Moving among the four screens keeps the same notice mounted… A stop that happened while
+> the reviewer was on Roles, Services or Questions has not been announced, so the first of the four screens visited
+> announces it." The root's announcer speaks once per stop on whatever tab is shown
+> (`packages/devtools-ui/test/ported/TimelineNotice.test.ts` TN8).
 
 ```
-REQUIREMENT: Restart MUST remove the notice and move focus to the dock body, which MUST
-             show a visible focus indication.
+REQUIREMENT: `Restart timeline` MUST remove the card and move focus to the tabpanel, which
+             MUST show a visible focus indication.
 ```
 
-The button unmounts with the notice, which would leave focus on the page. The dock body is a
-programmatic focus target and not a tab stop, and it draws the dock's own focus ring.
+The button unmounts with the card, which would leave focus on the page. The tabpanel is a tab stop (`tabindex="0"`) and
+the restart focuses it with the island's one `:focus-visible` ring (`focusWithRing`).
+
+> Superseded 2026-12-15 (CCR-QD-618): "Restart MUST remove the notice and move focus to the dock body…" and "The dock body is a
+> programmatic focus target and not a tab stop, and it draws the dock's own focus ring." (TN5, TN9).
 
 ```
 REQUIREMENT: The notice MUST use the same stopped box as the diagnostics notice.
@@ -1868,10 +1996,13 @@ REQUIREMENT: The notice MUST use the same stopped box as the diagnostics notice.
 One box means one place for the alert-once rule, the reason block and the Restart button's
 colours, so the two feeds cannot disagree about how a stop looks.
 
-Pinned by `packages/devtools/test/react/TimelineNotice.test.tsx` (TN1 to TN10),
-`packages/devtools/test/react/theme.contrast.test.ts` (CT1 to CT6) and
-`packages/devtools/test/react/DiagnosticsNotice.test.tsx` (N14, N15). Specified in
+Pinned by `packages/devtools-ui/test/ported/TimelineNotice.test.ts` (TN1 to TN13),
+`packages/devtools-ui/test/styles/theme.contrast.test.ts` (CT1 to CT6) and
+`packages/devtools-ui/test/ported/DiagnosticsNotice.test.ts` (N14, N15). Specified in
 ADR-QD-047 (CCR-QD-427).
+
+> Superseded 2026-12-15 (CCR-QD-618): the three paths under `packages/devtools/test/react/` and "TN1 to TN10"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242), with TN12
+> and TN13 added.
 
 ## BEH-QD-521: A superseded run never lands, and a newer run interrupts it
 
@@ -2112,8 +2243,10 @@ either. A failure is displayed `Error` and never `Deny`: a guard that failed to 
 
 Pinned by `packages/devtools/test/model/Gates.test.ts` (`displayOfGateState`: maps each of the five render states, a
 failure to Error and never to Deny; calls a state this build does not know Unrecognised, not an answer) and
-`packages/devtools/test/react/QuestionsPanel.characterisation.test.tsx` (the `unrecognised and toString` cell). Specified
+`packages/devtools-ui/test/ported/QuestionsPanel.characterisation.test.ts` (the `unrecognised and toString` cell). Specified
 in ADR-QD-162 (CCR-QD-440, D-06).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/QuestionsPanel.characterisation.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-583: The questions store is one moment, and keeps its reference when nothing moved
 
@@ -2203,8 +2336,12 @@ REQUIREMENT: `Absent` MUST mean that no questions input was handed and none was 
 ```
 
 `joinQuestions` is pure over one input and is the one place the panel's rows are decided; the panel calls neither
-`gateGroups` nor `instancesAsking`. The listing is a `ts` fence: `makeDockModel` and the views are package-private
-(ADR-QD-099), so it is not compiled, as BEH-QD-465's is not.
+`gateGroups` nor `instancesAsking`. The listing is a `ts` fence, an API listing and not a compiled example, as
+BEH-QD-465's is; `makeDockModel` and the views it names (`QuestionsSnapshot`, `QuestionRow`, `GatesView`, `QuestionsView`)
+are exported from `@qadi/devtools`' root since phase 121.
+
+> Superseded 2026-12-15 (CCR-QD-618): "The listing is a `ts` fence: `makeDockModel` and the views are package-private (ADR-QD-099),
+> so it is not compiled". `packages/devtools/src/index.ts` exports all five (commits 9601a7045 and 994f43d24).
 
 Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (G31 a registry change is published at once with the registry's own
 array, and a quiet tick publishes nothing; G37 to G39 and G41 a registry that throws, on the build, on a notification the
@@ -2295,7 +2432,9 @@ and reads no registry the host handed away), `packages/devtools/test/model/DockM
 reads no registry a later configure hands it; M47 one `configure` publishes one snapshot, through the model) and `packages/devtools-ui/test/ported/DockRegistryReads.test.ts` (the
 gate registry lives as long as the dock: one subscription under StrictMode, one moved to a swapped registry, none when
 handed no registry; a registry that throws is stated and mounts without throwing) and
-`packages/devtools/test/react/QuestionsPanel.gates.test.tsx` (a registry that could not be read). Specified in ADR-QD-162 (CCR-QD-440, D-08, D-10, D-11) and ADR-QD-169 (CCR-QD-447, D-06).
+`packages/devtools-ui/test/ported/QuestionsPanel.gates.test.ts` (a registry that could not be read). Specified in ADR-QD-162 (CCR-QD-440, D-08, D-10, D-11) and ADR-QD-169 (CCR-QD-447, D-06).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/QuestionsPanel.gates.test.tsx`"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-585: The dock takes the registry, and the feed hands it over
 
@@ -2330,10 +2469,16 @@ usually atoms.gates, from @qadi/react — to list who is asking.", because the o
 takes the registry. Every other string is byte-identical.
 
 Pinned by `packages/react/test/DevtoolsFeed.test.tsx` (gates are the provider's effective registry: one per instrumented
-guard, none otherwise), `packages/devtools/test/react/QuestionsPanel.gates.test.tsx` (the advice names `atoms.gates, from
-@qadi/react`), `packages/devtools/test/react/QuestionsPanel.characterisation.test.tsx` (twelve cells, the two literals
-that carry the sentence), `packages/devtools/test/surface.tst.ts` (the dock model reads core's `GateRegistry`, and the dock's prop is the same type) and `examples/nextjs-newsroom/test/dock-wiring.test.tsx` (the dock's gate registry). Specified in
+guard, none otherwise), `packages/devtools-ui/test/ported/QuestionsPanel.gates.test.ts` (the advice names `atoms.gates, from
+@qadi/react`), `packages/devtools-ui/test/ported/QuestionsPanel.characterisation.test.ts` (twelve cells, the two literals
+that carry the sentence), `packages/devtools/test/surface.tst.ts` (the dock model reads core's `GateRegistry`),
+`packages/devtools-ui/test/surface.tst.ts` (`MountDevtoolsOptions["gates"]` is the model's input type) and
+`examples/nextjs-newsroom/test/dock-wiring.test.tsx` (the dock's gate registry). Specified in
 ADR-QD-162 (CCR-QD-440, D-09, D-12a, D-18).
+
+> Superseded 2026-12-15 (CCR-QD-618): the two `QuestionsPanel` paths under `packages/devtools/test/react/` and
+> "`packages/devtools/test/surface.tst.ts` (… and the dock's prop is the same type)"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242), and the island's option is
+> pinned in its own surface type test.
 
 ## BEH-QD-611: A port card is one model row, keyed by its wired service
 
@@ -2400,10 +2545,14 @@ The line between the two is that a word the model chooses from the reading is a 
 every reading is text. The panel's remaining code maps a tag to JSX and prints fields, through two hoisted exhaustive
 matchers and a tone table keyed by the closed `CardTone`. Every word and `data-testid` is byte-identical to the base.
 
-Pinned by `packages/devtools/test/react/ServicesPanel.characterisation.test.tsx` (sixteen cells, written on the phase base
-before any source edit and never edited), `packages/devtools/test/model/PortCards.test.ts` and
-`packages/devtools/test/react/ServicesPanel.test.tsx` (the tag-to-JSX mapping and the `data-testid`s). Specified in ADR-QD-168
+Pinned by `packages/devtools-ui/test/ported/ServicesPanel.characterisation.test.ts` (sixteen cells, the panel's markup
+whole as the island renders it), `packages/devtools/test/model/PortCards.test.ts` and
+`packages/devtools-ui/test/ported/ServicesPanel.test.ts` (the tag-to-JSX mapping and the `data-testid`s). Specified in ADR-QD-168
 (CCR-QD-446, D-04, D-09, D-13, D-14).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/ServicesPanel.characterisation.test.tsx` (sixteen cells,
+> written on the phase base before any source edit and never edited)" and "`packages/devtools/test/react/ServicesPanel.test.tsx`";
+> the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242), where the characterisation pins the island's markup (the not-a-port line, row 11).
 
 ## BEH-QD-613: A card's recent calls are a closed union the panel prints
 
@@ -2544,7 +2693,13 @@ export interface GatesSnapshot {
 }
 ```
 
-> Package-private (ADR-QD-099), like the model: a host reaches the feed through `DevtoolsDock`.
+> `RegistryRead`, `AskedRead` and `GatesSnapshot` are exported from `@qadi/devtools`' root, with `makeGatesFeed`
+> ([BEH-QD-638](#beh-qd-638-the-gates-feed-is-the-roots-gate-watch)): a headless caller builds the feed the dock model
+> builds.
+>
+> > Superseded 2026-12-15 (CCR-QD-618): "Package-private (ADR-QD-099), like the model: a host reaches the feed through
+> > `DevtoolsDock`." BEH-QD-638 (ARCH-107) made the gates feed the root's, and `packages/devtools/src/index.ts` exports the
+> > three types and the constructor.
 
 The registry watch used to live in the model as eight mutable bindings, and the questions thunk was sampled by the diagnostics
 poll. Both are host code and both can throw, so one module holds both with one policy: a throw is a statement in the snapshot
@@ -2629,8 +2784,10 @@ a failed questions read leaves the registry's view alone, and the reverse. See a
 Pinned by `packages/devtools/test/model/GatesFeed.test.ts` (T1 a thunk that throws is stated and the cadence keeps reading it;
 T2 one failure is published once and an answer mends it; T3 an answer that throws when compared is stated),
 `packages/devtools/test/model/DockModel.test.ts` (J2 a throwing input is `Failed` while the poll stays `Live`; J4 a `Starting`
-poll does not withhold the thunk's rows, and a thunk's failure is stated), `packages/devtools/test/react/QuestionsPanel.thunk.test.tsx` (Q1 to Q5) and
+poll does not withhold the thunk's rows, and a thunk's failure is stated), `packages/devtools-ui/test/ported/QuestionsPanel.thunk.test.ts` (Q1 to Q5) and
 `packages/devtools/test/model/Gates.test.ts`. Specified in ADR-QD-169 (CCR-QD-447, D-01, D-06, D-13).
+
+> Superseded 2026-12-15 (CCR-QD-618): "`packages/devtools/test/react/QuestionsPanel.thunk.test.tsx` (Q1 to Q5)"; the dock's React tests moved with it to `@qadi/devtools-ui` (phase 122, ADR-QD-242).
 
 ## BEH-QD-619: The questions store joins the gates feed's snapshot, and reads no host code
 
@@ -2703,24 +2860,34 @@ Specified in ADR-QD-169 (CCR-QD-447, D-02, D-05).
 > **Restated 2026-11-24 (CCR-QD-471).** `makeTimelineFeed()` takes no argument and `configure` is the only way its inputs arrive; a `configure` in which no source and no capacity moved publishes nothing and starts no read ([BEH-QD-731](#beh-qd-731-the-feeds-and-the-dock-model-are-built-with-no-inputs), [BEH-QD-732](#beh-qd-732-a-configure-in-which-no-input-moved-changes-nothing)). Past that one decision `configure` resizes the store and reads the source again. Restated by ADR-QD-192 (CCR-QD-471).
 
 ```ts
-export const makeTimelineFeed: () => Effect<TimelineFeed, never, Scope>;
+export const makeTimelineFeed: (options?: TimelineFeedOptions) => Effect<TimelineFeed, never, Scope>;
 export interface TimelineFeed {
   readonly timeline: TimelineStore;
   readonly status: TimelineStatusReadout;
+  readonly drops: ReadableStore<DropLedger>;
+  readonly connection: ReadableStore<ConnectionView>;
+  readonly pendingCount: () => number | undefined;
+  readonly pendingBound: () => number | undefined;
   readonly configure: (inputs: TimelineFeedInputs) => void;
 }
 ```
 
 ```
 REQUIREMENT: `makeTimelineFeed()` MUST build the feed bare in the caller's scope and return
-             `{ timeline, status, configure }`. Closing the scope MUST end the read, and a close
-             MUST NOT be a `Stopped`.
+             `{ timeline, status, drops, connection, pendingCount, pendingBound, configure }`.
+             Closing the scope MUST end the read, and a close MUST NOT be a `Stopped`.
 REQUIREMENT: A feed given no source MUST be a hand-fed timeline: the read is empty and ends at once,
              and `timeline.accept` feeds it.
 REQUIREMENT: `configure` MUST replace the whole input set, so an omitted source reads as `undefined` and an
              omitted capacity as `DEFAULT_TIMELINE_CAPACITY`.
 REQUIREMENT: `configure` on a feed whose scope has closed MUST read nothing and publish nothing, as `restart` does.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-618): the listing read `makeTimelineFeed: () => …` and a feed of `timeline`, `status` and
+> `configure`, and the first requirement "…return `{ timeline, status, configure }`". `packages/devtools/src/model/TimelineFeed.ts`
+> takes an optional `TimelineFeedOptions` (`nextFrame`, the batch pacing) and returns the drop ledger (ADR-QD-241), the
+> connection (ADR-QD-242) and the pending batch's count and bound beside them; the options are not inputs, so the feed is
+> still built with none (BEH-QD-731).
 
 > **Amended 2026-11-24 (ARCH-125, CCR-QD-470).** An omitted capacity reads as `DEFAULT_TIMELINE_CAPACITY` and is compared by
 > the bound it means, so `configure` changes the bound only when the store holds another. `timeline` is the one store the
