@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 29
+current_plan: 30
 status: executing
-stopped_at: Completed 128-28-PLAN.md
-last_updated: "2026-12-15T16:06:56.660Z"
+stopped_at: Completed 128-29-PLAN.md
+last_updated: "2026-12-15T16:16:00.429Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: f8e272fc38cfc4c76d895e349beb0f404015bf82
+state_head: bb47aa961376d82fbe3e328dda60312b12f639c6
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 260
+  completed_plans: 261
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 29
+Current Plan: 30
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1321,6 +1321,7 @@ Progress: [█████████░] 89%
 | Phase 128 P26 | 50 min | 3 tasks | 4 files |
 | Phase 128 P27 | 147min | 3 tasks | 104 files |
 | Phase 128 P28 | 6 min | 3 tasks | 4 files |
+| Phase 128 P29 | 7 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2586,6 +2587,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-27: visual-only minors the example pages cannot produce (L-19, L-45, L-46, L-47, L-79) are recorded with the tests that hold each rule
 - [Phase 128]: 128-27 part E: the second review pass's findings are ledger rows L-125 to L-139; every WARNING (and L-122 reopened) is fixed with a test; NEW-18 is recorded because one wrapping actions row would change the pre-phase pin InspectorViews.test.ts:225-226 (reported to the owner); the side dock's gutter is 4 px, not the review's 12 px, so W-280 keeps the matrix's whole column
 - [Phase 128]: 128-28: the devtools website pages document the server preset option by option (default and why) with one compiled call carrying every option; ledger L-34 closed, L-96's website half left to 128-29
+- [Phase 128]: 128-29: the CLI website page's flags are checked against packages/cli/src's command tree, since spec/overview.md's Commands table names commands only; website examples set QADI_TOKEN with read -rs and export, never as a command-line assignment
 
 ### Pending Todos
 
@@ -2719,8 +2721,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-15T16:06:54.943Z
-Stopped at: Completed 128-28-PLAN.md
+Last session: 2026-12-15T16:15:58.282Z
+Stopped at: Completed 128-29-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
