@@ -230,34 +230,66 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
   model: ChangesModel,
   points: PointsSession,
 ) {
-  const stamps = new Map<string, DropTotal>();
+  // A stamp per record, by identity, never by an entry key: an outcome that merges into its decision keeps the decision's
+  // record, so the row keeps the stamp it took, and a record that leaves and comes back is a new arrival. `seen` is the walk
+  // that last found the record held, so a record no timeline holds is forgotten without building a key or a set per entry.
+  const stamps = new Map<object, { readonly total: DropTotal; seen: number }>();
+  let walk = 0;
+  let stampedLive: Timeline | undefined;
+  let stampedShown: Timeline | undefined;
+
+  const recordOf = (entry: TimelineEntry): object => (entry._tag === "TimelineDecision" ? entry.decision : entry.obligations);
+
+  // Marks every record of `timeline` held in this walk, stamping one not seen before with `stamp`; answers how many it marked.
+  const mark = (timeline: Timeline, stamp: DropTotal): number => {
+    let marked = 0;
+    for (const entry of timeline.entries) {
+      const record = recordOf(entry);
+      const held = stamps.get(record);
+      if (held === undefined) stamps.set(record, { total: stamp, seen: walk });
+      else if (held.seen !== walk) held.seen = walk;
+      else continue;
+      marked += 1;
+    }
+    return marked;
+  };
 
   // Stamps the entries of the live timeline not yet stamped with the ledger's total now, and keeps a stamp for the
-  // entries the live or the shown timeline holds: a row the paused Log still shows keeps its stamp.
+  // entries the live or the shown timeline holds: a row the paused Log still shows keeps its stamp. Each timeline is walked
+  // once per snapshot, so the shown timeline's publish after the live one's adds no walk.
   const stampAll = (held: boolean): void => {
+    const live = model.timeline.live.getSnapshot();
+    const shown = model.timeline.getSnapshot();
+    if (live === stampedLive && shown === stampedShown) return;
+    stampedLive = live;
+    stampedShown = shown;
     const total = dropTotal(model.drops.getSnapshot());
     // Held before the session started: what was lost before it is not known, so the stamp is a lower bound.
     const stamp = held ? DropTotal.AtLeast({ count: total.count }) : total;
-    const present = new Set<string>();
-    for (const timeline of [model.timeline.live.getSnapshot(), model.timeline.getSnapshot()]) {
-      for (const entry of timeline.entries) {
-        const key = entryKey(entry);
-        present.add(key);
-        if (!stamps.has(key)) stamps.set(key, stamp);
-      }
+    walk += 1;
+    const marked = mark(live, stamp) + (shown === live ? 0 : mark(shown, stamp));
+    // Map order is arrival order, so the records the bound evicted are found first.
+    let excess = stamps.size - marked;
+    for (const [record, { seen }] of stamps) {
+      if (excess === 0) break;
+      if (seen === walk) continue;
+      stamps.delete(record);
+      excess -= 1;
     }
-    for (const key of stamps.keys()) if (!present.has(key)) stamps.delete(key);
   };
   stampAll(true);
 
-  const stampOf = (key: string): DropTotal => stamps.get(key) ?? DropTotal.AtLeast({ count: 0 });
+  const stampOf = (timeline: Timeline, key: string): DropTotal => {
+    const entry = timeline.entries.find((candidate) => entryKey(candidate) === key);
+    return (entry === undefined ? undefined : stamps.get(recordOf(entry))?.total) ?? DropTotal.AtLeast({ count: 0 });
+  };
 
   const diffOf = (timeline: Timeline, a: string, b: string): TimelineDiff => {
     const first = timelineDiff(timeline, a, b, DropTotal.Exact({ count: 0 }));
     if (first._tag !== "Diff") return first;
     // The diff says which mark is earlier; the loss between them is read from those two stamps.
     const [earlier, later] = first.earlier === "A" ? [a, b] : [b, a];
-    return TimelineDiff.Diff({ ...first, dropped: dropsBetween(stampOf(earlier), stampOf(later)) });
+    return TimelineDiff.Diff({ ...first, dropped: dropsBetween(stampOf(timeline, earlier), stampOf(timeline, later)) });
   };
 
   const viewOf = (): ChangesView => {

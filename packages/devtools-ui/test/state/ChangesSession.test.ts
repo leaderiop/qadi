@@ -398,6 +398,49 @@ describe("what was dropped between the two points (BEH-QD-988, INV-QD-470)", () 
     expect(scopeLines(diff).length).toBe(1);
   });
 
+  it("stamps an arrival without reading any held entry's key: a stamp is its record's, by identity (128-25 profile)", () => {
+    const first = timelineOf([denied("ev-a", 1), allowed("ev-b", 2)]);
+    const steps = open(first);
+    const next = ingestAll(first, [allowed("ev-c", 3)]);
+    let reads = 0;
+    // The fold above read what it needed; from here a read of a held entry's id is the per-update key walk.
+    for (const entry of first.entries) {
+      const id = entry.evaluationId;
+      Object.defineProperty(entry, "evaluationId", {
+        get: () => {
+          reads += 1;
+          return id;
+        },
+      });
+    }
+
+    steps.timeline.set(next);
+
+    expect(reads).toBe(0);
+    steps.points.mark(keyOf(next, "ev-b"));
+    steps.changes.compare(keyOf(next, "ev-c"));
+    // ev-b was held before the session started, so the gap from it is a lower bound.
+    expect(diffOf(steps.changes.view.getSnapshot()).dropped).toMatchObject({ _tag: "AtLeast", count: 0 });
+  });
+
+  it("keeps a decision's stamp when its outcome merges into it, as the row it always was", () => {
+    const steps = run(({ timeline, drops }) => {
+      drops.set(ledgerOf(2));
+      timeline.set(ingestAll(timeline.getSnapshot(), [allowed("ev-b", 2)]));
+      drops.set(ledgerOf(6));
+      timeline.set(ingestAll(timeline.getSnapshot(), [allowed("ev-c", 3)]));
+      // ev-b's outcome arrives last: the row it merges into is still the one stamped at 2.
+      drops.set(ledgerOf(50));
+      timeline.set(ingestAll(timeline.getSnapshot(), [orphan("ev-b", 2)]));
+    });
+    const shown = steps.timeline.getSnapshot();
+    expect(shown.entries.find((entry) => entry.evaluationId === "ev-b")?._tag).toBe("TimelineDecision");
+    steps.points.mark(keyOf(shown, "ev-b"));
+    steps.changes.compare(keyOf(shown, "ev-c"));
+
+    expect(diffOf(steps.changes.view.getSnapshot()).dropped).toMatchObject({ _tag: "Exact", count: 4 });
+  });
+
   it("warns on the dropped line unless the ledger was exact and lost nothing, whatever other lines it has", () => {
     const sample = (dropped: DropTotal, unkeyable: number): ReadonlyArray<boolean> =>
       scopeLines(
