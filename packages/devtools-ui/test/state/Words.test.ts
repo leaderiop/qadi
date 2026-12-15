@@ -1,5 +1,8 @@
+import * as Option from "effect/Option";
 import { describe, expect, it } from "vitest";
-import { Decided } from "@qadi/core";
+import { Decided, hasRole, policyHashOf } from "@qadi/core";
+import type { Policy } from "@qadi/core";
+import type { PolicySighting } from "@qadi/devtools";
 import {
   EVALUATION_ID_SHORT,
   decisionCountText,
@@ -8,6 +11,7 @@ import {
   formatCount,
   inOrder,
   plural,
+  railRevisions,
   resourceText,
   shortEvaluationId,
 } from "../../src/state/Words.ts";
@@ -59,5 +63,33 @@ describe("the panels' sentences", () => {
 
     expect(durationText(decided, "deterministic")).toBe("not measured — the deterministic clock does not advance");
     expect(durationText(decided, "live")).toBe(`${String(decided.decision.durationMillis)} ms in this browser, not in the deployment that logged the row`);
+  });
+});
+
+describe("railRevisions (NEW-15)", () => {
+  const sighting = (label: string, policy: Policy, count: number): PolicySighting => ({
+    policy,
+    label,
+    count,
+    allows: count,
+    denies: 0,
+    errors: 0,
+    lastAt: undefined,
+    firstAt: undefined,
+  });
+
+  it("names a row's short revision only when another row of the rail shares its label, so three rows of one name tell themselves apart", () => {
+    const first = hasRole("reviewer");
+    const second = hasRole("editor");
+    const rail = [sighting("docReview", first, 1), sighting("docRead", hasRole("reader"), 2), sighting("docReview", second, 1), sighting("docReview", hasRole("admin"), 0)];
+    const revisions = railRevisions(rail);
+    const hashOf = (policy: Policy): string => `#${Option.getOrThrow(policyHashOf(policy))}`;
+
+    expect(revisions).toEqual([hashOf(first), undefined, hashOf(second), hashOf(rail[3]?.policy ?? first)]);
+    expect(new Set(revisions.filter((one) => one !== undefined)).size).toBe(3);
+  });
+
+  it("names none for a rail whose labels are all different", () => {
+    expect(railRevisions([sighting("a", hasRole("a"), 1), sighting("b", hasRole("b"), 1)])).toEqual([undefined, undefined]);
   });
 });

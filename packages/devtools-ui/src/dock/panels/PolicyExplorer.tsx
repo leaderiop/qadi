@@ -19,7 +19,7 @@ import type { DockModel, ExplorerSession, ExplorerSnapshot } from "@qadi/devtool
 import { canReset, coverageOverlay, coverageRow } from "../../state/CoverageView.ts";
 import type { CoverageRowView } from "../../state/CoverageView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
-import { decisionCountText } from "../../state/Words.ts";
+import { decisionCountText, railRevisions } from "../../state/Words.ts";
 import { focusWithRing } from "../Focus.ts";
 import { useStore } from "../Store.ts";
 import { DiffPanel } from "./DiffPanel.tsx";
@@ -317,6 +317,8 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: Po
   };
   const row = showCoverage ? coverageRow(coverage, snapshot.tree, confirming && resettable, snapshot.shown._tag === "Draft") : undefined;
 
+  const revisions = railRevisions(snapshot.sightings);
+
   return (
     <div className="qd-explorer" data-testid="qadi-policies" ref={root}>
       <div className="qd-rail">
@@ -330,6 +332,11 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: Po
             onClick={() => session.choose(entry.policy)}
           >
             <div>{entry.label}</div>
+            {revisions[index] === undefined ? null : (
+              <div className="qd-muted" data-testid="qadi-policy-rail-revision">
+                {revisions[index]}
+              </div>
+            )}
             <div className="qd-muted">{decisionCountText(entry.count)}</div>
           </button>
         ))}

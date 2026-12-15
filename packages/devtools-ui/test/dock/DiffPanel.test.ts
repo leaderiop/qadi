@@ -306,6 +306,13 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
     ];
     const dock = await mountOpen(records);
     await goTo(dock, /^Policies/);
+    // The rail names one label three times, so each row carries its own short revision under the name (NEW-15).
+    const lines = Array.from(dock.root.querySelectorAll("[data-testid=qadi-policy-rail-item]")).map(
+      (item) => item.querySelector("[data-testid=qadi-policy-rail-revision]")?.textContent,
+    );
+    expect(lines).toHaveLength(3);
+    expect(lines.every((line) => line !== undefined && /^#[0-9a-f]{8}$/.test(line))).toBe(true);
+    expect(new Set(lines).size).toBe(3);
     await inAct(() => dock.model.explorer.choose(revision("c")));
     await press(button(dock, dockText.diff.diff));
 
