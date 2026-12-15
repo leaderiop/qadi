@@ -5,8 +5,8 @@
  * The page hands what each control needs through its mount options (`src/main.ts`). Its catalogue declares `docReview`, and
  * two of its forty records were decided by two earlier revisions of that name, so choosing the declared one offers a Diff of
  * revisions with `Compare with` (two earlier ones to choose from). Its own policy, `docRead`, decides every backlog record, so
- * a draft of it loaded from the JSON view gives the diff its bound of 500 recorded questions, which runs long enough for
- * `Stop the diff`, and the replay of its 5,038 recorded decisions runs for seconds, long enough to leave the tab while it runs.
+ * a draft of it loaded from the JSON view gives the diff its bound of 500 recorded questions, whose run the spec holds after
+ * its first chunk for `Stop the diff` (`support/Frames.ts`), and the replay of its 5,038 recorded decisions runs for seconds, long enough to leave the tab while it runs.
  *
  * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
  */
@@ -15,6 +15,7 @@ import { dockText, impactReplayText, policyDiffText } from "@qadi/devtools";
 import { dock, focusedInDock } from "../dock.ts";
 import { expect, test } from "../support/Fixture.ts";
 import type { Journey } from "../support/Journey.ts";
+import { holdFrames } from "../support/Frames.ts";
 import { named, onSectionTab, openFromTheHost, pressUntil, toSection } from "../support/Open.ts";
 import { listenPolitely } from "../support/Waits.ts";
 
@@ -42,17 +43,16 @@ const press = async (page: Page, journey: Journey, name: string): Promise<void> 
 };
 
 /**
- * Moves the focused `select` to its next option by keyboard. Chromium on macOS opens a select's menu on an arrow key instead
- * of moving its value (and a headless browser draws no menu), so there the option is chosen by typing its text, the select's
- * own type-ahead; elsewhere ArrowDown moves it.
+ * Moves the focused `select` to its next option by keyboard, by typing the option's text: the select's own type-ahead, which
+ * moves its value on every platform. One path everywhere, so the gate runs the path that was verified: Chromium on macOS opens
+ * a select's menu on an arrow key instead of moving its value (and a headless browser draws no menu).
  */
 const nextOption = async (page: Page, select: Locator): Promise<void> => {
   const options = await select.locator("option").evaluateAll((all) => all.map((one) => ({ value: one.getAttribute("value") ?? "", text: one.textContent ?? "" })));
   const current = await select.inputValue();
   const next = options[(options.findIndex(({ value }) => value === current) + 1) % options.length];
   if (next === undefined) throw new Error("the select has no option");
-  if (process.platform === "darwin") await page.keyboard.type(next.text);
-  else await page.keyboard.press("ArrowDown");
+  await page.keyboard.type(next.text);
   await expect(select).toHaveValue(next.value);
 };
 
@@ -170,14 +170,17 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
       policyDiffText.plan({ candidates: 500, evaluations: 1_000, omitted: 0, causesIO: false }),
       { timeout: 20_000 },
     );
+    // The run is held after its first chunk by holding the page's frames, so Stop is reached however loaded the host is.
+    const frames = await holdFrames(page);
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(button(page, dockText.diff.stop)).toBeFocused();
-    await journey.step("Tab to Stop the diff while the diff runs");
+    await journey.step("Tab to Stop the diff while the diff runs, its frames held");
     await page.keyboard.press("Enter");
     await expect(button(page, dockText.diff.run)).toBeFocused();
     await heard(policyDiffText.cancelledAnnouncement);
     await journey.step("Enter on Stop the diff, focus back on Run the diff");
+    await frames.release();
 
     // A run to its end: focus on its summary, and the sentence pinned.
     await runToSummary(page, journey, heard, DRAFT_FINDS);
