@@ -54,7 +54,7 @@ needs-human-review items and visual-check ledger rows), every "verified in Phase
 | L-31 | 123-UI-REVIEW pillar 6, note on plan 17's two red backlog specs | minor | Plan 17 left two `/__decisions/backlog` specs red | recorded: resolved in 123 by moving them into the development project (`e2e/dev/decision-backlog.spec.ts`, plan 21's green `check:pr`), as the review states | None |
 | L-32 | 123-CONTEXT deferred list and D-14's re-assertion note ("the CSP re-assertion in those journeys") | spec row | The strict-policy re-assertion (zero `securitypolicyviolation`, zero console errors) in the journeys of both builds | fixed by the journeys' CSP re-assertion (128-26 review: plans 128-06 to 128-12) | CONTEXT D-05 (ADR-QD-251 section e) |
 | L-33 | 123-CONTEXT deferred list ("a WebKit or Firefox project if 128 wants one") | spec row | A WebKit or Firefox Playwright project | recorded: rejected, Chromium only, citing ADR-QD-245 section h's three-engine measurement (CONTEXT D-10, ADR-QD-251 section g) | None |
-| L-34 | 123-CONTEXT deferred list ("the website pages for the presets") | spec row | Website pages for the server and client presets and production loading | open: plans 128-28 and 128-29 (the website pages, CONTEXT D-25); not the fix wave's (128-27 part D) | CONTEXT D-25 |
+| L-34 | 123-CONTEXT deferred list ("the website pages for the presets") | spec row | Website pages for the server and client presets and production loading | fixed `ffe2f8811`, `9eabc0e61`, `a6c80dddf` (128-28: `docs/packages/devtools.md` documents the server preset's every option with one compiled call, the client preset and production loading; `docs/packages/devtools-ui.md` the island as it ships; gates 29 `node scripts/check-website-doc-examples.mjs` and 30 `node scripts/check-website-build.mjs` pass) | CONTEXT D-25 |
 | L-35 | 124-UI-REVIEW top fix 1 (BLOCKER); visual-check ledger 5 | BLOCKER | The Log toolbar wraps onto two lines in the 320px bottom dock and splits `Mark as point A` from its reason; `git show 67407ae01` (`Log.tsx`, `toolbar.spec.ts`) | fixed `67407ae01` (124 review fix WR-09) | Re-checked at W-1280: 128-UI-SPEC ledger table, row "124: the Log toolbar …" (one control row, at least 4 grid rows); 124-VERIFICATION notes it was not re-captured in a browser |
 | L-36 | 124-UI-REVIEW fix 2 | WARNING | `.qd-jump` uses a raw `16px`; `-G 'qd-jump \{'` | fixed `7627a54e5` | None |
 | L-37 | 124-UI-REVIEW fix 3 | WARNING | The point tag is filled `--qd-select` with a `--qd-border` outline; `-G '\.qd-point'` | fixed `7627a54e5` | None |
@@ -194,6 +194,18 @@ naming the same `MS PAIR` header, folded into L-123 by the rule above) and one m
 has a BLOCKER and WARNINGs, so the fix wave (plan 27, CONTEXT D-23) owes them.
 
 ## Counts
+
+After plan 128-28 (the presets' website pages):
+
+| status | rows |
+|--------|------|
+| fixed (with a commit, a plan or an observed screenshot) | 104 |
+| open (plan 128-29: the website pages for the CLI and the MCP server) | 1 |
+| recorded (with a reason) | 32 |
+| resolved (by plan 128-21, orchestrator decision) | 2 |
+| total | 139 |
+
+The one open row is L-96's website half, a spec row plan 128-29 owns.
 
 After the fix wave's part E (the second review pass's findings, L-125 to L-139):
 
