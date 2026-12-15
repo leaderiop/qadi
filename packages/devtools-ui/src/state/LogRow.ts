@@ -43,10 +43,7 @@ export const pairHint = (pair: string | undefined): string | undefined =>
  * The counts of the whole timeline, in the former `DevtoolsDock`'s words: decisions, denied and errors, and the unattached
  * outcomes only when there are any. Never of the filtered rows, so a filter does not move them.
  */
-export const countsLine = (counts: Counts): string =>
-  `${counts.decisions} decisions · ${counts.denies} denied · ${counts.errors} errors${
-    counts.orphans === 0 ? "" : ` · ${counts.orphans} unattached`
-  }`;
+export const countsLine: (counts: Counts) => string = dockText.logCounts;
 
 /**
  * One row's cells: `logLine`'s, read once in the model, with the verdict as the word and tone it is drawn in and what only the island adds.

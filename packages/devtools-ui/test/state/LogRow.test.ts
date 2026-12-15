@@ -153,6 +153,13 @@ describe("the counts line (DVISL-04)", () => {
     expect(countsLine({ ...counts, orphans: 1 })).toBe("40 decisions · 7 denied · 3 errors · 1 unattached");
   });
 
+  it("groups thousands as the tab's count does, through the dock's words (NEW-16)", () => {
+    expect(countsLine({ decisions: 5042, allows: 3603, denies: 1439, errors: 1200, orphans: 1001 })).toBe(
+      "5,042 decisions · 1,439 denied · 1,200 errors · 1,001 unattached",
+    );
+    expect(countsLine).toBe(dockText.logCounts);
+  });
+
   it("states zero where there is none", () => {
     expect(countsLine({ decisions: 0, allows: 0, denies: 0, errors: 0, orphans: 0 })).toBe("0 decisions · 0 denied · 0 errors");
   });
