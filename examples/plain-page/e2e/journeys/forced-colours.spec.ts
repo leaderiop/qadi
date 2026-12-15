@@ -273,6 +273,12 @@ test.describe("J-FC: under forced colours every Table A state the journey reache
     await expect.poll(async () => (await focusedInDock(page))?.role).toBe("tabpanel");
     await journey.step("Enter selects decision 0 and opens the Inspector");
     await expectShell(page, "the Inspector on decision 0", seen);
+    // Decision 0 is traced, so in development, where the joins are live, the Inspector draws its trace chip: the chip's copy
+    // button keeps its 1px border as CanvasText, so it still reads as a control (127-UI-SPEC Color, ledger L-95).
+    if (test.info().project.name === "development") {
+      const chip = dockHost(page).locator('[data-testid="qadi-trace-copy"]');
+      expect(await expectDrawn(chip, frame("1px", "solid", "CanvasText"), "the trace chip's copy button"), "decision 0's trace chip is drawn").toBe(1);
+    } else await expect(dock(page).getByTestId("qadi-inspector-trace-chip"), "no chip in production").toHaveCount(0);
     const explanation = dockText.subViews.explanation;
     await pressUntil(page, journey, "Tab", "the Explanation tab", (who) => who?.role === "tab" && (who.label ?? "").trim() === explanation);
     await subViewKey(page, journey, "ArrowRight", dockText.subViews.trace);
