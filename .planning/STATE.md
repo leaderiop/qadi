@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 30
+current_plan: 31
 status: executing
-stopped_at: Completed 128-29-PLAN.md
-last_updated: "2026-12-15T16:16:00.429Z"
+stopped_at: Completed 128-30-PLAN.md
+last_updated: "2026-12-15T16:34:48.004Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: bb47aa961376d82fbe3e328dda60312b12f639c6
+state_head: f34acb785ded3123312956e01719868a1c17d76a
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 261
+  completed_plans: 262
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 30
+Current Plan: 31
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1322,6 +1322,7 @@ Progress: [█████████░] 89%
 | Phase 128 P27 | 147min | 3 tasks | 104 files |
 | Phase 128 P28 | 6 min | 3 tasks | 4 files |
 | Phase 128 P29 | 7 min | 3 tasks | 5 files |
+| Phase 128 P30 | 17 min | 3 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -2588,6 +2589,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-27 part E: the second review pass's findings are ledger rows L-125 to L-139; every WARNING (and L-122 reopened) is fixed with a test; NEW-18 is recorded because one wrapping actions row would change the pre-phase pin InspectorViews.test.ts:225-226 (reported to the owner); the side dock's gutter is 4 px, not the review's 12 px, so W-280 keeps the matrix's whole column
 - [Phase 128]: 128-28: the devtools website pages document the server preset option by option (default and why) with one compiled call carrying every option; ledger L-34 closed, L-96's website half left to 128-29
 - [Phase 128]: 128-29: the CLI website page's flags are checked against packages/cli/src's command tree, since spec/overview.md's Commands table names commands only; website examples set QADI_TOKEN with read -rs and export, never as a command-line assignment
+- [Phase 128]: 128-30: CCR-QD-617 reconciles spec/devtools-spec and BEH 36/37 claim by claim (146 ledger rows, 34 corrected); the draft documents' (draft) revisions are bumped by hand because spec-revise.mjs cannot read them
 
 ### Pending Todos
 
@@ -2721,8 +2723,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-15T16:15:58.282Z
-Stopped at: Completed 128-29-PLAN.md
+Last session: 2026-12-15T16:34:46.335Z
+Stopped at: Completed 128-30-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
