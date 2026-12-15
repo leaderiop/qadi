@@ -149,7 +149,9 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-pill-hint { color: var(--qd-muted); }`,
   `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
   `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); max-height: calc(100vh - var(--qd-banner-block, 0px)); border-top: 1px solid var(--qd-border-strong); }`,
-  `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); padding-inline-start: var(--qd-space-md); }`,
+  // The side dock's 4 px and the toolbar's, strip's and panel's own 8 px start the content at the separator box's 12 px edge,
+  // so neither the line nor its inset ring lies over text, and a 280 px dock keeps the matrix's one whole column (NEW-08, R2).
+  `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); padding-inline-start: var(--qd-space-xs); }`,
   `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; scroll-padding: var(--qd-space-xs); }`,
   `.qd-separator { position: absolute; z-index: 1; padding: var(--qd-space-xs); background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
   `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,

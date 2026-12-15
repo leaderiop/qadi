@@ -66,8 +66,11 @@ describe("the phase-128 review's styling fixes (128-UI-REVIEW, ledger L-07, L-10
 });
 
 describe("the second review pass's styling fixes (128-UI-REVIEW second pass, NEW-08, NEW-09, NEW-11, NEW-12, NEW-21, NEW-22)", () => {
-  it("the side dock leaves its separator's 12 px box as a gutter, and the separator's ring stays inside its hit area (NEW-08)", () => {
-    expect(declarationsOf(ISLAND_CSS, ".qd-dock--right").get("padding-inline-start")).toBe("var(--qd-space-md)");
+  it("the side dock starts its content at its separator's 12 px box edge, and the separator's ring stays inside its hit area (NEW-08)", () => {
+    // 4 px of the dock's own and the 8 px each of the toolbar, the strip and a narrow panel start their content 12 px in.
+    expect(declarationsOf(ISLAND_CSS, ".qd-dock--right").get("padding-inline-start")).toBe("var(--qd-space-xs)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-toolbar").get("padding")).toBe("var(--qd-space-sm)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-panel", { container: "(width < 400px)" }).get("padding")).toBe("var(--qd-space-sm)");
     expect(declarationsOf(ISLAND_CSS, ".qd-separator--right").get("width")).toBe("12px");
     expect(declarationsOf(ISLAND_CSS, ".qd-separator:focus-visible").get("outline-offset")).toBe("-2px");
   });

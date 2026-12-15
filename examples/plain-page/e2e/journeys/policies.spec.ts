@@ -105,8 +105,8 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
       expect((await focusedInDock(page))?.label, `rail button ${String(index + 1)}`).toBe(name);
       await journey.step(`Tab to the rail's ${name}`);
     }
-    // The last is the declared, never-evaluated `docReview`: the newest of its three revisions.
-    expect(names.at(-1), "the declared docReview is the rail's last").toBe("docReviewnever evaluated");
+    // The last is the declared, never-evaluated `docReview`: the newest of its three revisions, told apart by its short revision.
+    expect(names.at(-1), "the declared docReview is the rail's last").toMatch(/^docReview#[0-9a-f]{8}never evaluated$/);
     await page.keyboard.press("Enter");
     await expect(rail.last()).toBeFocused();
     await railSelected(rail, names.length - 1);
