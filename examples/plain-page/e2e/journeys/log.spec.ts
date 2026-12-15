@@ -6,8 +6,9 @@
  * partner, Enter opens the Inspector, and the toolbar's filter, segments and point buttons are reached and operated; a filter
  * that matches nothing offers `Clear filters`, which restores the rows.
  *
- * Every key goes through `page.keyboard` and is followed by the judge's `step` (`support/Journey.ts`); `finish` closes it.
- * J-AT reads the oldest row's id cell and its resource cell, whose redaction erased the resource id, in Chromium's accessibility
+ * The journey is three tests by stage, each on its own page: the grid's keys to both ends, `p`, Enter and the point buttons,
+ * and the segments and the filter. Every key goes through `page.keyboard` and is followed by the judge's `step`
+ * (`support/Journey.ts`); `finish` closes each. J-AT reads the oldest row's id cell and its resource cell, whose redaction erased the resource id, in Chromium's accessibility
  * tree: each description sentence once (BEH-QD-1077).
  *
  * Where the page's own records sit among the backlog's: backlog record `i` is at `50 i + 45` ms, the page's forty at 1,000 to
@@ -94,29 +95,34 @@ const idCellInTheTree = async (
   }
 };
 
+/** Opens the dock from the host and Tabs from the selected tab into the grid, every stop judged; answers the names reached. */
+const toGrid = async (page: Page, backlog: number): Promise<{ readonly journey: Journey; readonly reached: ReadonlyArray<string> }> => {
+  const journey = await openFromTheHost(page, backlog);
+  const reached: Array<string> = [];
+  await pressUntil(page, journey, "Tab", "the grid's row", (who) => {
+    reached.push((who?.label ?? "").trim());
+    return isRow(who);
+  });
+  return { journey, reached };
+};
+
 /** The row at `rowindex` is the selected one. */
 const selectedRow = (page: Page, rowindex: number): Promise<void> =>
   expect(grid(page).locator(`[role="row"][aria-rowindex="${String(rowindex)}"]`)).toHaveAttribute("aria-selected", "true");
 
 test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 rows (DVVER-01)", () => {
-  test("the grid is one stop, its keys reach both ends under the row bound, p and Enter inspect, and the toolbar is operated", async ({
+  test("the grid is one stop, and its keys reach both ends and the middle under the row bound; J-AT reads the oldest row's described cells", async ({
     page,
     backlog,
   }) => {
     test.setTimeout(60_000);
     const rows = rowsFor(backlog);
-    const journey = await openFromTheHost(page, backlog);
-    const polite = await listenPolitely(page);
+    const { journey, reached } = await toGrid(page, backlog);
 
     // Nine columns in production, where no join gives the grid its cause column; the development page hands no join either.
     await expect(grid(page).getByRole("columnheader")).toHaveCount(9);
 
-    // Tab from the selected tab into the panel and on to the grid, every stop judged; the toolbar's controls are on the way.
-    const reached: Array<string> = [];
-    await pressUntil(page, journey, "Tab", "the grid's row", (who) => {
-      reached.push((who?.label ?? "").trim());
-      return isRow(who);
-    });
+    // The toolbar's controls are on the way from the selected tab to the grid.
     for (const name of ["Filter decisions", "All", "Any", "Allow", "Deny", dockText.points.markLabel(false), dockText.points.compareLabel]) {
       expect(reached, `Tab reaches ${name} on its way to the grid`).toContain(name);
     }
@@ -164,6 +170,18 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await journey.scanned("the grid with its roving row at the middle, row 2,521");
     await gridKey(page, journey, "Control+End", last);
     await journey.scanned("the grid at its end after Control+End");
+    await gridKey(page, journey, "Control+Home", 2);
+
+    await journey.finish();
+  });
+
+  test("p on the page's differing pair opens its partner, Enter inspects the focused row, and the point buttons act on the selected row", async ({
+    page,
+    backlog,
+  }) => {
+    test.setTimeout(60_000);
+    const { journey } = await toGrid(page, backlog);
+    const polite = await listenPolitely(page);
     await gridKey(page, journey, "Control+Home", 2);
 
     // `p` on the server row of the page's differing pair opens its partner, the client row, in the Inspector.
@@ -214,6 +232,17 @@ test.describe("J-LOG: the grid, its keys and its toolbar by keyboard on 5,042 ro
     await polite.heard(dockText.points.announcements.cleared);
     await expect(mark).toBeFocused();
     await journey.step("Space clears point A");
+
+    await journey.finish();
+  });
+
+  test("the segments narrow the rows and restore them, and a filter matching nothing offers Clear filters, which restores them", async ({
+    page,
+    backlog,
+  }) => {
+    test.setTimeout(60_000);
+    const rows = rowsFor(backlog);
+    const { journey } = await toGrid(page, backlog);
 
     // The segments: Deny narrows the rows and Any restores them; one environment narrows them and All restores them.
     await pressUntil(page, journey, "Shift+Tab", "the Verdict segment's Deny", named("Deny"));
