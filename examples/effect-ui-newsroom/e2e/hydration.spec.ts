@@ -19,7 +19,7 @@ import { CANARY, karimPoliticsDraft, nadiaCanaryDraft } from "../src/domain/arti
 import { catalog } from "../src/domain/policies.ts";
 import { subjectKeyFromHeader } from "../src/client/SubjectCookie.ts";
 import type { Persona } from "../src/domain/users.ts";
-import { decideQuiet } from "./decideQuiet.ts";
+import { decideQuiet } from "./support/Waits.ts";
 
 const DRAFT = karimPoliticsDraft;
 const ARTICLE = `/articles/${DRAFT.id}`;

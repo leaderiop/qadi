@@ -29,6 +29,11 @@ export interface RunningQadi {
   readonly alive: () => boolean;
   /** Waits for the process to end on its own and answers its exit code, or `null` when a signal ended it. */
   readonly exitCode: () => Promise<number | null>;
+  /**
+   * Waits until standard output matches `pattern` and answers the match, or answers `null` when the process ends first
+   * or `signal` aborts.
+   */
+  readonly printed: (pattern: RegExp, signal: AbortSignal) => Promise<RegExpExecArray | null>;
 }
 
 const isAlive = (pid: number): boolean => {
@@ -53,18 +58,44 @@ export const spawnQadi = (args: ReadonlyArray<string>, headers?: string): Runnin
   child.stdout.setEncoding("utf8").on("data", (chunk: string) => (out += chunk));
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => (err += chunk));
   const ended = new Promise<number | null>((resolve) => child.once("close", (code) => resolve(code)));
+  const printed = (pattern: RegExp, signal: AbortSignal): Promise<RegExpExecArray | null> =>
+    new Promise((resolve) => {
+      const finish = (found: RegExpExecArray | null): void => {
+        child.stdout.off("data", check);
+        child.off("close", closed);
+        signal.removeEventListener("abort", aborted);
+        resolve(found);
+      };
+      const check = (): void => {
+        const found = pattern.exec(out);
+        if (found !== null) finish(found);
+      };
+      const closed = (): void => finish(pattern.exec(out));
+      const aborted = (): void => finish(null);
+      // Registered after the listener that appends to `out`, so a chunk is read once it is appended.
+      child.stdout.on("data", check);
+      child.once("close", closed);
+      signal.addEventListener("abort", aborted, { once: true });
+      if (signal.aborted) aborted();
+      else if (child.exitCode !== null || child.signalCode !== null) closed();
+      else check();
+    });
   return {
     pid,
     stdout: () => out,
     stderr: () => err,
     alive: () => isAlive(pid),
     exitCode: () => ended,
+    printed,
     stop: async () => {
       if (child.exitCode !== null || child.signalCode !== null) return;
       child.kill("SIGINT");
-      const timer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+      // A deadline, not a sleep: the stop ends when the process does, and kills it at five seconds when it has not.
+      const deadline = AbortSignal.timeout(5_000);
+      const kill = (): void => void child.kill("SIGKILL");
+      deadline.addEventListener("abort", kill, { once: true });
       await ended;
-      clearTimeout(timer);
+      deadline.removeEventListener("abort", kill);
     },
   };
 };
@@ -89,15 +120,10 @@ export interface ServingQadi extends RunningQadi {
  */
 export const startDevtools = async (upstreams: ReadonlyArray<string>, headers: string): Promise<ServingQadi> => {
   const run = spawnQadi(["devtools", ...upstreams, "--port", "0"], headers);
-  const deadline = Date.now() + STARTUP_MILLIS;
-  while (Date.now() < deadline) {
-    const found = LINK.exec(run.stdout());
-    if (found !== null) {
-      const [, link = "", port = "", secret = ""] = found;
-      return { ...run, link, origin: `http://127.0.0.1:${port}`, secret };
-    }
-    if (!run.alive()) break;
-    await new Promise((resolve) => setTimeout(resolve, 25));
+  const found = await run.printed(LINK, AbortSignal.timeout(STARTUP_MILLIS));
+  if (found !== null) {
+    const [, link = "", port = "", secret = ""] = found;
+    return { ...run, link, origin: `http://127.0.0.1:${port}`, secret };
   }
   const report = `stdout ${JSON.stringify(run.stdout().replace(/#s=[A-Za-z0-9_-]+/g, "#s=…"))}, stderr ${JSON.stringify(run.stderr())}`;
   await run.stop();
@@ -110,8 +136,11 @@ export const runDevtools = async (
   headers: string,
 ): Promise<{ readonly code: number | null; readonly stdout: string; readonly stderr: string }> => {
   const run = spawnQadi(["devtools", ...upstreams, "--port", "0"], headers);
-  const timer = setTimeout(() => void run.stop(), STARTUP_MILLIS);
+  // A deadline, not a sleep: the run is stopped at `STARTUP_MILLIS` only when it has not ended by then.
+  const deadline = AbortSignal.timeout(STARTUP_MILLIS);
+  const stop = (): void => void run.stop();
+  deadline.addEventListener("abort", stop, { once: true });
   const code = await run.exitCode();
-  clearTimeout(timer);
+  deadline.removeEventListener("abort", stop);
   return { code, stdout: run.stdout(), stderr: run.stderr() };
 };

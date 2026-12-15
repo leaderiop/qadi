@@ -6093,11 +6093,13 @@ const policyWalkPlants = [
 // sleep passes or fails by the host's load, so either turns a failing claim into a flaky one. In
 // every `.ts` file under an `examples/*/e2e/` directory, read from the syntax tree
 // (`scripts/lib/e2e-waits-scan.mjs`) so a comment names nothing, `networkidle` in any string or
-// template part is refused, and so is a `waitForTimeout` outside a function bound to `quietFor`,
-// the one absence window each example's `e2e/support/Waits.ts` declares. A retry turns a flaky
+// template part is refused, and so is a `waitForTimeout`, a `setTimeout` or a `setInterval` (an
+// identifier, or a member of a global object) outside a function bound to `quietFor`, the one
+// absence window each example's `e2e/support/Waits.ts` declares. `test.setTimeout` sets a test's
+// deadline and `page.clock` moves the page's time, so neither is read. A retry turns a flaky
 // claim into a passing one, so in those files and in every `examples/*/playwright*.config.ts` a
 // `retries` whose value is not the numeric literal `0` is refused, and so is any `retries` set per
-// project or through `test.describe.configure`. The `waitForTimeout`s
+// project or through `test.describe.configure`. The `waitForTimeout`s and timers
 // inside `quietFor` are counted per file and allowed only where AGENTS.md section 6's
 // `E2E quiet window` table lists the file. Checked in both directions; every run plants one
 // violation per form into a scratch copy and requires each refused (`[e2e-waits-self-check]`).
@@ -6111,7 +6113,7 @@ const E2E_WAITS_PREFIXES = readdirSync(join(ROOT, "examples"))
 const E2E_QUIET_BUDGET = {
   // The plain page's `quietFor`: the windows in which nothing may be fetched or drawn.
   "examples/plain-page/e2e/support/Waits.ts": 1,
-  // The Effect UI newsroom's `quietFor`, beside `decideQuiet`, the quiet on a named request path.
+  // The Effect UI newsroom's `quietFor`, which `decideQuiet` also waits through for its request path.
   "examples/effect-ui-newsroom/e2e/support/Waits.ts": 1,
   // The Next.js newsroom's `quietFor`: the windows after a refusal in which nothing is fetched.
   "examples/nextjs-newsroom/e2e/support/Waits.ts": 1,
@@ -6155,12 +6157,21 @@ const e2eWaitsPlants = [
   { what: "`test.describe.configure({ retries: 1 })` in a spec", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 1 });\n", refused: ["retries in describe.configure"] },
   { what: "comment naming `networkidle` and `waitForTimeout`", rel: E2E_WAITS_PLANT, text: '// networkidle, page.waitForTimeout(300)\n/** page.waitForLoadState("networkidle") and page.waitForTimeout(300) */\nexport const a = 1;\n', refused: [] },
   { what: "`waitForTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {\n  await page.waitForTimeout(millis);\n};\n", refused: [], quiet: 1 },
+  { what: "`setTimeout` sleep in a spec body", rel: E2E_WAITS_PLANT, text: "await new Promise((resolve) => setTimeout(resolve, 25));\n", refused: ["timer"] },
+  { what: "`setInterval` in a helper not named `quietFor`", rel: E2E_WAITS_PLANT, text: "export const poll = (check: () => void) => setInterval(check, 25);\n", refused: ["timer"] },
+  { what: "`globalThis.setTimeout`", rel: E2E_WAITS_PLANT, text: "globalThis.setTimeout(() => undefined, 300);\n", refused: ["timer"] },
+  { what: "`window.setTimeout` inside `page.evaluate`", rel: E2E_WAITS_PLANT, text: "await page.evaluate(() => new Promise((resolve) => window.setTimeout(resolve, 300)));\n", refused: ["timer"] },
+  { what: "`setInterval` as a string-literal element access on `window`", rel: E2E_WAITS_PLANT, text: 'window["setInterval"](() => undefined, 300);\n', refused: ["timer"] },
+  { what: "`setTimeout` from `node:timers/promises`", rel: E2E_WAITS_PLANT, text: 'import { setTimeout as sleep } from "node:timers/promises";\nawait sleep(300);\n', refused: ["timer"] },
+  { what: "`test.setTimeout`, `testInfo.setTimeout` and `page.clock`", rel: E2E_WAITS_PLANT, text: 'test("t", async ({ page }, testInfo) => {\n  test.setTimeout(90_000);\n  testInfo.setTimeout(90_000);\n  await page.clock.install();\n  await page.clock.fastForward(5_000);\n});\n', refused: [] },
+  { what: "`setTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (millis: number, reason: string): Promise<void> => {\n  await new Promise((resolve) => setTimeout(resolve, millis));\n};\n", refused: [], quiet: 1 },
   { what: "config with `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p" }] });\n', refused: [] },
 ];
 /** The refused forms of one file's reading, one entry per finding. */
-const e2eWaitsFindings = ({ networkidle, stray, retries }) => [
+const e2eWaitsFindings = ({ networkidle, stray, timer, retries }) => [
   ...networkidle.map((line) => ({ form: "networkidle", line })),
   ...stray.map((line) => ({ form: "waitForTimeout", line })),
+  ...timer.map((line) => ({ form: "timer", line })),
   ...retries.flatMap(({ line, kind, zero }) =>
     kind === "describe"
       ? [{ form: "retries in describe.configure", line }]
@@ -6174,6 +6185,7 @@ const e2eWaitsFindings = ({ networkidle, stray, retries }) => [
 const E2E_WAITS_SAYS = {
   networkidle: "`networkidle` names a wait",
   waitForTimeout: "`waitForTimeout` outside `quietFor`",
+  timer: "`setTimeout` or `setInterval` outside `quietFor` is a timer sleep",
   retries: "`retries` is not the literal `0`",
   "retries per project": "`retries` is set per project",
   "retries in describe.configure": "`retries` is set through `test.describe.configure`",
@@ -6221,7 +6233,7 @@ const E2E_WAITS_SAYS = {
       if (quiet === budget) return;
       failures += 1;
       console.error(
-        `${rel}  [e2e-waits] holds ${quiet} \`waitForTimeout\`(s) inside \`quietFor\` where E2E_QUIET_BUDGET allows ${budget}.\n` +
+        `${rel}  [e2e-waits] holds ${quiet} \`waitForTimeout\`(s) or timer(s) inside \`quietFor\` where E2E_QUIET_BUDGET allows ${budget}.\n` +
           `    Update E2E_QUIET_BUDGET in scripts/check-house-style.mjs and section 6's E2E quiet window table, ` +
           `with the reason, so they agree.`,
       );

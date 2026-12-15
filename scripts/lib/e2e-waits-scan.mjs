@@ -5,7 +5,7 @@
  *
  * Reads each `<dir>/<file>` (an example's e2e file or Playwright config) with TypeScript's own parse,
  * through the `tsconfig.json` the parent wrote into `<dir>`, and prints one line of JSON: for every
- * file, in the order given, `{ "file", "networkidle", "stray", "quiet", "declared", "retries" }`.
+ * file, in the order given, `{ "file", "networkidle", "stray", "timer", "quiet", "declared", "retries" }`.
  *
  * - `networkidle` lists the line of every string literal and template part whose text contains
  *   `networkidle`, so a literal passed directly, through a `waitUntil` option or through a variable
@@ -13,6 +13,12 @@
  * - `stray` lists the line of every `waitForTimeout` identifier (a property access, a destructured
  *   binding) or string-literal element index (`page["waitForTimeout"]`) that is not lexically inside
  *   a function bound to the name `quietFor`; `quiet` counts the ones that are.
+ * - `timer` lists the line of every `setTimeout` or `setInterval` that is not inside `quietFor`: an
+ *   identifier (a call, an import, a `typeof`), a member of a global object (`globalThis`, `window`,
+ *   `self`, `global`) or a string-literal element index on one. A member of anything else, Playwright's
+ *   `test.setTimeout(…)` and `testInfo.setTimeout(…)`, sets a test's deadline and is not read; `quiet`
+ *   counts a timer inside `quietFor` as it counts a `waitForTimeout` there. `page.clock` moves the
+ *   page's time and names neither.
  * - `declared` lists the top-level `const`, `let`, `var` and `function` declarations of the file.
  * - `retries` lists every `retries` property as `{ "line", "kind", "zero" }`: `kind` is `describe`
  *   inside a `….describe.configure(…)` call, `project` inside an element of a `projects` array, and
@@ -64,13 +70,37 @@ try {
     nameOf(node.name) === "projects" &&
     node.initializer.kind === SyntaxKind.ArrayLiteralExpression;
 
+  const TIMERS = new Set(["setTimeout", "setInterval"]);
+  const GLOBALS = new Set(["globalThis", "window", "self", "global"]);
+  const isGlobal = (node) => node.kind === SyntaxKind.Identifier && GLOBALS.has(node.text);
+
   const read = (name, file) => {
     const line = (node) => file.text.slice(0, node.getStart(file)).split("\n").length;
     const networkidle = [];
     const stray = [];
+    const timer = [];
     const retries = [];
     let quiet = 0;
+    const timed = (node, ctx) => {
+      if (ctx.quiet) quiet += 1;
+      else timer.push(line(node));
+    };
     const visit = (node, ctx) => {
+      // A member named for a timer: the global's is a timer, any other object's (`test.setTimeout`) is not.
+      if (node.kind === SyntaxKind.PropertyAccessExpression && TIMERS.has(node.name.text)) {
+        if (isGlobal(node.expression)) timed(node, ctx);
+        visit(node.expression, ctx);
+        return;
+      }
+      if (
+        (node.kind === SyntaxKind.Identifier && TIMERS.has(node.text)) ||
+        (node.kind === SyntaxKind.ElementAccessExpression &&
+          isStringy(node.argumentExpression) &&
+          TIMERS.has(node.argumentExpression.text) &&
+          isGlobal(node.expression))
+      ) {
+        timed(node, ctx);
+      }
       if (STRING_PARTS.has(node.kind) && node.text.includes("networkidle")) networkidle.push(line(node));
       const named =
         (node.kind === SyntaxKind.Identifier && node.text === "waitForTimeout") ||
@@ -110,7 +140,7 @@ try {
         }
       }
     });
-    return { file: name, networkidle, stray, quiet, declared, retries };
+    return { file: name, networkidle, stray, timer, quiet, declared, retries };
   };
 
   const api = new API({ cwd: dir });

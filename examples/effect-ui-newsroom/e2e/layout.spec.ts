@@ -10,7 +10,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { longTitleArticle, nadiaCanaryDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
-import { decideQuiet } from "./decideQuiet.ts";
+import { decideQuiet } from "./support/Waits.ts";
 
 test.use({ viewport: { width: 375, height: 812 } });
 

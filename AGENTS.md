@@ -688,12 +688,16 @@ fetched after a refusal") is that file's one `quietFor(page, millis, reason)`, w
 reason on the test. The rule `e2e-waits` in `scripts/check-house-style.mjs` reads every e2e file and
 every `examples/*/playwright*.config.ts` from its syntax tree (`scripts/lib/e2e-waits-scan.mjs`,
 through `typescript`'s own parse), so a comment names nothing: it refuses `networkidle` in any string
-or template part, a `waitForTimeout` outside a function bound to `quietFor`, a `retries` whose value
+or template part, a `waitForTimeout` outside a function bound to `quietFor`, a `setTimeout` or
+`setInterval` there too (an identifier, an import of one, or a member of `globalThis`, `window`, `self`
+or `global`, as a page script's sleep is; Playwright's `test.setTimeout` sets a test's deadline and
+`page.clock` moves the page's time, so neither is read, and a deadline that ends a wait early is
+`AbortSignal.timeout`), a `retries` whose value
 is not the numeric literal `0`, and any `retries` set per project or through
-`test.describe.configure` (`[e2e-waits]`). The `waitForTimeout`s inside `quietFor` are counted per
+`test.describe.configure` (`[e2e-waits]`). The `waitForTimeout`s and timers inside `quietFor` are counted per
 file and allowed only in the files below, checked in both directions; each row's `quietFor` is
 checked to be declared (`[e2e-waits-names]`), this table is checked against the budget
-(`[e2e-waits-table]`), and every run plants one violation of each form, and three controls, into a
+(`[e2e-waits-table]`), and every run plants one violation of each form, and five controls, into a
 scratch copy and requires each answered (`[e2e-waits-self-check]`). There is no allowance by page or
 by spec. It is the one house-style rule that reads `examples/*`. A new row is a reviewed edit to the
 budget and this table together.
@@ -701,7 +705,7 @@ budget and this table together.
 | E2E quiet window | Count | Why |
 | ---------------- | ----- | --- |
 | `examples/plain-page/e2e/support/Waits.ts` | 1 | `quietFor`: the windows in which the plain page may fetch or draw nothing. |
-| `examples/effect-ui-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the newsroom's absence windows, beside `decideQuiet`, the quiet on one named request path. |
+| `examples/effect-ui-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the newsroom's absence windows, and the window `decideQuiet` waits through after the last `/__decide` request ends. |
 | `examples/nextjs-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the windows after a refusal in which the Next.js newsroom fetches nothing. |
 
 **The audit codec's record of the rows it made has one writer and one reader:

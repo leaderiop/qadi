@@ -3,7 +3,7 @@
  *
  * A spec never waits for `page.waitForLoadState("networkidle")`: once the dock has loaded it holds its decision
  * stream open for as long as the page lives, so the network never settles (the Effect UI newsroom's
- * `decideQuiet.ts` says why at length). Nor does it sleep: a fixed sleep is either too short on a busy host or
+ * `decideQuiet` in `e2e/support/Waits.ts` says why at length). Nor does it sleep: a fixed sleep is either too short on a busy host or
  * slower than the page. It waits for what the page shows, through one of the states below or a web-first `expect`.
  * The one exception is an absence ("nothing loads after a 403"), or a settling with nothing to show, which needs
  * time to pass; that is {@link quietFor}, which names its reason and holds this example's only `waitForTimeout`.

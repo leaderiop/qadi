@@ -25,8 +25,9 @@ interface RawAnswer {
 const rawAnswer = (page: Page): Promise<RawAnswer> =>
   page.evaluate(async () => {
     const abort = new AbortController();
-    const deadline = setTimeout(() => abort.abort(), 2_000);
-    const response = await fetch("/api/__decisions", { signal: abort.signal });
+    // A deadline, not a sleep: the read ends at the `synced` frame, or at two seconds when it never comes.
+    const signal = AbortSignal.any([abort.signal, AbortSignal.timeout(2_000)]);
+    const response = await fetch("/api/__decisions", { signal });
     const decoder = new TextDecoder();
     let text = "";
     try {
@@ -39,7 +40,6 @@ const rawAnswer = (page: Page): Promise<RawAnswer> =>
     } catch {
       // The deadline's abort: what arrived before it is the answer.
     } finally {
-      clearTimeout(deadline);
       abort.abort();
     }
     return {
