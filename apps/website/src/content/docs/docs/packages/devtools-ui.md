@@ -140,7 +140,7 @@ loads the other.
 | `gates`, `questions`, `questionsIntervalMillis` | The gate registry and the questions the Guards screen lists, and how often they are read |
 | `diagnostics`, `ports` | The in-process diagnostics sampling and the ports the Services screen lists |
 | `onInvalidate` | Usually the host's invalidate function |
-| `capacity` | How many records the timeline keeps |
+| `capacity` | How many records the timeline keeps: 500 unless given, as the server's log. The oldest goes when a new one arrives past it |
 | `shell` | The dock's own options, below |
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
 | `onLoad` | Told how each attempt to load the dock came out, in production (see below) |
@@ -218,6 +218,22 @@ in the build: the renderer carries one sentinel string, `qadi-dock-renderer`, an
 fail when a chunk the entry loads statically holds it (`scripts/check-bundle-sentinel.mjs`). Copy that
 check, or search your own initial chunks for the string.
 
+### Four import conditions
+
+`#mount` is one of four internal import conditions in the package's `imports` map. Each resolves to its real module under
+`development` and to an off module under every other condition, so what a production dock lacks is absent from its bundle, not
+hidden by a flag: library code cannot read the build mode, and a flag defaults to whatever its author thought.
+
+| Condition | Under `development` | Under every other condition | Why the production dock goes without |
+| --------- | ------------------- | --------------------------- | ------------------------------------ |
+| `#mount` | The eager mount: the pill at once | The on-demand mount: nothing until the probe's exact 200 | No visitor pays for dock code before the server says they may read it |
+| `#sandbox` | The sandbox, its banner and the port-fault controls | No sandbox: the Sandbox tab is one sentence and no control, and no fault can be armed | The sandbox decides the page's own guards as another subject, and a fault changes what the dock's runs answer: tools for the page's developer |
+| `#timeTravel` | `devtoolsTimeTravel()` records the page and the Inspector offers `Pause page here` | `devtoolsTimeTravel()` is an empty layer: no recorder, no pause | The recorder holds the page's recent messages (1,000 by default) for a pause, which is a development tool |
+| `#joins` | The Inspector's trace-id chip and, on an Effect UI page with the recorder, the Log's `cause` column | Neither: the Log keeps nine columns | The joins point at Effect DevTools and at the Commands a development build records |
+
+The matrix and who-can run in production under their grants, because they are sealed reads; the pins a production dock keeps
+live in `sessionStorage`, for the tab (see "Policy work").
+
 ## Content Security Policy
 
 The island writes no inline style. Its CSS is one constant text, adopted into its shadow root as a
@@ -237,6 +253,61 @@ needs the nonce. No current engine needs the fallback.
 Host styles neither reach into the dock nor out of it, and the lens overlay, which outlines a picked
 guard on the page, draws in its own open shadow root.
 
+## The tabs
+
+The dock has eleven tabs, in this order, and every one works in both builds except where its row says otherwise:
+
+| Tab | What it shows |
+| --- | ------------- |
+| `Log` | Every decision the timeline holds, as a grid of rows; the tab's count is the rows it lists |
+| `Inspector` | The selected row explained, in five sub-views (see "Explaining a decision") |
+| `Changes` | The questions whose decision changed between two marked rows; its count is how many, once a compare is shown |
+| `Policies` | The catalogue's policies as a tree or as JSON, a `Diff` against a draft or another revision, and coverage |
+| `Roles` | The role inheritance as a tree, every permission with the path that granted it, and `Never asked this session` |
+| `Services` | One card per port: what is behind it, whether anything reached it, and what a default means; a service that is not a port reads `not a port` |
+| `Simulator` | A policy run against a subject you describe, in the sealed environment, which reaches none of your ports, sinks or caches |
+| `Pins` | The questions you kept, each a re-runnable assertion; its count is the pins held |
+| `Access` | Who can do what: a matrix of candidates against actions and, under the who-can grant, a `Who can` view |
+| `Sandbox` | The page's own guards decided as another subject (development only; in production one sentence and no control); its count reads `on` while a sandbox runs |
+| `Guards` | The questions the page asked and the guards asking each, `Highlight {n}` to outline a question's guards on the page, `Show decision` for a guard, and `Invalidate all` |
+
+Under the toolbar and the status strip the panel is the one scroller, so moving deep into a tab never scrolls the tabs, the
+`Lens` toggle or the dock's own controls away, and the panel leaves room after a tab's last control for its focus ring.
+
+## The keyboard
+
+Every tab and every control the dock draws is reachable by keyboard alone, with its focus ring shown and never cut by a scroll
+edge, in the development and the production build alike; the keyboard journeys of `examples/plain-page` walk each one in both
+builds.
+
+| Where | Keys |
+| ----- | ---- |
+| Anywhere on the page | The toggle chord, **Alt+Shift+Q** by default (`shell.toggleKey`), opens and collapses the dock. It is matched by `KeyboardEvent.code`, so it works on every layout, and it is left alone while focus is in an input, a textarea, a select or an editable element. Opening focuses the selected tab once the dock has drawn it, however many records it holds |
+| The tablist, and the Inspector's `Decision views` | ArrowLeft and ArrowRight move to the previous and next tab, wrapping; Home and End go to the first and last. Tab leaves the list for its panel |
+| The Log | One tab stop for the whole grid. ArrowUp and ArrowDown move a row, PageUp and PageDown a screen, Home and End the first and last row shown; Ctrl+Home goes to the oldest row and Ctrl+End returns to the newest and follows the tail. Enter or Space opens the row in the Inspector, `p` opens its pair partner, `m` marks it as point A and `c` compares it with point A. A key held with Alt or Meta is left to the page |
+| The Access matrix | One tab stop for the grid. The arrows move a cell, Home and End go to the row's ends, Ctrl+Home to the corner and Ctrl+End to the last cell; Enter or Space selects a cell |
+| The separator | The arrow toward the page grows the dock by 16 px and the other shrinks it, four times that with Shift; Home and End go to the smallest and largest size |
+| The lens | Enter or Space on a focused guard picks it. Escape closes a pick's open popover first and keeps the pick; with no popover open it leaves the lens and returns focus to the `Lens` toggle |
+
+## The lens
+
+The toolbar's `Lens` toggle works from every tab. While it is on, a one-line legend at the top of the page reads `Lens on. Hover
+a guard to outline it, click to pick. Esc exits.` with the four line styles, and every guard the page renders is outlined, the line style carrying the
+verdict so it survives forced colours: Allowed solid, Denied dashed, Checking dotted, Failed double. A re-decided guard flashes
+for 600 ms. The outlines are drawn in a second host on `body`, with its own open shadow root, that takes no pointer except its
+popover and adds nothing to the page's accessibility tree; it exists only while something is drawn and leaves no listener
+behind.
+
+Picking a guard opens a non-modal popover, `Guard: {kind}`: the verdict, the policy's name, the top of its explanation and
+`Open in inspector`, which selects the decision the guard rendered and opens it in the Inspector. A guard whose decision the log
+does not hold offers `Open in Guards` instead, so the action is never a dead end. With a sandbox running in a React host, the
+popover also offers `Hold Pending`, `Hold Rechecking` and `Release hold`.
+
+With no gate registry handed to the dock the toggle is disabled, and its description says why: there is nothing to pick. While
+an Effect UI page is paused it is off, because the painted copy has no guard to outline. A guard the lens cannot outline is
+listed, never missing, with its reason: `not locatable: headless, it has no node of its own` for an Effect UI gate, which renders
+no element of its own, and `not locatable: inside a closed shadow root` for one the hit-test may not enter.
+
 ## Explaining a decision
 
 Select a row in the Log and the Inspector explains it, from the models `@qadi/devtools` exports (`whyNot`,
@@ -253,11 +324,13 @@ sub-views, moved with the arrow keys (wrapping), Home and End:
 
 The Log grows to nine columns, `env`, `subject`, `action`, `resource`, `verdict`, `ms`, `pair`, `id` and `policy`:
 the `id` cell is the evaluation id, with the trace and span ids in its accessible description, `policy` is the
-record's policy ref (or `inline`), and a record whose redaction took something out carries a mark whose title
-lists what. The columns give way by the width of the dock itself and not of the page: `policy` hides below
-720 px, `ms` and `id` below 560 px and `pair` below 400 px.
+record's policy ref (or `inline`), and a record whose redaction took something out carries an `(erased)` mark in its
+`resource` cell, whose accessible description lists what was taken out. A description is carried once, by
+`aria-describedby` and never also by a `title`, so a screen reader says it once; a pointer user reads the whole
+sentence in the Inspector's ids line instead of a hover tooltip. The columns give way by the width of the dock itself
+and not of the page: `policy` hides below 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
 
-**Changes.** The dock has eleven tabs (`Log`, `Inspector`, `Changes`, `Policies`, `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Sandbox`, `Guards`), and `Changes` is the third. In the Log, **`m`** marks the selected row as
+**Changes.** `Changes` is the third tab. In the Log, **`m`** marks the selected row as
 point A (pressed on point A it clears both marks), and **`c`** compares the selected row with point A; the
 toolbar has the same two actions as buttons, and key and button follow one rule, so they never disagree. A
 compare opens the Changes tab, which lists every question whose decision changed between the two points, each
@@ -480,7 +553,8 @@ export const withPageLogs = <A, E, R>(development: boolean, program: Effect.Effe
 The layer resolves to nothing outside the `development` condition, so a production bundle holds the empty one, and a host that
 adds it only under its own development test ships no pause control either way. Mount the dock in a root of its own: pausing hides
 the paused root's container, so a dock mounted by an element inside the page it pauses would disappear on the first pause. The
-dock's root shares only the `DevtoolsTimeTravel` service, and `examples/effect-ui-newsroom` shows it. React hosts get no pause.
+dock's root shares only the `DevtoolsTimeTravel` service, and `examples/effect-ui-newsroom` shows it. React hosts get no pause,
+because the paused page is Effect UI's own frozen copy of a root, which React has no counterpart of.
 
 ## Joining a decision to its trace and its Command
 
@@ -506,6 +580,22 @@ the chip nor the column, and the Log reads exactly as it did.
 
 A sandbox lane entry is never joined: it was decided in the sandbox, not by the app. The model's side of the join,
 `CommandIndex` and `causedBy`, is `@qadi/devtools`'.
+
+## Large feeds
+
+The Log draws only the rows in view, and every store the dock model holds is bounded, so a long session costs what `capacity`
+allows and no more. The dock was measured in Chromium on `examples/plain-page`, with a 5,000-record backlog and its capacity at
+10,000, against criteria committed before the harness existed
+([ADR-QD-251](https://github.com/leaderiop/qadi/blob/main/spec/decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md)):
+the chord to a focused tab in about 280 ms against a bound of 1,000; a frame p95 of 16.8 ms while 50 and 500 records a second
+arrive, against 33.4; 33 ms under a 4x CPU throttle at 50 a second, against 66.8; and every one of 60 key presses painted under
+that throttle at 500 a second. One criterion misses and is recorded as a known gap: after the 500-a-second phase the heap is
+1.57 times what it was after the backlog, against 1.5, because the log is still filling to the capacity it is allowed. Once the
+log is at capacity the heap stays flat
+([ADR-QD-252](https://github.com/leaderiop/qadi/blob/main/spec/decisions/252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md)),
+and so does the live set a sampling heap profiler reads
+([ADR-QD-253](https://github.com/leaderiop/qadi/blob/main/spec/decisions/253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md)).
+These are one machine's numbers, not a promise for yours.
 
 ## Stability
 
