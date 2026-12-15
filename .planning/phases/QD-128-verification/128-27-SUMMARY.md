@@ -195,4 +195,39 @@ as the allowed form.
   files), `vitest --project devtools-ui --project devtools` 5878 passed / 3 skipped (375 files), `spec-revise --check` ok,
   `check-dod-table` 34 steps, `verify-traceability --strict` PASS 21 / FAIL 0.
 
+## Part E: the second review pass's findings (added after the second UI pass, 2026-12-15)
+
+Base `9c3fb0184` (the second pass, 17/24). Eleven commits, `7c09a58e9` to `6f97dd3d1`; CCR-QD-616; `36-devtools-island.md` Rev 1.22,
+`spec/README.md` Rev 1.703, AGENTS.md §13 (the eighth `scrollIntoView` call). Each finding is a ledger row (L-125 to L-139) with its
+severity and screenshot; the record is `/private/tmp/claude-502/qadi-v116-kit/p128x/fix27-E.md`.
+
+| finding | row | outcome | commit | the test that failed first |
+|---------|-----|---------|--------|----------------------------|
+| NEW-08 WARNING side-dock separator over the content | L-125 | fixed: ring inset `-2px`; the dock pads its start 4 px, so the content starts at the 12 px box's edge (a 12 px gutter cut W-280's matrix cell) | `7c09a58e9`, `6f97dd3d1` | `UiReviewFixes.test.ts`; W-280 in both builds |
+| L-122 reopened WARNING `highlight 2`, `typed subjects`, `directory subjects` | L-122 | fixed: `dockText.guards.highlight(n)`, `highlightNone`; `Typed subjects`, `Directory subjects` | `b139d1b23` | `DockText.test.ts`, `GuardsView.test.ts` |
+| NEW-09 WARNING sandbox `p` reset | L-126 | fixed: `:where(.qd-sandbox) p`; the reason line is a card line | `7c09a58e9` | `UiReviewFixes.test.ts`, `SandboxSections.test.ts` |
+| NEW-10 WARNING Reset sandbox cut under the strip | L-127 | fixed: the heading's row scrolled into view on focus | `008874f82` | `SandboxPanel.test.ts`; J-SANDBOX-DEV reads Reset's top |
+| NEW-11 WARNING `⇅ continues` into the id | L-128 | fixed: row gap `--qd-space-sm` | `7c09a58e9` | `UiReviewFixes.test.ts` |
+| NEW-12 WARNING `code` smaller | L-129 | fixed: `code { font: inherit; }` | `7c09a58e9` | `UiReviewFixes.test.ts` |
+| NEW-13 WARNING Simulator prose in label style | L-130 | fixed: `.qd-muted` body text | `9ef4a402a` | `Simulator.test.ts` |
+| NEW-14 WARNING id input out of column | L-131 | fixed: `qd-sim-label` on the id label | `9ef4a402a` | `Simulator.test.ts` |
+| NEW-15 WARNING three `docReview` rows | L-132 | fixed: a repeated label's row names `#hash` | `34b009ce0` | `Words.test.ts`, `DiffPanel.test.ts` |
+| NEW-16 WARNING `5042` vs `5,042` | L-133 | fixed: `dockText.logCounts` | `a042e3b80` | `LogRow.test.ts` |
+| NEW-17 WARNING lens hint over a guard | L-134 | fixed: the legend moves to the page's bottom edge above a bottom dock while the top would cover a box (BEH Rev 1.22) | `de5f98f0d`, `0b176616a` | `Overlay.test.ts`; J-LENS (it covered `widget-action` and `linked-action`) |
+| NEW-18 INFO three Inspector action rows | L-135 | recorded: the pre-phase pin `InspectorViews.test.ts:225-226` reads `[data-testid=qadi-inspector] > .qd-sim-row button`; reported to the owner | none | none |
+| NEW-19 INFO own permissions in verdict green | L-136 | fixed: plain ink | `4f7a6c2ee` | `RoleViewer.test.ts` |
+| NEW-20 INFO empty connected Log silent for 30 s | L-137 | fixed: `Waiting for the first decision.` until Silent (`logBody` unchanged) | `585c508a3` | `Log.test.ts` |
+| NEW-21 INFO chip beside its label at 320 | L-138 | fixed: the label takes its own line below 400 px | `7c09a58e9` | `UiReviewFixes.test.ts` |
+| NEW-22 INFO toolbar's second row left-aligned | L-139 | fixed: `justify-content: flex-end` | `7c09a58e9` | `UiReviewFixes.test.ts` |
+
+Expectation changes: owner-approved expectation change (2026-12-15, item 9) for `highlight N` in `GuardsView.test.ts:121,128`,
+`Guards.test.ts:91,174,202`, the two `QuestionsPanel` characterisations and J-GUARDS, and for `typed subjects`/`directory subjects`
+in `DockText.test.ts`; plan-directed update of a test written in this phase for J-POLICIES' declared `docReview` row
+(`policies.spec.ts`, created `2664f51cc`). Not changed and reported: `InspectorViews.test.ts:225-226` (NEW-18).
+
+Checks after the last code commit: `pnpm typecheck` 0; `pnpm test:tstyche` 0 (648 tests, 2 skipped); house style clean (1348 files);
+`vitest --project devtools --project devtools-ui` 5894 passed / 3 skipped (375 files); plain page `check` 144 passed (wall 213 s,
+1-min load 67.5 at start, 26.6 at end); Effect UI newsroom `node scripts/e2e.mjs` 79 passed (wall 154 s, load 28.0 to 16.9);
+`spec-revise --check` ok; `check-dod-table` 34 steps; `verify-traceability --strict` PASS 21 / FAIL 0. Not run: the Next example.
+
 ## Self-Check: PASSED

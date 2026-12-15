@@ -175,3 +175,47 @@ spec/README.md
 .planning/phases/QD-128-verification/128-UI-REVIEW.md
 .planning/phases/QD-128-verification/128-27-files.txt
 .planning/phases/QD-128-verification/128-27-SUMMARY.md
+
+## Part E — the second review pass's findings (128-UI-REVIEW "Second pass after the fix wave")
+# base 9c3fb0184; rows fixed: L-125/NEW-08 (7c09a58e9, 6f97dd3d1), L-122 reopened (b139d1b23), L-126/NEW-09, L-128/NEW-11, L-129/NEW-12,
+#   L-138/NEW-21, L-139/NEW-22 (7c09a58e9), L-127/NEW-10 (008874f82), L-130/NEW-13 and L-131/NEW-14 (9ef4a402a), L-132/NEW-15 (34b009ce0),
+#   L-133/NEW-16 (a042e3b80), L-134/NEW-17 (de5f98f0d), L-136/NEW-19 (4f7a6c2ee), L-137/NEW-20 (585c508a3); spec 0b176616a (CCR-QD-616)
+# rows recorded: L-135/NEW-18 (pre-phase pin InspectorViews.test.ts:225-226 reads the actions row by structure; reported)
+AGENTS.md
+examples/effect-ui-newsroom/e2e/dev/sandbox-keyboard.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/lens.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+packages/devtools-ui/src/dock/Log.tsx
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/src/dock/panels/RoleViewer.tsx
+packages/devtools-ui/src/dock/panels/SandboxPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/SubjectCard.tsx
+packages/devtools-ui/src/lens/Driver.ts
+packages/devtools-ui/src/lens/Overlay.ts
+packages/devtools-ui/src/state/GuardsView.ts
+packages/devtools-ui/src/state/LogRow.ts
+packages/devtools-ui/src/state/Words.ts
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/test/dock/DiffPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/SandboxPanel.test.ts
+packages/devtools-ui/test/dock/SandboxSections.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/lens/Overlay.test.ts
+packages/devtools-ui/test/ported/QuestionsPanel.characterisation.test.ts
+packages/devtools-ui/test/ported/QuestionsPanel.feed.characterisation.test.ts
+packages/devtools-ui/test/ported/RoleViewer.test.ts
+packages/devtools-ui/test/state/GuardsView.test.ts
+packages/devtools-ui/test/state/LogRow.test.ts
+packages/devtools-ui/test/state/Words.test.ts
+packages/devtools-ui/test/styles/UiReviewFixes.test.ts
+packages/devtools/src/model/DockText.ts
+packages/devtools/test/model/DockText.test.ts
+spec/README.md
+spec/behaviors/36-devtools-island.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-27-files.txt
+.planning/phases/QD-128-verification/128-27-SUMMARY.md
