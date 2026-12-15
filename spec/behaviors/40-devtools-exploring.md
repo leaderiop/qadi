@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-40                                    |
-> | Revision       | 1.35                                           |
+> | Revision       | 1.36                                           |
 > | Effective Date | 2026-12-09                                     |
 > | Status         | Specified                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.35 (2026-12-14): BEH-QD-1023: a matrix cell's accessible name leads with its visible words (the tag, then an owing allow's duties), so the label is in the name (WCAG 2.5.3, owner-approved 2026-12-14, CCR-QD-596)<br>1.34 (2026-12-13): BEH-QD-1021 notes that subjects is the seventeenth of eighteen mount options since ADR-QD-249 added upstreams (CCR-QD-573)<br>1.33 (2026-12-10): BEH-QD-1032, BEH-QD-1033 and BEH-QD-1040: port faults are armed under development only, through the run controller's FaultArming (Armable from the live module, Refused from the off one), so a production dock draws no fault control on any tab; the tests that hold it are named (DVEXR-04, CCR-QD-571)<br>1.32 (2026-12-10): BEH-QD-1038: the end carried across a rebuild keeps its reason, so a withdrawn grant is said as withdrawn and not as a change of subject (WR-B-01, CCR-QD-568)<br>1.31 (2026-12-10): BEH-QD-1034: the Effect UI key's mint needs a secure context (`crypto.subtle`), so a development page over plain http on a LAN address is refused with KeyNotMinted, and the refusal's sentence says so (IN-C-03, CCR-QD-568)<br>1.30 (2026-12-10): BEH-QD-1020: two typed subjects that share an id are keyed apart by candidateKeyOf's ordinal, an equal repeat is one candidate, and every lookup goes by that key (WR-B-04, CCR-QD-568)<br>1.29 (2026-12-10): BEH-QD-1038: an end the binding made just before a rebuild for the page's next subject is said once by the region on screen (WR-B-01, CCR-QD-568)<br>1.28 (2026-12-10): BEH-QD-1037: the lane's operator is the id part of the subject key, the digest of an Effect UI key never reaches an origin line or the raw JSON (WR-B-05, T-126-30, CCR-QD-568)<br>1.27 (2026-12-10): BEH-QD-1041: the Effect UI seam answers owns(key) over every key it minted, so a late configure with an earlier own key is not a change of subject (WR-B-02, CCR-QD-568)<br>1.26 (2026-12-10): BEH-QD-1030: choosing an observed resource adds the resource as recorded, de-duplicated by Equal.equals, never an id made of its display text (CR-B-01, CCR-QD-568)<br>1.25 (2026-12-10): BEH-QD-1027: the preset and devtoolsRoutes refuse with the one DevtoolsPermissionShared, @qadi/http's (IN-A-06, CCR-QD-568)<br>1.24 (2026-12-10): BEH-QD-1027: devtoolsRoutes refuses a grant permission equal to the read permission with its own DevtoolsPermissionShared, as devtoolsServer does (IN-A-06, CCR-QD-568)<br>1.23 (2026-12-10): BEH-QD-1034 and BEH-QD-1036: React's seam refuses an enter after the provider unmounts, and a held question is re-asked alone (WR-C-05, WR-C-06, CCR-QD-568)<br>1.22 (2026-12-10): BEH-QD-1034: an Effect UI seam refuses an enter once its decision layer has closed, with NoBinding, and an enter that ends before its swap closes its scope (WR-C-06, IN-C-05, CCR-QD-568)<br>1.21 (2026-12-10): BEH-QD-1034: the Effect UI seam keeps the host's real-subject entries watched for the sandbox's life, so leaving asks the host nothing however long it lasted (WR-C-03, CCR-QD-568)<br>1.20 (2026-12-10): BEH-QD-1034 and BEH-QD-1041: an Effect UI page's QadiSubject stays the real subject while a sandbox is set, and only the binding's entries read the sandbox's key (CR-C-01, CCR-QD-568)<br>1.19 (2026-12-10): BEH-QD-1025: Open in Simulator hands over the answers a snapshot cell was measured on, which the Simulator adopts as its capture (WR-A-04, DVEXR-01, CCR-QD-568)<br>1.18 (2026-12-10): BEH-QD-1023: a stopped run draws its whole grid, the unfinished cells as NotRun, muted and not selectable (WR-A-01, DVEXR-01, CCR-QD-568)<br>1.17 (2026-12-10): BEH-QD-1027: devtoolsServer throws a DevtoolsPermissionShared at the call when whoCan.permission or remedies.permission equals the read permission (DVEXR-02, CCR-QD-568)<br>1.16 (2026-12-10): BEH-QD-1025: a stopped Live run and a finished one read staleness for the source by the same rule (DVEXR-01, DVEXR-02, CCR-QD-568)<br>1.15 (2026-12-10): BEH-QD-1025: MeasuredUnder keeps the catalogue it read, not a hash, and a result is stale for the catalogue when the two differ under Equal (DVEXR-01, CCR-QD-568)<br>1.14 (2026-12-10): BEH-QD-1025: a held result is compared by the subjects its question names, structurally, so a typed or directory subject edited under an unchanged id marks it stale (DVEXR-01, CCR-QD-568)<br>1.13 (2026-12-10): the document is closed as built: every behaviour names the tests that hold it, BEH-QD-1030 to BEH-QD-1042 state the eleven tabs, the seam's `ownKey`, `Yourself` refused with `KeyOnly`, the held-question rows, the Sandbox tab's subject select and its `NoSubjectChosen` refusal, the key rule the dock keeps for its own sandbox and the React and Effect UI host differences (DVEXR-01 to DVEXR-04, CCR-QD-566)<br>1.12 (2026-12-10): BEH-QD-1041 states view-as as built: setSubject's pin label, the DirectoryNotGranted refusal, the Withdrawn end and its sentence, the operator and a build number in every evaluation id (DVEXR-03, CCR-QD-568)<br>1.11 (2026-12-10): BEH-QD-1034 to BEH-QD-1037 state the sandbox model as built: the layer's options, the as-yourself flag, the holds module and the lane entry's timeline entry (DVEXR-03, DVEXR-04, CCR-QD-568)<br>1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
+> | Change History | 1.36 (2026-12-15): Read claim by claim against the code: BEH-QD-1020 quotes the directory's and who-can's omitted sentences; BEH-QD-1023's FieldCell has NotRun; BEH-QD-1025's MeasuredUnder has draft; BEH-QD-1026's WhoCanPlan has Refused; BEH-QD-1027 lists seven routes and the whyNot shared-permission throw; BEH-QD-1028's DevtoolsCapability has whyNot; BEH-QD-1034's Sandbox has pin; BEH-QD-1037's lane row ends with its operator and the wire is version 1; each old sentence kept as a blockquote (CCR-QD-621)<br>1.35 (2026-12-14): BEH-QD-1023: a matrix cell's accessible name leads with its visible words (the tag, then an owing allow's duties), so the label is in the name (WCAG 2.5.3, owner-approved 2026-12-14, CCR-QD-596)<br>1.34 (2026-12-13): BEH-QD-1021 notes that subjects is the seventeenth of eighteen mount options since ADR-QD-249 added upstreams (CCR-QD-573)<br>1.33 (2026-12-10): BEH-QD-1032, BEH-QD-1033 and BEH-QD-1040: port faults are armed under development only, through the run controller's FaultArming (Armable from the live module, Refused from the off one), so a production dock draws no fault control on any tab; the tests that hold it are named (DVEXR-04, CCR-QD-571)<br>1.32 (2026-12-10): BEH-QD-1038: the end carried across a rebuild keeps its reason, so a withdrawn grant is said as withdrawn and not as a change of subject (WR-B-01, CCR-QD-568)<br>1.31 (2026-12-10): BEH-QD-1034: the Effect UI key's mint needs a secure context (`crypto.subtle`), so a development page over plain http on a LAN address is refused with KeyNotMinted, and the refusal's sentence says so (IN-C-03, CCR-QD-568)<br>1.30 (2026-12-10): BEH-QD-1020: two typed subjects that share an id are keyed apart by candidateKeyOf's ordinal, an equal repeat is one candidate, and every lookup goes by that key (WR-B-04, CCR-QD-568)<br>1.29 (2026-12-10): BEH-QD-1038: an end the binding made just before a rebuild for the page's next subject is said once by the region on screen (WR-B-01, CCR-QD-568)<br>1.28 (2026-12-10): BEH-QD-1037: the lane's operator is the id part of the subject key, the digest of an Effect UI key never reaches an origin line or the raw JSON (WR-B-05, T-126-30, CCR-QD-568)<br>1.27 (2026-12-10): BEH-QD-1041: the Effect UI seam answers owns(key) over every key it minted, so a late configure with an earlier own key is not a change of subject (WR-B-02, CCR-QD-568)<br>1.26 (2026-12-10): BEH-QD-1030: choosing an observed resource adds the resource as recorded, de-duplicated by Equal.equals, never an id made of its display text (CR-B-01, CCR-QD-568)<br>1.25 (2026-12-10): BEH-QD-1027: the preset and devtoolsRoutes refuse with the one DevtoolsPermissionShared, @qadi/http's (IN-A-06, CCR-QD-568)<br>1.24 (2026-12-10): BEH-QD-1027: devtoolsRoutes refuses a grant permission equal to the read permission with its own DevtoolsPermissionShared, as devtoolsServer does (IN-A-06, CCR-QD-568)<br>1.23 (2026-12-10): BEH-QD-1034 and BEH-QD-1036: React's seam refuses an enter after the provider unmounts, and a held question is re-asked alone (WR-C-05, WR-C-06, CCR-QD-568)<br>1.22 (2026-12-10): BEH-QD-1034: an Effect UI seam refuses an enter once its decision layer has closed, with NoBinding, and an enter that ends before its swap closes its scope (WR-C-06, IN-C-05, CCR-QD-568)<br>1.21 (2026-12-10): BEH-QD-1034: the Effect UI seam keeps the host's real-subject entries watched for the sandbox's life, so leaving asks the host nothing however long it lasted (WR-C-03, CCR-QD-568)<br>1.20 (2026-12-10): BEH-QD-1034 and BEH-QD-1041: an Effect UI page's QadiSubject stays the real subject while a sandbox is set, and only the binding's entries read the sandbox's key (CR-C-01, CCR-QD-568)<br>1.19 (2026-12-10): BEH-QD-1025: Open in Simulator hands over the answers a snapshot cell was measured on, which the Simulator adopts as its capture (WR-A-04, DVEXR-01, CCR-QD-568)<br>1.18 (2026-12-10): BEH-QD-1023: a stopped run draws its whole grid, the unfinished cells as NotRun, muted and not selectable (WR-A-01, DVEXR-01, CCR-QD-568)<br>1.17 (2026-12-10): BEH-QD-1027: devtoolsServer throws a DevtoolsPermissionShared at the call when whoCan.permission or remedies.permission equals the read permission (DVEXR-02, CCR-QD-568)<br>1.16 (2026-12-10): BEH-QD-1025: a stopped Live run and a finished one read staleness for the source by the same rule (DVEXR-01, DVEXR-02, CCR-QD-568)<br>1.15 (2026-12-10): BEH-QD-1025: MeasuredUnder keeps the catalogue it read, not a hash, and a result is stale for the catalogue when the two differ under Equal (DVEXR-01, CCR-QD-568)<br>1.14 (2026-12-10): BEH-QD-1025: a held result is compared by the subjects its question names, structurally, so a typed or directory subject edited under an unchanged id marks it stale (DVEXR-01, CCR-QD-568)<br>1.13 (2026-12-10): the document is closed as built: every behaviour names the tests that hold it, BEH-QD-1030 to BEH-QD-1042 state the eleven tabs, the seam's `ownKey`, `Yourself` refused with `KeyOnly`, the held-question rows, the Sandbox tab's subject select and its `NoSubjectChosen` refusal, the key rule the dock keeps for its own sandbox and the React and Effect UI host differences (DVEXR-01 to DVEXR-04, CCR-QD-566)<br>1.12 (2026-12-10): BEH-QD-1041 states view-as as built: setSubject's pin label, the DirectoryNotGranted refusal, the Withdrawn end and its sentence, the operator and a build number in every evaluation id (DVEXR-03, CCR-QD-568)<br>1.11 (2026-12-10): BEH-QD-1034 to BEH-QD-1037 state the sandbox model as built: the layer's options, the as-yourself flag, the holds module and the lane entry's timeline entry (DVEXR-03, DVEXR-04, CCR-QD-568)<br>1.10 (2026-12-10): BEH-QD-1031's signature is applyFaults(source, faults): Result<FaultSet, SlowNeedsAnAnswer> as built (DVEXR-04, CCR-QD-568)<br>1.9 (2026-12-10): BEH-QD-1030 states the Who can view as built: its run row, the limits panel before the three lists, a row's disclosure, the directory control, the typed-subject card, the observed resources and a withdrawal's announcement and focus (DVEXR-02, CCR-QD-568)<br>1.8 (2026-12-10): BEH-QD-1025 states the matrix grid as built: one tab stop with a roving cell, the keys, one scroll into view, a selection keyed by candidate, column and resource, the detail pane's reading, `seedFrom` and the two sentences of an empty Fields grid (DVEXR-01, CCR-QD-568)<br>1.7 (2026-12-10): BEH-QD-1030 states the Matrix view's plan-first run row, the form's open rule, the run's announcement and focus (DVEXR-01, CCR-QD-568)<br>1.6 (2026-12-10): BEH-QD-1026 and BEH-QD-1029 state who-can as built: the answer's three lists, the plan, the options, and where a limit holds (DVEXR-02, CCR-QD-566)<br>1.5 (2026-12-09): CCR-QD-566: BEH-QD-1022 and BEH-QD-1023 state the matrix as built: the question's policy is a body, the plan's Ready counts and ports, accessMatrix's options and result, cells that hold their decision, projections over a resource by identity, and field columns per action and resource<br>1.4 (2026-12-09): CCR-QD-566: BEH-QD-1020 and BEH-QD-1025 state CandidateSubject's Role as the core Role, a directory candidate's seenInLog, and MeasuredUnder's source, hash and withDirectory as built<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): BEH-QD-1027: the route's signature is stated as built, whoCanRoute(permission, policy, options?) (CCR-QD-568)<br>1.1 (2026-12-09): BEH-QD-1020 to BEH-QD-1042 written as decided before the code: candidates, the matrix, who-can, faults, the sandbox, view-as and the seed rule (CCR-QD-566)<br>1.0 (2026-12-09): BEH-QD-1019 and the document's opening, written as decided before the code (ADR-QD-248, CCR-QD-566) |
 
 _Previous: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -141,9 +141,15 @@ REQUIREMENT: The dock MUST evaluate only an `AuthSubject` the model holds. A rec
              in the log", as a link of identity only and never as evidence.
 
 REQUIREMENT: The candidate set MUST be bounded by `CANDIDATE_BOUND` (200, a `ModelBounds` row whose count includes the roles), and the
-             subjects past it MUST be counted in `omitted` and stated ("200 of at least 312 subjects"), never evaluated and never
-             dropped without a count.
+             subjects past it MUST be counted in `omitted` and stated, never evaluated and never dropped without a count: a directory
+             read past the bound says "200 of at least 312 directory subjects loaded: the dock reads at most 200." (`matrixText`), and a
+             who-can answer's `CandidatesOnly` limit says "{n} more candidates were left out: the dock evaluates at most 200."
+             (`whoCanText`).
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): "the subjects past it MUST be counted in `omitted` and stated ("200 of at least 312 subjects")".
+> No sentence reads so: the count is stated by the directory's sentence in `packages/devtools/src/model/MatrixText.ts` and by
+> who-can's `CandidatesOnly` limit in `packages/devtools/src/model/WhoCanText.ts`, both quoted above.
 
 **Must not.** A record's subject id as a candidate by itself; enumerating every subject (it is unbounded, and it is the oracle); merging
 two equal subjects from two sources into one row; a directory candidate without the who-can grant (BEH-QD-1028); a fifth member of the
@@ -292,10 +298,14 @@ export type MatrixCell = Data.TaggedEnum<{
   Failed: { readonly error: unknown }; // a port's typed error, or an `InjectedFault`
   NotCaptured: { readonly port: PortName }; // under `Snapshot`, the port's typed error raised by `unseenReply`, read by its tag
 }>;
-export type FieldCell = Data.TaggedEnum<{ Visible: {}; Hidden: {}; NotAllowed: {}; Unanswered: {} }>;
+export type FieldCell = Data.TaggedEnum<{ Visible: {}; Hidden: {}; NotAllowed: {}; Unanswered: {}; NotRun: {} }>; // NotRun: a stopped run never reached the candidate (BEH-QD-1022)
 export const subjectsByActions: (result: MatrixResult, resource: Resource) => SubjectsByActions; // a pure projection; the resource is one of the question's own, by identity
 export const fieldsBySubjects: (result: MatrixResult, action: string, resource: Resource) => FieldsBySubjects; // a pure projection
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): the listing read `FieldCell = Data.TaggedEnum<{ Visible: {}; Hidden: {}; NotAllowed: {};
+> Unanswered: {} }>`. `FieldCell` (`packages/devtools/src/model/Matrix.ts`) also has `NotRun`, the member BEH-QD-1022's stopped-run
+> requirement names.
 
 ```
 REQUIREMENT: A cell MUST be one of `Allow`, `AllowWithObligation`, `Deny`, `Failed` and `NotCaptured`, and MUST hold its outcome (the
@@ -391,10 +401,14 @@ export interface MeasuredUnder<Q = unknown> {
   readonly catalogue: Catalogue; // the catalogue the run read, compared with `Equal` on each policy's name and body and each role, in catalogue order
   readonly withDirectory: boolean; // whether directory subjects were among the candidates
   readonly ranAt: number; // read from `Clock` when the run starts, so a deterministic clock pins it
+  readonly draft?: string; // the in-memory draft an MCP answer was measured under (BEH-QD-1071); never a stale reason
 }
 export type StaleReason = "question" | "source" | "faults" | "catalogue"; // the closed list a stale line names
 export const staleReasonsOf: <Q>(held: MeasuredUnder<Q>, now: MeasuredUnder<Q>, sameQuestion?: (a: Q, b: Q) => boolean) => ReadonlyArray<StaleReason>; // in the order question, source, faults, catalogue; a grant change is no reason
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): the listing ended at `ranAt`. `MeasuredUnder` (`packages/devtools/src/model/MeasuredUnder.ts`)
+> gained the optional `draft` in Phase 127 (DVMCP-03, BEH-QD-1071), which `staleReasonsOf` never compares.
 
 ```
 REQUIREMENT: Selecting a cell (a click, Enter or Space) MUST select it by candidate, column and resource, never by index, and MUST show
@@ -480,12 +494,17 @@ export type WhoCanPlan = Data.TaggedEnum<{
   Ready: { candidates: number; evaluations: number; causesIO: boolean; ports: number; maxPortCalls: number };
   NotReady: { missing: ReadonlyArray<"candidate"> };
   TooLarge: { candidates: number; bound: number }; // past CANDIDATE_BOUND
+  Refused: { reason: SourceRefusal }; // the source cannot take the armed faults: Slow under Live (BEH-QD-1031)
 }>;
 export const whoCanPlan: (question: WhoCanQuestion) => WhoCanPlan; // pure, before any evaluation
 export const whoCan: (question: WhoCanQuestion, options: WhoCanOptions) => Effect.Effect<WhoCanAnswer>; // never fails: a failing candidate is its own row
 // WhoCanOptions: catalogue, grants, and optionally directory (a DirectoryState), omitted, frame, progress, clock and capturedAt
 // packages/devtools/src/model/Inspect.ts: `wayIn(node)` is public (it was `wayInOf`, private to PolicyDiff.ts) and answers the nodes it passes, root first; WhyNot.ts: `whyNotOf(policy, trace)` is public, `whyNot(entry)` delegates to it
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): `WhoCanPlan` was listed with `Ready`, `NotReady` and `TooLarge` only. It has a fourth member,
+> `Refused { reason: SourceRefusal }`, as `MatrixPlan` does (`packages/devtools/src/model/WhoCan.ts`): a question whose source cannot
+> take the armed faults runs nothing.
 
 ```
 REQUIREMENT: `whoCan` MUST call core's `decideSubjects(policy, subjects, { action, resource })` once per chunk of at most 50 candidates,
@@ -536,7 +555,7 @@ denied, with each one's way in or closest miss, in a real browser). The `POLICY_
 // packages/http/src/WhoCanRoute.ts, public from "@qadi/http"
 export interface WhoCanRouteOptions extends DevtoolsRouteOptions {} // where it is mounted: the same shape as RemediesRoute's options
 export const whoCanRoute: <P extends Permission>(permission: P, policy: Policy, options?: WhoCanRouteOptions) => /* a guarded GET route layer */ ...;
-// packages/http/src/DevtoolsRouteAddress.ts: DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan"; path segment "/__who-can"
+// packages/http/src/DevtoolsRouteAddress.ts: DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan" | "whyNot"; path segment "/__who-can"
 // packages/http/src/DevtoolsRoutes.ts, public from "@qadi/http": DevtoolsPermissionShared, thrown by devtoolsRoutes and by the preset (devtoolsServer imports it) for a grant given the read permission
 // packages/devtools/src/server/DevtoolsServer.ts, public from "@qadi/devtools/server": the options gain
 //   whoCan?: { readonly permission: Permission; readonly policy?: Policy }
@@ -549,7 +568,7 @@ REQUIREMENT: The route MUST be `GET` only, answer an exact 204 with no body, `pr
              and the who-can permission alone MUST give 403.
 
 REQUIREMENT: `devtoolsServer` MUST mount the route only when `whoCan` is given, and in production only when `allowInProduction` names
-             it; naming it without the option MUST throw at preset time, as `remedies` does, and so MUST a `whoCan.permission` (or `remedies.permission`) equal to the read `permission`, with a
+             it; naming it without the option MUST throw at preset time, as `remedies` does, and so MUST a `whoCan.permission` (or `remedies.permission`, or `whyNot.permission`) equal to the read `permission`, with a
              `DevtoolsPermissionShared` naming the grant: the default policy adds `hasPermission(permission)` to the read policy, so one shared permission would give every reader the grant. `@qadi/http`'s `devtoolsRoutes` MUST refuse the same way, at the call, with the same `DevtoolsPermissionShared`: the one class is `@qadi/http`'s, which the preset imports (`@qadi/http` cannot import `@qadi/devtools`, and a copy in `@qadi/core` would put a devtools word in the evaluator's package). With `url`, the client MUST probe the
              grant once per poll, after the diagnostics 200, and MUST NOT cache it across a `subjectKey` change; without `url`, the
              eager in-process development mount MUST be `Granted`, as remedies are.
@@ -562,6 +581,12 @@ REQUIREMENT: No route MUST compute who-can. The grant route answers 204 with no 
              candidates the dock holds. No route the preset or `devtoolsRoutes` mounts MUST take a subject, a policy or a resource and
              answer subjects, and no route MUST exist for view-as or for the sandbox.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): `DevtoolsRoute` was listed with six members, ending at `"whoCan"`, and the shared-permission
+> throw named "a `whoCan.permission` (or `remedies.permission`)". Phase 127 added `"whyNot"` (`__why-not`, BEH-QD-1065), so the union
+> has seven members (`packages/http/src/DevtoolsRouteAddress.ts`), and `DevtoolsPermissionShared`'s `grant` is `"remedies" | "whoCan" |
+> "whyNot"`, thrown by `devtoolsRoutes` and by the preset for each (`packages/http/src/DevtoolsRoutes.ts`,
+> `packages/devtools/src/server/DevtoolsServer.ts`).
 
 **Must not.** A route that runs `decideSubjects` server-side (a credentialed enumeration endpoint that the MCP server would inherit);
 who-can under the read permission (an enumeration oracle); a client mount option that grants it (a permission a client grants itself is
@@ -587,7 +612,7 @@ at most once, the probe). Specified in
 
 ```ts
 // packages/devtools/src/model/Grants.ts, public from "@qadi/devtools"
-export type DevtoolsCapability = "remedies" | "whoCan"; // closed
+export type DevtoolsCapability = "remedies" | "whoCan" | "whyNot"; // closed; "whyNot" added by BEH-QD-1065
 export const DEVTOOLS_CAPABILITIES: ReadonlyArray<DevtoolsCapability>;
 export type Grant = Data.TaggedEnum<{ Granted: {}; NotGranted: {} }>;
 export type Grants = { readonly [C in DevtoolsCapability]: Grant }; // a mapped type over the closed union, not a widening
@@ -595,6 +620,9 @@ export const fetchGrant: (capability: DevtoolsCapability, options: GrantFetchOpt
 export const grantsOf: (...) => Grants;
 // removed: RemediesGrant and fetchRemediesGrant; DockModelInputs.remediesGrant is DockModelInputs.grants; the `remediesGrant` store is the `grants` store (a Fixed bound)
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): `export type DevtoolsCapability = "remedies" | "whoCan"; // closed`. Phase 127 added `"whyNot"`
+> (`packages/devtools/src/model/Grants.ts`), so the island probes three capabilities each poll and `Grants` has three members by type.
 
 ```
 REQUIREMENT: `fetchGrant(capability, options)` MUST answer `Granted` on an exact 204 and `NotGranted` for every other answer, a failure
@@ -940,6 +968,7 @@ export type SandboxSource = FixtureSource | SnapshotSource; // no `Live` member,
 export interface Sandbox {
   readonly subject: CandidateSubject;
   readonly asYourself: boolean; // the subject is the page's own, so the dock says so (BEH-QD-1035)
+  readonly pin?: string; // the label of the pin the subject was chosen from, phrased `{id} (pin: {label})` (BEH-QD-1041)
   readonly source: SandboxSource;
   readonly faults: FaultSet;
   readonly holds: Holds;
@@ -952,6 +981,9 @@ export const sandboxLayer: (
         the lane's sink and the holding cache; the caller owns the latches, which outlive a rebuilt layer */ ...;
 // @qadi/react: the provider's optional override, set only through the `#sandbox` seam; @qadi/effect-ui: `sandboxSeamOf(gates)`, the seam of the host's gate registry (undefined outside development)
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): the `Sandbox` listing had no `pin` field. `Sandbox` (`packages/devtools/src/model/Sandbox.ts`)
+> carries the optional `pin`, the label BEH-QD-1041's `setSubject(subject, pin?)` records, which the subject's phrase reads.
 
 ```
 REQUIREMENT: While a sandbox is active, every guard the binding renders MUST be decided by core's `evaluate` inside
@@ -1132,7 +1164,7 @@ REQUIREMENT: The sandbox's sealed environment MUST install a lane sink in place 
              sink MUST declare the identity redaction: lane records are in-page and come from development fixtures the viewer chose.
 
 REQUIREMENT: Each lane entry MUST carry `origin: SandboxOrigin { subjectPhrase, faults, holds, activatedAt, operator }`, and its row MUST
-             read "devtools sandbox · as alice · AttributeResolver fails". "Copy raw JSON" on a lane entry is allowed and MUST carry the
+             read "devtools sandbox · as alice · AttributeResolver fails · operator: this page". "Copy raw JSON" on a lane entry is allowed and MUST carry the
              lane tag. The Log MUST show the lane under its own `Log source` toggle, present only while the lane holds an entry, with
              a caption saying the entries are not page traffic and are never sent anywhere; the inspector MUST open a lane entry as it
              opens any entry; the lens popover MUST link a sandboxed guard's `decisionId` into the lane.
@@ -1140,8 +1172,13 @@ REQUIREMENT: Each lane entry MUST carry `origin: SandboxOrigin { subjectPhrase, 
 REQUIREMENT: Coverage, impact replay, the diff's recorded questions, the Changes tab, the drop ledger, pins from records and the CLI and
              MCP server MUST read only the host timeline, so they cannot see the lane, by construction: it is a different store. A
              sandbox session MUST leave coverage, replay's records, the diff's recorded questions and the timeline unchanged. The lane
-             MUST NOT be sent to a server, a stream or storage, and the `SinkRecord` wire stays at version 4.
+             MUST NOT be sent to a server, a stream or storage, and the `SinkRecord` wire stays at version 1 (`WIRE_VERSION`, ADR-QD-238).
 ```
+
+> Superseded 2026-12-15 (CCR-QD-621): the row was quoted as "devtools sandbox · as alice · AttributeResolver fails", and the wire was
+> said to stay "at version 4". `sandboxText.laneOrigin` (`packages/devtools/src/model/SandboxText.ts`) ends every row with `· operator:
+> {operator}`, the `SandboxOrigin` field the same requirement names; and the published wire has been version 1 since Phase 120
+> (`packages/core/src/SinkWire.ts`, ADR-QD-238), the pre-release versions 2 to 4 read by nothing. The lane adds no wire field either way.
 
 **As built.** The lane sink is an object literal whose `record` appends to the lane, so `deliverRecord` stays the one caller of a sink's `record` and
 `SINK_DELIVER_BUDGET` does not move. `packages/devtools/test/model/SandboxLane.test.ts` (the ring's bound and eviction, `clear` notifying once, the origin
