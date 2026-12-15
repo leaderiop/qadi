@@ -233,7 +233,7 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
               </button>
             </p>
             {card.refusal === undefined ? null : (
-              <p className="qd-muted" id={reasonId} data-testid="qadi-sandbox-reason">
+              <p className="qd-card-fix" id={reasonId} data-testid="qadi-sandbox-reason">
                 {card.refusal}
               </p>
             )}

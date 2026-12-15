@@ -68,6 +68,8 @@ describe("Decide as and Source", () => {
     expect(startButton(dock).getAttribute("aria-disabled")).toBe("true");
     expect(one(dock, "qadi-sandbox-reason").textContent).toBe(sandboxText.tab.startRefusedNoSubject);
     expect(startButton(dock).getAttribute("aria-describedby")).toBe(one(dock, "qadi-sandbox-reason").id);
+    // Spaced from the button above it as every empty card spaces its lines (NEW-09).
+    expect(one(dock, "qadi-sandbox-reason").className).toBe("qd-card-fix");
     await inAct(() => startButton(dock).click());
     expect(stub.entries.length).toBe(0);
   });

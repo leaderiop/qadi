@@ -64,3 +64,33 @@ describe("the phase-128 review's styling fixes (128-UI-REVIEW, ledger L-07, L-10
     expect(declarationsOf(ISLAND_CSS, ".qd-col-pair").get("padding-left")).toBe("var(--qd-space-sm)");
   });
 });
+
+describe("the second review pass's styling fixes (128-UI-REVIEW second pass, NEW-08, NEW-09, NEW-11, NEW-12, NEW-21, NEW-22)", () => {
+  it("the side dock leaves its separator's 12 px box as a gutter, and the separator's ring stays inside its hit area (NEW-08)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-dock--right").get("padding-inline-start")).toBe("var(--qd-space-md)");
+    expect(declarationsOf(ISLAND_CSS, ".qd-separator--right").get("width")).toBe("12px");
+    expect(declarationsOf(ISLAND_CSS, ".qd-separator:focus-visible").get("outline-offset")).toBe("-2px");
+  });
+
+  it("the Sandbox tab's paragraph reset has no specificity, so a card's own margins win over it (NEW-09)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-sandbox p").get("margin")).toBeUndefined();
+    expect(declarationsOf(ISLAND_CSS, ":where(.qd-sandbox) p").get("margin")).toBe("0");
+    expect(declarationsOf(ISLAND_CSS, ".qd-card-body").get("margin")).toBe("var(--qd-space-sm) 0 0");
+  });
+
+  it("a log row's columns are a whole step apart, so `⇅ continues` filling its track never runs into the id (NEW-11)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-row").get("gap")).toBe("0 var(--qd-space-sm)");
+  });
+
+  it("code inherits the island's font, so a trace id or a command reads at the size of the text around it (NEW-12)", () => {
+    expect(declarationsOf(ISLAND_CSS, "code").get("font")).toBe("inherit");
+  });
+
+  it("below a 400 px container a field's label takes its own line, so its chips start under it together (NEW-21)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-sim-label", { container: "(width < 400px)" }).get("flex-basis")).toBe("100%");
+  });
+
+  it("a wrapped toolbar row keeps its buttons at the end, as the first row's spacer puts them (NEW-22)", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-toolbar").get("justify-content")).toBe("flex-end");
+  });
+});

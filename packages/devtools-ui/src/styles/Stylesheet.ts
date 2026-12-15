@@ -147,13 +147,13 @@ const SHELL_RULES: ReadonlyArray<string> = [
   `.qd-pill-hint { color: var(--qd-muted); }`,
   `.qd-dock { position: fixed; z-index: 2147483647; display: flex; flex-direction: column; background: var(--qd-surface); color: var(--qd-text); box-shadow: var(--qd-shadow); }`,
   `.qd-dock--bottom { left: 0; right: 0; bottom: 0; height: var(--qd-size); max-height: calc(100vh - var(--qd-banner-block, 0px)); border-top: 1px solid var(--qd-border-strong); }`,
-  `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); }`,
+  `.qd-dock--right { top: var(--qd-banner-block, 0px); right: 0; bottom: 0; width: var(--qd-size); border-left: 1px solid var(--qd-border-strong); padding-inline-start: var(--qd-space-md); }`,
   `.qd-dock-body { display: flex; flex-direction: column; flex: 1; min-height: 0; container-type: inline-size; overflow-x: hidden; scroll-padding: var(--qd-space-xs); }`,
   `.qd-separator { position: absolute; z-index: 1; padding: var(--qd-space-xs); background-color: var(--qd-border-strong); background-clip: content-box; touch-action: none; }`,
   `.qd-separator--bottom { top: 0; left: 0; right: 0; height: 12px; padding-inline: 0; cursor: ns-resize; }`,
   `.qd-separator--right { top: 0; bottom: 0; left: 0; width: 12px; padding-block: 0; cursor: ew-resize; }`,
   `.qd-separator:hover, .qd-separator:focus-visible, .qd-separator--dragging { background-color: var(--qd-accent); }`,
-  `.qd-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); padding: var(--qd-space-sm); background: var(--qd-raised); }`,
+  `.qd-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--qd-space-sm); padding: var(--qd-space-sm); background: var(--qd-raised); }`,
   `.qd-mark { color: var(--qd-accent); font-weight: 600; }`,
   `.qd-spacer { flex: 1; }`,
   `.qd-button { min-height: 32px; padding: 0 var(--qd-space-sm); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; cursor: pointer; }`,
@@ -235,7 +235,7 @@ const LOG_RULES: ReadonlyArray<string> = [
   // The tenth column, drawn only while the dock has a join (BEH-QD-1074): it is a new track after the policy, declared before the container rules so a narrow dock's own tracks win.
   `.qd-grid--cause { --qd-cols: ${LOG_COLUMNS} minmax(0, 1fr); }`,
   `.qd-rows { position: relative; height: calc(var(--qd-rows) * ${ROW_PX}); }`,
-  `.qd-row { display: grid; grid-template-columns: var(--qd-cols); align-items: center; gap: 0 var(--qd-space-xs); height: ${ROW_PX}; padding: 0 var(--qd-space-sm); background: var(--qd-surface); border-bottom: 1px solid var(--qd-border); }`,
+  `.qd-row { display: grid; grid-template-columns: var(--qd-cols); align-items: center; gap: 0 var(--qd-space-sm); height: ${ROW_PX}; padding: 0 var(--qd-space-sm); background: var(--qd-surface); border-bottom: 1px solid var(--qd-border); }`,
   `.qd-row--header { position: sticky; top: 0; z-index: 1; background: var(--qd-raised); color: var(--qd-muted); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }`,
   `.qd-row--body { position: absolute; left: 0; right: 0; top: calc(var(--qd-row) * ${ROW_PX}); cursor: pointer; }`,
   `.qd-row--even { background: color-mix(in srgb, var(--qd-text) 3%, transparent); }`,
@@ -432,7 +432,9 @@ const PANEL_RULES: ReadonlyArray<string> = [
   // The Sandbox tab (ADR-QD-248): its sections a column `--qd-space-lg` apart; the on row and a hold row wrap by item, and a segment wraps
   // between buttons, never inside one.
   `.qd-sandbox { display: flex; flex-direction: column; gap: var(--qd-space-lg); }`,
-  `.qd-sandbox p { margin: 0; overflow-wrap: anywhere; }`,
+  // The margin reset has no specificity of its own, so a card's own margins (`.qd-card-body`, `.qd-card-fix`) win over it (NEW-09).
+  `.qd-sandbox p { overflow-wrap: anywhere; }`,
+  `:where(.qd-sandbox) p { margin: 0; }`,
   `.qd-sandbox-section { display: flex; flex-direction: column; gap: var(--qd-space-sm); }`,
   `.qd-sandbox-on { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--qd-space-sm); }`,
   `.qd-sandbox-detail { flex: 1 1 32ch; min-width: 0; font-variant-numeric: tabular-nums; }`,
@@ -523,6 +525,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-sim-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); margin-bottom: var(--qd-space-sm); }`,
   `.qd-sim-group { display: inline-flex; gap: var(--qd-space-xs); }`,
   `.qd-sim-label { min-width: 130px; }`,
+  `@container (width < 400px) { .qd-sim-label { flex-basis: 100%; } }`,
   `.qd-input--wide { min-width: min(320px, 100%); max-width: 100%; }`,
   `.qd-chip { display: inline-flex; align-items: center; gap: var(--qd-space-xs); padding: 0 var(--qd-space-xs) 0 var(--qd-space-sm); background: var(--qd-raised); border: 1px solid var(--qd-border); border-radius: 10px; }`,
   `.qd-chip-remove { min-width: var(--qd-space-xl); min-height: var(--qd-space-xl); padding: 0 var(--qd-space-xs); background: transparent; color: inherit; border: 0; font: inherit; cursor: pointer; }`,
@@ -601,11 +604,13 @@ const REACHED = `--qd-reached: color-mix(in srgb, var(--qd-text) 6%, var(--qd-su
 export const ISLAND_CSS: string = [
   `:host { all: initial; font-family: ${FONT_FAMILY}; font-size: ${String(TYPE_SIZE.body)}px; font-weight: 400; line-height: 1.5; color: var(--qd-text); box-sizing: border-box; color-scheme: light dark; ${scale} ${sizes} ${declarations(DARK)} ${REACHED} }`,
   `*, *::before, *::after { box-sizing: inherit; }`,
+  // The UA sets `code` in a bare `monospace`, which shrinks it; the island is monospace already (NEW-12).
+  `code { font: inherit; }`,
   `@media (prefers-color-scheme: light) { ${FOLLOWS_SYSTEM} { ${declarations(LIGHT)} } }`,
   `:host([data-theme="light"]) { color-scheme: light; ${declarations(LIGHT)} }`,
   `:host([data-theme="dark"]) { color-scheme: dark; ${declarations(DARK)} }`,
   `:focus-visible, [data-programmatic-focus] { outline: 2px solid var(--qd-accent); outline-offset: 2px; }`,
-  `[role="row"]:focus-visible, .qd-tab:focus-visible, .qd-rail-item:focus-visible, .qd-panel:focus-visible, .qd-panel[data-programmatic-focus] { outline-offset: -2px; }`,
+  `[role="row"]:focus-visible, .qd-tab:focus-visible, .qd-rail-item:focus-visible, .qd-panel:focus-visible, .qd-panel[data-programmatic-focus], .qd-separator:focus-visible { outline-offset: -2px; }`,
   `${WRAPPING} { overflow-wrap: anywhere; }`,
   `@media (prefers-reduced-motion: reduce) { ${LENS_REDUCED_MOTION} }`,
   ...SHELL_RULES,
