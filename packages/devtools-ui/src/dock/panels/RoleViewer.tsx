@@ -175,7 +175,7 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
         <div className="qd-insp-heading">permissions</div>
         {summary.grants.map((grant) => (
           <div key={grant.permission} className="qd-wrap" data-testid="qadi-grant">
-            <span className={grant.path.length === 1 ? "qd-ink--allow" : "qd-muted"}>{grant.permission}</span>
+            <span className={grant.path.length === 1 ? undefined : "qd-muted"}>{grant.permission}</span>
             <span className="qd-muted qd-node-after">{grantPath(grant)}</span>
           </div>
         ))}

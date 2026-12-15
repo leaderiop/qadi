@@ -74,6 +74,13 @@ describe("the role viewer", () => {
     assert.isTrue(grants.some((g) => g.includes("doc:comment") && g.includes("via viewer → commenter")));
   });
 
+  it("draws a permission in plain ink, own or inherited: a list of grants is not a verdict (NEW-19)", async () => {
+    const dock = await rolesDock([editor]);
+    const names = all(dock, "qadi-grant").map((g) => g.firstElementChild);
+    assert.strictEqual(names.length, 3);
+    for (const name of names) assert.isFalse(name?.classList.contains("qd-ink--allow"), name?.textContent ?? "");
+  });
+
   it("switches between roles", async () => {
     const dock = await rolesDock([editor, commenter]);
     assert.include(one(dock, "qadi-role-counts")?.textContent ?? "", "editor");
