@@ -90,6 +90,13 @@ const start = async (page: Page, journey: Journey): Promise<void> => {
   await expect(dockRegion(page).getByTestId("qadi-sandbox-start")).not.toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Enter");
   await expect.poll(async () => (await focusedInDock(page))?.testId).toBe("qadi-sandbox-heading");
+  // The heading's row holds `Reset sandbox`, taller than the heading: its top border is inside the panel's scroll box (NEW-10).
+  const reset = dockRegion(page).getByTestId("qadi-sandbox-reset");
+  const gap = await reset.evaluate((node) => {
+    const scroller = node.closest(".qd-panel");
+    return scroller === null ? Number.NaN : node.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  });
+  expect(gap, `${dockText.sandbox.reset}'s top is inside the panel, not under its edge`).toBeGreaterThanOrEqual(0);
   await journey.step(`Enter on ${dockText.sandbox.start} focuses the on heading`);
   await dockYields(page);
 };

@@ -75,6 +75,23 @@ describe("the Sandbox tab, started from its own button", () => {
     log.stop();
   });
 
+  it("brings the on heading's whole row into view as it takes focus, so `Reset sandbox` beside it is never cut by the panel's edge (NEW-10)", async () => {
+    const { dock } = await openSandboxTab(stubSeam(makeSubject({ id: "u1" })));
+    const button = startButton(dock);
+    await inAct(() => button.focus());
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      await inAct(() => button.click());
+      await inAct(() => vi.waitFor(() => expect(dock.within.queryByRole("heading", sandboxText.tab.onHeading)).not.toBeNull()));
+      const row = dock.root.querySelector("[data-testid=qadi-sandbox-on]");
+      expect(row?.contains(dock.within.getByRole("button", dockText.sandbox.reset))).toBe(true);
+      expect(scroll.mock.contexts).toContain(row);
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   it("writes the controller's build into the page, so the live module's sentinel survives a minifier", async () => {
     const { dock } = await openSandboxTab();
 

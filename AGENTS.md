@@ -1112,8 +1112,10 @@ state-management layer of its own. The rules that keep it that way:
   editor's focused input back into its scroller's view after a chip wrapped its row (the Access form's chips and the subject
   card both use it, BEH-QD-1078), `dock/panels/PolicyExplorer.tsx` makes the sixth, on the `Policy JSON` textbox's focus, to
   bring the whole box into the explorer's view where Chromium reveals only its caret, and `dock/panels/SandboxPanel.tsx` makes
-  the seventh, from a ref, to bring a pressed `Yourself` or `Another subject` back into view after the press drew a line above it;
-  all seven are `block: "nearest"` (the last six with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
+  the seventh, from a ref, to bring a pressed `Yourself` or `Another subject` back into view after the press drew a line above it,
+  and the eighth, from a ref, to bring the started sandbox's heading row into view as its heading takes focus, so `Reset sandbox`
+  beside the shorter heading is not left under the panel's edge;
+  all eight are `block: "nearest"` (the last seven with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
   directories may reach).
   `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
   so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`

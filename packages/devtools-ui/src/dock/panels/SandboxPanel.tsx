@@ -129,7 +129,11 @@ function SandboxTab(props: SandboxPanelProps & { readonly controller: SandboxCon
     const target = lostTo.current;
     lostTo.current = undefined;
     const element = target === "heading" && isOn ? heading.current : target === "start" && !isOn ? startButton.current : null;
-    if (element !== null) focusWithRing(element);
+    if (element === null) return;
+    focusWithRing(element);
+    // The heading is shorter than `Reset sandbox` on its row, so a scroll to the heading alone leaves the button's top under the
+    // panel's edge; the whole row is brought into view instead (NEW-10).
+    if (element === heading.current) element.parentElement?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [isOn]);
 
   // A press of Yourself or Another subject can draw a line above the button it pressed, which pushes that button down past the
