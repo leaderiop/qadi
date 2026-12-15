@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-01                                    |
-> | Revision       | 0.10 (draft)                                   |
+> | Revision       | 0.11 (draft)                                   |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                    |
-> | Change History | 0.10 (2026-12-13): The CLI shell is built: the three commands, the served dock and the MCP server, and its four exclusions registered as claims of absence; the old not-written sentence kept as a blockquote (CCR-QD-576)<br>0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.11 (2026-12-15): the dock's tabs are the eleven of `TAB_ORDER`, Access and Sandbox included; the nine-tab sentence kept as a blockquote (CCR-QD-617)<br>0.10 (2026-12-13): The CLI shell is built: the three commands, the served dock and the MCP server, and its four exclusions registered as claims of absence; the old not-written sentence kept as a blockquote (CCR-QD-576)<br>0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -109,9 +109,13 @@ a mode, not a shell.
 
 - **Toolbar**: product mark, SRV/CLI legend, live/paused indicator,
   element-pick (lens) toggle, clear.
-- **Tabs**: Log · Inspector · Changes · Policies · Roles · Services · Simulator · Pins · Guards, a `tablist` with roving focus
+- **Tabs**: Log · Inspector · Changes · Policies · Roles · Services · Simulator · Pins · Access · Sandbox · Guards, the
+  eleven of `TAB_ORDER` (`packages/devtools-ui/src/state/Tabs.ts`), a `tablist` with roving focus
   ([BEH-QD-941](../behaviors/36-devtools-island.md#beh-qd-941-the-tabs-are-a-tablist-with-roving-focus-and-arrow-keys)).
-  All nine are built.
+  All eleven are built; the Sandbox tab's controls are drawn only under `development`.
+
+> Superseded 2026-12-15 (CCR-QD-617): "Tabs: Log · Inspector · Changes · Policies · Roles · Services · Simulator · Pins ·
+> Guards … All nine are built." Phase 126 added the Access and Sandbox tabs between Pins and Guards.
 
 > Superseded 2026-12-06 (CCR-QD-546): "Tabs: Log · Inspector · Policies · Roles · Simulate · Services · React. Log and
 > Inspector are built; the tab model is data-driven so the rest are additions rather than a rewrite." The seven are
