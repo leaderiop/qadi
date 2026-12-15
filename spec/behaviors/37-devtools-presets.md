@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-37                                    |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.4 (2026-12-13): BEH-QD-963 states eighteen options, upstreams the eighteenth, and its title and anchor say so; devtoolsMount takes the eighteen (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.3 (2026-12-10): BEH-QD-963 states seventeen options, subjects the seventeenth, and its title and anchor say so (ADR-QD-248, CCR-QD-568)<br>1.2 (2026-12-09): BEH-QD-963 states sixteen options, testExport the sixteenth, and its title and anchor say so (ADR-QD-247, CCR-QD-564)<br>1.1 (2026-12-07): The next link names file 38 (CCR-QD-560)<br>1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
+> | Change History | 1.5 (2026-12-15): Read claim by claim against the code: BEH-QD-959 and BEH-QD-960 state the remedies, whoCan and whyNot grant routes; BEH-QD-965's feed carries the sandbox seam; BEH-QD-967's focus waits for the first commit (BEH-QD-1079); BEH-QD-969's plant count; each old sentence kept as a blockquote (CCR-QD-617).<br>1.4 (2026-12-13): BEH-QD-963 states eighteen options, upstreams the eighteenth, and its title and anchor say so; devtoolsMount takes the eighteen (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.3 (2026-12-10): BEH-QD-963 states seventeen options, subjects the seventeenth, and its title and anchor say so (ADR-QD-248, CCR-QD-568)<br>1.2 (2026-12-09): BEH-QD-963 states sixteen options, testExport the sixteenth, and its title and anchor say so (ADR-QD-247, CCR-QD-564)<br>1.1 (2026-12-07): The next link names file 38 (CCR-QD-560)<br>1.0 (2026-12-07): the presets as built: BEH-QD-959 to BEH-QD-971, with INV-QD-481 to INV-QD-484 (ADR-QD-245, CCR-QD-554) |
 
 _Previous: [36 — The Devtools Island](./36-devtools-island.md)_ · _Next: [38 — Explaining a Decision](./38-devtools-explaining.md)_
 
@@ -55,6 +55,9 @@ export type DevtoolsServerOptions = {
   readonly permission: Permission;
   readonly policy?: Policy | undefined;
   readonly prefix?: `/${string}` | undefined;
+  readonly remedies?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
+  readonly whoCan?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
+  readonly whyNot?: { readonly permission: Permission; readonly policy?: Policy | undefined } | undefined;
   readonly cors?: Pick<DevtoolsCorsOptions, "origins" | "credentials"> | undefined;
   readonly reauth?: DecisionStreamOptions["reauth"] | undefined;
   readonly services?: DiagnosticsOptions["layer"];
@@ -77,10 +80,13 @@ REQUIREMENT: `devtoolsServer` MUST return `{ layer, routes, ingest }` synchronou
              carry the guarded routes and keep `SubjectExtractor` in its requirements; `ingest` MUST feed the
              served log, with the environment label it is given.
 
-REQUIREMENT: Every route MUST be guarded by `permission` and `policy` (default `hasPermission(permission)`). With
-             `deployment: "development"` it MUST mount `decisions`, `backlog`, `permissions` and `diagnostics`.
+REQUIREMENT: Every route MUST be guarded by `permission` and `policy` (default `hasPermission(permission)`), and
+             each grant route also by its own option's permission (`remedies`, ADR-QD-246; `whoCan` and `whyNot`,
+             ADR-QD-248). With `deployment: "development"` it MUST mount `decisions`, `backlog`, `permissions` and
+             `diagnostics`, and each of `remedies`, `whoCan` and `whyNot` whose option is given, so up to seven.
              With `deployment: "production"` it MUST mount exactly the routes `allowInProduction` names, in the
-             fixed order decisions, backlog, permissions, diagnostics, once each however often one is named, and
+             fixed order decisions, backlog, permissions, diagnostics, remedies, whoCan, whyNot (`ROUTE_ORDER`),
+             once each however often one is named, and
              a route not named MUST answer 404. The list names exposure and never relaxes the guard: a named
              route still refuses a reader without the permission with 403. A `cors` option MUST be given the
              same list of mounted routes.
@@ -88,6 +94,11 @@ REQUIREMENT: Every route MUST be guarded by `permission` and `policy` (default `
 REQUIREMENT: The diagnostics read MUST be built always (the client's probe needs it) and MUST carry the served log's
              `environment` and `epoch` (BEH-QD-961).
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): the options listing ended at `prefix`, then `cors`, `reauth` and `services`, and the
+> requirement read "With `deployment: 'development'` it MUST mount `decisions`, `backlog`, `permissions` and `diagnostics`
+> … in the fixed order decisions, backlog, permissions, diagnostics". Phases 124 and 126 added the `remedies`, `whoCan` and
+> `whyNot` grants, each a route behind its own permission (`packages/devtools/src/server/DevtoolsServer.ts`).
 
 The two calls, server then client, in the form a host writes them. The server file composes the preset into a router; the client
 file is one element.
@@ -165,9 +176,13 @@ REQUIREMENT: For a caller the type system does not bind (untyped, or `any`), `de
              `environment` that is not a string, a `redact` that is not a redaction (an object with `resource` and
              `subjectAttributes`), a `permission` that is not an object, a `deployment` outside `"development"`
              and `"production"`, a production `allowInProduction` that is not a non-empty array, a route name
-             outside `decisions`, `backlog`, `permissions` and `diagnostics`, and a `capacity` that is not an
-             integer from 1 to 10,000.
+             outside `decisions`, `backlog`, `permissions`, `diagnostics`, `remedies`, `whoCan` and `whyNot`, a grant
+             route named for production without its option, a grant option whose `permission` is not an object,
+             and a `capacity` that is not an integer from 1 to 10,000.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): "…a route name outside `decisions`, `backlog`, `permissions` and `diagnostics`, and a
+> `capacity` …". The route list is the seven of `DevtoolsRoute`, and the grant options are refused the same way.
 
 The refusal is at the call and not in the layer's error channel, so a server that builds layers lazily per request (a Next Route
 Handler) fails at module load and never at the first request. The capacity bound is twice the 5,000-record backlog the keyboard
@@ -391,6 +406,7 @@ export interface ProvidedDevtoolsFeed {
   readonly questions: () => ReadonlyArray<AskedQuestion>;
   readonly diagnostics: DevtoolsDiagnosticsFeed;
   readonly subjectKey: string | undefined;
+  readonly sandbox: SandboxSeam | undefined;
 }
 export const useProvidedDevtoolsFeed: () => ProvidedDevtoolsFeed | undefined;
 // packages/devtools-ui/src/react/QadiDevtools.tsx, from "@qadi/devtools-ui/react" ("use client")
@@ -400,7 +416,7 @@ export type QadiDevtoolsProps = MountDevtoolsOptions;
 ```
 REQUIREMENT: `useProvidedDevtoolsFeed` MUST read the enclosing `QadiProvider` without throwing: it MUST answer
              `undefined` outside a provider and the provider's `gates`, `questions`, `onInvalidate`, `diagnostics`
-             (`{ layer }`) and subject key inside one. Every hook MUST run whether or not there is a provider. It
+             (`{ layer }`), subject key and `sandbox` seam (live only under `development`, ADR-QD-248) inside one. Every hook MUST run whether or not there is a provider. It
              MUST mount and write the provider's own invalidate atom itself, since `useInvalidate` throws outside
              a provider.
 
@@ -414,6 +430,9 @@ REQUIREMENT: `QadiDevtools` MUST build its options as the provider's feed overla
              key MUST rebuild the dock (BEH-QD-964). The wrapper MUST still only forward: it reads values,
              never decides.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): the feed listed `gates`, `onInvalidate`, `questions`, `diagnostics` and `subjectKey`
+> only. Phase 126 added `sandbox`, which `QadiDevtools` hands the island as a package-private input no prop can name.
 
 `@qadi/react` is an **optional peer** of `@qadi/devtools-ui` (`workspace:^`, used only by `./react`) and a dev dependency;
 `@qadi/devtools` stays free of `@qadi/react`, and `@qadi/react` does not depend on `@qadi/devtools-ui`. The
@@ -503,9 +522,11 @@ REQUIREMENT: Every outcome MUST be told to `onLoad` as a `DevtoolsLoad`: `Loaded
 REQUIREMENT: The loaded dock MUST be opened Expanded before its first render (no pill is drawn), MUST replace the
              on-demand handle in the element's record, and MUST leave exactly one `keydown` listener. Focus MUST
              land on the selected tab only while focus is still on the element that held it when the chord was
-             pressed, or on `body`, read through open shadow roots, and only as long as the tab is found within ten
-             frames of the first render.
+             pressed, or on `body`, read through open shadow roots, and at the renderer's first commit (BEH-QD-1079).
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): "…and only as long as the tab is found within ten frames of the first render." The
+> frame count (`FOCUS_FRAMES`) is gone: focus waits for the renderer's first commit and counts no frame.
 
 **Edges** (the activation number). Each probe and load is an activation with a number from a counter in the mount's closure. A
 probe or a load that settles after its number is no longer current reports nothing, loads nothing and mounts nothing, and
@@ -588,11 +609,13 @@ REQUIREMENT: `scripts/check-house-style.mjs`'s `no-global-write` rule MUST refus
 
 The rule reads each file through TypeScript's own parse (`scripts/lib/global-write-scan.mjs`, run as a child under a timeout), is
 scope-aware (a parameter, `var`, `let`, `const`, function, class, import, `catch` and loop binding named like a global shadows it),
-and proves itself on every run with 45 plants (34 forms and 11 controls), failing as `[no-global-write-self-test]` if one
+and proves itself on every run with 52 plants (40 forms and 12 controls, `globalWritePlants`), failing as `[no-global-write-self-test]` if one
 expectation changes; an empty walk or a failed scan fails as `[no-global-write-scan]`. Not read, and stated in the scan's header:
 an alias of a global, a computed key or method, a `declare`d global, and anything only the checker can find. Each example's
 production e2e diffs the page's own global names and symbols before and after the load, because the rule alone does not see a
 dependency's write.
+
+> Superseded 2026-12-15 (CCR-QD-617): "…with 45 plants (34 forms and 11 controls)". The plants grew with the rule.
 
 Pinned by `scripts/check-house-style.mjs` (the rule and its plants, run by `pnpm check`'s house-style step), and the global-diff
 specs of `examples/plain-page/e2e/production.spec.ts`, `examples/nextjs-newsroom/e2e/production.spec.ts` and

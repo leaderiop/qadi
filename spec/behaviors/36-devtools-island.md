@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-36                                    |
-> | Revision       | 1.22                                            |
+> | Revision       | 1.23                                            |
 > | Effective Date | 2026-12-06                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.22 (2026-12-15): The lens legend leaves the top centre for the page's bottom edge, above a bottom dock, while it would cover an outlined box there (CCR-QD-616).<br>1.21 (2026-12-15): The Log toolbar's toggle and clear, the Simulator's Run and What if and the Guards tab's Invalidate all are named in sentence case, as every dock button now reads (L-122).<br>1.20 (2026-12-15): BEH-QD-942, BEH-QD-944, the Guards tab's Show decision and BEH-QD-1077: Clear filters keeps focus in the Log, a record summary follows an action's sentence said again, a Simulator run says its verdict, Show decision anchors the grid on its row, and the erased mark's sentence is its resource cell's description too (CCR-QD-612)<br>1.19 (2026-12-14): BEH-QD-1076 Table C: a log row's hover fill is pointer feedback, not a state (CCR-QD-611)<br>1.18 (2026-12-14): BEH-QD-1078: the panel is the one scroller under the toolbar and strip, the Inspector's sub-view panel scrolls in its own box with its focusable blocks bounded, four more scrollers take R4, and the Policy JSON textbox scrolls its whole box into view on focus (CCR-QD-611)<br>1.17 (2026-12-14): BEH-QD-1076: a pressed button opts out of forcing, whose Canvas backplate hid its label, and the forced-colours journey reads the label's pixels (CCR-QD-611)<br>1.16 (2026-12-14): BEH-QD-1078: the five layers as the background shorthand and its longhands, the reflow fixes the narrow journey found, W-1280's Log, and its tests (CCR-QD-603)<br>1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
+> | Change History | 1.23 (2026-12-15): Read claim by claim against the code: BEH-QD-933's options listing gains its last three and its handle open(); BEH-QD-940 and BEH-QD-941 count eleven tabs with Sandbox and the dock's horizontal scrollers; BEH-QD-942's Log columns with policy and cause; BEH-QD-945 and BEH-QD-958 name Restart timeline and Restart diagnostics and the stop card's tabs; BEH-QD-948's strip items; each old sentence kept as a blockquote (CCR-QD-617).<br>1.22 (2026-12-15): The lens legend leaves the top centre for the page's bottom edge, above a bottom dock, while it would cover an outlined box there (CCR-QD-616).<br>1.21 (2026-12-15): The Log toolbar's toggle and clear, the Simulator's Run and What if and the Guards tab's Invalidate all are named in sentence case, as every dock button now reads (L-122).<br>1.20 (2026-12-15): BEH-QD-942, BEH-QD-944, the Guards tab's Show decision and BEH-QD-1077: Clear filters keeps focus in the Log, a record summary follows an action's sentence said again, a Simulator run says its verdict, Show decision anchors the grid on its row, and the erased mark's sentence is its resource cell's description too (CCR-QD-612)<br>1.19 (2026-12-14): BEH-QD-1076 Table C: a log row's hover fill is pointer feedback, not a state (CCR-QD-611)<br>1.18 (2026-12-14): BEH-QD-1078: the panel is the one scroller under the toolbar and strip, the Inspector's sub-view panel scrolls in its own box with its focusable blocks bounded, four more scrollers take R4, and the Policy JSON textbox scrolls its whole box into view on focus (CCR-QD-611)<br>1.17 (2026-12-14): BEH-QD-1076: a pressed button opts out of forcing, whose Canvas backplate hid its label, and the forced-colours journey reads the label's pixels (CCR-QD-611)<br>1.16 (2026-12-14): BEH-QD-1078: the five layers as the background shorthand and its longhands, the reflow fixes the narrow journey found, W-1280's Log, and its tests (CCR-QD-603)<br>1.15 (2026-12-14): BEH-QD-1077: the trace copy button, the unavailable Diff segment and the described Lens carry their sentence once; DescriptionCarrier.test.ts reads the whole dock root<br>1.14 (2026-12-14): BEH-QD-1077: the span a Log cell's `aria-describedby` names is out of the cell's name, so Chromium's tree holds the sentence once (ADR-QD-251, DVVER-02, CCR-QD-601)<br>1.13 (2026-12-14): BEH-QD-1076 states its three closed forced-colours tables as built, the classification's line-colour rule, and the rail's aria-current (ADR-QD-251, DVVER-02, CCR-QD-599)<br>1.12 (2026-12-14): BEH-QD-1076 to BEH-QD-1078: forced colours, one description carrier, and reflow with the tablists' overflow cue (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.11 (2026-12-14): BEH-QD-1079: opening the dock focuses the selected tab after the renderer's first commit, not a frame count (ADR-QD-251, DVVER-02, CCR-QD-581)<br>1.10 (2026-12-13): The options are eighteen, and the link to BEH-QD-963 follows its new anchor (DVCLI-03, ADR-QD-249, CCR-QD-573)<br>1.9 (2026-12-10): The options are seventeen and BEH-QD-941 and the a11y and 320 px lines count ten tabs (ADR-QD-248, CCR-QD-568)<br>1.8 (2026-12-09): BEH-QD-946 counts no number of model stores (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-09): The options are sixteen and the a11y and 320 px lines count nine tabs and five sub-views (ADR-QD-247, CCR-QD-564)<br>1.6 (2026-12-08): The title says Devtools, the a11y and 320 px lines count eight tabs and quote the renamed test title, and the Log toolbar's counts line sits under the log beside one shared reason for the point buttons (CCR-QD-558)<br>1.5 (2026-12-08): a programmatic focus keeps `data-programmatic-focus` until blur, not for one task (CCR-QD-558)<br>1.4 "2026-12-07): The island document states what the presets made false: BEH-QD-933's MountDevtoolsOptions block is the shipped fourteen options with open(); the mount resolves through the #mount condition; the dock's mount is asked of the server in production (INV-QD-482); BEH-QD-955's wrapper reads the provider's feed; BEH-QD-956's devtoolsMount takes flat args and derives its questions (ADR-QD-245, CCR-QD-554)<br>1.3 (2026-12-06): ForeignLog counts the other process's port calls newer than a baseline, the newest call its reading held when it was first handed over in the wait, and never compares them with this page's clock (review WR-65, owner-approved 2026-12-06)<br>1.2 (2026-12-06): The status strip leaves out the sink and port calls items when nothing was handed to state them, so a dock given neither shows four items and no placeholder reads unknown (review WR-12, owner-approved 2026-12-06)<br>1.1 (2026-12-06): QadiDevtools compares its props object by identity: the same object configures nothing, a new object from a re-rendering parent reaches configure, which compares per field (review IN-07, CCR-QD-549)<br>1.0 (2026-12-06): the dock island as built: BEH-QD-933 to BEH-QD-958, with INV-QD-476 to INV-QD-480 (ADR-QD-242, ADR-QD-243, CCR-QD-547) |
 
 _Previous: [35 — Effect UI](./35-effect-ui.md)_ · _Next: [37 — The Devtools Presets](./37-devtools-presets.md)_
 
@@ -65,6 +65,9 @@ export interface MountDevtoolsOptions {
   readonly shell?: ShellOptions | undefined;
   readonly subjectKey?: string | undefined;
   readonly onLoad?: ((outcome: DevtoolsLoad) => void) | undefined;
+  readonly testExport?: { readonly catalog: TestExportCatalog } | undefined;
+  readonly subjects?: DockModelInputs["subjects"];
+  readonly upstreams?: ReadonlyArray<string> | undefined;
 }
 export interface DevtoolsHandle {
   readonly configure: (options: MountDevtoolsOptions) => void;
@@ -74,10 +77,14 @@ export interface DevtoolsHandle {
 export const mountDevtools: (element: Element, options: MountDevtoolsOptions) => DevtoolsHandle;
 ```
 
+> Corrected 2026-12-15 (CCR-QD-617): the listing above ended at `onLoad`, fifteen options, while the text below says
+> eighteen; `testExport`, `subjects` and `upstreams` (BEH-QD-1001, BEH-QD-1021, BEH-QD-1059) are the shipped type's last
+> three, as BEH-QD-963 lists them.
+
 ```
 REQUIREMENT: `mountDevtools` MUST create one host element inside the element it is given, attach one
              `{ mode: "open" }` shadow root to it, build the dock model with `makeDockModel` in a scope
-             it owns, and return `{ configure, unmount }` synchronously. The first render MUST NOT wait
+             it owns, and return `{ configure, open, unmount }` synchronously. The first render MUST NOT wait
              for the model's first publish: the collapsed pill is in the root at once.
 
 REQUIREMENT: A second `mountDevtools` on an element that holds a mounted dock MUST throw an `Error` whose
@@ -95,6 +102,9 @@ REQUIREMENT: `configure` MUST forward the model's inputs to the model, which com
              are not an `Effect` and an `onLoad` that is not a function (BEH-QD-963). The model's own inputs (a capacity, an interval) are refused
              by the model, and a capacity it refuses MUST leave no host and no record of the element.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): "…and return `{ configure, unmount }` synchronously." The handle is
+> `DevtoolsHandle`, `{ configure, open, unmount }`, since the presets added `open()` (BEH-QD-963).
 
 The record of mounts is a module-scope `const` `WeakMap` keyed by the element, with no rebindable binding, so
 `MODULE_STATE_BUDGET` is unchanged. The mount is renderer-agnostic internally (`mountIsland` takes the package-private
@@ -361,7 +371,12 @@ minimum, both themes), `packages/devtools-ui/test/styles/Stylesheet.test.ts` ("l
 in both directions", "applies the light set under prefers-color-scheme"), `packages/devtools-ui/test/Mount.test.ts`
 ("sets data-theme on the host for light and dark and removes it for system") and `examples/plain-page/e2e/a11y.spec.ts`
 (axe, scoped into the dock's roots at four WCAG tags, passes in the light and the dark scheme with the dock collapsed or
-open on each of its ten tabs and with the pick's popover open; the scan covers the ten section tabs and not the Inspector's five sub-views, which phase 128 scans). Specified in ADR-QD-242.
+open on each of its eleven tabs and with the pick's popover open); the Inspector's five sub-views are scanned one by one in
+`examples/plain-page/e2e/journeys/inspector.spec.ts`. Specified in ADR-QD-242.
+
+> Superseded 2026-12-15 (CCR-QD-617): "…open on each of its ten tabs …; the scan covers the ten section tabs and not the
+> Inspector's five sub-views, which phase 128 scans". The scan counts eleven tabs since the Sandbox tab, and phase 128's
+> inspector journey scans each sub-view.
 
 ## BEH-QD-941: The tabs are a `tablist` with roving focus and arrow keys
 
@@ -369,9 +384,10 @@ open on each of its ten tabs and with the pick's popover open; the scan covers t
 > **Requirement:** DVISL-04
 
 ```
-REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding ten
+REQUIREMENT: The dock MUST render a `role="tablist"` named `Qadi devtools sections` holding eleven
              `role="tab"` controls in the model's closed `TabId` order: `Log`, `Inspector`, `Changes`, `Policies`,
-             `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Guards` (BEH-QD-988 added `Changes`, third; ADR-QD-248 added `Access`, after `Pins`). Each tab MUST carry an `id`, `aria-selected` and
+             `Roles`, `Services`, `Simulator`, `Pins`, `Access`, `Sandbox`, `Guards` (BEH-QD-988 added `Changes`, third;
+             ADR-QD-248 added `Access` and `Sandbox`, after `Pins`). Each tab MUST carry an `id`, `aria-selected` and
              `aria-controls` to its panel, with a roving `tabindex` (the selected tab `0`, the others `-1`).
              The panel MUST be `role="tabpanel"`, `tabindex="0"` and `aria-labelledby` the selected tab, in
              the same root, and ids MUST be minted per mount.
@@ -381,14 +397,17 @@ REQUIREMENT: ArrowRight and ArrowLeft MUST move to the next and previous tab and
              its label (`Log 5,000`) as `aria-hidden` text, `toLocaleString("en-US")`.
 
 REQUIREMENT: The `Guards` tab is the tab that was named `React`. Where the tablist cannot fit, it MUST scroll
-             horizontally inside its own box and be the only element of the dock that does at a 320 px
-             dock width.
+             horizontally inside its own box, one of the dock's horizontal scrollers that BEH-QD-1078's R1 names.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): "holding ten `role="tab"` controls … `Pins`, `Access`, `Guards`" and "…and be the
+> only element of the dock that does at a 320 px dock width". `TAB_ORDER` holds eleven, `Sandbox` between `Access` and
+> `Guards`, and the Inspector's sub-tablist, the matrix and the trace sequence scroll sideways in their own boxes too.
 
 Pinned by `packages/devtools-ui/test/state/Tabs.test.ts` (the order, the labels, the wrap and the end keys over the closed
 `TabId`), `packages/devtools-ui/test/dock/Shell.test.ts` ("the tablist": roles, names, roving `tabindex`, selection
 following focus, the panel's labelling) and `examples/plain-page/e2e/keyboard.spec.ts` ("the tablist and the grid answer
-their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the ten tabs").
+their keys"). The 320 px rule is measured in `examples/plain-page/e2e/isolation.spec.ts` ("on each of the eleven tabs, with a 300-character resource id in the log").
 Specified in ADR-QD-242.
 
 ## BEH-QD-942: The log is a virtualized `grid` with one tab stop, keyed by entry
@@ -428,11 +447,20 @@ alone. The cells are the old dock's: subject, action, the resource's id (or its 
 the duration only a decided record has (blank for a failed one, `withheld` for a withheld one), ` (erased)` after the
 resource when the record's own `erased` says something was taken out, the verdict word `NO DECISION` for an obligation
 outcome whose decision never arrived, and an evaluation id that ends in an end ellipsis (CSS has no middle one). A cell
-is one line with an ellipsis and its full text sits in the cell's text node. The columns are `env` 64 px, `subject`
-`minmax(0, 1.2fr)`, `action` `minmax(0, 1fr)`, `resource` `minmax(0, 1.4fr)`, `verdict` 72 px, `ms` 56 px, `pair` 88 px
-and `evaluation` 96 px; at a container width under 560 px the `ms` and `evaluation` columns are hidden and under 400 px
-the `pair` column too, in CSS only (`@container`) and never as a second render, and a hidden `differs` or `continues` is
-still stated by the visually hidden span. A verdict is three visibly distinct tags: ALLOW a tint, DENY solid, ERROR
+is one line with an ellipsis and its full text sits in the cell's text node. The columns (`LOG_COLUMNS` in
+`packages/devtools-ui/src/styles/Stylesheet.ts`) are `env` 64 px, `subject` `minmax(0, 1.2fr)`, `action` `minmax(0, 1fr)`,
+`resource` `minmax(0, 1.4fr)`, `verdict` 88 px, `ms` 56 px, `pair` 88 px, `evaluation` `minmax(0, 1fr)` and `policy`
+`minmax(auto, 0.6fr)`, then a `cause` column `minmax(0, 1fr)` while the dock has a join (BEH-QD-1074); at a container
+width under 720 px the `policy` and `cause` columns are hidden, under 560 px the `ms` and `evaluation` columns too and under
+400 px the `pair` column, in CSS only (`@container`) and never as a second render, and a hidden `differs` or `continues`
+is still stated by the visually hidden span.
+
+> Superseded 2026-12-15 (CCR-QD-617): "The columns are `env` 64 px, … `verdict` 72 px, `ms` 56 px, `pair` 88 px and
+> `evaluation` 96 px; at a container width under 560 px the `ms` and `evaluation` columns are hidden and under 400 px the
+> `pair` column too". The Log gained the `policy` and `cause` columns, and the verdict and evaluation tracks were widened
+> (owner-approved item 7, L-121).
+
+A verdict is three visibly distinct tags: ALLOW a tint, DENY solid, ERROR
 outlined, from one map (`src/state/VerdictTreatment.ts`, BEH-QD-429) so a Deny and an Error never share a channel
 ([INV-QD-006](../invariants.md#inv-qd-006-failure-is-not-denial)).
 
@@ -515,7 +543,7 @@ Specified in ADR-QD-242.
 REQUIREMENT: Focus logic MUST read the dock root's `activeElement` and never `document.activeElement`, which is
              the host. Focus MUST land: on the selected tab when the dock opens (pill pressed or toggle key);
              on the pill when it collapses; on the Inspector tabpanel after Enter or Space on a grid row and
-             after `Open in inspector`; on the tabpanel after `Restart`, drawn with the focus ring, because
+             after `Open in inspector`; on the tabpanel after `Restart timeline` or `Restart diagnostics`, drawn with the focus ring, because
              the button that had focus left the DOM; on the `Lens` toggle after Escape in the lens or the
              popover (the pill where the dock is collapsed); and on nothing the dock owns after unmount
              (`body` receives it if the dock held focus). The first render MUST move nothing.
@@ -637,8 +665,11 @@ for its words and fix, the plural, disclosure and alert cases, and that no path 
 > **Requirement:** DVISL-06
 
 ```
-REQUIREMENT: The strip MUST be one ordered list of up to six items, each a dot and its words: the source, the
-             sink, port calls, guards, what the latest record erased, and drops. The sink and port calls items
+REQUIREMENT: The strip MUST be one ordered list of items, each a dot and its words: the source, the upstreams
+             (with two or more), the sink, port calls, guards, what the latest record erased, and drops, then the pins
+             tally while a pin is asserted; an active sandbox, an armed port fault and a paused page (with its
+             fallback count) each lead the list in that order (`stripItems`,
+             `packages/devtools-ui/src/state/StatusStrip.ts`). The sink and port calls items
              MUST be left out when no wiring report and no port-call sample were handed, so a dock given
              neither shows four items. The words MUST state an unhealthy
              state (`sink absent`, never a red dot alone), the dot MUST be `aria-hidden`, and the drops item
@@ -654,6 +685,10 @@ item when the wiring says nothing of it, never a placeholder reading `sink unkno
 or `not collected`, and no item when nothing was handed), guards (`guards 4` or `no guard registry`), `erases: …` or `no redaction stated`, and the drops. This
 supersedes the four-item table in the phase's UI contract. When no gate registry was handed, the lens toggle's
 `aria-describedby` points at the reason item in the strip.
+
+> Superseded 2026-12-15 (CCR-QD-617): "The strip MUST be one ordered list of up to six items … the source, the sink, port
+> calls, guards, what the latest record erased, and drops." Phases 124 to 127 added the leading page-pause, faults and
+> sandbox items, the upstreams item and the trailing pins item.
 
 Pinned by `packages/devtools-ui/test/state/StatusStrip.test.ts` (each item's words and tone) and
 `packages/devtools-ui/test/dock/Shell.test.ts` ("the status strip"). Specified in ADR-QD-242.
@@ -1045,20 +1080,26 @@ REQUIREMENT: The dock root MUST hold exactly one `role="alert"` region, present 
              a subject id or a resource.
 
 REQUIREMENT: A stop card MUST carry no `role="alert"` and no `aria-live` on itself or anything inside it. It MUST
-             show the whole of today's text as plain text (the lead, the kept-records sentence), a `Restart`
-             button that starts the feed again and moves focus into the panel with the ring, and the reason in a
+             show the whole of today's text as plain text (the lead, the kept-records sentence), a `Restart timeline`
+             or `Restart diagnostics` button that starts the feed again and moves focus into the panel with the ring, and the reason in a
              `details` block closed by default, labelled `Why the timeline stopped` or `Why diagnostics
              stopped`, whose `pre` is a tab stop (`tabindex="0"`) scrolling within 96 px.
 
-REQUIREMENT: The timeline's stop card MUST stand first in the tabpanel on the Inspector, Policies and Simulator
-             tabs, and the Log draws its own; Roles, Services and Guards MUST draw none. The root's one alert
+REQUIREMENT: The timeline's stop card MUST stand first in the tabpanel on the Inspector, Changes, Policies and
+             Simulator tabs, and the Log draws its own; Roles, Services, Pins, Access, Sandbox and Guards MUST draw
+             none (`SHELL_DRAWS_TIMELINE_STOP`, `packages/devtools-ui/src/state/StopCard.ts`). The root's one alert
              holds the sentence on every tab.
 ```
+
+> Superseded 2026-12-15 (CCR-QD-617): "…a `Restart` button …" and "The timeline's stop card MUST stand first in the
+> tabpanel on the Inspector, Policies and Simulator tabs, and the Log draws its own; Roles, Services and Guards MUST draw
+> none." The button names its feed, and the closed row per tab now holds the Changes, Pins, Access and Sandbox tabs too
+> (BEH-QD-945's `Restart` read the same way).
 
 The sentence is today's lead plus the first sentence of the body, byte for byte, and the remainder of the body sits beside
 the alert. The alert's words therefore appear twice for a sighted reader, once heard and once seen, by design. The
 owner decided the four-tab placement of the card on 2026-12-06 (a notice slot first in the dock body on four screens, now
-the card first in the tabpanel on three plus the Log's own).
+the card first in the tabpanel on four, the Changes tab since phase 124, plus the Log's own).
 
 Pinned by `packages/devtools-ui/test/state/Announcer.test.ts` ("the alert region"), `packages/devtools-ui/test/state/StopCard.test.ts`
 (`timelineStopCardAbove`, one closed row per tab, the card's words), `packages/devtools-ui/test/dock/StopCard.test.ts` and
