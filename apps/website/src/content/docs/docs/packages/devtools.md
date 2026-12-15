@@ -1072,7 +1072,7 @@ simulation session, the wiring the dock takes, and the readings of a timeline.
   `hydrationActivity`) — which ports are in use, and the counters `@qadi/react`
   writes and this package reads, covering drops, mismatches, and rechecks between
   a server render and its client. Which mounted `Can`/`Cannot` gates are asking
-  what is the dock's Questions panel, which the host hands `gates`, the
+  what is the dock's Guards tab, which the host hands `gates`, the
   registry (usually the feed's, or `atoms.gates`).
 
 `environment` is a plain `string` on every record, not a closed union, because
