@@ -188,19 +188,19 @@ describe("simplify", () => {
   it("simplify, cancel and apply are three controls on three commands", async () => {
     const dock = await policiesDock(decided(allOf([hasPermission(read)]), 1, 1));
     assert.strictEqual(nodes(dock).length, 2);
-    assert.isNull(dock.within.queryByRole("button", "apply"));
+    assert.isNull(dock.within.queryByRole("button", "Apply"));
 
     await click(one(dock, "qadi-simplify"));
-    assert.strictEqual(one(dock, "qadi-simplify")?.textContent, "cancel");
+    assert.strictEqual(one(dock, "qadi-simplify")?.textContent, "Cancel");
     assert.strictEqual(nodes(dock).length, 1);
 
     await click(one(dock, "qadi-simplify"));
     assert.strictEqual(nodes(dock).length, 2);
 
     await click(one(dock, "qadi-simplify"));
-    await click(dock.within.getByRole("button", "apply"));
+    await click(dock.within.getByRole("button", "Apply"));
     assert.strictEqual(nodes(dock).length, 1);
-    assert.strictEqual(one(dock, "qadi-simplify")?.textContent, "simplify");
+    assert.strictEqual(one(dock, "qadi-simplify")?.textContent, "Simplify");
     assert.include(one(dock, "qadi-simplify-effect")?.textContent ?? "", "already as simple");
   });
 });

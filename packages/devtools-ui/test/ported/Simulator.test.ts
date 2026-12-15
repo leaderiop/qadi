@@ -65,7 +65,7 @@ describe("Simulator", () => {
 
       assert.isNotNull(maybe(dock, "qadi-simulator-empty"));
       assert.isNull(maybe(dock, "qadi-simulator-run"));
-      assert.include(text(one(dock, "qadi-simulator-empty")), "replay in simulator");
+      assert.include(text(one(dock, "qadi-simulator-empty")), "Replay in simulator");
     });
   });
 
@@ -154,7 +154,7 @@ describe("Simulator", () => {
       await run(dock);
       assert.include(text(one(dock, "qadi-simulator-duration")), "in this browser");
 
-      await click(dock.within.getByRole("button", "deterministic clock"));
+      await click(dock.within.getByRole("button", "Deterministic clock"));
       await run(dock);
       assert.include(text(one(dock, "qadi-simulator-duration")), "not measured");
     });

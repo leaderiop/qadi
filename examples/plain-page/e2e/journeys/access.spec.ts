@@ -205,7 +205,7 @@ test.describe("J-ACCESS: the Access tab by keyboard under the who-can grant (DVV
     await expect(policy).toBeFocused();
     await journey.step("docEdit typed into Policy");
     const roles = panel.getByRole("group", { name: "Declared roles", exact: true });
-    for (const role of ["editor", "reader", "no role"]) {
+    for (const role of ["editor", "reader", "No role"]) {
       await tabTo(page, journey, button(roles, role), role);
       await expect(button(roles, role)).toHaveAttribute("aria-pressed", "true");
     }

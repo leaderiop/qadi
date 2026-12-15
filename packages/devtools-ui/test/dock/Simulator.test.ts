@@ -68,7 +68,7 @@ describe("a policy the log has seen (DVISL-05)", () => {
       (button) => button.getAttribute("aria-pressed") === "true",
     );
     expect(pressed).toHaveLength(1);
-    const clocks = dock.within.queryAllByRole("button", /clock$/);
+    const clocks = dock.within.queryAllByRole("button", / clock$/);
     expect(clocks.map((button) => button.getAttribute("aria-pressed")).sort()).toEqual(["false", "true"]);
   });
 
@@ -207,7 +207,7 @@ describe("pinning from the Simulator (ADR-QD-247, DVPOL-01)", () => {
   it("puts Pin question after what if, pins the form on a press, announces it and lists it in the Pins tab", async () => {
     const dock = await openSimulator([stored("e1", 1)]);
     const order = Array.from(one(dock, "qadi-simulator").querySelectorAll("button")).map((node) => node.textContent);
-    expect(order.indexOf(dockText.pins.pinQuestion)).toBe(order.indexOf("what if") + 1);
+    expect(order.indexOf(dockText.pins.pinQuestion)).toBe(order.indexOf("What if") + 1);
     expect(maybe(dock, "qadi-simulator-editing")).toBeNull();
     expect(maybe(dock, "qadi-simulator-update-pin")).toBeNull();
 

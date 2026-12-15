@@ -133,7 +133,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
       reached.push((who?.label ?? "").trim());
       return who?.role === "tab" && (who.label ?? "").trim() === WHY_NOT;
     });
-    expect(reached, "Tab reaches replay in simulator").toContain("replay in simulator");
+    expect(reached, "Tab reaches Replay in simulator").toContain("Replay in simulator");
     expect(reached, "Tab reaches Pin question").toContain(dockText.pins.pinQuestion);
     if (test.info().project.name === "development") expect(reached, "the chip's action is reached").toContain(dockText.joins.copyTrace);
     else await expect(dock(page).getByTestId("qadi-inspector-trace-chip"), "no chip in production").toHaveCount(0);

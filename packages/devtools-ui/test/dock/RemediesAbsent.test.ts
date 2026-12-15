@@ -93,7 +93,7 @@ const painted = (dock: MountedDock): string => dock.root.querySelector(".qd-root
 
 /** Replays the selected denial into the Simulator and runs its what-if sweep. */
 const sweepWhatIf = async (dock: MountedDock): Promise<void> => {
-  await inAct(() => dock.within.getByRole("button", "replay in simulator").click());
+  await inAct(() => dock.within.getByRole("button", "Replay in simulator").click());
   await inAct(() => dock.root.querySelector<HTMLElement>("[data-testid=qadi-simulator-sweep]")?.click());
   await inAct(() => vi.waitFor(() => expect(dock.root.querySelector("[data-testid=qadi-whatif]")).not.toBeNull()));
 };

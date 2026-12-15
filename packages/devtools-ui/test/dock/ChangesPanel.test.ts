@@ -88,7 +88,7 @@ describe("clear view clears the comparison with the rows (BEH-QD-988)", () => {
     const dock = await compared(deniedThenAllowed());
 
     await goTo(dock, /^Log/);
-    await inAct(() => dock.within.getByRole("button", "clear view").click());
+    await inAct(() => dock.within.getByRole("button", "Clear view").click());
     await goTo(dock, /^Changes/);
 
     expect(dock.root.querySelector("[data-testid=qadi-changes-empty] .qd-card-title")?.textContent).toBe("No comparison yet.");

@@ -91,14 +91,14 @@ describe("the Guards tab, with and without what it reads (DVISL-05)", () => {
     expect(byTestId(tab, "qadi-highlight")[0]?.textContent).toBe("highlight 2");
   });
 
-  it("names the hydration block's state, and offers invalidate all only when the host gave one", async () => {
+  it("names the hydration block's state, and offers Invalidate all only when the host gave one", async () => {
     const invalidate = vi.fn();
     const { dock } = await openGuards([], { onInvalidate: invalidate });
     const tab = panel(dock.root);
 
     expect(byTestId(tab, "qadi-hydration")).toHaveLength(1);
     const button = byTestId(tab, "qadi-invalidate")[0];
-    expect(button?.textContent).toBe("invalidate all");
+    expect(button?.textContent).toBe("Invalidate all");
 
     await inAct(() => button?.click());
 

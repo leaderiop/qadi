@@ -39,7 +39,7 @@ const holdDraft = async (page: Page): Promise<void> => {
   const text = await json.inputValue();
   expect(text, "the page's policy asks doc:read").toContain("read");
   await json.fill(text.replaceAll("read", "write"));
-  await dock(page).getByRole("button", { name: "load", exact: true }).click();
+  await dock(page).getByRole("button", { name: "Load", exact: true }).click();
   await dock(page).getByRole("button", { name: "Tree", exact: true }).click();
   await expect(dock(page).getByRole("button", { name: "Diff", exact: true })).not.toHaveAttribute("aria-disabled", "true");
 };

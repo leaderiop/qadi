@@ -225,9 +225,9 @@ describe("Pin question in the actions row (ADR-QD-247, DVPOL-01)", () => {
   const actions = (dock: MountedDock): ReadonlyArray<string> =>
     Array.from(dock.root.querySelectorAll<HTMLElement>("[data-testid=qadi-inspector] > .qd-sim-row button")).map((node) => node.textContent ?? "");
 
-  it("follows replay in simulator, pins the decision with its origin, announces it and keeps focus on the button", async () => {
+  it("follows Replay in simulator, pins the decision with its origin, announces it and keeps focus on the button", async () => {
     const dock = await selectedDock();
-    expect(actions(dock)).toEqual(["replay in simulator", dockText.pins.pinQuestion]);
+    expect(actions(dock)).toEqual(["Replay in simulator", dockText.pins.pinQuestion]);
     const control = dock.root.querySelector<HTMLElement>("[data-testid=qadi-pin-entry]");
     if (control === null) throw new Error("no Pin question");
     await inAct(() => control.focus());

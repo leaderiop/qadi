@@ -357,7 +357,7 @@ function Controls(props: {
             aria-pressed={snapshot.clock === option}
             onClick={() => session.setClock(option)}
           >
-            {`${option} clock`}
+            {dockText.simulator.clocks[option]}
           </button>
         ))}
       </span>
@@ -369,7 +369,7 @@ function Controls(props: {
         data-testid="qadi-simulator-pairs"
         onClick={() => session.setPairs(!snapshot.pairs)}
       >
-        pairs
+        {dockText.simulator.pairs}
       </button>
       <button
         className="qd-button"
@@ -382,7 +382,7 @@ function Controls(props: {
           session.run("Run");
         }}
       >
-        run
+        {dockText.simulator.run}
       </button>
       <button
         className="qd-button"
@@ -395,7 +395,7 @@ function Controls(props: {
           session.run("Sweep");
         }}
       >
-        what if
+        {dockText.simulator.whatIf}
       </button>
       <PinButtons buttons={buttons} pins={pins} announce={announce} />
 

@@ -7,10 +7,10 @@
  * text nodes. A sentence is built from the values it is given and nothing else, so a time arrives already
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
- * Only what the Log toolbar's toggle and clear, the Simulator's run announcements, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons, the Simulator and shell labels stay with the island's views of them.
+ * Only what the Log toolbar's toggle and clear, the Simulator's run announcements and toolbar buttons, the Policies explorer's buttons, the Guards tab's invalidate button, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons and the shell labels stay with the island's views of them.
  */
-import type { Resource } from "@qadi/core";
+import type { EvaluationClock, Resource } from "@qadi/core";
 import { CausedBy } from "./CommandIndex.ts";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 import type { NodeStatus } from "./Inspect.ts";
@@ -27,7 +27,7 @@ interface CopySentences {
 }
 
 export interface DockText {
-  /** The Log toolbar's pause toggle, which reads `live` while the timeline follows and `paused` while it does not, and its clear. */
+  /** The Log toolbar's pause toggle, which reads `Live` while the timeline follows and `Paused` while it does not, and its clear. */
   readonly log: {
     readonly live: string;
     readonly paused: string;
@@ -40,6 +40,24 @@ export interface DockText {
   readonly simulator: {
     readonly ran: (verdict: string, sweep: boolean) => string;
     readonly refused: (source: string) => string;
+    /** The Simulator toolbar's buttons: each clock, the pairs toggle, `Run` and `What if`, sentence case like every dock button. */
+    readonly clocks: { readonly [K in EvaluationClock]: string };
+    readonly pairs: string;
+    readonly run: string;
+    readonly whatIf: string;
+    /** The What if table's toggle that keeps only the rows whose verdict changed. */
+    readonly onlyChanged: string;
+  };
+  /** The Policies explorer's buttons: preview a simplification, cancel or apply it, and load the JSON box's policy. */
+  readonly explorer: {
+    readonly simplify: string;
+    readonly cancel: string;
+    readonly apply: string;
+    readonly load: string;
+  };
+  /** The Guards tab's button that hands the host's invalidate function every question it holds. */
+  readonly guards: {
+    readonly invalidateAll: string;
   };
   /** The Inspector's button that puts the selected decision's question in the Simulator. */
   readonly inspector: {
@@ -442,12 +460,19 @@ const fallback = (unshown: number): string =>
   `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
 
 export const dockText: DockText = {
-  log: { live: "live", paused: "paused", clearView: "clear view" },
+  log: { live: "Live", paused: "Paused", clearView: "Clear view" },
   simulator: {
     ran: (verdict, sweep) => `${sweep ? "What if" : "Simulation"} finished: ${verdict}.`,
     refused: (source) => `Nothing was run: ${source} cannot be used.`,
+    clocks: { live: "Live clock", deterministic: "Deterministic clock" },
+    pairs: "Pairs",
+    run: "Run",
+    whatIf: "What if",
+    onlyChanged: "Only what changed",
   },
-  inspector: { replayInSimulator: "replay in simulator" },
+  explorer: { simplify: "Simplify", cancel: "Cancel", apply: "Apply", load: "Load" },
+  guards: { invalidateAll: "Invalidate all" },
+  inspector: { replayInSimulator: "Replay in simulator" },
   strip: {
     stream: {
       connecting: "stream · connecting",
@@ -636,7 +661,7 @@ export const dockText: DockText = {
       inlinePolicy: "The Simulator's policy (inline)",
       candidates: "candidates",
       declaredRoles: "Declared roles",
-      noRole: "no role",
+      noRole: "No role",
       typedSubjects: "typed subjects",
       subjectHeading: "subject",
       subjectId: "id",

@@ -23,7 +23,7 @@ import * as Option from "effect/Option";
 import { useEffect, useRef } from "react";
 import type { ReactElement, ReactNode } from "react";
 import type { GateInstance } from "@qadi/core";
-import { GatesView, HydrationDropsView, QuestionsView, displayOfGateState, policyLabel } from "@qadi/devtools";
+import { GatesView, HydrationDropsView, QuestionsView, displayOfGateState, dockText, policyLabel } from "@qadi/devtools";
 import type { DockModel, GateGroup, HydrationView, QuestionRow, Timeline } from "@qadi/devtools";
 import { Locatability, locatability } from "../../lens/Geometry.ts";
 import type { IslandSessions } from "../../Mount.ts";
@@ -312,7 +312,7 @@ const hydrationBlock: (view: HydrationView) => ReactNode = Match.type<HydrationV
   }),
 );
 
-/** The Guards tab: the registry's note, the flagged groups, the questions, the hydration block and `invalidate all`. */
+/** The Guards tab: the registry's note, the flagged groups, the questions, the hydration block and `Invalidate all`. */
 export function QuestionsPanel({ model, sessions, grid }: QuestionsPanelProps): ReactElement {
   const read = useStore(model.questions);
   const lens = useStore(model.lens);
@@ -350,7 +350,7 @@ export function QuestionsPanel({ model, sessions, grid }: QuestionsPanelProps): 
 
       {invalidate === undefined ? null : (
         <button className="qd-button" type="button" data-testid="qadi-invalidate" onClick={() => invalidate()}>
-          invalidate all
+          {dockText.guards.invalidateAll}
         </button>
       )}
     </div>

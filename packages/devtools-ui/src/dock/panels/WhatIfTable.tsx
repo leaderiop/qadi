@@ -14,7 +14,7 @@
 import * as Match from "effect/Match";
 import { useState } from "react";
 import type { ReactElement } from "react";
-import { isChanged, verdictOfOutcome } from "@qadi/devtools";
+import { dockText, isChanged, verdictOfOutcome } from "@qadi/devtools";
 import type { Comparison, SimulationEdit, WhatIfReport, WhatIfRow } from "@qadi/devtools";
 import type { VerdictChanged } from "@qadi/core";
 import {
@@ -135,7 +135,7 @@ export function WhatIfTable({ report }: WhatIfTableProps): ReactElement {
           data-testid="qadi-whatif-only-changed"
           onClick={() => setOnlyChanged(!onlyChanged)}
         >
-          only what changed
+          {dockText.simulator.onlyChanged}
         </button>
         <span className="qd-muted qd-small" data-testid="qadi-whatif-count">
           {variationCountText(report)}

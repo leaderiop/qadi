@@ -85,7 +85,7 @@ export interface MountDevtoolsOptions {
   readonly diagnostics?: DockModelInputs["diagnostics"];
   /** The application's own resolvers, for the simulator's `Live` source; opt-in, since it is the one way the dock performs I/O. */
   readonly ports?: DockModelInputs["ports"];
-  /** Usually the host's invalidate function; the Guards tab offers `invalidate all` while one is held. */
+  /** Usually the host's invalidate function; the Guards tab offers `Invalidate all` while one is held. */
   readonly onInvalidate?: (() => void) | undefined;
   /** How many log rows to keep; defaults to the timeline's own bound. */
   readonly capacity?: DockModelInputs["capacity"];

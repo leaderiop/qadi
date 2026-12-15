@@ -99,7 +99,7 @@ export interface IslandSessions {
   readonly joins: Joins;
   /** Parent names `resolveRoleGraph` dropped, as the host last handed them; the Roles tab says so. */
   readonly unknownParents: ReadableStore<ReadonlyArray<string> | undefined>;
-  /** The host's invalidate function as last handed; the Guards tab offers `invalidate all` while it is held. */
+  /** The host's invalidate function as last handed; the Guards tab offers `Invalidate all` while it is held. */
   readonly onInvalidate: ReadableStore<(() => void) | undefined>;
   /** The host's `testExport` option as last handed; read when an export starts, never by the page (ADR-QD-247). */
   readonly testExport: ReadableStore<MountDevtoolsOptions["testExport"]>;

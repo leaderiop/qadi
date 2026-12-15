@@ -95,7 +95,7 @@ describe("the form's open rule", () => {
     expect(form?.policy.selected).toBe("0");
     expect(form?.candidates.roles).toEqual([
       { key: "Role:role:editor", text: "editor", on: true },
-      { key: "NoRole:no-role", text: "no role", on: false },
+      { key: "NoRole:no-role", text: "No role", on: false },
     ]);
     expect(form?.candidates.typed.subjects).toEqual([{ id: "alice", fields: [] }]);
     expect(form?.actions.chips).toEqual([{ text: "read", remove: "Remove read" }]);

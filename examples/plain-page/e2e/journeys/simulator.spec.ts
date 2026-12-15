@@ -109,20 +109,20 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
       await expect(dock(page).getByTestId("qadi-faults-toggle")).toHaveCount(0);
     }
 
-    await tabTo(page, journey, button(page, "live clock"), "live clock");
-    await tabTo(page, journey, button(page, "deterministic clock"), "deterministic clock");
-    await toggle(page, journey, "Enter", "deterministic clock", true);
-    await expect(button(page, "live clock")).toHaveAttribute("aria-pressed", "false");
+    await tabTo(page, journey, button(page, "Live clock"), "Live clock");
+    await tabTo(page, journey, button(page, "Deterministic clock"), "Deterministic clock");
+    await toggle(page, journey, "Enter", "Deterministic clock", true);
+    await expect(button(page, "Live clock")).toHaveAttribute("aria-pressed", "false");
     await page.keyboard.press("Shift+Tab");
-    await expect(button(page, "live clock")).toBeFocused();
+    await expect(button(page, "Live clock")).toBeFocused();
     await journey.step("Shift+Tab to live clock");
-    await toggle(page, journey, "Space", "live clock", true);
-    await tabTo(page, journey, button(page, "deterministic clock"), "deterministic clock");
-    await tabTo(page, journey, button(page, "pairs"), "pairs");
-    await toggle(page, journey, "Enter", "pairs", true);
-    await toggle(page, journey, "Space", "pairs", false);
-    await tabTo(page, journey, button(page, "run"), "run");
-    await tabTo(page, journey, button(page, "what if"), "what if");
+    await toggle(page, journey, "Space", "Live clock", true);
+    await tabTo(page, journey, button(page, "Deterministic clock"), "Deterministic clock");
+    await tabTo(page, journey, button(page, "Pairs"), "Pairs");
+    await toggle(page, journey, "Enter", "Pairs", true);
+    await toggle(page, journey, "Space", "Pairs", false);
+    await tabTo(page, journey, button(page, "Run"), "Run");
+    await tabTo(page, journey, button(page, "What if"), "What if");
     await tabTo(page, journey, button(page, dockText.pins.pinQuestion), dockText.pins.pinQuestion);
     // `Update pin` is drawn only for a form opened from a pin (J-PINS reaches it).
     await expect(button(page, dockText.pins.updatePin)).toHaveCount(0);
@@ -177,22 +177,22 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await journey.step("Tab past the fixtures to the separator");
 
     // run: a denial (carol holds no role and the team list is empty), said once in the polite region (ledger L-108).
-    await pressUntil(page, journey, "Shift+Tab", "run", named("run"));
+    await pressUntil(page, journey, "Shift+Tab", "Run", named("Run"));
     await page.keyboard.press("Enter");
     const result = dock(page).getByTestId("qadi-simulator-result");
     await expect(result).toBeVisible();
     await expect(result.locator(".qd-verdict").first()).toHaveText(/deny/i);
-    await expect(button(page, "run")).toBeFocused();
+    await expect(button(page, "Run")).toBeFocused();
     await polite.heard(dockText.simulator.ran(dockText.verdicts.Deny, false));
     await journey.step("Enter on run shows the result");
     await journey.scanned("the Simulator's result");
 
     // what if: under the remedies grant, the remedy rows and the footnote, read and never focused.
-    await tabTo(page, journey, button(page, "what if"), "what if");
+    await tabTo(page, journey, button(page, "What if"), "What if");
     await page.keyboard.press("Enter");
     const sweep = dock(page).getByTestId("qadi-whatif");
     await expect(sweep).toBeVisible();
-    await expect(button(page, "what if")).toBeFocused();
+    await expect(button(page, "What if")).toBeFocused();
     await polite.heard(dockText.simulator.ran(dockText.verdicts.Deny, true));
     await journey.step("Enter on what if shows the sweep");
     const rows = sweep.getByTestId("qadi-whatif-row");
@@ -211,7 +211,7 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
     await journey.step(`Enter on ${dockText.pins.pinQuestion}`);
 
     // only what changed: past the cards to the sweep's toggle, which filters the rows and keeps focus; then the panel ends.
-    const onlyChanged = "only what changed";
+    const onlyChanged = "Only what changed";
     await pressUntil(page, journey, "Tab", onlyChanged, named(onlyChanged));
     const all = await rows.count();
     await toggle(page, journey, "Enter", onlyChanged, true);
@@ -238,11 +238,11 @@ test.describe("J-SIM: the Simulator by keyboard (DVVER-01)", () => {
       await expect(fail).toHaveAttribute("aria-pressed", "true");
       await journey.step("Enter on Fail for AttributeResolver");
       await journey.scanned("a fault armed on the attribute port");
-      await pressUntil(page, journey, "Shift+Tab", "run", named("run"));
+      await pressUntil(page, journey, "Shift+Tab", "Run", named("Run"));
       await page.keyboard.press("Enter");
       await expect(result.locator(".qd-verdict").first()).toHaveText(/error/i);
       await expect(dock(page).getByTestId("qadi-simulator-error")).toContainText("AttributeResolveError");
-      await expect(button(page, "run")).toBeFocused();
+      await expect(button(page, "Run")).toBeFocused();
       await polite.heard(dockText.simulator.ran(dockText.verdicts.Error, false));
       await journey.step("Enter on run fails under the armed fault");
       await journey.scanned("a failed run's result");

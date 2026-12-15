@@ -18,9 +18,43 @@ describe("the dock's own words are built from the values they are given", () => 
     expect(dockText.page.fallback(1200)).toBe("1,200 components could not be shown as they were");
   });
 
+  it("every dock button word is sentence case, as the review's button-case finding asks (L-122)", () => {
+    const words = [
+      ...Object.values(dockText.log),
+      dockText.inspector.replayInSimulator,
+      ...Object.values(dockText.simulator.clocks),
+      dockText.simulator.pairs,
+      dockText.simulator.run,
+      dockText.simulator.whatIf,
+      dockText.simulator.onlyChanged,
+      ...Object.values(dockText.explorer),
+      dockText.guards.invalidateAll,
+      dockText.access.form.noRole,
+    ];
+    expect(words).toEqual([
+      "Live",
+      "Paused",
+      "Clear view",
+      "Replay in simulator",
+      "Live clock",
+      "Deterministic clock",
+      "Pairs",
+      "Run",
+      "What if",
+      "Only what changed",
+      "Simplify",
+      "Cancel",
+      "Apply",
+      "Load",
+      "Invalidate all",
+      "No role",
+    ]);
+    for (const word of words) expect(word, word).toMatch(/^[A-Z][^A-Z]*$/);
+  });
+
   it("the Log toolbar's toggle and clear, the Inspector's replay and the strip's stream item are worded here, as the panels paint them", () => {
-    expect(dockText.log).toEqual({ live: "live", paused: "paused", clearView: "clear view" });
-    expect(dockText.inspector.replayInSimulator).toBe("replay in simulator");
+    expect(dockText.log).toEqual({ live: "Live", paused: "Paused", clearView: "Clear view" });
+    expect(dockText.inspector.replayInSimulator).toBe("Replay in simulator");
     const { stream } = dockText.strip;
     expect([stream.connecting, stream.connected, stream.refused(403), stream.reconnecting]).toEqual([
       "stream · connecting",
@@ -224,7 +258,7 @@ describe("the Access tab's labels are the UI-SPEC's (ADR-QD-248, BEH-QD-1022)", 
       "The Simulator's policy (inline)",
       "candidates",
       "Declared roles",
-      "no role",
+      "No role",
       "typed subjects",
       "Add subject",
       "Add the Simulator's subject",

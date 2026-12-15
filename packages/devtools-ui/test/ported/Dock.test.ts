@@ -142,18 +142,18 @@ describe("the dock", () => {
   it("pauses and resumes", async () => {
     const dock = await mountOpen([decisionRecord({ evaluationId: "a", at: 100 })]);
 
-    await click(dock.within.getByRole("button", "live"));
-    assert.isNotNull(dock.within.getByRole("button", "paused"));
+    await click(dock.within.getByRole("button", "Live"));
+    assert.isNotNull(dock.within.getByRole("button", "Paused"));
 
-    await click(dock.within.getByRole("button", "paused"));
-    assert.isNotNull(dock.within.getByRole("button", "live"));
+    await click(dock.within.getByRole("button", "Paused"));
+    assert.isNotNull(dock.within.getByRole("button", "Live"));
   });
 
   it("clearing empties the view", async () => {
     const dock = await mountOpen([decisionRecord({ evaluationId: "a", at: 100 })]);
     assert.strictEqual(bodyRows(dock).length, 1);
 
-    await click(dock.within.getByRole("button", "clear view"));
+    await click(dock.within.getByRole("button", "Clear view"));
 
     assert.strictEqual(bodyRows(dock).length, 0);
     const cleared = explanationText(dock.model.explanation.getSnapshot());

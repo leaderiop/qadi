@@ -156,7 +156,7 @@ test.describe("J-POLICIES: the rail, the views, the diff, the replay and coverag
     await expect(json).toHaveValue(text.replace('"action":"read"', '"action":"write"'));
     await expect(json).toBeFocused();
     await journey.step("the draft typed into Policy JSON");
-    await pressUntil(page, journey, "Tab", "load", named("load"));
+    await pressUntil(page, journey, "Tab", "Load", named("Load"));
     await page.keyboard.press("Enter");
     await expect(button(page, dockText.diff.diff)).not.toHaveAttribute("aria-disabled", "true");
     await journey.step("Enter on load holds the draft");

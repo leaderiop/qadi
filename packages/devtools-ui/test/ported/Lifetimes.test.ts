@@ -79,7 +79,7 @@ describe("a dock's timeline across the mount's lifecycle", () => {
     const source = sourceOf([decisionRecord({ evaluationId: "a", at: 100 })]);
     const first = await inAct(() => mountDock({ source }));
     await openDock(first);
-    await inAct(() => first.within.getByRole("button", "live").click());
+    await inAct(() => first.within.getByRole("button", "Live").click());
     assert.isTrue(first.model.timeline.isPaused());
 
     await inAct(() => first.handle.unmount());
@@ -87,7 +87,7 @@ describe("a dock's timeline across the mount's lifecycle", () => {
     await openDock(second);
 
     assert.isFalse(second.model.timeline.isPaused());
-    assert.isNotNull(second.within.getByRole("button", "live"));
+    assert.isNotNull(second.within.getByRole("button", "Live"));
   });
 });
 

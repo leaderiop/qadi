@@ -49,7 +49,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     // The question is read on the model's interval: the enumeration waits until the tab has drawn it and its two guards.
     const highlight = button(panel, "highlight 2");
     const show = button(panel, "Show decision");
-    const invalidate = button(panel, "invalidate all");
+    const invalidate = button(panel, "Invalidate all");
     await expect(highlight).toBeVisible();
     await expect(panel.getByTestId("qadi-instance")).toHaveCount(2);
     await expect(show).toHaveCount(1);
@@ -58,7 +58,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
 
     const stops = await walkStops(page, journey, "Guards");
     const names = await stops.evaluate((all) => all.map((element) => (element.getAttribute("aria-label") ?? element.textContent ?? "").trim()));
-    expect(names.slice(1), "the Guards tabpanel's stops after itself, in DOM order").toEqual(["highlight 2", "Show decision", "invalidate all"]);
+    expect(names.slice(1), "the Guards tabpanel's stops after itself, in DOM order").toEqual(["highlight 2", "Show decision", "Invalidate all"]);
     expect(await stops.evaluate((all) => all.filter((element) => element.closest('[role="note"]') !== null).length), "no stop is a note").toBe(0);
     expect(
       await panel.evaluate((node) =>
@@ -68,7 +68,7 @@ test.describe("J-GUARDS: the Guards tab by keyboard, enumerated (DVVER-01)", () 
     ).toBe(0);
 
     // invalidate all: the page's invalidate runs, and focus stays.
-    await backTo(page, journey, invalidate, "invalidate all");
+    await backTo(page, journey, invalidate, "Invalidate all");
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("linked-action")).toHaveAttribute("data-invalidated", "1");
     await expect(invalidate).toBeFocused();

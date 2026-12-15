@@ -113,12 +113,12 @@ function Toolbar(props: {
           data-testid="qadi-simplify"
           onClick={() => session.setPreviewing(!simplification.previewing)}
         >
-          {simplification.previewing ? "cancel" : "simplify"}
+          {simplification.previewing ? dockText.explorer.cancel : dockText.explorer.simplify}
         </button>
 
         {simplification.previewing ? (
           <button className={on(false)} type="button" onClick={() => session.apply()}>
-            apply
+            {dockText.explorer.apply}
           </button>
         ) : null}
 
@@ -225,7 +225,7 @@ function JsonView({ snapshot, session }: { readonly snapshot: Showing; readonly 
       />
       <div className="qd-explorer-toolbar">
         <button className={on(false)} type="button" onClick={() => session.load()} data-testid="qadi-policy-load">
-          load
+          {dockText.explorer.load}
         </button>
         {snapshot.json.refusal === undefined ? null : (
           <span className="qd-ink--error" data-testid="qadi-policy-json-error">

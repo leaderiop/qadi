@@ -102,7 +102,7 @@ export interface InspectorProps {
 /**
  * The Inspector's tab: the selected decision, or the sentence that says why there is none.
  *
- * `replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
+ * `Replay in simulator` is absent rather than inert on a row that cannot be replayed: a disabled button on
  * an orphan invites a click that explains nothing, where no button at all is answered by the panel beside it.
  */
 export function Inspector({ model, idBase, announce, focusPanel, page, exporter, joins }: InspectorProps): ReactElement {
