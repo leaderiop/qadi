@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-242                                                       |
-> | Revision       | 1.11                                                               |
+> | Revision       | 1.12                                                               |
 > | Effective Date | 2026-12-05                                                         |
 > | Status         | Accepted — amends ADR-QD-099, ADR-QD-173, ADR-QD-193, ADR-QD-053, ADR-QD-047, ADR-QD-241; amended 2026-12-07 (ADR-QD-245: the `#mount` condition and the reading wrappers); amended 2026-12-07 (ADR-QD-246: the `effect-ui/` import row and the `#timeTravel` condition); amended 2026-12-08 (ADR-QD-247: a second page-storage key); amended 2026-12-10 (ADR-QD-248: the Access tab and the `dock-panel-words` rule); amended 2026-12-10 (ADR-QD-248: the `#sandbox` condition and the `sandbox/` and `banner/` import rows); amended 2026-12-14 (ADR-QD-251: the carried known gap judged against the large-feed benchmark) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.11 (2026-12-14): Note: the known gap carried to the large-feed benchmark is judged in ADR-QD-251's Measured section; the rate_500 frame p95 passes there in run 2 (CCR-QD-608)<br>1.10 (2026-12-10): Note: amended by ADR-QD-248, the #sandbox condition, the sandbox/ and banner/ import rows and the effect-ui/ row's reach to the @qadi/effect-ui root (CCR-QD-565)<br>1.9 (2026-12-10): Note: amended by ADR-QD-248, the Access tab and the dock-panel-words rule (CCR-QD-568)<br>1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
+> | Change History | 1.12 (2026-12-15): Reconciled with the code: the shell's fixed position is the pill's and the dock's (section 6), and an as-built note names the island's later names (section 7) (CCR-QD-622)<br>1.11 (2026-12-14): Note: the known gap carried to the large-feed benchmark is judged in ADR-QD-251's Measured section; the rate_500 frame p95 passes there in run 2 (CCR-QD-608)<br>1.10 (2026-12-10): Note: amended by ADR-QD-248, the #sandbox condition, the sandbox/ and banner/ import rows and the effect-ui/ row's reach to the @qadi/effect-ui root (CCR-QD-565)<br>1.9 (2026-12-10): Note: amended by ADR-QD-248, the Access tab and the dock-panel-words rule (CCR-QD-568)<br>1.8 (2026-12-08): Note: amended by ADR-QD-247, a second page-storage key and sessionStorage under the on-demand mount (CCR-QD-561)<br>1.7 (2026-12-07): Note: amended by ADR-QD-246, the effect-ui import row and the #timeTravel condition (CCR-QD-557)<br>1.6 (2026-12-07): Note: amended by ADR-QD-245 (CCR-QD-551)<br>1.5 (2026-12-06): Owner decisions 2026-12-06 (CCR-QD-544): the shell host is position: fixed and only the lens overlay is a popover (section 6 and Host modals amended); the pill's one text node is qadi, its glyph, counts and chord are generated content, and its accessible name is Qadi devtools: counts. Open with chord.<br>1.4 (2026-12-06): records the host-modal behaviour measured in Chromium, and the findings of the plain-page run (CCR-QD-544)<br>1.3 (2026-12-06): records the spike's measurements, the verdict (react) and the renderer's import set (CCR-QD-544)<br>1.2 (2026-12-06): records the peer-range probe gate 14 runs and why the separate package stands (CCR-QD-544)<br>1.1 (2026-12-06): the pre-stated surface list also names gateLinkReason and explanationTopOf (CCR-QD-544)<br>1.0 (2026-12-05): accepted, with the spike's criteria and decision rule pre-registered before any spike code (CCR-QD-544) |
 
 ---
 
@@ -186,11 +186,17 @@ Rejected, each for its own reason:
   (`element.style.setProperty`), which a content security policy does not govern.
 - **No style leaks in or out.** `:host { all: initial; }`, the root restates its font, colour, line height, box sizing and
   colour scheme, sizes are `px` and never `rem`, and the island writes no global style.
-- **The top layer.** The shell host is `position: fixed` at the maximum `z-index`, and the lens overlay's host is a `popover="manual"`
+- **The top layer.** The shell's two boxes, the pill (`.qd-pill`) and the open dock (`.qd-dock`), are `position: fixed` at the
+  maximum `z-index` inside the root, and the host element they sit in takes no position of its own; the lens overlay's host is a `popover="manual"`
   shown with `showPopover()` where the platform has it, so the overlay paints above host content without a z-index contest. A host
   modal opened with `showModal()` makes the dock inert until it closes, whichever of the two the shell is: that is the host's choice,
   measured in Chromium and recorded under "Host modals" below. (Revision 1.4 amends this bullet: it once made the shell host a
   popover as well, which the build never did and the measurement shows would not have kept the dock operable.)
+
+> Superseded 2026-12-15 (CCR-QD-622): "The shell host is `position: fixed` at the maximum `z-index`". The host element `mountIsland`
+> creates (`packages/devtools-ui/src/Mount.ts`) carries no style; the fixed position and the maximum `z-index` are the `.qd-pill`
+> and `.qd-dock` rules of `packages/devtools-ui/src/styles/Stylesheet.ts`. "Host modals" below keeps the owner's wording of the
+> same decision: the shell is not a popover.
 
 Rejected: a fixed `z-index` alone, which loses to any host modal in the top layer; making the dock a modal, which would trap the
 host.
@@ -232,6 +238,12 @@ The names of the new package: `mountDevtools`, `MountDevtoolsOptions`, `Devtools
 
 Any addition a later plan of the phase records joins this list, and the surface comparison at the end of the phase
 (`scripts/surface-diff.mjs`) must equal it.
+
+*As built (2026-12-15, CCR-QD-622).* The lists above are the phase's pre-statement and stay as written. Later phases added to the new
+package: `DevtoolsLoad` at the root ([ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md)),
+and `devtoolsTimeTravel`, `DevtoolsTimeTravel` and `TimeTravelOptions` at `./effect-ui`
+([ADR-QD-246](./246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md)). `spec/overview.md`'s
+`@qadi/devtools-ui` rows name the current surface.
 
 ### 8. Amendments to older records
 
