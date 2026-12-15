@@ -330,3 +330,43 @@ describe("a command that changes nothing publishes nothing", () => {
     }
   });
 });
+
+/** Counts reads of every entry's evaluation id from here on: a read is a per-entry walk. */
+const countIdReads = (entries: ReadonlyArray<TimelineEntry>): { reads: number } => {
+  const seen = { reads: 0 };
+  for (const entry of entries) {
+    const id = entry.evaluationId;
+    Object.defineProperty(entry, "evaluationId", {
+      get: () => {
+        seen.reads += 1;
+        return id;
+      },
+    });
+  }
+  return seen;
+};
+
+describe("a new timeline costs no walk the view does not need (128-25 profile)", () => {
+  it("shows the store's paired rows as they are while nothing is filtered, not a filtered copy", () => {
+    const { session } = make();
+    const next = fold([allowRecord("pair", 100, "Server"), allowRecord("other", 500)]);
+    const paired = pairedEntries(next);
+    session.setTimeline(next, paired);
+    assert.strictEqual(session.getSnapshot().rows, paired);
+  });
+
+  it("filters a held row by its search text without building that text again", () => {
+    const { session } = make();
+    session.setFilters({ ...noFilters, text: "alice" });
+    const next = ingestAll(timeline, [allowRecord("later", 500)]);
+    const paired = pairedEntries(next);
+    const seen = countIdReads(timeline.entries);
+    session.setTimeline(next, paired);
+    const reads = seen.reads;
+    assert.deepStrictEqual(
+      session.getSnapshot().rows.map((row) => row.entry.evaluationId),
+      ["pair", "pair", "later"],
+    );
+    assert.strictEqual(reads, 0);
+  });
+});

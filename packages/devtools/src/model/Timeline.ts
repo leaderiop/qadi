@@ -331,6 +331,13 @@ export const ingestAll = (self: Timeline, records: ReadonlyArray<StoredRecord>):
   ingestMany(self, records).timeline;
 
 /**
+ * Each entry's key, built once: an entry is immutable, and the grid, the selection and the Changes tab read the key of
+ * every held entry on every update, which built a string per entry per frame (128-25's profile). Weak, so it lives as
+ * long as the entry does.
+ */
+const entryKeys = new WeakMap<TimelineEntry, string>();
+
+/**
  * A stable identity for one row.
  *
  * The same three fields the timeline dedupes on, and for the same reason: not
@@ -339,8 +346,13 @@ export const ingestAll = (self: Timeline, records: ReadonlyArray<StoredRecord>):
  * a row surviving a re-fold stays selected and one dropped by capacity can be
  * told apart from one that was never there.
  */
-export const entryKey = (entry: TimelineEntry): string =>
-  `${entry._tag}|${entry.environment}|${entry.evaluationId}|${entry.at}`;
+export const entryKey = (entry: TimelineEntry): string => {
+  const known = entryKeys.get(entry);
+  if (known !== undefined) return known;
+  const key = `${entry._tag}|${entry.environment}|${entry.evaluationId}|${entry.at}`;
+  entryKeys.set(entry, key);
+  return key;
+};
 
 /** Folds one record in, and returns the timeline that results: a batch of one. */
 export const ingest = (self: Timeline, stored: StoredRecord): Timeline => ingestAll(self, [stored]);

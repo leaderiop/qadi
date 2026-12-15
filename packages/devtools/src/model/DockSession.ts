@@ -19,7 +19,7 @@
  * The session's types are public through the model's `dock` member (ADR-QD-241); `makeDockSession`
  * is package-private (ADR-QD-099), and the dock model is the one thing that builds it.
  */
-import { applyFilters, environmentsOf, noFilters, type Filters } from "./Filters.ts";
+import { applyFilters, environmentsOf, isUnfiltered, noFilters, type Filters } from "./Filters.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
 import type { PairedEntry } from "./Pairing.ts";
 import { selectionOf, type Selection } from "./Selection.ts";
@@ -75,7 +75,9 @@ export const makeDockSession = (init: DockSessionInit): DockSession => {
   let counts = countsOf(timeline.entries);
   let environments = environmentsOf(timeline.entries);
 
+  // Unfiltered, the rows are the store's paired rows as they are: no walk of the timeline per update.
   const filtered = (): ReadonlyArray<PairedEntry> => {
+    if (isUnfiltered(filters)) return paired;
     const visible = new Set(applyFilters(timeline.entries, filters));
     return paired.filter((row) => visible.has(row.entry));
   };
