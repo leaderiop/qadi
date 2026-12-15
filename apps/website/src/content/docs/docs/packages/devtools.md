@@ -71,6 +71,67 @@ client's `url`. The router that serves `routes`, and the pairing with `<QadiDevt
 in [`@qadi/devtools-ui`](/docs/packages/devtools-ui/). `@qadi/http` is an optional peer of this package, used only by
 `./server`, so a headless consumer never loads it.
 
+### Every option
+
+Four options are required and have no default; the rest are optional, and each default is the closed one.
+
+| Option | Default | What it sets, and why |
+| ------ | ------- | --------------------- |
+| `environment` | required | The label the log writes on every record (as `makeDecisionLog` takes it), so a reader of several processes can tell whose decision a row is. |
+| `redact` | required | What every reader of the routes may see of a record's resource and subject attributes: `NO_REDACTION` or a `redaction(…)`. It has no default so that sending everything is a choice written in code, never an option left out. |
+| `permission` | required | The permission every mounted route is guarded by. It has no default because a route that serves authorization data is opened by a policy, never by an unset value. |
+| `deployment` | required | `"development"` mounts every route the options give; `"production"` mounts only the routes `allowInProduction` names. It is required so that no build reaches production behaviour, or development behaviour, by default. |
+| `allowInProduction` | required in production, refused in development | A non-empty list of routes, among `"decisions"`, `"backlog"`, `"permissions"`, `"diagnostics"`, `"remedies"`, `"whoCan"` and `"whyNot"`. It names exposure and never relaxes the guard, so a production server exposes nothing it did not name. |
+| `policy` | `hasPermission(permission)` | The guard's policy, for a host whose readers are decided by more than the one permission. |
+| `prefix` | none: the routes answer at `/__decisions` and its siblings | Where the routes are mounted; the browser's `url` is the same string. |
+| `capacity` | the log's own default, 500 | How many records the log keeps, an integer from 1 to 10,000, so one backlog answer stays bounded. |
+| `remedies` | absent: no `/__remedies` route, and the dock shows no remedy | `{ permission, policy? }`, the grant that lets a viewer see remedies; its policy defaults to the read policy and the remedies permission together. A remedy is a recipe for gaining access, so reading decisions never grants it. |
+| `whoCan` | absent: no `/__who-can` route, and the Access tab offers no Who can view and no directory subjects | `{ permission, policy? }`, the grant that lets a viewer list who a policy admits; the same default policy. Who-can is an enumeration oracle, so it has a permission of its own. |
+| `whyNot` | absent: no `/__why-not` route, and `qadi mcp`'s `explain` answers its why-not section `NotGranted` | `{ permission, policy? }`, the grant that lets an agent ask why a question was denied; the same default policy. Why-not shows what a policy requires, so an agent gets it only behind its own grant. The dock reads no grant for it: a reader of decisions already holds every record's policy. |
+| `cors` | absent: no CORS header is sent | `{ origins, credentials? }`, the exact origins that may read the routes from another origin, and whether a session cookie may cross with them. Absent, a page on another origin reads nothing, which is the safe default. |
+| `reauth` | every 60 seconds | `{ interval }`, or `"off"`. An open decision stream re-extracts its subject and re-checks the guard on that interval and ends when the check fails, so a revoked viewer's stream ends within a minute. |
+| `services` | absent: the diagnostics reading reports the wiring as not handed | The host's layer, whose wiring (which ports are provided, and by what) the diagnostics route reports. |
+
+`remedies`, `whoCan` and `whyNot` each take a permission that must differ from the read `permission`: an equal one would give
+every reader the grant, so the call throws `@qadi/http`'s `DevtoolsPermissionShared`. In production each grant's route is
+mounted only when `allowInProduction` names it as well, and naming it without its option throws at the call.
+
+One call with every option, for a production server that exposes all seven routes:
+
+```typescript
+import * as Layer from "effect/Layer";
+import { ResourceRedaction, allOf, hasPermission, hasRole, labeled, permission, redaction } from "@qadi/core";
+import type { AttributeResolver } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+/** The layer the application evaluates with, whose wiring the diagnostics route reports. */
+declare const appLayer: Layer.Layer<AttributeResolver>;
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+const explorer = permission("devtools", "who-can");
+const explainer = permission("devtools", "why-not");
+
+export const server = devtoolsServer({
+  environment: "App",
+  // Readers see a resource's id and nothing else of it, and no subject attribute.
+  redact: redaction({ resource: ResourceRedaction.IdOnly(), subjectAttributes: "Dropped" }),
+  permission: viewer,
+  // Replaces `hasPermission(viewer)`: only an on-call engineer who holds the permission reads the routes.
+  policy: labeled("may read devtools", allOf([hasPermission(viewer), hasRole("on-call")])),
+  deployment: "production",
+  allowInProduction: ["decisions", "backlog", "permissions", "diagnostics", "remedies", "whoCan", "whyNot"],
+  prefix: "/api",
+  capacity: 2_000,
+  remedies: { permission: verifier },
+  whoCan: { permission: explorer },
+  whyNot: { permission: explainer },
+  cors: { origins: ["https://admin.example.com"], credentials: true },
+  reauth: { interval: "30 seconds" },
+  services: appLayer,
+});
+```
+
 ### The remedies grant
 
 A remedy is a recipe for gaining access, so the dock shows one only to a viewer the server says may see it.
