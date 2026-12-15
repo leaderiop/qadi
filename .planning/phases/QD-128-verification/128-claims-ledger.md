@@ -155,3 +155,4 @@ correction), or `historical` (already a blockquote or change-history entry, read
 | C-144 | spec/behaviors/37-devtools-presets.md | 624 | BEH-QD-970: the sentinel `qadi-dock-renderer` once in `src`, absent from every initial bundle | `packages/devtools-ui/src/dock/Renderer.tsx:91`; `scripts/check-bundle-sentinel.mjs` | true |
 | C-145 | spec/behaviors/37-devtools-presets.md | 655 | BEH-QD-971: under `style-src 'self'` the adopted sheet renders; the `<style>` fallback needs the nonce | `examples/plain-page/e2e/production.spec.ts`; `Stylesheet.test.ts` | true |
 | C-146 | spec/behaviors/37-devtools-presets.md | 13 | Change History entries 1.0 to 1.4 | the document's own history | historical |
+| C-147 | spec/behaviors/28-devtools-screens.md | 26 | The island note: the ten tabs are a tablist of Log … Pins, Access and Guards | `packages/devtools-ui/src/state/Tabs.ts` `TAB_ORDER` (eleven, `Sandbox` between Access and Guards) and `TAB_LABELS` | corrected 56dad7d6b |
