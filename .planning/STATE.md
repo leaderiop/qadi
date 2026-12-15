@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 31
+current_plan: 32
 status: executing
-stopped_at: Completed 128-30-PLAN.md
-last_updated: "2026-12-15T16:34:48.004Z"
+stopped_at: Completed 128-31-PLAN.md
+last_updated: "2026-12-15T16:55:29.614Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: f34acb785ded3123312956e01719868a1c17d76a
+state_head: 83e64e98b27d3c6093f6f5b91d5defe7ebec0688
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 262
+  completed_plans: 263
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 31
+Current Plan: 32
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1323,6 +1323,7 @@ Progress: [█████████░] 89%
 | Phase 128 P28 | 6 min | 3 tasks | 4 files |
 | Phase 128 P29 | 7 min | 3 tasks | 5 files |
 | Phase 128 P30 | 17 min | 3 tasks | 9 files |
+| Phase 128 P31 | 19 min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -2590,6 +2591,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: 128-28: the devtools website pages document the server preset option by option (default and why) with one compiled call carrying every option; ledger L-34 closed, L-96's website half left to 128-29
 - [Phase 128]: 128-29: the CLI website page's flags are checked against packages/cli/src's command tree, since spec/overview.md's Commands table names commands only; website examples set QADI_TOKEN with read -rs and export, never as a command-line assignment
 - [Phase 128]: 128-30: CCR-QD-617 reconciles spec/devtools-spec and BEH 36/37 claim by claim (146 ledger rows, 34 corrected); the draft documents' (draft) revisions are bumped by hand because spec-revise.mjs cannot read them
+- [Phase 128]: 128-31: CCR-QD-618 (ccr-reconcile-b): BEH 28's first half read claim by claim, 101 claims (57 true, 40 corrected, 4 historical), no code defect; plan 32 appends from C-248
 
 ### Pending Todos
 
@@ -2723,8 +2725,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-15T16:34:46.335Z
-Stopped at: Completed 128-30-PLAN.md
+Last session: 2026-12-15T16:55:27.934Z
+Stopped at: Completed 128-31-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

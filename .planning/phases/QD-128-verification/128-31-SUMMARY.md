@@ -72,7 +72,7 @@ status: complete
 ## Accomplishments
 
 - **Tracer (C-147):** the island note at the head counted ten tabs ending in `Guards`; `TAB_ORDER` holds eleven, `Sandbox` between `Access` and `Guards`. Corrected, Rev 1.106, CCR-QD-618 opened, gates 10 and 12 green.
-- **C-148 to C-247 (100 rows), all 52 sections in scope covered.** Per state for the plan's 101 rows: **58 true, 39 corrected, 4 historical.** (C-147 is the 40th correction, counted in the tracer.)
+- **C-148 to C-247 (100 rows), all 52 sections in scope covered.** Per state for the plan's 101 rows: **57 true, 40 corrected, 4 historical** (C-147, the tracer, is one of the 40; C-148 to C-247 are 57 true, 39 corrected, 4 historical).
 - Corrected in BEH 28 (Rev 1.107):
   - BEH-QD-217: the React glue that reads a decision is `@effect/atom-react`; the three `useSyncExternalStore` calls read no verdict.
   - BEH-QD-218: "four of the six screens" is now the island's eleven tabs.
