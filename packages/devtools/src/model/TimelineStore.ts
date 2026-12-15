@@ -23,9 +23,9 @@ import * as Stream from "effect/Stream";
 import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import type { Source, SourceConnection } from "./Source.ts";
 import { callAll, makeExternalStore, type ReadableStore } from "./ExternalStore.ts";
-import { applyChange, emptyPairIndex, indexedCount, pairedRows } from "./PairIndex.ts";
+import { applyChange, emptyPairIndex, indexedCount, pairedRowsAfter, touchedBy } from "./PairIndex.ts";
 import type { PairedEntry } from "./Pairing.ts";
-import { emptyTimeline, ingestMany, type Timeline, type TimelineChange } from "./Timeline.ts";
+import { emptyTimeline, ingestMany, type Timeline, type TimelineChange, type TimelineEntry } from "./Timeline.ts";
 
 export interface TimelineStore {
   /** Registers a listener, and returns the function that removes it. */
@@ -137,6 +137,8 @@ export const makeTimelineStore = (options?: {
   // between the two would show a pair whose partner is gone.
   let index = emptyPairIndex;
   let liveRows = NO_PAIRED_ROWS;
+  // The row built for each entry of `liveRows`, so a fold rebuilds only the rows of the families it touched.
+  const builtRows = new WeakMap<TimelineEntry, PairedEntry>();
   let frozen: { readonly timeline: Timeline; readonly rows: ReadonlyArray<PairedEntry> } | undefined;
   let lost = 0;
   // What is rendered: the live timeline, or the one the pause froze.
@@ -151,7 +153,7 @@ export const makeTimelineStore = (options?: {
     index = applyChange(index, change);
     timeline = change.timeline;
     const shown = frozen === undefined;
-    if (shown) liveRows = pairedRows(index, timeline);
+    if (shown) liveRows = pairedRowsAfter(index, timeline, touchedBy(change), builtRows);
     try {
       arrivals.set(timeline);
     } finally {
@@ -226,7 +228,7 @@ export const makeTimelineStore = (options?: {
       else {
         // The live rows stood still while the view was frozen.
         frozen = undefined;
-        liveRows = pairedRows(index, timeline);
+        liveRows = pairedRowsAfter(index, timeline, undefined, builtRows);
       }
       // The view may not have moved (pausing freezes what is shown), but
       // `isPaused` is read by a second subscription that must hear of it.

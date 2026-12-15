@@ -586,3 +586,40 @@ describe("runSource", () => {
       );
     }));
 });
+
+describe("the paired rows after a fold reuse every row the fold did not touch (128-25 profile)", () => {
+  it("keeps the row object of an evaluation the batch did not name, and builds a new one for the family it joined", () => {
+    const store = makeTimelineStore();
+    store.acceptMany([
+      decisionRecord({ evaluationId: "ev-1", at: 1, environment: "Server" }),
+      decisionRecord({ evaluationId: "ev-2", at: 2, environment: "Server" }),
+    ]);
+    const before = store.paired();
+
+    store.accept(decisionRecord({ evaluationId: "ev-2", at: 3, environment: "Client" }));
+    const after = store.paired();
+
+    assert.strictEqual(after[0], before[0], "ev-1's family was not touched");
+    assert.notStrictEqual(after[1], before[1], "ev-2 gained a partner");
+    assert.deepStrictEqual(
+      after.map((row) => [row.entry.evaluationId, row.role]),
+      [
+        ["ev-1", "Alone"],
+        ["ev-2", "Origin"],
+        ["ev-2", "Continuation"],
+      ],
+    );
+  });
+
+  it("builds every row again when a pause ends, since the folds under it touched families the rows did not follow", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "ev-1", at: 1, environment: "Server" }));
+    store.setPaused(true);
+    store.accept(decisionRecord({ evaluationId: "ev-1", at: 2, environment: "Client" }));
+    store.setPaused(false);
+    assert.deepStrictEqual(
+      store.paired().map((row) => row.role),
+      ["Origin", "Continuation"],
+    );
+  });
+});

@@ -216,9 +216,41 @@ export const familyRows = (index: PairIndex, evaluationId: string): ReadonlyArra
  * An entry the index does not hold reads as alone, never as a pair with rows it cannot show.
  */
 export const pairedRows = (index: PairIndex, timeline: Timeline): ReadonlyArray<PairedEntry> =>
-  timeline.entries.map((entry) =>
-    rowOf(
-      entry,
-      Option.getOrElse(HashMap.get(index.families, entry.evaluationId), () => familyOf([entry])),
-    ),
+  timeline.entries.map((entry) => rowIn(index, entry));
+
+const rowIn = (index: PairIndex, entry: TimelineEntry): PairedEntry =>
+  rowOf(
+    entry,
+    Option.getOrElse(HashMap.get(index.families, entry.evaluationId), () => familyOf([entry])),
   );
+
+/**
+ * The rows of a timeline after a fold, as {@link pairedRows} answers them, reusing each row `built` holds for an entry
+ * whose evaluation the fold did not touch: such a row's family is the one it was, so the row is too. A fold costs the
+ * families it touched and one lookup per entry, not a family lookup and a new row per entry (128-25's profile).
+ *
+ * `built` must hold rows of the index the fold started from; every row this builds is put in it. With `touched`
+ * undefined every row is built, which is how a caller whose rows fell behind the index catches up.
+ */
+export const pairedRowsAfter = (
+  index: PairIndex,
+  timeline: Timeline,
+  touched: ReadonlySet<string> | undefined,
+  built: WeakMap<TimelineEntry, PairedEntry>,
+): ReadonlyArray<PairedEntry> =>
+  timeline.entries.map((entry) => {
+    const kept = touched === undefined || touched.has(entry.evaluationId) ? undefined : built.get(entry);
+    if (kept !== undefined) return kept;
+    const row = rowIn(index, entry);
+    built.set(entry, row);
+    return row;
+  });
+
+/** The evaluations a fold touched: each added, removed or replaced entry's. */
+export const touchedBy = (change: Pick<TimelineChange, "removed" | "added" | "replaced">): ReadonlySet<string> => {
+  const touched = new Set<string>();
+  for (const entry of change.added) touched.add(entry.evaluationId);
+  for (const entry of change.removed) touched.add(entry.evaluationId);
+  for (const [old] of change.replaced) touched.add(old.evaluationId);
+  return touched;
+};
