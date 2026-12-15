@@ -32,3 +32,59 @@ spec/traceability.md
 .planning/phases/QD-128-verification/128-UI-SPEC.md
 .planning/phases/QD-128-verification/128-27-base.sha
 .planning/phases/QD-128-verification/128-27-files.txt
+
+## Part B — focus, announcements, ARIA and words
+# rows fixed: L-107 (2501000ee); L-99, L-110 (b5e469476); L-104, L-105 (39e93d7c1); L-108, L-109 (70f3d0ee5, L-109 by the
+#             UI-SPEC revision); L-115 (b84aef15e); L-118 (00900f7dc); L-114 (b7860e3d3)
+# also: words into dockText and diff.unavailable.full removed (c4156733b); the erased mark's carrier and CCR-QD-612 (b18eb47a9,
+#       corrected so no pre-phase pin moves in 1c0b650c2; J-POLICIES' replay count follows the erased record, 58a911175);
+#       Mount.ts's surviving mutant killed (3552cde9c); the J-SIM UI-SPEC row (L-109) and this ledger in the part's last commit
+# rows recorded: L-59 (the normative spec keeps both on a withheld row), L-77 (contract-mandated; pre-phase pin)
+# rows open, reported to the owner (a pre-phase pin outside approvals 1 to 8): L-122's sentence case (the words are in dockText)
+# Source files of part B: 15.
+packages/devtools/src/model/DockText.ts
+packages/devtools-ui/src/dock/Focus.ts
+packages/devtools-ui/src/dock/Log.tsx
+packages/devtools-ui/src/dock/Shell.tsx
+packages/devtools-ui/src/dock/panels/DiffPanel.tsx
+packages/devtools-ui/src/dock/panels/Inspector.tsx
+packages/devtools-ui/src/dock/panels/QuestionsPanel.tsx
+packages/devtools-ui/src/dock/panels/ReplaySection.tsx
+packages/devtools-ui/src/dock/panels/RoleViewer.tsx
+packages/devtools-ui/src/dock/panels/SandboxPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/SubjectCard.tsx
+packages/devtools-ui/src/state/Announcer.ts
+packages/devtools-ui/src/state/RunAnnouncements.ts
+packages/devtools-ui/src/state/StatusStrip.ts
+packages/devtools/test/model/DockText.test.ts
+packages/devtools-ui/test/FocusOnCommit.test.ts
+packages/devtools-ui/test/dock/DescriptionCarrier.test.ts
+packages/devtools-ui/test/dock/DiffPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/LogColumns.test.ts
+packages/devtools-ui/test/dock/Panels.test.ts
+packages/devtools-ui/test/dock/ReplaySection.test.ts
+packages/devtools-ui/test/dock/SandboxPanel.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/state/Announcer.test.ts
+examples/plain-page/fixture/Backlog.ts
+examples/plain-page/e2e/support/Frames.ts
+examples/plain-page/e2e/support/Waits.ts
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/log.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/roles-services.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/effect-ui-newsroom/e2e/cli-devtools.spec.ts
+examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts
+AGENTS.md
+spec/behaviors/36-devtools-island.md
+spec/behaviors/39-devtools-policy-work.md
+spec/README.md
+spec/traceability.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+.planning/phases/QD-128-verification/128-27-files.txt
