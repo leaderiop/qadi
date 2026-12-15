@@ -260,6 +260,98 @@ the address the request went to, because a production server reached over a loop
 is what `qadi mcp --dev-writes` decides from. The diagnostics wire is decoded strictly, so a client of an earlier release
 refuses an answer that carries the key: upgrade the server and its clients together.
 
+## The client call: one mount, given `url`
+
+The browser half is one mount over the routes the server call mounted, and `url` is the whole preset: the base of those routes,
+the server's `prefix`. From it the mount builds every address itself with `devtoolsPath`, so a client and a route cannot disagree
+on a path: it streams `/__decisions` through `sourceFromStream`, polls `/__diagnostics` through `fetchDiagnostics`, and asks
+`/__remedies`, `/__who-can` and `/__why-not` for their grants through `fetchGrant`. It resolves the role graph from the
+catalogue's roles itself. Every host reaches the same mount:
+
+- a page with no framework calls `mountDevtools(element, { url })` from `@qadi/devtools-ui`;
+- a React host renders `<QadiDevtools url="/api" />` from `@qadi/devtools-ui/react`, which inside a `QadiProvider` takes the
+  provider's gates, questions, `onInvalidate`, diagnostics and subject key, an explicit prop winning;
+- an Effect UI host puts `devtoolsMount({ url, gates, subjectKey })` from `@qadi/devtools-ui/effect-ui` on an element, which
+  given `gates` and a policy `catalog` derives the questions the registered gates ask.
+
+`url` is a host constant: a literal, never read from the page, a query string or anything a visitor can influence, because the
+mount sends the host's `headers` (and, on the same origin, the session cookie) to it. A token goes in `headers`, an `Effect` run
+for every request, never in the URL. `subjectKey` names who is looking; a change of it tears the dock down and draws the next
+subject's over a fresh stream, so no record seen under one subject is shown under the next.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { mountDevtools } from "@qadi/devtools-ui";
+
+declare const sessionToken: Effect.Effect<string>;
+declare const signedInUserId: string;
+
+// Held at module scope: a new `headers` effect reopens the stream.
+const headers = sessionToken.pipe(Effect.map((token) => ({ authorization: `Bearer ${token}` })));
+
+export const start = (host: Element) => mountDevtools(host, { url: "/api", headers, subjectKey: signedInUserId });
+```
+
+Every option of the mount, the shell's own options and the dock it draws are on the
+[`@qadi/devtools-ui` page](/docs/packages/devtools-ui/).
+
+## Production loading
+
+All three entry points import the mount through the package's `#mount` import condition. Under `development` (Vite's dev
+server, `next dev`, webpack in development mode) it resolves to the **eager** mount, which draws the collapsed pill at once.
+Under **every other** condition (a production build, Node with no flags, a toolchain that names no condition) it resolves to the
+**on-demand** mount. The default is the on-demand one because the eager one is the unsafe outcome: a toolchain that says nothing
+gets no dock code in its initial bundle.
+
+The on-demand mount draws nothing and holds only the toggle chord's listener. The chord, or `handle.open()`, makes one probe: a
+`GET` of `url`'s diagnostics route with the host's `headers`, uncached and following no redirect. **Only an exact 200 whose body
+decodes as a diagnostics reading loads the dock**, by one `import()` with a literal specifier that a bundler splits into its own
+chunk; the dock then opens expanded, and focus lands on its selected tab once the dock has drawn it, unless the viewer moved
+to a field of the page while the probe ran. Any other answer (a 403, a
+404, a redirect, a body that is no diagnostics reading, a network failure) loads nothing and leaves the page as it was; no 200 is
+kept, so the next chord probes again, and a `subjectKey` change with the dock open tears it down and probes again. Without `url`
+the on-demand mount never loads the dock. The 200 the probe waits for is the server's own answer, made for this viewer: a
+production server mounts the diagnostics route only when `allowInProduction` names `"diagnostics"`, and answers it only through
+the guard.
+
+A host that wants to know how an attempt came out passes `onLoad`, which is told a closed `DevtoolsLoad`; the library prints
+nothing:
+
+```typescript
+import * as Match from "effect/Match";
+import { mountDevtools } from "@qadi/devtools-ui";
+import type { DevtoolsLoad } from "@qadi/devtools-ui";
+
+declare const report: (line: string) => void;
+
+const describe = Match.type<DevtoolsLoad>().pipe(
+  Match.tagsExhaustive({
+    Loaded: () => "devtools loaded",
+    // The status the diagnostics route answered: 403 for a viewer the guard refused, 0 for a redirect.
+    Refused: ({ status }) => `devtools refused with ${status}`,
+    // "probe", "chunk" or "options": where the attempt stopped.
+    Failed: ({ stage }) => `devtools failed at ${stage}`,
+  }),
+);
+
+export const start = (host: Element) => mountDevtools(host, { url: "/api", onLoad: (outcome) => report(describe(outcome)) });
+```
+
+**What a production dock withholds, and why.** Three more import conditions of `@qadi/devtools-ui` resolve the same way as
+`#mount`: `#sandbox`, `#timeTravel` and `#joins` resolve to the real module under `development` and to an off module under every
+other condition. So a production bundle holds no sandbox (the Sandbox tab is one sentence and no control) and no port-fault
+control, no time-travel recorder, and neither the trace-id chip nor the `cause` column. Each is a development tool: the sandbox
+decides the page's own guards as another subject, a fault changes what the dock's runs answer, time travel pauses the page, and
+the two joins point at Effect DevTools and at the Commands a development build records. None of them is withheld by a flag,
+because library code cannot read the build mode and a flag defaults to whatever its author thought. The pins a production dock keeps live in `sessionStorage`, for the tab, where a development dock keeps them in
+`localStorage`.
+
+**The host's duty.** A toolchain that sets `development` in a production build gets the eager mount and the dock's code in the
+initial bundle. The guarded routes still refuse a viewer who may not read them, but the code ships to everyone, so catch it in
+the build: the renderer carries one sentinel string, `qadi-dock-renderer`, and a chunk the entry loads statically must not hold
+it. The examples' builds check this with `scripts/check-bundle-sentinel.mjs`; copy that check, or search your initial chunks for
+the string.
+
 ## Stability
 
 The presets are the stable surface: `devtoolsServer` and its option and result types
@@ -274,7 +366,7 @@ its own guard; do not reach for it to do what the presets do.
 
 ## Three entry points, and the split is the point
 
-```ts
+```typescript
 import { emptyTimeline, ingest, sourceFromStream } from "@qadi/devtools";
 import { useTimeline } from "@qadi/devtools/react";
 import { devtoolsServer } from "@qadi/devtools/server";
@@ -301,7 +393,7 @@ already returned, so the two halves of one story can arrive out of sequence.
 `Timeline` absorbs all of that, so everything downstream may assume its
 entries are ordered, unique, and joined.
 
-```ts
+```typescript
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
 import { makeDecisionLog } from "@qadi/core";
