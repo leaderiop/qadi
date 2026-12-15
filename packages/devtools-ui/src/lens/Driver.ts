@@ -149,8 +149,9 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
         flashing: flashes.has(box.id),
       });
     }
-    live.overlay.draw(drawn);
+    // Shown before the boxes are drawn, so the overlay places it against them.
     live.overlay.legend.hidden = !picking;
+    live.overlay.draw(drawn);
   };
 
   const onMove = (event: PointerEvent): void => {
@@ -203,7 +204,7 @@ export const makeLensDriver = Effect.fn("qadi.devtoolsUi.makeLensDriver")(functi
       try {
         return Effect.runSync(
           Effect.gen(function* () {
-            const made = yield* acquireOverlay({ document, theme, nonce: input.nonce });
+            const made = yield* acquireOverlay({ document, theme, nonce: input.nonce, dock: () => dockRoot.querySelector(".qd-dock") });
             yield* onDocument(document, "pointermove", onMove);
             // Capture, so the click is intercepted before the page's target and bubble handlers see it.
             yield* onDocument(document, "click", onClick, true);

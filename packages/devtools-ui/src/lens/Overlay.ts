@@ -22,6 +22,7 @@ import type { ThemeChoice } from "../Options.ts";
 import { stateWordOf } from "../state/GuardsView.ts";
 import { adoptIslandStyles } from "../styles/Stylesheet.ts";
 import { bindTheme } from "../styles/Theme.ts";
+import { SPACING } from "../styles/Tokens.ts";
 import type { GateBox } from "./Geometry.ts";
 
 /** What one gate's box says: its line style's class. The word on its label chip is `stateWordOf`'s. */
@@ -70,6 +71,8 @@ export interface OverlayInput {
   readonly document: Document;
   readonly theme: ReadableStore<ThemeChoice>;
   readonly nonce: string | undefined;
+  /** The dock's element, whose top the legend keeps above when the dock lies across the page's bottom. */
+  readonly dock?: () => Element | null;
 }
 
 const LEGEND_TEXT =
@@ -77,6 +80,24 @@ const LEGEND_TEXT =
 
 /** A box this close to the top of the viewport has no room for its chip above it. */
 const CHIP_ROOM = 24;
+
+/**
+ * The class that moves the legend from the top centre down to the page's bottom edge, `--qd-space-sm` above the dock when the
+ * dock lies across the bottom, at the height `--qd-legend-top` the overlay writes.
+ */
+const LEGEND_LOW = "qd-lens-legend--low";
+
+/** How far a box's outline and halo reach past its rectangle: a 2 px line 2 px out, then a 1 px ring. */
+const OUTLINE_REACH = 5;
+
+interface Rect {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+const overlaps = (a: Rect, b: Rect): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 const div = (document: Document, className: string): HTMLElement => {
   const element = document.createElement("div");
@@ -139,11 +160,31 @@ export const acquireOverlay = (input: OverlayInput): Effect.Effect<Overlay, neve
     } else container.classList.add("qd-lens-overlay--fallback");
 
     const boxes = new Map<string, HTMLElement>();
+
+    // The legend stays at the top centre unless it would cover an outlined box there and, at the page's bottom edge above a
+    // bottom dock, would cover none (NEW-17). The width a 90vw chip takes leaves no room beside it on the top edge.
+    const placeLegend = (outlined: ReadonlyArray<Rect>): void => {
+      legend.classList.remove(LEGEND_LOW);
+      legend.style.removeProperty("--qd-legend-top");
+      const view = document.defaultView;
+      if (legend.hidden || view === null) return;
+      const top = legend.getBoundingClientRect();
+      const covers = (at: Rect): boolean => outlined.some((rect) => overlaps(rect, at));
+      if (!covers(top)) return;
+      const dock = input.dock?.()?.getBoundingClientRect();
+      const acrossTheBottom = dock !== undefined && dock.top > 0 && dock.left <= 0 && dock.right >= view.innerWidth;
+      const lowTop = (acrossTheBottom ? dock.top : view.innerHeight) - SPACING.sm - top.height;
+      if (lowTop <= top.bottom || covers({ left: top.left, right: top.right, top: lowTop, bottom: lowTop + top.height })) return;
+      legend.style.setProperty("--qd-legend-top", `${String(lowTop)}px`);
+      legend.classList.add(LEGEND_LOW);
+    };
+
     const draw = (drawn: ReadonlyArray<DrawnBox>): void => {
       const view = document.defaultView;
       const scrollX = view?.scrollX ?? 0;
       const scrollY = view?.scrollY ?? 0;
       const present = new Set(drawn.map(({ box }) => box.id));
+      const outlined: Array<Rect> = [];
       for (const [id, element] of boxes) {
         if (present.has(id)) continue;
         element.remove();
@@ -161,13 +202,16 @@ export const acquireOverlay = (input: OverlayInput): Effect.Effect<Overlay, neve
         }
         element.className = classesOf(one);
         const y = box.top - scrollY;
-        writeRect(
-          element,
-          box.left - scrollX,
-          y,
-          Math.max(box.width, box.empty ? 2 : 0),
-          Math.max(box.height, box.empty ? 16 : 0),
-        );
+        const x = box.left - scrollX;
+        const width = Math.max(box.width, box.empty ? 2 : 0);
+        const height = Math.max(box.height, box.empty ? 16 : 0);
+        writeRect(element, x, y, width, height);
+        outlined.push({
+          left: x - OUTLINE_REACH,
+          top: y - OUTLINE_REACH,
+          right: x + width + OUTLINE_REACH,
+          bottom: y + height + OUTLINE_REACH,
+        });
         element.replaceChildren();
         if (one.hovered) {
           const chip = document.createElement("span");
@@ -176,6 +220,7 @@ export const acquireOverlay = (input: OverlayInput): Effect.Effect<Overlay, neve
           element.append(chip);
         }
       }
+      placeLegend(outlined);
     };
 
     return { host, root, draw, clear: () => draw([]), legend, popover };

@@ -69,6 +69,8 @@ const LENS_RULES: ReadonlyArray<string> = [
   `.qd-lens-chip { position: absolute; left: 0; bottom: calc(100% + 4px); font-size: ${String(TYPE_SIZE.label)}px; font-weight: 600; background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-verdict); padding: 0 var(--qd-space-xs); white-space: nowrap; }`,
   `.qd-lens-chip--below { bottom: auto; top: calc(100% + 4px); }`,
   `.qd-lens-legend { position: fixed; top: calc(var(--qd-banner-block, 0px) + var(--qd-space-sm)); left: 50%; transform: translateX(-50%); background: var(--qd-raised); color: var(--qd-text); border: 1px solid var(--qd-border-strong); padding: var(--qd-space-sm) var(--qd-space-md); font-size: ${String(TYPE_SIZE.body)}px; max-width: 90vw; box-shadow: var(--qd-shadow); pointer-events: none; }`,
+  // Moved down to the page's bottom edge while the top centre would cover an outlined guard (NEW-17).
+  `.qd-lens-legend--low { top: var(--qd-legend-top); }`,
   `.qd-lens-popover { pointer-events: auto; position: fixed; left: var(--qd-popover-x); top: var(--qd-popover-y); }`,
   `.qd-lens-popover { width: 280px; max-width: calc(100vw - 16px); padding: var(--qd-space-md); background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 8px; box-shadow: var(--qd-shadow); font-size: ${String(TYPE_SIZE.body)}px; }`,
   `.qd-lens-popover:empty { display: none; }`,

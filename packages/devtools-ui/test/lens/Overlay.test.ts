@@ -182,6 +182,50 @@ describe("a box's classes", () => {
     Effect.runSync(Scope.close(scope, Exit.void));
   });
 
+  it("moves the shown legend down to the page's bottom edge while the top centre would cover an outlined box, and back once none does (NEW-17)", () => {
+    const dockElement = document.createElement("div");
+    const scope = Scope.makeUnsafe();
+    const overlay = Effect.runSync(
+      acquireOverlay({ document, theme: makeExternalStore<ThemeChoice>("system"), nonce: undefined, dock: () => dockElement }).pipe(Scope.provide(scope)),
+    );
+    overlay.legend.hidden = false;
+    const { innerWidth: width, innerHeight: height } = window;
+    // The chip is 32 px tall, 8 px down at the top centre; low, it sits where the overlay wrote its top.
+    vi.spyOn(overlay.legend, "getBoundingClientRect").mockImplementation(() => {
+      const low = overlay.legend.classList.contains("qd-lens-legend--low");
+      const y = low ? parseFloat(overlay.legend.style.getPropertyValue("--qd-legend-top")) : 8;
+      return DOMRect.fromRect({ x: 100, y, width: width - 200, height: 32 });
+    });
+    // A bottom dock 320 px tall, across the whole width.
+    let dockRect = DOMRect.fromRect({ x: 0, y: height - 320, width, height: 320 });
+    vi.spyOn(dockElement, "getBoundingClientRect").mockImplementation(() => dockRect);
+    const box = (id: string, top: number): DrawnBox => one({ box: { id, top, left: width / 2, width: 60, height: 30, empty: false } });
+    const under = box("under", 20);
+
+    overlay.draw([under, box("aside", height / 2 - 100)]);
+    assert.isTrue(overlay.legend.classList.contains("qd-lens-legend--low"));
+    assert.strictEqual(overlay.legend.style.getPropertyValue("--qd-legend-top"), `${String(height - 320 - 8 - 32)}px`);
+    overlay.draw([box("aside", height / 2 - 100)]);
+    assert.isFalse(overlay.legend.classList.contains("qd-lens-legend--low"));
+    assert.strictEqual(overlay.legend.style.getPropertyValue("--qd-legend-top"), "");
+    // A box at the low place too keeps the legend at the top, where the contract puts it.
+    overlay.draw([under, box("low", height - 360)]);
+    assert.isFalse(overlay.legend.classList.contains("qd-lens-legend--low"));
+    // A side dock leaves the bottom of the viewport free.
+    dockRect = DOMRect.fromRect({ x: width - 300, y: 0, width: 300, height });
+    overlay.draw([under]);
+    assert.strictEqual(overlay.legend.style.getPropertyValue("--qd-legend-top"), `${String(height - 8 - 32)}px`);
+    // A hidden legend covers nothing and is not moved.
+    overlay.legend.hidden = true;
+    overlay.draw([under]);
+    assert.isFalse(overlay.legend.classList.contains("qd-lens-legend--low"));
+    Effect.runSync(Scope.close(scope, Exit.void));
+  });
+
+  it("the moved legend's top is the height the overlay wrote, through the CSSOM (NEW-17)", () => {
+    assert.strictEqual(rule(".qd-lens-legend--low").get("top"), "var(--qd-legend-top)");
+  });
+
   it("keeps the element of a gate that stays, so a running flash is not restarted by a redraw", () => {
     const { overlay } = acquire();
     overlay.draw([one({ flashing: true })]);

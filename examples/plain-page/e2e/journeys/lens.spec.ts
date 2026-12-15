@@ -146,6 +146,23 @@ const expectBoxOver = async (page: Page, id: string, element: Locator): Promise<
   });
 };
 
+/** The shown legend's chip covers no outlined box: it leaves the top centre when a guard lies under it there (NEW-17). */
+const expectLegendClear = async (page: Page): Promise<void> => {
+  const covered = await lensHost(page).evaluate((host) => {
+    const root = host.shadowRoot;
+    const legend = root?.querySelector(".qd-lens-legend");
+    if (root === null || root === undefined || !(legend instanceof HTMLElement) || legend.hidden) return ["no legend shown"];
+    const chip = legend.getBoundingClientRect();
+    return Array.from(root.querySelectorAll<HTMLElement>(".qd-lens-box"))
+      .filter((box) => {
+        const rect = box.getBoundingClientRect();
+        return rect.left < chip.right && chip.left < rect.right && rect.top < chip.bottom && chip.top < rect.bottom;
+      })
+      .map((box) => box.getAttribute("data-qadi-lens") ?? "?");
+  });
+  expect(covered, "the boxes the lens legend covers").toEqual([]);
+};
+
 test.describe("J-LENS: the lens by keyboard over the hostile page (DVVER-01)", () => {
   test("Lens on, the boxes over both guards, a linked gate picked by Enter, the popover's order, Escape twice, and Open in inspector", async ({
     page,
@@ -157,6 +174,7 @@ test.describe("J-LENS: the lens by keyboard over the hostile page (DVVER-01)", (
     // 123 item 2: each box sits on its guard, the host's button and the marker inside the widget's shadow root.
     await expectBoxOver(page, "linked-action", page.getByTestId("linked-action"));
     await expectBoxOver(page, "widget-action", page.getByTestId("widget-marker"));
+    await expectLegendClear(page);
     await journey.scanned("the lens on over both guards");
 
     await backIntoThePage(page, journey, "linked-action");
