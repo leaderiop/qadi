@@ -100,7 +100,49 @@ three-engine measurement is in the phase's threat model.
 | `e2e/production.spec.ts` | The page is Dormant at load; the chord opens it through the probe. The three style policies above hold with the counts stated; the lens overlay from the lazily loaded chunk renders styled with no violation; focus stays where the viewer moved it during the probe, and otherwise lands on the selected tab; the network holds no renderer before the 200 or after a 403; the page's global property names and symbols are the same after the dock loads; the Sandbox tab's panel holds only `The sandbox is available in development builds only.` with no control, and no script response holds `qadi-sandbox-live` (ADR-QD-248). |
 | `e2e/csp-and-modal.spec.ts` | The pill, the open dock and the lens overlay render styled under `style-src 'self'` with no violation; a policy violation is observable, so a clean run is not vacuous; a host `showModal()` dialog puts the dock out of reach until it closes (the ADR's "Host modals"). |
 
-Chromium only, one worker, no retries. The `production` project runs every spec against the production build on port 3231; the
+Chromium only, two workers, no retries. The `production` project runs every spec against the production build on port 3231; the
 `development` project runs the specs under `e2e/journeys/` against the development build on port 3232, and
 `e2e/journeys/build.spec.ts` shows each project serves its own build. Every spec that needs the pill or the open dock
 sets the `qadi-probe` cookie, presses the chord and waits for the dock (`openDock`, and `showPill` to collapse it again).
+
+## The journeys and their judge
+
+`e2e/journeys/` holds one keyboard journey per tab or state of the dock, and each runs in both builds (the Sandbox tab's started
+half needs a guard binding this page does not have, and is the Effect UI newsroom's). A journey presses keys only: it calls
+`startJourney` before the page loads, then `step` after every key and `finish` last (`e2e/support/Journey.ts`). `step` reads the
+focused element through the dock's root and asserts that focus is on an element of it and not on nothing, that the element wears a
+solid ring at least 2 px wide in the root's accent (in the system `Highlight` under forced colours), and that the element and its
+ring lie wholly inside every scrolling ancestor and the viewport. `finish` fails on a pointer press, a console error or a policy
+violation. `scanned` runs one axe scan (`e2e/support/Axe.ts`, `@axe-core/playwright`) over every root the island draws, in both
+colour schemes, at the five WCAG tags, in each state the journey reaches. `e2e/journeys/judges.spec.ts` plants a focus loss, an
+inline style, a pointer press and a too-faint tab and shows the judge refusing each. A journey waits on a named state of
+`e2e/support/Waits.ts` or a web-first `expect`, never on `networkidle`, a sleep or a retry, and `node scripts/check-house-style.mjs`
+(its `e2e-waits` rule) refuses those. `pnpm --filter @qadi/example-plain-page check` runs all of it.
+
+### The fixture cookie
+
+Each journey owns a backlog of decisions the preview serves over the real decision stream, so the dock decodes and batches it as
+it would a server's. `e2e/support/Fixture.ts` sets the cookie `qadi-fixture` before the page loads, and the preview's
+`/api/__decisions` route reads it (`fixture/Backlog.ts`): `ns:<namespace>|backlog:<n>|seed:<s>`, with an optional `|mode:<state>`.
+
+| Field | Meaning |
+| ----- | ------- |
+| `ns` | The test's namespace, derived from its id, so a test names its own rows and the same test sees the same ids on every run. |
+| `backlog` | How many decisions the stream sends before `synced`, at most 10,000. The default is 5,000, so a loaded log shows 5,042 rows beside the page's own 42; `test.use({ backlog: 0 })` for a test that needs none. |
+| `seed` | The seed the subjects and verdicts are drawn with (7 by default); record `i` is the same record on every run. |
+| `mode` | A state the dock must explain in place of a backlog: `refused`, `silent`, `sink-absent` or `foreign`. A value outside that set is refused with the route's ordinary answer. |
+
+The cookie only chooses which records the preview serves; a value outside the grammar is the route's ordinary answer, never an error.
+
+## The benchmark
+
+`pnpm bench` at the repository root runs the package benchmarks and then this page's browser harness
+(`pnpm --filter @qadi/example-plain-page bench`). The harness builds both bundles, serves each with `vite preview` on port 3233 and
+measures the dock in Chromium (`bench/feed.measure.ts`, configured by `playwright.bench.config.ts`): a 5,000-record backlog through the
+wire encoding, then live records at 50 and 500 records/s, with each scope on a fresh page and one worker. The feed is chosen by the
+cookie `qadi-bench=backlog:<n>|rate:<r>|seconds:<s>|seed:<k>`, and the live phase starts when the harness posts `/api/__bench-live`. Each
+build writes `bench/results/<build>.json` (ignored by git), and `node scripts/bench/criteria.mjs --measures bench/feed.criteria.json
+bench/results/production.json bench/results/development.json` judges them against the criteria F1 to F7 pre-registered in
+`bench/feed.criteria.json` ([ADR-QD-251](../../spec/decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md)):
+a measure that misses is a finding, and a bound is never retuned. The benchmark is not a merge gate and `pnpm check` does not run it;
+its reader's own self-test, `node scripts/bench/criteria.mjs --self-test`, is step 34 of `pnpm check`.

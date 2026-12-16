@@ -228,6 +228,21 @@ development servers both report `Server`, so naming both is refused with exit co
 `Edge` shares the one dock. `e2e/cli-devtools.spec.ts` drives all of it in Chromium against the e2e build (the second
 upstream is `e2e/support/EdgeUpstream.ts`, the bin is `e2e/support/QadiProcess.ts`).
 
+### The cross-host pass
+
+The plain page proves the dock by keyboard on a page with no framework; this app proves the same dock on an Effect UI host,
+mounted through `devtoolsMount` (`@qadi/devtools-ui/effect-ui`). `e2e/crosshost.spec.ts` (the production build, port 3221) and
+`e2e/dev/crosshost.spec.ts` (the development build, port 3222) reach every tab of the dock once by keyboard, each step judged
+by `e2e/support/Journey.ts` (focus on an element of the dock's root, a solid ring, the element and its ring wholly in view, no
+pointer press or console error), with an axe scan at each tab (`e2e/support/Axe.ts`, in both colour schemes, in every root the
+island draws). Production counts nine Log columns and no pause control; development counts ten, `cause` among them, with
+`effect/ui`'s development checks running under the dock, so a check it trips is a console error. The development project also
+reads the started sandbox by keyboard with its banner and lane (`e2e/dev/sandbox-keyboard.spec.ts`), the time-travel pause
+(`e2e/dev/time-travel.spec.ts`) and the caused-by join (`e2e/dev/joins.spec.ts`). Every wait is on a named state of
+`e2e/support/Waits.ts` or `e2e/support/Keys.ts`, never on `networkidle` or a sleep, which `node scripts/check-house-style.mjs`
+(its `e2e-waits` rule) refuses. `pnpm --filter @qadi/example-effect-ui check` runs it all, and `node scripts/e2e.mjs`, which
+finds this example's own Playwright binary, runs the browser suite alone.
+
 ### The trace chip and Effect DevTools
 
 In development the Inspector's trace id has one action, `Copy for Effect DevTools`. It copies the full id and says so; it
@@ -312,5 +327,5 @@ saying so, on an older Node.
 
 `pnpm check` runs all of it as one step, named by command:
 `pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite with the bundle test, the
-e2e build, the bundle sentinel, then Playwright on port 3221 against a server running with
-`NODE_ENV=production`).
+e2e build, the development build, the bundle sentinel, then Playwright on port 3221 against a server running with
+`NODE_ENV=production` and, for the specs under `e2e/dev/`, on port 3222 against the development build).

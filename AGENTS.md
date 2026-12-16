@@ -1269,6 +1269,10 @@ like §13a, so no later section renumbers.
   root, minted per mount (INV-QD-476). No house-style rule reads the mode; the mount, overlay and popover tests do.
 - **A decision id is a link, never a verdict.** `GateInstance.decisionId` joins a guard to its log row and is never read to decide, reuse
   or cache a decision (INV-QD-480, §13).
+- **The island's keyboard journeys and axe scans are merge-gate steps.** They run in the plain page's two Playwright projects and the
+  Effect UI newsroom's two, wait only on named states (`e2e-waits`, §6), and are part of definition-of-done steps 16
+  (`pnpm --filter @qadi/example-effect-ui check`) and 17 (`pnpm --filter @qadi/example-plain-page check`), so `pnpm check` runs them
+  and `pnpm bench` stays out of it (INV-QD-517, INV-QD-518, ADR-QD-251).
 
 ## 13c. The CLI
 
