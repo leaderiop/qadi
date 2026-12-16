@@ -630,6 +630,10 @@ These are the owner's answers, binding for every plan; a plan that changes a pre
 
 10. **CLI refusals name their fix (2026-12-16, BEH-QD-1047).** Approved: `cliText.refusals.redirected`, `cliText.startup.headersLine` and `cliText.startup.headerFlag` each end with a one-clause fix; the pre-phase pins naming them (e.g. `packages/cli/test/Upstream.test.ts:383`) are updated and BEH-QD-1047's As-built note goes. Record as "owner-approved expectation change (2026-12-16, item 10)".
 
+11. **The Log's policy track has one floor on every row (2026-12-16, T-128-36, review WR-02).** Approved: the header and every body row use the same policy track, `minmax(<floor>, 0.6fr)`, the floor sized to the `POLICY` header word, replacing item 7's `minmax(0, 0.6fr)` and the header-only `min-width: max-content` floor (94e3e36cd), so headers line up with their columns and the header is never cut; the approved weights and fixed tracks are unchanged. The pin at `LogColumns.test.ts:171-178` is updated. Record as "owner-approved expectation change (2026-12-16, item 11)".
+
+12. **The Next.js newsroom's committed Playwright servers bind loopback (2026-12-16).** Approved: `examples/nextjs-newsroom/playwright.config.ts` adds `--hostname 127.0.0.1` to `next start --port 3211` and `next dev --port 3212`. Record as "owner-approved change (2026-12-16, item 12)".
+
 The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
