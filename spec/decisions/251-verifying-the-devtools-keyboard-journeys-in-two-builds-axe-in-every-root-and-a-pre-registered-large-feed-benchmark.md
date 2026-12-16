@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.8                                                                |
+> | Revision       | 1.9                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249; superseded in part by ADR-QD-252 (F3's question only) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.8 (2026-12-16): Planner's choices (section n): the fixture cookie's mode field and grammar, the two support modules the list lacks, and the pointer guard's three event types, read against the code (CCR-QD-623)<br>1.7 (2026-12-15): Sections j and l: the live phase starts on POST /api/__bench-live, and the root bench script carries --maxWorkers=6 (CCR-QD-622)<br>1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.9 (2026-12-16): Notes: the Next newsroom's added case, the timer rule, the plain page's refused sandbox and the started half in the Effect UI newsroom, the measured axe rules and the measure vocabulary (CCR-QD-623, extended)<br>1.8 (2026-12-16): Planner's choices (section n): the fixture cookie's mode field and grammar, the two support modules the list lacks, and the pointer guard's three event types, read against the code (CCR-QD-623)<br>1.7 (2026-12-15): Sections j and l: the live phase starts on POST /api/__bench-live, and the root bench script carries --maxWorkers=6 (CCR-QD-622)<br>1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -58,6 +58,12 @@ and its existing `island.spec.ts` already show.
 Rejected: running every journey in every host, which triples the gate's browser time for one shared island; the Effect UI newsroom
 as the only host, because its log capacity is 500 and its records are not deterministic per test; a Next development journey, which
 would need the owner's tunnel port and would show nothing the plain page's development project does not.
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "The Next newsroom gets no new spec". It gets no new spec file, and one case in an existing
+> one: `e2e/dev/sandbox.spec.ts` gained "the guard picked by keyboard, a sandbox started by keyboard, and Hold Pending and Hold
+> Rechecking each pressed and released in its popover", because only a React host has a gate the lens can locate and a sandbox to hold
+> it in. The case is judged by the same `step` and `finish` as the journeys, through `e2e/support/Journey.ts` and
+> `Waits.ts` in that example, and runs from the throwaway 3298 configuration like the rest of that example's development specs.
 
 ### b. The two builds
 
@@ -117,6 +123,12 @@ how a spec waits, never what it asserts. The Next newsroom's specs are run from 
 Rejected: a lint-comment convention, which nothing enforces; keeping `networkidle` where no stream is open, because the dock opens a
 stream on every page that mounts it, and a rule with exceptions by page cannot be checked.
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "It refuses the string `networkidle` in any form and any `waitForTimeout` outside the one
+> helper". The rule also refuses a timer sleep outside `quietFor`, `setTimeout` and `setInterval` as an identifier, an import or a member
+> of `globalThis`, `window`, `self` or `global` (Playwright's `test.setTimeout` and `page.clock` are not read, and a deadline that ends a
+> wait early is `AbortSignal.timeout`), and it reads every e2e file and every `examples/*/playwright*.config.ts` from the syntax tree
+> (`scripts/lib/e2e-waits-scan.mjs`, CCR-QD-613). The Effect UI newsroom's `decideQuiet` waits through its `quietFor`.
+
 ### e. What the journeys cover, and what a production build is asserted not to have
 
 Every tab, by keyboard only, in `TAB_ORDER` (`log`, `inspector`, `changes`, `policies`, `roles`, `services`, `simulator`, `pins`,
@@ -138,6 +150,15 @@ dialog restores it. That is re-pinned as accepted, not changed.
 A production build's differences are asserted, never skipped: the Sandbox tab holds its one sentence and no fault control, no
 banner host is on `body`, the Log has nine columns and no caused-by line, and the routes a production preset does not mount read as
 their absence sentences.
+
+> Superseded in part 2026-12-16 (CCR-QD-623): the plain page's list "in development the Sandbox's enter and leave, a fault armed and reset,
+> and the banner". `mountDevtools` carries no binding's sandbox seam (only the React and Effect UI wrappers hand one), so the plain
+> page's development dock refuses `Start sandbox` with `sandboxText.tab.startRefusedNoBinding`, by design (T-126-95). Its journey
+> (`e2e/journeys/sandbox.spec.ts`) reaches every control the refused tab draws, arms a fault and resets it from the strip, and asserts the
+> refusal; the production half asserts the one sentence and no control. What a started sandbox asks of the keyboard (focus on the on
+> heading, the banner region and the dock yielding to it by `--qd-banner-block`, `Show sandbox lane`, `Reset sandbox` in the tab and in
+> the banner, and the banner under a host's `showModal()`) runs in the Effect UI newsroom's development project
+> (`examples/effect-ui-newsroom/e2e/dev/sandbox-keyboard.spec.ts`), where the banner root is scanned by axe too.
 
 The newsroom's journeys (section a): in its development project, the time-travel pause reached and released by keyboard at a past
 log point, the page paused and resumed, the cause cell and the Inspector's caused-by line read by keyboard, axe at each; in both
@@ -180,7 +201,14 @@ both builds.
 The acceptance rule stays as `examples/plain-page/e2e/a11y.spec.ts` has it: a violation fails, and an `incomplete` result fails unless
 `INCOMPLETE_ACCEPTED` names it with a reason or the measured scroll-edge rule accepts it. No rule is disabled and no scope narrowed to
 make a state pass. The scan moves out of `a11y.spec.ts` into the plain page's e2e support as one helper every journey calls, and the
-Effect UI newsroom and the CLI spec use the same shape. INV-QD-517 is the invariant: the island's roots carry no axe violation at the
+Effect UI newsroom and the CLI spec use the same shape.
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "an `incomplete` result fails unless `INCOMPLETE_ACCEPTED` names it with a reason or the
+> measured scroll-edge rule accepts it". `INCOMPLETE_ACCEPTED` keeps its rows, each with a reason a reviewer can read back, and three
+> measurements decide the rest, none by selector: the scroll-edge cut and the node scrolled into view and scanned there, an ancestor's
+> edge through its text, and text over a background gradient, whose worst contrast is read from the drawn pixels behind the text and
+> accepted only at WCAG's 4.5:1, or 3:1 for large text (`examples/plain-page/e2e/support/Axe.ts`, `MEASURED_CONTRAST`,
+> `ANCESTOR_EDGE_CUT`, `cutByScrollEdge`). The Effect UI newsroom carries its own copy, with the banner root. INV-QD-517 is the invariant: the island's roots carry no axe violation at the
 five tags, in any state the journeys reach, in either build.
 
 Forced colours is not an axe state (axe judges author colours); it is judged by its own journey and its stylesheet test (section i).
@@ -297,6 +325,13 @@ development scope (`dev_backlog_5000`, `dev_rate_50`, `dev_rate_500`) records ev
 measurement. The owner may change any before the ADR commit; after it, only by a superseding ADR." F1 keeps ADR-QD-242's bounds;
 F2 to F5 are new. The flag is settled under the owner's standing rule (decided autonomously): the bounds are accepted as written, and
 from this commit on a bound changes only by a record that supersedes this one.
+
+> **As built (2026-12-16, CCR-QD-623).** The bounds above stand as written, and the closed vocabulary grew by superseding records, as the
+> sentence allows: `scripts/bench/criteria.mjs`'s `MEASURES` has fourteen names, the eight above and the six of
+> [ADR-QD-252](./252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md)'s F6 (`heap_window_ratio`,
+> `heap_window_start_mb`, `heap_window_end_mb`) and [ADR-QD-253](./253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md)'s F7
+> (`live_total_ratio`, `live_total_start_mb`, `live_total_end_mb`), and `feed.criteria.json` holds F6 and F7 beside the F1 to F5 rows
+> of the table. F1 to F5 are unchanged in it.
 
 ### l. The reader
 

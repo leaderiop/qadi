@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-249                                                       |
-> | Revision       | 1.17                                                                |
+> | Revision       | 1.18                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049, ADR-QD-245, ADR-QD-246, ADR-QD-248; reads ADR-QD-002, ADR-QD-004, ADR-QD-033, ADR-QD-059, ADR-QD-094, ADR-QD-099, ADR-QD-143, ADR-QD-146, ADR-QD-235, ADR-QD-237, ADR-QD-241, ADR-QD-242 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.17 (2026-12-13): The index holds only the Command that began a trace, covers nothing while a dropped Command runs, and none recorded reads no recorded command began this trace (review IN-C-02, IN-C-03, CCR-QD-579)<br>1.16 (2026-12-13): The newsroom's deployment fails closed: no NODE_ENV is production and sends no span (review WR-C-02, CCR-QD-579)<br>1.15 (2026-12-13): Section e: no tools/list_changed notification is sent; the advertised listChanged bit is effect's (security note E1, CCR-QD-574)<br>1.14 (2026-12-13): Section e: the MCP's remedies need whyNot as well as remedies (review WR-A-01, CCR-QD-574)<br>1.13 (2026-12-13): Section b and Consequences: a 5xx, 408 or 429 is Unavailable, exit 4, never a refusal (review WR-A-02, CCR-QD-574)<br>1.12 (2026-12-13): Section b: a credential is QADI_TOKEN or any QADI_HEADERS line, whatever its name (review CR-A-01, CCR-QD-574)<br>1.11 (2026-12-13): As built: the bin-only rule needs an exports subpath map, so a string exports, a main alone and a conditions object are rooted (review fix WR-B-05)<br>1.10 (2026-12-13): Section c: the not-retained sentence names its fix (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): Surface: whoCanRun, WhoCanResult and WhoCanRunOptions join both expected lists, the review fix's addition (WR-B-03, CCR-QD-575)<br>1.8 (2026-12-13): Section f and As built: a trace-less record answers Untraced, and the coverage clock limit (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.18 (2026-12-16): Notes: gate 14's redis probe and floor skip, the island sentinel's two markers, the bin budget's row in AGENTS.md section 13c and the proxy's forwarded response headers, as built (CCR-QD-623)<br>1.17 (2026-12-13): The index holds only the Command that began a trace, covers nothing while a dropped Command runs, and none recorded reads no recorded command began this trace (review IN-C-02, IN-C-03, CCR-QD-579)<br>1.16 (2026-12-13): The newsroom's deployment fails closed: no NODE_ENV is production and sends no span (review WR-C-02, CCR-QD-579)<br>1.15 (2026-12-13): Section e: no tools/list_changed notification is sent; the advertised listChanged bit is effect's (security note E1, CCR-QD-574)<br>1.14 (2026-12-13): Section e: the MCP's remedies need whyNot as well as remedies (review WR-A-01, CCR-QD-574)<br>1.13 (2026-12-13): Section b and Consequences: a 5xx, 408 or 429 is Unavailable, exit 4, never a refusal (review WR-A-02, CCR-QD-574)<br>1.12 (2026-12-13): Section b: a credential is QADI_TOKEN or any QADI_HEADERS line, whatever its name (review CR-A-01, CCR-QD-574)<br>1.11 (2026-12-13): As built: the bin-only rule needs an exports subpath map, so a string exports, a main alone and a conditions object are rooted (review fix WR-B-05)<br>1.10 (2026-12-13): Section c: the not-retained sentence names its fix (review UI fix 2, CCR-QD-574)<br>1.9 (2026-12-13): Surface: whoCanRun, WhoCanResult and WhoCanRunOptions join both expected lists, the review fix's addition (WR-B-03, CCR-QD-575)<br>1.8 (2026-12-13): Section f and As built: a trace-less record answers Untraced, and the coverage clock limit (review fix WR-B-01, IN-B-06, CCR-QD-579)<br>1.7 (2026-12-13): Surface: RemedyRun and remedyRunOf join both expected lists, plan 15's addition (CCR-QD-575)<br>1.6 (2026-12-13): Consequences and What enforces it as built: the house rules, gates 12 to 14 with the joins' checks 3e and 3m, the bundle sentinel, the spawned suites, the newsroom specs, the agreement member and mutation (CCR-QD-572)<br>1.5 (2026-12-13): Surface: runPins joins both expected lists, the planner's second addition (127-25, CCR-QD-575)<br>1.4 (2026-12-11): the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own<br>1.3 (2026-12-11): the catalogue text bound is a constant beside its codec and no `ModelBounds` row, the deviation from the context's D-15 recorded under the planner's choices (CCR-QD-575)<br>1.2 (2026-12-10): Surface: the 17 names plan 02 states before any barrel is edited, the deferred list of 13, the deferral rule, the types that change without a name change and the rule for a name the lists lack (CCR-QD-572)<br>1.1 (2026-12-10): Consequences record the identity decision: a record's source stays its own environment, several upstreams are admitted only with distinct environments, and custom headers are transport configuration (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -79,6 +79,10 @@ AGENTS.md section 6 table row; `no-node-builtin-import` stays unexempted everywh
 the import sets above: it refuses `@effect/platform-node` itself (the root barrel, which loads `NodeRedis`) in the bin and any
 `@effect/platform-node*` in `src`, and it plants its own violations on every run.
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "checked in both directions with an AGENTS.md section 6 table row". The row is in AGENTS.md
+> section 13c's `Bin runtime reach` table, which `[cli-bin-budget-table]` reads; section 6 has no row for the bin (ADR-QD-250 carries the
+> same note).
+
 Rejected: a plain `.mjs` bin outside the type-checked graph, which is an untested file that holds the runtime; re-implementing an HTTP
 server over `NodeSocketServer` to avoid `node:http`, which is a second server written by us to satisfy a wording.
 
@@ -91,6 +95,12 @@ peer `effect`, recorded as ADR-QD-250. `@effect/platform-node@4.2.0` lists `redi
 CLI user; subpath imports keep it from loading, and gate 14 (`node scripts/check-package-install.mjs`) asserts that `qadi --help`,
 `qadi mcp` startup and `qadi devtools` startup never load a module from `redis` (section i names the mechanism).
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "asserts that `qadi --help`, `qadi mcp` startup and `qadi devtools` startup never load a
+> module from `redis`". The check runs every command of the Commands table as `<command> --help` under the resolve hook, offline, and
+> fails when any resolves a package whose name matches `redis` (`scripts/check-package-install.mjs`, check 3l); it starts neither
+> `qadi mcp` nor `qadi devtools`. [ADR-QD-250](./250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md)
+> states the same correction beside its own sentence.
+
 Rejected: `@effect/platform-node-shared` plus a hand-built server (above); `effect` as a peer, because a global `npx` install has no
 host.
 
@@ -102,6 +112,10 @@ from it or speaks stdio to it reads the floor from `@effect/platform-node`'s `pa
 runs on every leg unless the 22.12 leg cannot load the bin, in which case it skips below the floor exactly as the end-to-end tests do,
 and the plan that writes it records which.
 (Gate 14 is `node scripts/check-package-install.mjs`.)
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "gate 14's `--help` check runs on every leg unless the 22.12 leg cannot load the bin, in
+> which case it skips below the floor". Check 3l skips the bin's runs whenever the running Node is below `engines.node`, and states it;
+> the tarball's shebang and asset are checked on every leg (ADR-QD-250 carries the same note).
 
 Rejected: raising the workspace floor, which would move every published package's floor for one application.
 
@@ -117,6 +131,11 @@ the CLI's page has none. `island-dist/` is in `files`, and the root `build` runs
 `prepack` and gate 14 see it. Gate 14 asserts the asset is in the tarball, the served `index.html` names only files in `island-dist/`,
 and the sentinel check of Phase 126 finds no sandbox, fault or time-travel live module in it.
 (Gate 14 is `node scripts/check-package-install.mjs`.)
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "the sentinel check of Phase 126 finds no sandbox, fault or time-travel live module in it".
+> `build:island` runs `node scripts/check-bundle-sentinel.mjs island-dist`, which holds the renderer behind its dynamic import and
+> refuses the strings `qadi-sandbox-live` (the live sandbox controller, and the faults it arms) and `qadi-joins-live` (the live joins) in
+> any chunk; the recorder is absent because `#timeTravel` resolves to its off module under the production condition.
 
 ADR-QD-049 is amended to revision 1.1 in the plan that lands this decision: its deciding argument ("a CLI needs no bundler") is
 replaced by the bundle being one asset built by the CLI's own `build:island` step and verified in the packed artifact, and its "Not
@@ -276,7 +295,11 @@ Rejected: CORS on the proxy. Only the served page, same-origin, reads it.
 whyNot), each forwarded to `devtoolsPath(route, prefix)` of upstream `index`; no other path is forwarded and no part of the request
 names a URL. From the browser it forwards `Accept` and `Last-Event-ID` and no other header (no `Cookie`, no `Authorization`, no
 `Origin`), and the CLI adds the configured headers. From the upstream it forwards `Content-Type`, `Cache-Control` and `Vary` and drops
-every other header, including `Set-Cookie`, adding its own `Cache-Control: private, no-store`. The stream route is forwarded as a stream
+every other header, including `Set-Cookie`, adding its own `Cache-Control: private, no-store`.
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "From the upstream it forwards `Content-Type`, `Cache-Control` and `Vary`". The proxy forwards
+> `Content-Type` and `Vary` only (`FORWARDED_RESPONSE_HEADERS`, `packages/cli/src/devtools/Proxy.ts`) and sets its own
+> `Cache-Control: private, no-store`, so an upstream's cache policy never reaches the page; a 405 also carries `Allow: GET`. The stream route is forwarded as a stream
 (`HttpServerResponse.stream` over the upstream response's stream) and a browser disconnect interrupts the upstream request. No
 redirect is followed. The proxy neither reads nor rewrites a record: the upstream's sink already projected it, the proxy adds no exit,
 and AGENTS.md section 6's export rule is unchanged.

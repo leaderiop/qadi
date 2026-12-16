@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-250                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049 (the served island); reads ADR-QD-033, ADR-QD-059, ADR-QD-099, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-12-13): The bin-only rule needs an exports subpath map; every other shape is rooted (review fix WR-B-05)<br>1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.3 (2026-12-16): Notes: the redis probe, the floor skip, the bin budget's row and the island sentinel as built (CCR-QD-623)<br>1.2 (2026-12-13): The bin-only rule needs an exports subpath map; every other shape is rooted (review fix WR-B-05)<br>1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -76,6 +76,13 @@ devtools` startup, and the check fails if any is `redis` or begins `redis/`. The
 barrel in the bin and any `@effect/platform-node*` in `src`, planting its own violations on every run, and the package README states
 that `redis` is installed and never loaded.
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "records every specifier a child process resolves during `qadi --help`, `qadi mcp` startup
+> and `qadi devtools` startup". The hook is installed on a child process for every command of `spec/overview.md`'s Commands table in
+> turn (`qadi`, `qadi tail`, `qadi explain`, `qadi devtools`, `qadi mcp`), each run as `<command> --help` offline, and the check fails
+> when any resolves a package whose name matches `redis` (`scripts/check-package-install.mjs`, check 3l, with its own planted cases for
+> the hook). The check does not start `qadi mcp` or `qadi devtools`; the spawned suites under
+> `packages/cli/test/spawned/` do, over real pipes and a real socket, and install no resolve hook.
+
 The orchestrator's resolution (ADR-QD-249 section h, item 2) accepted this: CLI users get an unused `redis` on disk, and the
 never-loaded property is asserted by a check and not by a promise.
 
@@ -94,6 +101,11 @@ and run on every leg. Gate 14's `--help` check runs on every leg and skips below
 in which case the plan that writes it records which.
 (Gate 14 is `node scripts/check-package-install.mjs`.)
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "Gate 14's `--help` check runs on every leg and skips below the floor only if the 22.12 leg
+> cannot load the bin". Check 3l skips the bin's runs whenever the running Node is below the package's `engines.node` floor (or on
+> win32), states the skip and the floor in its output, and still checks the tarball's shebang and asset on every leg
+> (`scripts/check-package-install.mjs`, `nodeFloorOf` and `atLeast`).
+
 Rejected: raising the workspace floor.
 
 ### e. The bin is the one runtime file, with one budgeted `node:http` import
@@ -106,6 +118,10 @@ in `scripts/check-house-style.mjs` allows that one import in that one file, chec
 table row; `no-node-builtin-import` stays unexempted everywhere else, so `packages/cli/src` imports no Node built-in. The context's
 DVCLI-04 wording ("only platform-node subpaths") is amended to this shape by the orchestrator's resolution (ADR-QD-249 section h,
 item 1).
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "checked in both directions with an AGENTS.md section 6 table row". The row is AGENTS.md
+> section 13c's `Bin runtime reach` table, which `[cli-bin-budget-table]` reads (`scripts/check-house-style.mjs`); section 6 holds the
+> library's budgets and has no row for the bin, as the "What enforces it" paragraph below already says.
 
 Rejected: a plain `.mjs` bin outside the type-checked graph, an untested file that holds the runtime; re-implementing a server over
 `NodeSocketServer`, a second server written to satisfy a wording.
@@ -120,6 +136,12 @@ modules, so a page served against a remote server holds no sandbox, faults or re
 it. Gate 14's check 3l asserts that `island-dist/index.html` and every file it names are in the tarball, and the Phase 126 sentinel
 scan finds no live sandbox, fault or time-travel module in them.
 (Gate 14 is `node scripts/check-package-install.mjs`.)
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "the Phase 126 sentinel scan finds no live sandbox, fault or time-travel module in them".
+> `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, whose closed list of strings no chunk of a
+> production build may hold is `qadi-sandbox-live`, the live sandbox controller's marker (and so the faults it carries, INV-QD-501), and
+> `qadi-joins-live`, the live joins' (INV-QD-516); the renderer must sit behind its dynamic import. There is no time-travel marker: the
+> recorder is absent because `#timeTravel` resolves to its off module under the production condition, which gate 14's check 3g holds.
 
 Rejected: esbuild directly (an `onlyBuiltDependencies` entry and not a pinned dependency, where the repository's browser builds are
 Vite); a development-condition build (it would ship the sandbox seam and faults to a page served against production upstreams); a

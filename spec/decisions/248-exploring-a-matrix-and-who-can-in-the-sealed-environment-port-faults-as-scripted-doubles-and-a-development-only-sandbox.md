@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-248                                                       |
-> | Revision       | 1.12                                                               |
+> | Revision       | 1.13                                                               |
 > | Effective Date | 2026-12-09                                                         |
-> | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240 |
+> | Status         | Accepted — amends ADR-QD-146, ADR-QD-246, ADR-QD-245, ADR-QD-242, ADR-QD-241; reads ADR-QD-002, ADR-QD-004, ADR-QD-017, ADR-QD-050, ADR-QD-094, ADR-QD-217, ADR-QD-228, ADR-QD-234, ADR-QD-235, ADR-QD-239, ADR-QD-240; amended 2026-12-13 (ADR-QD-249: the `whyNot` capability and route, and the `mcp` agreement member) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.12 (2026-12-10): Section j. records the autonomous decision to make port faults development-only, Consequences' As built states FaultArming and why FaultsSession refuses nothing, and What enforces it names gate 14 check 3h's arming read, FaultsAbsent.test.ts and the production specs (DVEXR-04, CCR-QD-571)<br>1.11 (2026-12-10): The seam's as-built text follows the close-out: `QadiSubject` stays the page's real subject for the whole sandbox, `owns` is the defence for a host that hands the dock the asking key, and the Effect UI key's mint needs a secure context (IN-C-03, CR-C-01, CCR-QD-568)<br>1.10 (2026-12-10): plan 34 completes Consequences and What enforces it as built: the evaluation id `sandbox-{build}-{n}`, the pin label `{id} (pin: {label})`, the seam's `ownKey`, `Yourself` refused with `KeyOnly`, the `NoSubjectChosen` refusal, the directory group's two conditions, the dock's own-key rule and the real enforcers by name (CCR-QD-565)<br>1.9 (2026-12-10): plan 24: the seam's yourself, subscribe and reask, the Effect UI wrapper's import row and gate 14's optional-peer check (DVEXR-03, DVEXR-04)<br>1.8 (2026-12-10): Surface: the Candidates names add candidateSubjectOf, the subject a candidate stands for, because the sandbox controller must hand a binding the one subject the Simulator and the matrix evaluate and not rebuild the mapping; counts now 72 added, 69 of them in @qadi/devtools (decided autonomously, CCR-QD-568)<br>1.7 (2026-12-10): Surface: the sandbox names add listHolds, the held keys in registration order, because the dock must not order the list itself and no public model member carries it (decided autonomously, CCR-QD-568)<br>1.6 (2026-12-10): Module names add SandboxHolds.ts, the leaf that holds Hold and Holds so Sandbox.ts and SandboxLane.ts are not an import cycle (CCR-QD-568)<br>1.5 (2026-12-10): The Surface section adds WhoCanOptions, the type whoCan takes, and states 70 names added, 67 of them in @qadi/devtools (CCR-QD-568)<br>1.4 (2026-12-10): The Surface section adds `MeasuredSource` and `MatrixOptions`, two types the matrix plan needs, and states the counts the expected file holds: 69 added, 66 of them in `@qadi/devtools` (CCR-QD-568)<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
+> | Change History | 1.13 (2026-12-16): Notes: DevtoolsRoute and DevtoolsCapability gained whyNot, AgreementFeature has fourteen members, and the cells, limits and Access views as built; the status names ADR-QD-249's amendment (CCR-QD-623)<br>1.12 (2026-12-10): Section j. records the autonomous decision to make port faults development-only, Consequences' As built states FaultArming and why FaultsSession refuses nothing, and What enforces it names gate 14 check 3h's arming read, FaultsAbsent.test.ts and the production specs (DVEXR-04, CCR-QD-571)<br>1.11 (2026-12-10): The seam's as-built text follows the close-out: `QadiSubject` stays the page's real subject for the whole sandbox, `owns` is the defence for a host that hands the dock the asking key, and the Effect UI key's mint needs a secure context (IN-C-03, CR-C-01, CCR-QD-568)<br>1.10 (2026-12-10): plan 34 completes Consequences and What enforces it as built: the evaluation id `sandbox-{build}-{n}`, the pin label `{id} (pin: {label})`, the seam's `ownKey`, `Yourself` refused with `KeyOnly`, the `NoSubjectChosen` refusal, the directory group's two conditions, the dock's own-key rule and the real enforcers by name (CCR-QD-565)<br>1.9 (2026-12-10): plan 24: the seam's yourself, subscribe and reask, the Effect UI wrapper's import row and gate 14's optional-peer check (DVEXR-03, DVEXR-04)<br>1.8 (2026-12-10): Surface: the Candidates names add candidateSubjectOf, the subject a candidate stands for, because the sandbox controller must hand a binding the one subject the Simulator and the matrix evaluate and not rebuild the mapping; counts now 72 added, 69 of them in @qadi/devtools (decided autonomously, CCR-QD-568)<br>1.7 (2026-12-10): Surface: the sandbox names add listHolds, the held keys in registration order, because the dock must not order the list itself and no public model member carries it (decided autonomously, CCR-QD-568)<br>1.6 (2026-12-10): Module names add SandboxHolds.ts, the leaf that holds Hold and Holds so Sandbox.ts and SandboxLane.ts are not an import cycle (CCR-QD-568)<br>1.5 (2026-12-10): The Surface section adds WhoCanOptions, the type whoCan takes, and states 70 names added, 67 of them in @qadi/devtools (CCR-QD-568)<br>1.4 (2026-12-10): The Surface section adds `MeasuredSource` and `MatrixOptions`, two types the matrix plan needs, and states the counts the expected file holds: 69 added, 66 of them in `@qadi/devtools` (CCR-QD-568)<br>1.3 (2026-12-09): Each mention of gate 14 names its command, `node scripts/check-package-install.mjs` (CCR-QD-568).<br>1.2 (2026-12-09): The Surface section states the 67 names added and 2 removed, and the names that change shape (CCR-QD-565)<br>1.1 (2026-12-09): Consequences state the assumption-delta (identity) record: the sandbox subject lives alongside the binding's own, and the source of a dock run stays the SimulationSource choice (CCR-QD-565)<br>1.0 (2026-12-09): Initial (CCR-QD-565)                             |
 
 ---
 
@@ -169,6 +169,13 @@ becomes `grants`; the `remediesGrant` store becomes `grants` (a `Fixed` bound); 
 consumes a grant records it in `measuredUnder`, and a withdrawal clears the results it produced before the new input is applied, which
 now covers remedies, the diff's strengthenings, who-can and directory candidates. Rejected: a second `WhoCanGrant` copied from
 `RemediesGrant` (two readings of one concept, and the MCP server adds more capabilities).
+
+> Superseded in part 2026-12-16 (CCR-QD-623): "`DevtoolsCapability = "remedies" | "whoCan"` (closed)" and "`DevtoolsRoute` becomes `"decisions" |
+> "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan"`". The MCP server's capability, `whyNot`, joined both unions as the
+> rejection above foresaw: `DevtoolsCapability` is `"remedies" | "whoCan" | "whyNot"` (`packages/devtools/src/model/Grants.ts`) and
+> `DevtoolsRoute` has seven members, `"whyNot"` last (`packages/http/src/DevtoolsRouteAddress.ts`). Both are full-union edits, so
+> `Grants` and `grantsOf` gained the member by type; [ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md)
+> decides it, and the dock still probes it with the other grants and reads none of it.
 
 **Who-can's words never claim completeness, and its limits are a closed list (D-11).** `WhoCanLimit` is `CandidatesOnly {
 evaluated, omitted } | DirectoryNotRead | DirectoryFailed { cause } | CustomAnsweredByDefault | ClockFixed | FaultsActive { faults } |
@@ -373,6 +380,10 @@ absence; a withdrawal clears held results. The new pure modules join `stryker.de
 at break 80, and every "must not, absent, only when" rule has a negative assertion. Runners are pinned under `it.effect` with the
 deterministic clock, `Slow` and `Timeout` with `TestClock.adjust`, and property sweeps take a 60,000 ms timeout.
 
+> Superseded in part 2026-12-16 (CCR-QD-623): "(a closed `AgreementFeature` union of nine members today) ... reaching thirteen". The union
+> has fourteen members: [ADR-QD-249](./249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md)'s
+> `mcp` member followed the four of this record (`packages/devtools/test/agreement/AgreementFeature.ts`).
+
 **Plan order (D-27).** Spec first (this record, the behaviour document `spec/behaviors/40-devtools-exploring.md` with BEH-QD-1019 to
 BEH-QD-1042 before the code, INV-QD-497 to INV-QD-504, the surface snapshot and the expected surface; no `src` edit); the seal
 completed in core; grants and the who-can route; candidates and the matrix model; the who-can model; the Access tab with the
@@ -510,6 +521,15 @@ never written into the host's subject atom or `SetSubject`: the sandbox is added
 host's subject changes the session and reaches the server. A server-side view-as (DVV2-02, deferred) would need a subject identity
 carried on the wire and is the point at which the two would be promoted into one. The source of a dock run (snapshot, fixtures, live)
 stays the `SimulationSource` choice, chosen per run and never remembered, and a live choice changes no identity.
+
+> **As built, four details read against the code (2026-12-16, CCR-QD-623).** The cells, limits and views above are stated as their
+> decisions, and four details differ from or carry more than the sentences name. A `MatrixCell` `Allow`, `AllowWithObligation` and
+> `Deny` each hold the core `decision` beside the evaluation id (`packages/devtools/src/model/Matrix.ts`), which is how a click needs no
+> second evaluation; `WhoCanLimit.DirectoryNotRead` carries `why: "NotAsked" | "NoDirectory"` (`WhoCan.ts`); the Access tab's views,
+> "`AccessView = "Matrix" | "WhoCan"`", are `AccessViewId = "matrix" | "whoCan"` in the island's `state/AccessView.ts`; and the
+> mount's options, seventeen here with
+> `subjects`, are eighteen with `upstreams` ([ADR-QD-245](./245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md)'s
+> Rev 1.7 note). The text above is history and stays as written.
 
 **Deferred, not decided here:** the lens outlining every guard whose verdict differs between the sandbox and the live page (it needs
 both atom sets kept live at once); a permission-gated view-as server route (DVV2-02); copying or exporting a who-can list or a
