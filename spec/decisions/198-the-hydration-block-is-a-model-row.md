@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-198                                   |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-11-25                                     |
 > | Status         | Accepted — extends ADR-QD-168, amends ADR-QD-185; amended 2026-11-27 (ADR-QD-205: the questions key's guard is the join's fold); amended 2026-12-01 (ADR-QD-222: the questions guard is gone, two predicates remain) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.2 (2026-12-01): amended: the questions guard is gone, two predicates remain (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.1 (2026-11-27): note: the questions key's guard is the join's fold (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
+> | Change History | 1.3 (2026-12-16): Consequences: useDiagnosticsStatus is removed, dead since the React dock was deleted (CCR-QD-624)<br>1.2 (2026-12-01): amended: the questions guard is gone, two predicates remain (ARCH-147, ADR-QD-222, CCR-QD-502)<br>1.1 (2026-11-27): note: the questions key's guard is the join's fold (ARCH-139, ADR-QD-205, CCR-QD-484)<br>1.0 (2026-11-25): Initial (ARCH-132, CCR-QD-477) |
 
 ---
 
@@ -144,7 +144,8 @@ was written before any source moved, so this decision changes where the rules li
 
 - No export is added or removed, so `scripts/check-api-surface.mjs` (gate 13) is unmoved: `hydrationView`, `HydrationView`,
   `HydrationDropsView`, `HydrationInput` and `useDiagnosticsStatus` are package-private, and the helpers the view calls keep their
-  place in the root barrel.
+  place in the root barrel. Amended 2026-12-16 (CCR-QD-624): `useDiagnosticsStatus` is removed. The React dock that read it was deleted in
+  phase 122 and only its own test called it, so the hook was dead code; it was in neither barrel, so the surface does not move.
 - A host sees no change. The block renders the same words under the same test ids for every status and reading, and the changeset
   says so.
 - **The dock model has eleven stores and five derived stores.** [BEH-QD-700](../behaviors/28-devtools-screens.md#beh-qd-700-the-dock-models-stores-are-listed-once)
