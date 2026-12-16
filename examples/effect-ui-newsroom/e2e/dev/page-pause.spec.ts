@@ -16,7 +16,7 @@ import type { DevtoolsRoute } from "@qadi/http";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { pausePoliticsDraft } from "../../src/domain/articles.ts";
-import { quietFor } from "../support/Waits.ts";
+import { listenPolitely, quietFor } from "../support/Waits.ts";
 
 const ARTICLE = `/articles/${pausePoliticsDraft.id}`;
 
@@ -127,8 +127,9 @@ test("the editor pauses the page at a row before the publish, nothing acts while
   expect(requests, "requests from the pause to the resume").toEqual([]);
 
   // Resume: the live page is back, showing the publish, and the dock says so.
+  const said = await listenPolitely(page);
   await dock.getByTestId("qadi-strip-resume").click();
   await expect(meta(page)).toContainText("published", { timeout: 10_000 });
   await expect(dock.getByText(PAUSED_STRIP)).toHaveCount(0);
-  await expect(page.getByText("Page resumed.")).toBeAttached();
+  await said.heard("Page resumed.");
 });

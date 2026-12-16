@@ -10,7 +10,7 @@
  *
  * Not a spec file: Playwright's `testMatch` takes only `*.spec.ts` and `*.test.ts`.
  */
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 
 /** How long no `/__decide` request may start before the page counts as quiet. */
@@ -84,4 +84,40 @@ export const pageAdopted = async (page: Page): Promise<void> => {
 export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {
   test.info().annotations.push({ type: "quiet window", description: `${millis} ms: ${reason}` });
   await page.waitForTimeout(millis);
+};
+
+/** What {@link listenPolitely} answers: a wait for a sentence the dock's polite region said since the listening began. */
+export interface PoliteListener {
+  readonly heard: (sentence: string) => Promise<void>;
+}
+
+/**
+ * Records every text the open dock's polite region holds from now on, so a spec can wait for an action's sentence even
+ * when the region's next summary of arriving records replaces it at once (`state/Announcer.ts` does, on its 3 s tick,
+ * and a run is flaky that reads the region's current text instead). Call it once the dock is open, before the action.
+ * The page's own `[aria-live]` regions are not read: the region is found beside the dock's `region` in the island's root.
+ */
+export const listenPolitely = async (page: Page): Promise<PoliteListener> => {
+  const said = await page
+    .getByRole("region", { name: "Qadi devtools" })
+    .evaluateHandle((region) => {
+      const texts: Array<string> = [];
+      const root = region.getRootNode();
+      const live = root instanceof ShadowRoot ? root.querySelector('[aria-live="polite"]') : null;
+      if (live === null) throw new Error("the dock's polite region is not in the island's root");
+      new MutationObserver(() => texts.push(live.textContent ?? "")).observe(live, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      return texts;
+    });
+  return {
+    heard: (sentence) =>
+      expect
+        .poll(async () => (await said.evaluate((texts) => texts.slice())).includes(sentence), {
+          message: `the polite region said ${sentence}`,
+        })
+        .toBe(true),
+  };
 };
