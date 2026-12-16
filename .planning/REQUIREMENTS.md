@@ -100,11 +100,11 @@ registry contract moves to `@qadi/core`, view-as is development only, every defe
 
 ### Verification (DVVER)
 
-- [ ] **DVVER-01**: Playwright journeys cover every tab by keyboard on a 5,000-record backlog, in both a development and a production build, and run in `pnpm check` (the DoD table updated with it).
-- [ ] **DVVER-02**: axe reports no violation inside the dock's open shadow root.
-- [ ] **DVVER-03**: A large-feed benchmark runs under `pnpm bench`.
-- [ ] **DVVER-04**: A `/gsd-ui-review` pass runs on the dock, and each finding is fixed or recorded.
-- [ ] **DVVER-05**: The website documents the presets, the island, the CLI and the MCP server, and `spec/devtools-spec/`, `spec/behaviors/28-devtools-screens.md` and the ADRs match what shipped.
+- [x] **DVVER-01**: Playwright journeys cover every tab by keyboard on a 5,000-record backlog, in both a development and a production build, and run in `pnpm check` (the DoD table updated with it).
+- [x] **DVVER-02**: axe reports no violation inside the dock's open shadow root.
+- [x] **DVVER-03**: A large-feed benchmark runs under `pnpm bench`.
+- [x] **DVVER-04**: A `/gsd-ui-review` pass runs on the dock, and each finding is fixed or recorded.
+- [x] **DVVER-05**: The website documents the presets, the island, the CLI and the MCP server, and `spec/devtools-spec/`, `spec/behaviors/28-devtools-screens.md` and the ADRs match what shipped.
 
 ## v2 Requirements
 
@@ -189,11 +189,11 @@ Which phases cover which requirements. Updated during roadmap creation (2026-12-
 | DVMCP-03 | Phase 127 | Complete |
 | DVJOIN-01 | Phase 127 | Complete |
 | DVJOIN-02 | Phase 127 | Complete |
-| DVVER-01 | Phase 128 | Pending |
-| DVVER-02 | Phase 128 | Pending |
-| DVVER-03 | Phase 128 | Pending |
-| DVVER-04 | Phase 128 | Pending |
-| DVVER-05 | Phase 128 | Pending |
+| DVVER-01 | Phase 128 | Complete |
+| DVVER-02 | Phase 128 | Complete |
+| DVVER-03 | Phase 128 | Complete |
+| DVVER-04 | Phase 128 | Complete |
+| DVVER-05 | Phase 128 | Complete |
 
 DVDATA-07 maps to Phase 121, not 120: two of its four loss stages (client ring, backgrounded batch) exist only once Phase 121's batching and bounded stores do. Phase 120 supplies the server-queue and disconnect-gap stages it builds on.
 
