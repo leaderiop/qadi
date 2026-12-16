@@ -10,18 +10,13 @@ import {
   durationText,
   formatCount,
   inOrder,
-  plural,
   railRevisions,
   resourceText,
   shortEvaluationId,
 } from "../../src/state/Words.ts";
 import { allow } from "../support/records.ts";
 
-describe("plural and formatCount (INV-QD-478)", () => {
-  it("picks the singular for exactly one and the plural for 0 and for more", () => {
-    expect([0, 1, 2].map((count) => plural(count, "pair was", "pairs were"))).toEqual(["pairs were", "pair was", "pairs were"]);
-  });
-
+describe("formatCount (INV-QD-478)", () => {
   it("groups thousands the en-US way", () => {
     expect([0, 1, 5000, 1234567].map(formatCount)).toEqual(["0", "1", "5,000", "1,234,567"]);
   });

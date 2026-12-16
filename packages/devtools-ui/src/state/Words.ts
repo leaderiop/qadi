@@ -1,7 +1,7 @@
 /**
  * The words and counts the panels share, as pure functions (ADR-QD-242, INV-QD-478).
  *
- * A component in `src/dock/` paints these strings and decides nothing, so a plural, a count's format
+ * A component in `src/dock/` paints these strings and decides nothing, so a count's format
  * and an abbreviation's length are here, under the mutation run that holds `state/`, and a second
  * renderer reads the same ones. Every count is fixed to en-US, so a host's locale never moves it.
  */
@@ -10,9 +10,6 @@ import { policyHashOf } from "@qadi/core";
 import type { EvaluationClock, EvaluationOutcome } from "@qadi/core";
 import { dockText } from "@qadi/devtools";
 import type { PolicySighting } from "@qadi/devtools";
-
-/** `one` for exactly one, else `many`. */
-export const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 /** A count as the pill, the announcement and the tablist show it: `0`, `1`, `5,000`. */
 export const formatCount = (count: number): string => count.toLocaleString("en-US");
