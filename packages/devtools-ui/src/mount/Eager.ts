@@ -2,6 +2,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import { dockRenderer } from "../dock/Renderer.tsx";
 import { focusSelectedTab, mountIsland } from "../Mount.ts";
+import type { IslandInput } from "../Mount.ts";
 import type { IslandOptions } from "../IslandOptions.ts";
 import type { OpenedMount } from "../MountRecord.ts";
 import type { DevtoolsHandle } from "../Options.ts";
@@ -34,15 +35,14 @@ export const mountOpened: OpenedMount = (element, options, focusIf) => {
     element,
     options,
     {
-      render: (input) =>
-        Effect.gen(function* () {
-          yield* dockRenderer.render(input);
-          if (!opening) return;
-          opening = false;
-          yield* Effect.forkScoped(
-            Deferred.await(input.committed).pipe(Effect.andThen(Effect.sync(() => (focusIf() ? focusSelectedTab(input.root) : undefined)))),
-          );
-        }),
+      render: Effect.fn("qadi.devtoolsUi.renderOpened")(function* (input: IslandInput) {
+        yield* dockRenderer.render(input);
+        if (!opening) return;
+        opening = false;
+        yield* Effect.forkScoped(
+          Deferred.await(input.committed).pipe(Effect.andThen(Effect.sync(() => (focusIf() ? focusSelectedTab(input.root) : undefined)))),
+        );
+      }),
     },
     "Tab",
   );
