@@ -18,10 +18,19 @@
  * project that was served the production modules fails here. It applies neither rule above: the eager development mount
  * loads the renderer statically, and the live modules are what that build is for.
  *
+ * `--server <dist>` reads a server output instead (`vite build --ssr`, no manifest): every `.js` file under it is read, and
+ * none may hold a string of `ABSENT_EVERYWHERE` as a string literal outside a comment line, because a server bundle
+ * is not minified and a doc comment of a dock module may name a marker without the live module being in the bundle
+ * (DVPRE-03, INV-QD-501). It needs no manifest and applies neither rule of the browser mode.
+ *
+ * A browser mode run on a directory with no Vite manifest, or `--server` on a directory with no `.js` file, is a usage
+ * error (exit 2) naming the flag that fits; the other bad invocations keep their usage line and exit 1.
+ *
  * The walk runs first over planted manifests, each with the answer it must give, so a walk that answers the
  * same thing for everything exits 1 before it reads the real build.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const SENTINEL = "qadi-dock-renderer";
@@ -77,6 +86,33 @@ const developmentProblemsOf = (manifest, textOf) =>
     ? []
     : [`no chunk holds "${DEVELOPMENT_MARKER}", so this is not a development build`];
 
+/** The `.js` files under a server output, as paths relative to it. */
+const serverFilesOf = (dist) =>
+  existsSync(dist) ? readdirSync(dist, { recursive: true }).filter((file) => String(file).endsWith(".js")).map(String) : [];
+
+/**
+ * Whether `text` holds `absent` as a string literal, in any of the three JavaScript quote forms, on a line that is not a comment.
+ * shortcut: a comment is a line that starts with `//`, `/*` or `*`, which is how an unminified bundle prints one; a minified
+ * server bundle has none to skip, and a comment that shares a line with code is read as code, which can only fail, never pass.
+ */
+const holdsLiteral = (text, absent) =>
+  text
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line))
+    .some((line) => ["\"", "'", "`"].some((quote) => line.includes(`${quote}${absent}${quote}`)));
+
+/** The problems with a server output, as lines; `files` are its `.js` paths and `textOf` reads one. */
+const serverProblemsOf = (files, textOf) =>
+  files.flatMap((file) =>
+    ABSENT_EVERYWHERE.filter((absent) => holdsLiteral(textOf(file), absent)).map((absent) => `${file} holds "${absent}"`),
+  );
+
+/** The manifest of a browser build, or `undefined` when `dist` holds none. */
+const manifestOf = (dist) => {
+  const path = join(dist, ".vite", "manifest.json");
+  return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined;
+};
+
 const planted = (manifest, texts) => problemsOf(manifest, (key) => texts[key] ?? "");
 
 const selfCheck = () => {
@@ -108,6 +144,29 @@ const selfCheck = () => {
   }
   if (developmentIn(lazyManifest, { d: "x qadi-sandbox-live y" }).length !== 0) wrong.push("a development build with the marker in a lazy chunk must pass");
   if (developmentIn(lazyManifest, { e: "qadi-sandbox-live" }).length !== 0) wrong.push("a development build with the marker in an entry chunk must pass");
+  const scratch = mkdtempSync(join(tmpdir(), "check-bundle-sentinel-"));
+  try {
+    const dirty = join(scratch, "dirty");
+    const clean = join(scratch, "clean");
+    mkdirSync(join(dirty, "assets"), { recursive: true });
+    mkdirSync(join(clean, "assets"), { recursive: true });
+    writeFileSync(join(dirty, "main.js"), "// the dock names qadi-sandbox-live in a comment only\n");
+    writeFileSync(join(dirty, "assets", "live.js"), 'const c = { build: "qadi-sandbox-live" };\n');
+    writeFileSync(
+      join(clean, "main.js"),
+      "// the dock names qadi-sandbox-live in a comment\n/**\n * the bundle sentinel `qadi-sandbox-live` and \"qadi-joins-live\", in a doc comment\n */\n",
+    );
+    writeFileSync(join(clean, "assets", "off.js"), 'const c = { build: "off" };\n');
+    const serverIn = (dir) => serverProblemsOf(serverFilesOf(dir), (file) => readFileSync(join(dir, file), "utf8"));
+    if (serverIn(dirty).length !== 1) wrong.push("a live marker as a string literal in a server output must fail, in a nested file too");
+    if (serverIn(clean).length !== 0) wrong.push("a server output that only names a marker in a comment must pass");
+    if (serverProblemsOf(["a.js"], () => "x = `qadi-joins-live`").length !== 1) wrong.push("the live joins' marker in a template literal must fail");
+    if (serverProblemsOf(["a.js"], () => "x = 'qadi-joins-live'").length !== 1) wrong.push("the live joins' marker in a single-quoted literal must fail");
+    if (serverFilesOf(join(scratch, "missing")).length !== 0) wrong.push("a server output that does not exist holds no file, which is a usage error");
+    if (manifestOf(clean) !== undefined) wrong.push("a directory with no Vite manifest must answer none, which browser mode reports as a usage error");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
   if (wrong.length > 0) {
     console.error(`check-bundle-sentinel: its own check answers wrongly:\n  ${wrong.join("\n  ")}`);
     process.exit(1);
@@ -118,12 +177,34 @@ selfCheck();
 
 const args = process.argv.slice(2);
 const development = args[0] === "--development";
-const dist = development ? args[1] : args[0];
-if (dist === undefined || args.length !== (development ? 2 : 1)) {
-  console.error("usage: node scripts/check-bundle-sentinel.mjs [--development] <dist>");
+const server = args[0] === "--server";
+const dist = development || server ? args[1] : args[0];
+if (dist === undefined || args.length !== (development || server ? 2 : 1)) {
+  console.error("usage: node scripts/check-bundle-sentinel.mjs [--development | --server] <dist>");
   process.exit(1);
 }
-const manifest = JSON.parse(readFileSync(join(dist, ".vite", "manifest.json"), "utf8"));
+if (server) {
+  const files = serverFilesOf(dist);
+  if (files.length === 0) {
+    console.error(`check-bundle-sentinel: --server ${dist} holds no .js file; pass a server output (vite build --ssr)`);
+    process.exit(2);
+  }
+  const serverProblems = serverProblemsOf(files, (file) => readFileSync(join(dist, file), "utf8"));
+  if (serverProblems.length > 0) {
+    console.error(`check-bundle-sentinel: --server ${dist}\n  ${serverProblems.join("\n  ")}`);
+    process.exit(1);
+  }
+  console.log(`check-bundle-sentinel: --server ${dist} holds no ${ABSENT_EVERYWHERE.join(", ")} (${files.length} .js file(s) read)`);
+  process.exit(0);
+}
+const manifest = manifestOf(dist);
+if (manifest === undefined) {
+  console.error(
+    `check-bundle-sentinel: ${dist} has no .vite/manifest.json, so it is not a browser build with build.manifest: true; ` +
+      "for a server output (vite build --ssr) run it with --server",
+  );
+  process.exit(2);
+}
 const textOfChunk = (key) => readFileSync(join(dist, manifest[key].file), "utf8");
 const problems = development
   ? developmentProblemsOf(manifest, textOfChunk)
