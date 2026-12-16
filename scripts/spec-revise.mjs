@@ -31,7 +31,6 @@ const specDir = join(root, "spec");
 
 const REVISION_ROW = /^(> \| Revision\s+\| )(\d+\.\d+)((?: \(draft\))?)(\s*\|)$/m;
 const HISTORY_ROW = /^(> \| Change History \| )(\d+\.\d+)( \()/m;
-const ANY_REVISION_ROW = /^> \| Revision\b/m;
 const ANY_HISTORY_ROW = /^> \| Change History\b/m;
 
 /** Every markdown file under `dir`, recursively. */
