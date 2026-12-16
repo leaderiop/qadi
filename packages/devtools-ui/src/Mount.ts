@@ -33,7 +33,7 @@ import { devtoolsPath } from "@qadi/http";
 import { DEVTOOLS_CAPABILITIES, fetchGrant, Grant, grantsOf, makeDockModel, makeExternalStore } from "@qadi/devtools";
 import type { PinStorageMode } from "@qadi/devtools";
 import type { DevtoolsCapability, DiagnosticsReading, DockModel, DockModelInputs, Grants, ReadableStore, Source, TabId } from "@qadi/devtools";
-import { focusWithRing } from "./dock/Focus.ts";
+import { focusWithRing } from "./Focus.ts";
 import { makeLensDriver } from "./lens/Driver.ts";
 import type { LensSessions } from "./lens/Driver.ts";
 import type { IslandOptions } from "./IslandOptions.ts";

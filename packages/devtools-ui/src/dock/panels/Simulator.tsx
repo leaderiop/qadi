@@ -39,7 +39,7 @@ import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../..
 import type { SimulatorPinButton } from "../../state/PinsView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { durationText, inOrder } from "../../state/Words.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { FaultList, FaultsToggle } from "./FaultList.tsx";

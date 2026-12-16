@@ -19,7 +19,7 @@ import { toggled } from "../../state/DiffView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { noReplayViewState, replayView } from "../../state/ReplayView.ts";
 import type { FlipView, IdsDisclosure, ReplayViewState } from "../../state/ReplayView.ts";
-import { focusIn, focusStillHere, focusWithRing } from "../Focus.ts";
+import { focusIn, focusStillHere, focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
 

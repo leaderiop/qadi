@@ -34,7 +34,7 @@ import { NO_PAGE, PauseState } from "../../state/PageSession.ts";
 import { addTypedSubject, blankSubject, removeTypedSubject, renameTypedSubject } from "../../state/AccessView.ts";
 import { TYPE_SUBJECT_KEY, choiceOfKey, holdOf, refusalLine, sandboxTabView, sourceChosen } from "../../state/SandboxView.ts";
 import type { DecideMode, HoldChoice, HoldRow, SandboxButton, SandboxSourceId, SubjectChoice } from "../../state/SandboxView.ts";
-import { focusIn, focusWithRing } from "../Focus.ts";
+import { focusIn, focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FaultList } from "./FaultList.tsx";
 import { SubjectCard } from "./SubjectCard.tsx";

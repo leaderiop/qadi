@@ -5,7 +5,7 @@
  * thing that draws its ring: `focusWithRing` keeps it until the node loses focus.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { focusWithRing } from "../../src/dock/Focus.ts";
+import { focusWithRing } from "../src/Focus.ts";
 
 const hosts: Array<HTMLElement> = [];
 

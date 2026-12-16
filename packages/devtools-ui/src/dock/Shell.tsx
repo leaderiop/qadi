@@ -52,7 +52,7 @@ import { SandboxPanel } from "./panels/SandboxPanel.tsx";
 import { QuestionsPanel } from "./panels/QuestionsPanel.tsx";
 import { ServicesPanel } from "./panels/ServicesPanel.tsx";
 import { Simulator } from "./panels/Simulator.tsx";
-import { focusWithRing } from "./Focus.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";
 

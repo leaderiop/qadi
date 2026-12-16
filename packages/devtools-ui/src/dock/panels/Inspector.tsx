@@ -70,7 +70,7 @@ import { NOT_RECORDED, PAUSE_LABEL, PageControl, RESUME_LABEL, controlOf } from 
 import type { PageSession } from "../../state/PageSession.ts";
 import { entryVerdictWord } from "../../state/TestExportSession.ts";
 import type { TestExportSession } from "../../state/TestExportSession.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";

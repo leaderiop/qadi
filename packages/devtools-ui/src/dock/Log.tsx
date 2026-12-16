@@ -47,7 +47,7 @@ import { compareButton, markButton, pointTag, pointsReason } from "../state/Poin
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
 import { stopCardOf } from "../state/StopCard.ts";
 import type { LogRowView } from "../state/LogRow.ts";
-import { focusWithRing } from "./Focus.ts";
+import { focusWithRing } from "../Focus.ts";
 import { StoppedBox } from "./panels/StoppedBox.tsx";
 import { useStore } from "./Store.ts";
 import type { CustomProperties } from "./Store.ts";

@@ -10,7 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode, RefObject } from "react";
 import { dockText } from "@qadi/devtools";
 import type { ChipAdded, FieldView } from "@qadi/devtools";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 
 /** What a chip editor holds that the session does not: text typed and not yet committed. */
 interface Buffer {

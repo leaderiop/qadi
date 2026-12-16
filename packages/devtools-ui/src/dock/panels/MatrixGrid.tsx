@@ -30,7 +30,7 @@ import type {
   MatrixAxis,
   MatrixGridView,
 } from "../../state/MatrixGrid.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { resultBody, resultGrant } from "./Simulator.tsx";
 import { VerdictTag } from "./VerdictTag.tsx";
 

@@ -13,7 +13,7 @@
  */
 import type { ReactElement } from "react";
 import type { StopCardView } from "../../state/StopCard.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 
 /** What the card is drawn from. */
 export interface StoppedBoxProps {

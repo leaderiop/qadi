@@ -22,7 +22,7 @@ import { noPinsView, pinsView, refusalAnnouncement, renameAnnouncement } from ".
 import type { ClearView, CodeParts, ControlView, PinCardView, PinPartView, PinTone, PinsViewState } from "../../state/PinsView.ts";
 import { leftOutLine, pinVerdictWord } from "../../state/TestExportSession.ts";
 import type { TestExportSession } from "../../state/TestExportSession.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { TestExportPanel } from "./TestExportPanel.tsx";
 

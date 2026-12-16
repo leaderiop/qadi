@@ -26,7 +26,7 @@ import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { actionAt, resourceAt, toggleRow, whoCanLayout } from "../../state/WhoCanView.ts";
 import type { ListView, OpenRows, RowView, SelectView } from "../../state/WhoCanView.ts";
 import type { FocusTarget } from "../../state/WhyNotView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { focusNow } from "./AccessFocus.ts";
 import { bodyOf } from "./MatrixGrid.tsx";

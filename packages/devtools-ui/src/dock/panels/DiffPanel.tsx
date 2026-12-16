@@ -19,7 +19,7 @@ import { Explanation } from "../../state/ChangesSession.ts";
 import { diffView, noDiffViewState, toggled } from "../../state/DiffView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import type { ColumnView, DiffViewState, RowView, SectionView } from "../../state/DiffView.ts";
-import { focusIn, focusStillHere, focusWithRing } from "../Focus.ts";
+import { focusIn, focusStillHere, focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { PolicyTree } from "./PolicyTree.tsx";
 import { ReplaySection } from "./ReplaySection.tsx";

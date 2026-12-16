@@ -17,7 +17,7 @@ import { copyText } from "../../Clipboard.ts";
 import type { CopyResult } from "../../Clipboard.ts";
 import { BlockView, blockView, exportCopyView } from "../../state/TestExportSession.ts";
 import type { TestExportSession, VerdictWord } from "../../state/TestExportSession.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 
 /** What the export block is drawn from. */

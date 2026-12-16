@@ -17,7 +17,7 @@ import type { ReactElement } from "react";
 import { dockText, sandboxText } from "@qadi/devtools";
 import type { IslandSessions } from "../Mount.ts";
 import { ShellState } from "../state/Shell.ts";
-import { focusWithRing } from "./Focus.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "./Store.ts";
 
 /** What the banner is drawn from. */

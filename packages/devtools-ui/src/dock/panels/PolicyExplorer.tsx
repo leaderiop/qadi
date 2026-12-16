@@ -20,7 +20,7 @@ import { canReset, coverageOverlay, coverageRow } from "../../state/CoverageView
 import type { CoverageRowView } from "../../state/CoverageView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { decisionCountText, railRevisions } from "../../state/Words.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { DiffPanel } from "./DiffPanel.tsx";
 import { PolicyTree } from "./PolicyTree.tsx";

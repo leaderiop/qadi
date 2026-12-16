@@ -15,7 +15,7 @@ import type { ReactElement, RefObject } from "react";
 import type { DockModel } from "@qadi/devtools";
 import { announcementAfter, focusAfter, whyNotIds, whyNotLayout } from "../../state/WhyNotView.ts";
 import type { BranchList, FocusTarget, Line, RefusalCard, RemedyResults, RunBlock, Tone, WhyNotLayout } from "../../state/WhyNotView.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 
 /** What the Why not view is drawn from. */

@@ -21,7 +21,7 @@ import type { AccessViewId, Line, QuestionDisclosure } from "../../state/AccessV
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
 import { INITIAL_AXES, chooseAction, chooseAxis, chooseResource, detailOf, matrixGridView, seedOf, selectionAfter } from "../../state/MatrixGrid.ts";
 import type { CellKey, MatrixAxes } from "../../state/MatrixGrid.ts";
-import { focusWithRing } from "../Focus.ts";
+import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { focusNow } from "./AccessFocus.ts";
 import { AccessForm } from "./AccessForm.tsx";

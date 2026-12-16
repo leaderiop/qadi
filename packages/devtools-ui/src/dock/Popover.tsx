@@ -47,7 +47,7 @@ import type { LaneSession } from "../state/LaneView.ts";
 import { pinAnnouncement } from "../state/PinsView.ts";
 import { ShellState } from "../state/Shell.ts";
 import { treatmentOf } from "../state/VerdictTreatment.ts";
-import { focusWithRing } from "./Focus.ts";
+import { focusWithRing } from "../Focus.ts";
 import { useStore } from "./Store.ts";
 
 /** What the popover is drawn from. */
