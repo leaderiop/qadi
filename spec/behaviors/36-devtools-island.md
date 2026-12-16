@@ -450,7 +450,7 @@ outcome whose decision never arrived, and an evaluation id that ends in an end e
 is one line with an ellipsis and its full text sits in the cell's text node. The columns (`LOG_COLUMNS` in
 `packages/devtools-ui/src/styles/Stylesheet.ts`) are `env` 64 px, `subject` `minmax(0, 1.2fr)`, `action` `minmax(0, 1fr)`,
 `resource` `minmax(0, 1.4fr)`, `verdict` 88 px, `ms` 56 px, `pair` 88 px, `evaluation` `minmax(0, 1fr)` and `policy`
-`minmax(auto, 0.6fr)`, then a `cause` column `minmax(0, 1fr)` while the dock has a join (BEH-QD-1074); at a container
+`minmax(calc(var(--qd-font-size-label) * 4.1), 0.6fr)` (one floor on every row, sized to the `POLICY` header word), then a `cause` column `minmax(0, 1fr)` while the dock has a join (BEH-QD-1074); at a container
 width under 720 px the `policy` and `cause` columns are hidden, under 560 px the `ms` and `evaluation` columns too and under
 400 px the `pair` column, in CSS only (`@container`) and never as a second render, and a hidden `differs` or `continues`
 is still stated by the visually hidden span.
@@ -459,6 +459,9 @@ is still stated by the visually hidden span.
 > `evaluation` 96 px; at a container width under 560 px the `ms` and `evaluation` columns are hidden and under 400 px the
 > `pair` column too". The Log gained the `policy` and `cause` columns, and the verdict and evaluation tracks were widened
 > (owner-approved item 7, L-121).
+
+> Superseded 2026-12-16 (owner-approved item 11, phase 128): "`policy` `minmax(auto, 0.6fr)`", whose `auto` floor only the
+> header raised, so the header's columns slid left of their body columns at 720 px. The floor is now a length every row shares.
 
 A verdict is three visibly distinct tags: ALLOW a tint, DENY solid, ERROR
 outlined, from one map (`src/state/VerdictTreatment.ts`, BEH-QD-429) so a Deny and an Error never share a channel

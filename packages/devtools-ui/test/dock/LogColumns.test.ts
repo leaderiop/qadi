@@ -173,10 +173,12 @@ describe("the nine-column template and where its columns go (BEH-QD-986)", () =>
   const cols = (container?: string): string | undefined =>
     declarationsOf(ISLAND_CSS, ".qd-grid", container === undefined ? undefined : { container }).get("--qd-cols");
 
-  it("is nine tracks wide: `verdict` fits NO DECISION at 88px, `id` takes a whole share and `policy` 0.6 of one, floored by its header (L-121, R6)", () => {
-    expect(cols()).toBe("64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(auto, 0.6fr)");
-    // Only the header raises the policy track's `auto` floor: every other cell's is 0, so a long policy name never widens it.
-    expect(declarationsOf(ISLAND_CSS, ".qd-row--header .qd-col-policy").get("min-width")).toBe("max-content");
+  it("is nine tracks wide: `verdict` fits NO DECISION at 88px, `id` takes a whole share and `policy` 0.6 of one, floored on every row by its header word (L-121, R6)", () => {
+    const floor = "calc(var(--qd-font-size-label) * 4.1)";
+    expect(cols()).toBe(`64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(${floor}, 0.6fr)`);
+    // One track on every row: a header-only floor gave the header and the body two templates, and the header's columns slid left of theirs.
+    expect(declarationsOf(ISLAND_CSS, ".qd-row--header .qd-col-policy").get("min-width")).toBeUndefined();
+    expect(declarationsOf(ISLAND_CSS, ".qd-grid--cause").get("--qd-cols")).toBe(`${cols()} minmax(0, 1fr)`);
   });
 
   it("drops `policy` below 720px, `ms` and `id` below 560px and `pair` below 400px, by container query only", () => {

@@ -239,6 +239,20 @@ interface HeaderReading {
   readonly clientWidth: number;
 }
 
+/** Each shown column's header left edge minus its first body cell's, by column class: one row template means every difference is 0. */
+const headerOffsets = (page: Page): Promise<ReadonlyArray<{ readonly column: string; readonly offset: number }>> =>
+  dock(page)
+    .getByRole("grid", { name: "Decisions" })
+    .evaluate((grid) =>
+      Array.from(grid.querySelectorAll<HTMLElement>('[role="columnheader"]'))
+        .filter((cell) => cell.getClientRects().length > 0)
+        .flatMap((header) => {
+          const column = Array.from(header.classList).find((name) => name.startsWith("qd-col-")) ?? "";
+          const body = grid.querySelector<HTMLElement>(`.qd-row--body [role="gridcell"].${column}`);
+          return body === null ? [] : [{ column, offset: header.getBoundingClientRect().left - body.getBoundingClientRect().left }];
+        }),
+    );
+
 /** The Log grid's shown column headers (a hidden column's is not drawn), in order. */
 const logHeaders = (page: Page): Promise<ReadonlyArray<HeaderReading>> =>
   dock(page)
@@ -249,13 +263,13 @@ const logHeaders = (page: Page): Promise<ReadonlyArray<HeaderReading>> =>
         .map((cell) => ({ text: (cell.textContent ?? "").trim(), scrollWidth: cell.scrollWidth, clientWidth: cell.clientWidth })),
     );
 
-test.describe("W-LOG: the Log's nine column headers read whole at 720, 800 and 900 px (BEH-QD-1078, R6)", () => {
+test.describe("W-LOG: the Log's nine column headers read whole and sit over their columns at 720, 800, 900 and 1280 px (BEH-QD-1078, R6)", () => {
   // A measurement of the header row, whose tracks do not depend on the rows: the page's own 42 records are enough.
   test.use({ viewport: { width: 720, height: 800 }, backlog: 0 });
 
-  test("every shown header's text fits its cell at each width", async ({ page, backlog }) => {
+  test("every shown header's text fits its cell, and its left edge is its column's, at each width", async ({ page, backlog }) => {
     const journey = await openFromTheHost(page, backlog);
-    for (const width of [720, 800, 900]) {
+    for (const width of [720, 800, 900, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       await expect.poll(async () => (await dock(page).boundingBox())?.width, { message: `the bottom dock follows the ${String(width)} px viewport` }).toBe(width);
       const headers = await logHeaders(page);
@@ -266,6 +280,12 @@ test.describe("W-LOG: the Log's nine column headers read whole at 720, 800 and 9
       expect(headers.map((header) => header.text), `${String(width)} px: nine columns, no cause column on this page`).toHaveLength(9);
       for (const header of headers) {
         expect(header.scrollWidth, `${String(width)} px: the ${header.text} header's text fits its cell`).toBeLessThanOrEqual(header.clientWidth);
+      }
+      // One policy track on every row (owner approval 11): the header's columns sit over the body's, to the pixel.
+      const offsets = await headerOffsets(page);
+      expect(offsets.map((entry) => entry.column), `${String(width)} px: every shown column has a body cell to compare`).toHaveLength(9);
+      for (const { column, offset } of offsets) {
+        expect(Math.abs(offset), `${String(width)} px: the ${column} header's left edge is its body column's`).toBeLessThanOrEqual(1);
       }
     }
     await journey.finish();

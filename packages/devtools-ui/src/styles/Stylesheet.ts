@@ -219,8 +219,13 @@ const LOG_FORCED: ReadonlyArray<string> = [
 ];
 
 // The verdict track fits `NO DECISION`; the id takes a whole share, since an evaluation id is what a reader compares, and policy a 0.6
-// share (L-121). Policy's floor is `auto`, which only its header raises, so at 720 px its share never cuts `POLICY` (R6).
-const LOG_COLUMNS = "64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(auto, 0.6fr)";
+// share (L-121). Every row resolves this one template, so the policy track has one floor on every row: the width of the `POLICY` header
+// word, six uppercase label-size monospace letters with 0.05em of spacing (43.05 px at 11 px, 3.91 times the label size, measured in the
+// plain page's dock at 720 px), 4.1 times the label size so a font with a wider advance still fits. It is the label token and not `em` or
+// `ch` because a font-relative unit resolves against each row's own font, and the header's (11 px) is not a body row's (12 px), which
+// would give the rows two templates again (R6, owner approval 11).
+const POLICY_FLOOR = "calc(var(--qd-font-size-label) * 4.1)";
+const LOG_COLUMNS = `64px minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 88px 56px 88px minmax(0, 1fr) minmax(${POLICY_FLOOR}, 0.6fr)`;
 const LOG_RULES: ReadonlyArray<string> = [
   `.qd-log { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: var(--qd-space-sm); }`,
   `.qd-lane-caption { margin: 0 0 var(--qd-space-xs); }`,
@@ -250,7 +255,6 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-col-ms { text-align: right; font-variant-numeric: tabular-nums; color: var(--qd-muted); }`,
   `.qd-col-id, .qd-col-policy, .qd-col-cause { color: var(--qd-muted); }`,
-  `.qd-row--header .qd-col-policy { min-width: max-content; }`,
   // The ms column is right-aligned and the pair column left-aligned; a step between them keeps MS and PAIR two words.
   `.qd-col-pair { padding-left: var(--qd-space-sm); }`,
   `.qd-point { margin-right: var(--qd-space-xs); color: var(--qd-text); background: transparent; border-color: var(--qd-border-strong); }`,
