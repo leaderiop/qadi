@@ -265,7 +265,9 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
   const causeDescribed = view.cause === undefined ? undefined : `${idBase}-cause`;
   const idText = idDescription(view);
   const idDescribed = idText === undefined ? undefined : `${idBase}-id`;
-  const erasedDescribed = view.erasedDetail === undefined ? undefined : `${idBase}-erased`;
+  // One condition for the id and the span that carries it: a record that erased only text or paths has an `erasedDetail` and no mark.
+  const erasedSentence = view.erased === undefined ? undefined : view.erasedDetail;
+  const erasedDescribed = erasedSentence === undefined ? undefined : `${idBase}-erased`;
   return (
     <>
       <Cell column="env">
@@ -285,9 +287,9 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
         {view.erased !== undefined && (
           <span className="qd-muted" data-testid="qadi-erased-mark" aria-describedby={erasedDescribed}>
             {dockText.panels.log.erased}
-            {view.erasedDetail !== undefined && (
+            {erasedSentence !== undefined && (
               <span className="qd-visually-hidden" id={erasedDescribed} aria-hidden="true">
-                {view.erasedDetail}
+                {erasedSentence}
               </span>
             )}
           </span>

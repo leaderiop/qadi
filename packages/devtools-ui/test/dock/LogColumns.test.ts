@@ -61,6 +61,27 @@ describe("the log row's id, policy and erased columns (BEH-QD-986)", () => {
     expect(plain.querySelector(".qd-col-resource")?.hasAttribute("aria-describedby")).toBe(false);
   });
 
+  it("names a description id only where its span is drawn: a record that erased only text or paths has no mark and no dangling reference", async () => {
+    const textOnly = decisionRecord({ evaluationId: "ev-text", at: 1, erased: { text: 1 } });
+    const pathsOnly = decisionRecord({ evaluationId: "ev-paths", at: 2, erased: { paths: ["subject.email"] } });
+    const dock = await mountOpen([rich(), textOnly, pathsOnly, bare()]);
+
+    const described = Array.from(dock.root.querySelectorAll("[aria-describedby]")).flatMap((node) =>
+      (node.getAttribute("aria-describedby") ?? "").split(" ").map((id) => ({ node, id })),
+    );
+    expect(described.length).toBeGreaterThan(0);
+    for (const { node, id } of described) {
+      expect(dock.root.querySelector(`#${id}`), `${node.className}: #${id} is drawn in the root`).not.toBeNull();
+    }
+    for (const id of ["ev-text", "ev-paths"]) {
+      const row = rowOf(bodyRows(dock), id);
+      expect(row.querySelector("[data-testid=qadi-erased-mark]")).toBeNull();
+      expect(row.querySelector(".qd-col-resource")?.hasAttribute("aria-describedby")).toBe(false);
+    }
+    // The control: the record that erased a resource id still carries both.
+    expect(rowOf(bodyRows(dock), "ev-rich").querySelector(".qd-col-resource")?.getAttribute("aria-describedby")).not.toBeNull();
+  });
+
   it("tags a row `A` in the id cell on `m` and announces it, and `m` again clears it", async () => {
     const dock = await mountOpen([rich(), bare()]);
     const grid = dock.within.getByRole("grid", "Decisions");
