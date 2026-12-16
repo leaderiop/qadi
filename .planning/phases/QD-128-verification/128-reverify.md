@@ -346,3 +346,16 @@ Recorded at base `f516e98a902b4fb610fdbd603ffeff1d7ec8df5e` (`128-38-base.sha`);
   ]
 }
 ```
+
+## Orchestrator handoff
+
+- QD-120-data-plane: route execute-phase, command /gsd-execute-phase
+- QD-121-model: route execute-phase, command /gsd-execute-phase
+- QD-122-dock-island: route execute-phase, command /gsd-execute-phase
+- QD-123-presets-and-production: route execute-phase, command /gsd-execute-phase
+- QD-124-explaining: route execute-phase, command /gsd-execute-phase
+- QD-125-policy-work: route execute-phase, command /gsd-execute-phase
+- QD-126-exploring: route execute-phase, command /gsd-execute-phase
+- QD-127-beyond-the-browser: route execute-phase, command /gsd-execute-phase
+
+The orchestrator dispatches one `gsd-verifier` per phase listed above before wave 39, following the route each line names (`execute-phase`, which resumes at its verify-phase-goal step), and each verifier edits only that phase's `*-VERIFICATION.md`. This executor dispatched nothing and edited no earlier-phase file; plan 39 re-queries every listed phase and gates on `passed`.
