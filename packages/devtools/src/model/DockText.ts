@@ -190,7 +190,7 @@ export interface DockText {
     readonly cause: string;
     /** The chip's action: it copies the trace id, and says so, since Effect DevTools' protocol has no request that opens a trace. */
     readonly copyTrace: string;
-    /** What the action's `aria-describedby` span and its `title` say. */
+    /** What the action's `aria-describedby` span says: the one description carrier, so the button has no `title` (BEH-QD-1077). */
     readonly copyTraceDescription: string;
     /** What a copy's result says, visible beside the chip and announced. */
     readonly copy: CopySentences;

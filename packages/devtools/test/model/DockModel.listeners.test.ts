@@ -645,7 +645,7 @@ describe("a dock whose host listener throws", () => {
     throwingRow("commands", { heard: false }),
   );
 
-  it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the last step's aggregate holds the services error before the hydration error", () =>
+  it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the eleventh step of fifteen, the shown reading's, aggregates the services error before the hydration error", () =>
     Effect.gen(function* () {
       const fx = fixtures();
       const model = yield* setUp(5);

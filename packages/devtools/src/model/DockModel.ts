@@ -13,7 +13,7 @@
  * **One push per change.** A new shown timeline, or a new catalogue, computes
  * `catalogueOf` once and reaches the explorer, the simulation and the dock
  * session synchronously, so no two screens can read different timelines.
- * `configure` is ten steps, each a no-op on inputs its target already holds through
+ * `configure` is fifteen steps, each a no-op on inputs its target already holds through
  * that target's own guard (ARCH-63's defect class: an unchanged prop must not wipe a
  * capture or a half-filled form). A capacity is compared by the bound it means and
  * applied whole or not at all: one the timeline refuses throws before anything moves.
