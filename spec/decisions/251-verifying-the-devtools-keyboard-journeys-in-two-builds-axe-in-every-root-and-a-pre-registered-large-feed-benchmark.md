@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-251                                                       |
-> | Revision       | 1.7                                                                |
+> | Revision       | 1.8                                                                |
 > | Effective Date | 2026-12-14                                                         |
 > | Status         | Accepted — amends ADR-QD-242 (its known gap is judged here) and ADR-QD-034 (a bench reader may read measures from a browser harness); reads ADR-QD-245, ADR-QD-246, ADR-QD-247, ADR-QD-248, ADR-QD-249; superseded in part by ADR-QD-252 (F3's question only) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.7 (2026-12-15): Sections j and l: the live phase starts on POST /api/__bench-live, and the root bench script carries --maxWorkers=6 (CCR-QD-622)<br>1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
+> | Change History | 1.8 (2026-12-16): Planner's choices (section n): the fixture cookie's mode field and grammar, the two support modules the list lacks, and the pointer guard's three event types, read against the code (CCR-QD-623)<br>1.7 (2026-12-15): Sections j and l: the live phase starts on POST /api/__bench-live, and the root bench script carries --maxWorkers=6 (CCR-QD-622)<br>1.6 (2026-12-15): Measured: a run after the fix wave removed the per-update walks, three repeats, every printed line kept; no bound changed (CCR-QD-615)<br>1.5 (2026-12-14): Superseded in part by ADR-QD-252: F3's question is asked as F6 there; F3's measure, bound and known gap stand (CCR-QD-609)<br>1.4 (2026-12-14): Amendments: ADR-QD-242's revision is done (CCR-QD-608 extended)<br>1.3 (2026-12-14): Measured: run 2 on the sightings fix; F1 and F4 pass, F3 a known gap, the run 1 F4 miss recorded (CCR-QD-608 extended)<br>1.2 (2026-12-14): Measured: the large-feed benchmark's first run, three repeats, every printed line (CCR-QD-608)<br>1.1 (2026-12-14): The ADR-QD-034 amendment is done: ADR-QD-034's 2026-12-14 addendum (CCR-QD-581)<br>1.0 (2026-12-14): Accepted, with the large-feed criteria pre-registered in `examples/plain-page/bench/feed.criteria.json` in the same commit and before any harness file (CCR-QD-580) |
 
 ---
 
@@ -349,6 +349,26 @@ Each with its reason:
   framework.
 - **The pointer guard** of section e counts trusted `pointerdown` events during a journey, which must stay zero.
 - **The review's screenshots** come from one throwaway script kept outside the repository: a one-time read, not a pixel-golden gate.
+
+> **As built (2026-12-16, CCR-QD-623): the planner's choices read against the code.** The bench cookie, the development build
+> command, the development sentinel, the reader's `--measures` form, the invariant ids and the first-commit signal hold as written
+> (`examples/plain-page/package.json` `build:dev`, `scripts/check-bundle-sentinel.mjs --development`, `scripts/bench/criteria.mjs`,
+> `packages/devtools-ui/src/Mount.ts` `committed`, completed by the `Dock`'s first layout effect through the renderer's
+> `onFirstCommit`). Three of the choices above are narrower or wider than their sentences, and the old sentence is kept here:
+>
+> - **The fixture cookie.** "with an optional `mode:<explanation>` field that selects an empty or error explanation". The field's
+>   value is one of four, `silent`, `refused`, `sink-absent` and `foreign` (`FIXTURE_MODES` in
+>   `examples/plain-page/fixture/Backlog.ts`), and the whole value is one grammar: `ns` is one to 32 characters of `a-z`, `0-9` and
+>   `-`, `backlog` at most five digits and at most `MAX_BACKLOG` (10,000), `seed` an optionally negative integer of at most ten digits.
+>   A value outside the grammar, a mode outside the four included, is no fixture, and the route answers as it does without the cookie.
+> - **The modules.** "One support module per concern" holds, with two more concerns than the list names: `e2e/support/Open.ts`
+>   (opening the dock from the host, and the keys that walk to a named element or a Log row, moved out of `shell.spec.ts` when a
+>   second spec needed them) and `e2e/support/Frames.ts` (holding the page's animation frames so a chunked run stays running). The
+>   bench cookie's grammar and its live writer (`parseBench`, `streamBench`) live in `fixture/Backlog.ts` beside the fixture's, because
+>   the one preview server reads both.
+> - **The pointer guard.** "counts trusted `pointerdown` events during a journey, which must stay zero". The guard counts every
+>   trusted `pointerdown`, `mousedown` and `touchstart` (`startJourney` in `e2e/support/Journey.ts`), reports through a binding so a
+>   count survives a navigation, and `finish` fails on a count above zero.
 
 ## Consequences
 
