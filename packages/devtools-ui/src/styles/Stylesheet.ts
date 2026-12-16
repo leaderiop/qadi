@@ -235,7 +235,8 @@ const LOG_RULES: ReadonlyArray<string> = [
   `.qd-input { min-height: 32px; padding: 0 var(--qd-space-sm); background: var(--qd-surface); color: var(--qd-text); border: 1px solid var(--qd-border-strong); border-radius: 4px; font: inherit; font-size: ${String(TYPE_SIZE.body)}px; }`,
   `.qd-segment { display: inline-flex; flex-wrap: wrap; gap: var(--qd-space-xs); }`,
   `.qd-muted { color: var(--qd-muted); }`,
-  `.qd-log-toolbar .qd-input { width: 144px; }`,
+  // 128px, not 144: the one-name Pause toggle is 7.2px wider than Live was, which left the reason under its 8ch floor and wrapped the toolbar beside the sandbox lane's source segment at 1280px.
+  `.qd-log-toolbar .qd-input { width: 128px; }`,
   `.qd-log-toolbar > .qd-points-reason { flex: 1 1 0; min-width: 8ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }`,
   `.qd-log-counts { flex: none; font-variant-numeric: tabular-nums; }`,
   // Never below a header and four rows (144px, the matrix box's floor): a narrow dock whose toolbar wraps scrolls its body to the grid instead of drawing it 0px tall (BEH-QD-1078).

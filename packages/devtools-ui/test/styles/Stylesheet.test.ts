@@ -372,6 +372,13 @@ describe("the Policies toolbar's groups and the Diff view (ADR-QD-247, DVPOL-03)
     expect(toolbar.get("flex-wrap")).toBe("wrap");
   });
 
+  it("the Log toolbar's filter is 128px, the room the one-name Pause toggle (7.2px wider than Live) and the reason's 8ch floor need beside the sandbox lane at 1280px", () => {
+    expect(declarationsOf(ISLAND_CSS, ".qd-log-toolbar .qd-input").get("width")).toBe("128px");
+    const reason = declarationsOf(ISLAND_CSS, ".qd-log-toolbar > .qd-points-reason");
+    expect(reason.get("flex")).toBe("1 1 0");
+    expect(reason.get("min-width")).toBe("8ch");
+  });
+
   it("the simplify sentence is the one flexible item, with an ellipsis", () => {
     const sentence = declarationsOf(ISLAND_CSS, ".qd-explorer-sentence");
     expect(sentence.get("flex")).toBe("1 1 0");
