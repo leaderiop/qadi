@@ -1,6 +1,6 @@
 ---
 phase: QD-122-dock-island
-verified: 2026-12-16T09:45:00Z
+verified: 2026-12-16T22:06:45Z
 status: passed
 score: 5/5 roadmap success criteria verified; 9/9 requirements satisfied
 behavior_unverified: 0
@@ -82,12 +82,12 @@ covered_files:
   - ".planning/phases/QD-122-dock-island/122-35-PLAN.md"
   - ".planning/phases/QD-122-dock-island/122-35-SUMMARY.md"
   - "packages/devtools-ui/package.json"
+  - "packages/devtools-ui/src/Focus.ts"
   - "packages/devtools-ui/src/Mount.ts"
   - "packages/devtools-ui/src/MountDevtools.ts"
   - "packages/devtools-ui/src/Options.ts"
   - "packages/devtools-ui/src/Preferences.ts"
   - "packages/devtools-ui/src/ToggleKey.ts"
-  - "packages/devtools-ui/src/dock/Focus.ts"
   - "packages/devtools-ui/src/dock/Log.tsx"
   - "packages/devtools-ui/src/dock/Popover.tsx"
   - "packages/devtools-ui/src/dock/Renderer.tsx"
@@ -134,7 +134,7 @@ covered_files:
   - "packages/devtools/src/model/Explanation.ts"
   - "spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md"
   - "spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md"
-covered_digest: "v4:sha256:47dc46ae9d1c04d4d8409f22aa613c825bb0f3cbbeb9e988c926bff3ba488333"
+covered_digest: "v4:sha256:3be085910abdcaff6637d001484c84cd20adb9366d4cef9c46e20aec48a780fd"
 re_verification:
   previous_status: passed
   previous_verified: "2026-12-06T20:10:00Z"
@@ -145,6 +145,23 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  later_rounds:
+    - trigger: "Phase 128 close-out fixes (128-REVIEW-FIX.md, owner approvals 11 and 13) moved covered files after 413f37554; the report read stale again"
+      date: 2026-12-16
+      head: 7b5adc9ff
+      previous_status: passed
+      previous_score: "5/5 roadmap success criteria verified; 9/9 requirements satisfied"
+      previous_verified: 2026-12-16T09:45:00Z
+      commits: [e20662520, d3309aa15, 15743406b, 302ac2ee0, 0e8401d6d, 6183941f5, ed5041e68]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
+      covered_file_changes:
+        - "packages/devtools-ui/src/dock/Focus.ts moved unchanged (100% similarity) to packages/devtools-ui/src/Focus.ts by 302ac2ee0 (P-WR-04); the new path replaces it in covered_files. Mount.ts, Popover.tsx, Shell.tsx, Inspector.tsx, PolicyExplorer.tsx, Simulator.tsx and StoppedBox.tsx changed that import only (Log.tsx too, besides its own changes)"
+        - "Stylesheet.ts: one policy-track floor on every Log row, minmax(calc(var(--qd-font-size-label) * 4.1), 0.6fr), and the header-only min-width rule removed (e20662520, P-WR-02, owner approval 11); a value change that keeps the grid, its roles and position: fixed pill and dock"
+        - "Log.tsx: the erased mark's description id and span share one condition (d3309aa15, P-WR-01); the waiting line is state's logWaiting, derived from logBody and the model's explanation (15743406b, P-WR-03); the pause toggle reads dockText.log.pause with aria-pressed (ed5041e68, P-IN-04, owner approval 13)"
+        - "state/LogRow.ts gains logWaiting (15743406b); state/Words.ts drops the dead plural (6183941f5, P-IN-01)"
+        - "PolicyExplorer.tsx: the unavailable Diff button is described by the reason and a remedy, both ids in the same root (0e8401d6d, P-IN-05)"
 human_verification:
   - test: "Plan 18: fill the log past the window, select a row, let it be evicted, and read where focus and the selection land; render a 300-character resource id in a narrow column"
     expected: "Focus lands on a defined neighbour row (never the document body), and the id truncates with an ellipsis without growing the row"
@@ -183,6 +200,18 @@ Several of the changes come from owner-approved expectation changes in phase 128
 Other phases also grew the files. The two wrappers are larger now: `QadiDevtools.tsx` is 87 lines and `DevtoolsMount.ts` is 147, against 56 and 48 at the initial verification. Phase 123 added the reading of the provider's feed and the gate registry, and phase 126 added the sandbox seam. Both wrappers still only forward options to `mountDevtoolsWith` and call `configure`; neither branches on what the dock shows. This is the "decide nothing" rule in AGENTS.md section 13b, which DVISL-08's "thin" means. `effect/ui` is still imported only inside `packages/devtools-ui/src/effect-ui/`: by `DevtoolsMount.ts`, and by `TimeTravelLive.ts` and `Recorded.ts`, which belong to the time-travel row of ADR-QD-246. `packages/devtools/src` has no `effect/ui` import.
 
 ADR-QD-242 went from revision 1.10 to 1.13 (CCR-QD-608, CCR-QD-622). Revision 1.12 corrects the fixed-position wording: the `position: fixed` belongs to `.qd-pill` and `.qd-dock`, not to the host element. That is how the code is built and what truth 2 already said. The Measured section, the verdict, the Peer-range probe and the pre-registered criteria are unchanged. `criteria.json` is still blob `26f438bb...` at `83e36c231` and at HEAD.
+
+## Second re-verification (phase 128 close-out, 2026-12-16T22:06:45Z)
+
+The report read `stale` again because seven of phase 128's close-out commits (`e20662520`, `d3309aa15`, `15743406b`, `302ac2ee0`, `0e8401d6d`, `6183941f5`, `ed5041e68`) changed 12 covered files after `413f37554` (`git diff --stat 413f37554 HEAD`, 57 insertions, 28 deletions). Every truth and requirement was re-read against HEAD `7b5adc9ff`. None regressed.
+
+- **Truth 2 (DVISL-02, DVISL-03).** `Mount.ts` changed one import line (`./Focus.ts`); `attachShadow({ mode: "open" })` is still at `:298`, the `MOUNTED` refusal at `:292`, `adoptIslandStyles` at `:479`, `makeShellSessions` at `:483`. `.qd-pill` and `.qd-dock` are still `position: fixed` at `z-index: 2147483647` (`Stylesheet.ts:142`, `:150`). `Focus.ts` now sits in `src/` beside the mount, outside `dock/` (P-WR-04), and house-style's `devtools-ui-imports` row for it reads clean.
+- **Truth 3 (DVISL-04, DVISL-05).** The grid is unchanged; its lines moved by two: `dock/Log.tsx:418` `role="grid"`, `:420` `aria-rowcount`, `:438` header `aria-rowindex={1}`, `:445` `rowgroup`, `:468` `ariaRowIndex(index)`. The policy track now has one floor, `calc(var(--qd-font-size-label) * 4.1)`, on every row instead of `auto` raised by the header alone. That is owner approval 11 (`128-CONTEXT.md`), a value change that keeps the grid and its columns. The Log's pause toggle is now one name, `Pause` (`dockText.log.pause`), with its state in `aria-pressed`, which replaces `dockText.log.live`/`paused`. That is owner approval 13, and it strengthens rather than weakens the keyboard and screen-reader truth. `@media (prefers-color-scheme: light)` is at `Stylesheet.ts:617`.
+- **Truth 4 (DVISL-06).** `dock/Log.tsx:500-505` still reads `useStore(model.explanation)` into `logBody`. The waiting line above an empty grid is now `state/LogRow.ts`'s `logWaiting`, which answers only where `logBody` answers `Grid` for a Log with no record, so it never competes with an explanation card. After `Clear view` it says `dockText.views.log.waitingCleared` (P-WR-03); the closed `DockExplanation` union is untouched (`Explanation.ts` did not change).
+- **Truth 5 and truth 1.** No covered file behind them moved apart from the import path of `focusWithRing`. `lens/**`, both wrappers, `package.json`, the ADRs and `criteria.json` did not change.
+- **DVISL-09.** `src/dock/` still has no `runSync`, `innerHTML` or `dangerouslySetInnerHTML`; `node scripts/check-house-style.mjs` prints `1352 file(s) clean` at HEAD.
+
+Spot-run at HEAD: `pnpm exec vitest run --maxWorkers=6 --project devtools-ui`, 174 files, 2395 tests passed (`Focus`, `FocusOnCommit`, `Mount`, `ToggleKey`, `dock/Log`, `dock/LogColumns`, `state/LogRow`, `state/Words`, `styles/Stylesheet` and `surface` also run on their own: 10 files, 179 passed); `--project devtools packages/devtools/test/model/Explanation.test.ts`, 92 passed. No Playwright, gate 14 or Stryker, as the brief requires.
 
 ## Status decision
 
@@ -291,3 +320,4 @@ No gaps and no regressions. The phase 128 changes to the dock (forced colours, o
 
 _Verified: 2026-12-16T09:45:00Z (re-verification after phase 128; initial 2026-12-06T20:10:00Z)_
 _Verifier: Claude (gsd-verifier)_
+_Re-verified: 2026-12-16T22:06:45Z (after phase 128 close-out, HEAD 7b5adc9ff)_

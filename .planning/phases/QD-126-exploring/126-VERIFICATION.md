@@ -1,6 +1,6 @@
 ---
 phase: 126-exploring
-verified: 2026-12-16T09:50:00Z
+verified: 2026-12-16T22:05:37Z
 status: passed
 score: 7/7 must-haves verified
 covered_files:
@@ -115,7 +115,7 @@ covered_files:
   - "packages/react/src/SandboxSeamLive.ts"
   - "packages/react/src/SandboxSeamOff.ts"
   - "scripts/check-package-install.mjs"
-covered_digest: "v4:sha256:1b0806f623d28c20ea0db130123ef6ed960ae8bb581d86290ad5c1558f8dcded"
+covered_digest: "v4:sha256:0087782b0b6db386e4c943f8b108da03fd0a7aed3f6a5052e8a8be1b6942c601"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -132,14 +132,51 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  later_rounds:
+    - previous_status: passed
+      previous_score: 7/7
+      previous_verified: "2026-12-16T09:50:00Z"
+      previous_commit: 413f37554
+      trigger: "phase 128 close-out fixes moved covered files after 413f37554; verification.status read stale"
+      date: 2026-12-16
+      by_phase: 128
+      head: 7b5adc9ff
+      commits: ["302ac2ee0"]
+      files_moved:
+        - "packages/devtools-ui/src/dock/Shell.tsx, dock/panels/AccessPanel.tsx, dock/panels/SandboxPanel.tsx, dock/panels/Simulator.tsx: one import line each, `./Focus.ts`/`../Focus.ts` to `../Focus.ts`/`../../Focus.ts` (P-WR-04, the focus helper moved from src/dock/ to src/)"
+      covered_files_changed: []
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
 ---
 
 # Phase 126: Exploring Verification Report
 
 **Phase goal:** A developer can ask who can do what, see the app as another subject, and force states and faults, and none of the last two is reachable outside development.
-**Verified:** 2026-12-16T09:50:00Z (HEAD `fe8db0945`)
+**Verified:** 2026-12-16T22:05:37Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:50:00Z (HEAD `fe8db0945`)
 **Status:** passed
 **Re-verification:** Yes, for phase 128 (2026-12-16). The previous report (passed 7/7, committed `b05400cda`) read `stale` because seven covered files moved after it.
+
+## Re-verification 2026-12-16, phase 128 close-out
+
+The report committed in `413f37554` (passed 7/7) read `stale` again because one close-out fix moved four covered files.
+
+**What moved since `413f37554`** (`git log 413f37554..HEAD` on every covered file):
+
+| File | Commit | What changed |
+|------|--------|--------------|
+| `packages/devtools-ui/src/dock/Shell.tsx` | `302ac2ee0` (P-WR-04) | One import line: `focusWithRing` from `../Focus.ts`, not `./Focus.ts`. |
+| `packages/devtools-ui/src/dock/panels/AccessPanel.tsx` | `302ac2ee0` | One import line, to `../../Focus.ts`. |
+| `packages/devtools-ui/src/dock/panels/SandboxPanel.tsx` | `302ac2ee0` | One import line (`focusIn`, `focusWithRing`), to `../../Focus.ts`. |
+| `packages/devtools-ui/src/dock/panels/Simulator.tsx` | `302ac2ee0` | One import line, to `../../Focus.ts`. |
+
+`302ac2ee0` moved the focus helper from `src/dock/Focus.ts` to `src/Focus.ts`, beside the mount, with no content change. `Focus.ts` was never one of this phase's covered files, so the covered-files list is the same 111 paths; only the digest changed. No other covered file moved: the sandbox modules, the seams, `#sandbox`, `Matrix.ts`, `WhoCan.ts`, `PortFaults.ts`, `FaultsSession.ts`, `SandboxHolds.ts`, `EvaluationEnvironment.ts`, the routes and `check-package-install.mjs` show no commit after `413f37554`.
+
+**Owner approvals 11 to 13 (2026-12-16)** cover the Log's policy-track floor, the Next.js servers binding `127.0.0.1`, and the Log's pause toggle (`Pause` with `aria-pressed`). None touches a file of this phase or a truth below.
+
+**What I checked:** every truth that `Shell.tsx`, `AccessPanel.tsx`, `SandboxPanel.tsx` and `Simulator.tsx` back (1, 3, 4 and 6) still holds. The only change is where a focus helper is imported from. `Shell.tsx` still passes `faults={sessions.sandbox.faults}`, and the Simulator and the Sandbox panel still reach faults only through `FaultArming`. `vitest --project devtools-ui` passed 21 files and 273 tests. The run covered `test/sandbox` (5 files), the moved `test/Focus.test.ts`, the dock's FaultsAbsent, FaultList, SandboxFocus, SandboxOperable, SandboxPanel, SandboxSections, Shell, Simulator, MatrixGrid, WhoCanAbsent, WhoCanPanel, AccessPanel and AccessFocus, and Mount and Preset. `node scripts/check-house-style.mjs` exited 0 over 1352 files, including `devtools-ui-imports` and `sandbox-dev-only`. Playwright, gate 14 and Stryker were not run, per the brief.
+
+The score is still 7/7: 6 VERIFIED and 1 PASSED (override, carried forward and still an autonomous decision). There are no gaps and no human verification items.
 
 ## Re-verification 2026-12-16 (phase 128)
 
@@ -293,5 +330,5 @@ The 2026-12-11 report recorded "Human Verification Required: None." and no defer
 
 ---
 
-_Verified: 2026-12-16T09:50:00Z_
+_Verified: 2026-12-16T22:05:37Z (previously 2026-12-16T09:50:00Z)_
 _Verifier: Claude (gsd-verifier)_

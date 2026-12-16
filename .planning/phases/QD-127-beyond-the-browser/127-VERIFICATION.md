@@ -1,6 +1,6 @@
 ---
 phase: QD-127-beyond-the-browser
-verified: 2026-12-16T09:45:45Z
+verified: 2026-12-16T22:06:24Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -336,7 +336,7 @@ covered_files:
   - "scripts/lib/typescript-server-child.mjs"
   - "scripts/surface-diff.mjs"
   - "stryker.http.mjs"
-covered_digest: "v4:sha256:2ed1b103757a69e0ea32fbcc1c4fd304142233aa472309e491dd4169345d8060"
+covered_digest: "v4:sha256:ac4911bc0f1e2181549582814d4d9f2f86d2ace2ac37b0e3618e87fe0a4b190d"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -352,6 +352,24 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  later_rounds:
+    - previous_status: passed
+      previous_score: 5/5
+      previous_verified: "2026-12-16T09:45:45Z"
+      previous_commit: 413f37554
+      trigger: "phase 128 close-out fixes (128-REVIEW-FIX.md) moved 11 covered files after 413f37554; verification.status read stale"
+      phase: QD-128-verification
+      date: 2026-12-16
+      head: 7b5adc9ff
+      commits: ["e20662520", "d3309aa15", "15743406b", "302ac2ee0", "6183941f5", "0e8401d6d", "d58a90c1a", "7af8f5f5a", "1ac607933", "ac368802d", "ed5041e68"]
+      owner_approved_changes:
+        - "item 11 (2026-12-16): one Log policy-track floor on every row"
+        - "item 12 (2026-12-16): the Next.js newsroom's Playwright servers bind 127.0.0.1 (no covered file of this phase)"
+        - "item 13 (2026-12-16): the Log's pause toggle is named Pause with aria-pressed; dockText.log.live/paused replaced by pause"
+      covered_files_changed: []
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
 human_verification:
   - test: "Run the Effect UI newsroom with NODE_ENV=development and the Effect DevTools extension (VS Code) listening on ws://localhost:34437. Publish an article, open the dock's Inspector on the decision, press Copy for Effect DevTools, and find the copied trace id in the extension's trace view."
     expected: "The extension shows a trace with that id that holds the qadi.evaluate span of the decision."
@@ -367,9 +385,41 @@ human_verification:
 # Phase 127: Beyond the browser Verification Report
 
 **Phase Goal:** The same models serve a terminal, an agent and Effect's own tools, and none of them can see more than the browser could.
-**Verified:** 2026-12-16T09:45:45Z
+**Verified:** 2026-12-16T22:06:24Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:45:45Z (HEAD `fe8db0945`)
 **Status:** passed. The three human-verification items were run by the owner on 2026-12-14 and answered "all good" (see Human Validation below). Nothing phase 128 changed reopens them: see "Human verification history" below.
 **Re-verification:** Yes, after phase 128 (verification), on 2026-12-16. The 2026-12-14 report (passed, 5/5) read stale because phase 128 changed 33 of its 332 covered files. Each change was read against every success criterion and requirement, the affected tests were re-run at HEAD (`fe8db0945`), and the fingerprint was refreshed. The covered-file list is unchanged.
+
+## Re-verification 2026-12-16, phase 128 close-out
+
+The report committed in `413f37554` (passed 5/5) read `stale` again because phase 128's close-out fixes (`128-REVIEW-FIX.md`) moved 11 of its covered files.
+
+**What moved since `413f37554`** (`git log 413f37554..HEAD` on every covered file):
+
+| File | Commits | What changed | Effect on the phase |
+|------|---------|--------------|---------------------|
+| `packages/devtools-ui/src/Mount.ts` | 302ac2ee0 (P-WR-04) | One import line: `focusWithRing` from `./Focus.ts`, not `./dock/Focus.ts`. | None. `#joins` and `upstreams` are read as before. |
+| `packages/devtools-ui/src/dock/Shell.tsx`, `dock/panels/Inspector.tsx` | 302ac2ee0 | One import line each, to `../Focus.ts` / `../../Focus.ts`. | None. The trace chip row (`TraceChipRow`, its copy handler and `aria-describedby`) is unchanged. |
+| `packages/devtools-ui/src/dock/Log.tsx` | 302ac2ee0, d3309aa15 (P-WR-01), 15743406b (P-WR-03), ed5041e68 (P-IN-04) | The focus import; the erased-detail description id is named only when its span is drawn; the empty-grid line comes from `logWaiting` and says `View cleared. Waiting for the next decision.` after `Clear view`; the pause toggle's name is `dockText.log.pause` with `aria-pressed={paused}` (owner approval 13). | None. The cause cell (`causeDescribed`, `Cell column="cause" describedBy`) is unchanged, so the cause column and its join still render (truth 5, DVJOIN-02). |
+| `packages/devtools-ui/src/state/LogRow.ts`, `test/state/LogRow.test.ts` | 15743406b | Adds `logWaiting` and four tests for it. | None. `logRowView` and the cause view are untouched. |
+| `packages/devtools-ui/src/state/Words.ts` | 6183941f5 (P-IN-01) | Removes the unused `plural` helper. | None. No source imports it (grep), and the targeted tests compile and pass. |
+| `packages/devtools-ui/src/styles/Stylesheet.ts` | e20662520 (P-WR-02) | The Log's policy track is `minmax(calc(var(--qd-font-size-label) * 4.1), 0.6fr)` on every row, replacing `minmax(auto, 0.6fr)` and the header-only `min-width: max-content` (owner approval 11). | None. Layout only, still one constant text adopted through the CSSOM (§13b). |
+| `packages/devtools/src/model/DockText.ts`, `test/model/DockText.test.ts` | ed5041e68, 0e8401d6d (P-IN-05) | `dockText.log` is `{ pause, clearView }` (owner approval 13), and `diff.unavailable.remedy` is added. | None. `dockText.strip.stream.connected` (`stream · connected`, read by the e2e) and `dockText.joins.copyTraceDescription` are unchanged. No code still reads `log.live` or `log.paused` (grep). |
+| `scripts/check-house-style.mjs` | d58a90c1a (H-WR-01), 7af8f5f5a (T-127-04, CCR-QD-627), 1ac607933 (H-IN-01, H-IN-04), ac368802d (H-IN-05) | `dock-panel-words` reads `.ts` dock files too; a new `credential-on-argv` rule refuses a documented `qadi` command that puts a credential header or a URL with userinfo on argv; `e2e-waits` gains plants; a new `axe-judge-copies` rule. | Truth 1 is strengthened: the docs a user copies from are now held to the CLI's own `CredentialOnArgv`/`CredentialInUrl` refusals, reading `CREDENTIAL_HEADERS` from `Credentials.ts`. `CLI_BIN_BUDGET = { "packages/cli/bin/qadi.ts": 1 }` (line 5288), `cli-imports` and `POLICY_WALK_PREFIXES` with `packages/cli/src/` (line 6060) are unchanged. |
+
+`302ac2ee0` moved the focus helper from `packages/devtools-ui/src/dock/Focus.ts` to `packages/devtools-ui/src/Focus.ts`, with no content change (similarity 100%). Neither path was ever one of this phase's covered files, so the covered-files list is the same 332 paths (the fingerprint command returned it unchanged); only the digest changed. No other covered file moved: `packages/cli/{src,bin,island}`, `packages/http/src`, `joins/*`, `TraceChip.ts`, `StatusStrip.ts`, `TimeTravelLive.ts`, `CommandIndex.ts`, `CliText.ts`, both examples' covered files and `check-package-install.mjs` show no commit after `413f37554`. Neither example's `e2e/support/Axe.ts` nor `ChangesSession.ts` is a covered file of this phase.
+
+**Owner approvals 11 to 13 (2026-12-16).** Item 11 (one policy-track floor) and item 13 (`Pause` with `aria-pressed`) change files of this phase but no behaviour any truth names: the Log still lists decisions with their cause cell, and the toggle still pauses. Item 12 (Next servers bind `127.0.0.1`) touches no covered file. Each keeps the behaviour its truth names, so each still satisfies it.
+
+**What I checked (HEAD `7b5adc9ff`):** every truth the moved files back (1, 2, 4 and 5) still holds against the code, and truth 3's sources show no change.
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Joins, trace chip, cause column, strip, mount, options, preset, Log rows | `pnpm exec vitest run --maxWorkers=6 --project devtools-ui` on CauseColumn, TraceChip (dock and state), CommandJoin, CommandIndex, `test/joins`, CauseView, LogRow, StatusStrip, Mount, Options, Preset | 13 files, 200 passed |
+| dockText, cliText, CommandIndex, DockModel joins and listeners, agreement (mcp member), grants, server, surface | `pnpm exec vitest run --maxWorkers=6 --project devtools` on those paths | 9 files, 227 passed |
+| Whole cli project | `pnpm exec vitest run --maxWorkers=6 --project cli` | 43 files, 839 passed |
+| House style | `node scripts/check-house-style.mjs` | `1352 file(s) clean` |
+
+Playwright, gate 14 and Stryker were not run, per the brief. The score is still 5/5, with no gaps. The three human-verification items are not reopened: item 2's chip and cause cell, the terminal output and the upstreams item are unchanged, and the Log's toggle name and policy floor are owner-approved changes outside what the owner judged.
 
 ## What changed since the previous report
 
@@ -504,7 +554,7 @@ Each owner-approved wording change leaves the behaviour its truth names intact. 
 
 ---
 
-_Verified: 2026-12-16T09:45:45Z_
+_Verified: 2026-12-16T22:06:24Z (previously 2026-12-16T09:45:45Z)_
 _Verifier: Claude (gsd-verifier)_
 
 ## Human Validation (2026-12-14)

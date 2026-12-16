@@ -1,10 +1,10 @@
 ---
 phase: QD-123-presets-and-production
-verified: 2026-12-16T09:42:36Z
+verified: 2026-12-16T22:09:27Z
 status: passed
 score: 5/5 must-haves verified
 covered_files: [".planning/phases/QD-123-presets-and-production/123-01-PLAN.md",".planning/phases/QD-123-presets-and-production/123-01-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-02-PLAN.md",".planning/phases/QD-123-presets-and-production/123-02-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-03-PLAN.md",".planning/phases/QD-123-presets-and-production/123-03-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-04-PLAN.md",".planning/phases/QD-123-presets-and-production/123-04-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-05-PLAN.md",".planning/phases/QD-123-presets-and-production/123-05-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-06-PLAN.md",".planning/phases/QD-123-presets-and-production/123-06-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-07-PLAN.md",".planning/phases/QD-123-presets-and-production/123-07-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-08-PLAN.md",".planning/phases/QD-123-presets-and-production/123-08-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-09-PLAN.md",".planning/phases/QD-123-presets-and-production/123-09-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-10-PLAN.md",".planning/phases/QD-123-presets-and-production/123-10-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-11-PLAN.md",".planning/phases/QD-123-presets-and-production/123-11-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-12-PLAN.md",".planning/phases/QD-123-presets-and-production/123-12-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-13-PLAN.md",".planning/phases/QD-123-presets-and-production/123-13-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-14-PLAN.md",".planning/phases/QD-123-presets-and-production/123-14-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-15-PLAN.md",".planning/phases/QD-123-presets-and-production/123-15-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-16-PLAN.md",".planning/phases/QD-123-presets-and-production/123-16-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-17-PLAN.md",".planning/phases/QD-123-presets-and-production/123-17-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-18-PLAN.md",".planning/phases/QD-123-presets-and-production/123-18-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-19-PLAN.md",".planning/phases/QD-123-presets-and-production/123-19-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-20-PLAN.md",".planning/phases/QD-123-presets-and-production/123-20-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-21-PLAN.md",".planning/phases/QD-123-presets-and-production/123-21-SUMMARY.md","examples/effect-ui-newsroom/src/client/main.ts","examples/effect-ui-newsroom/src/server/app.ts","examples/nextjs-newsroom/src/server/layer.ts","examples/nextjs-newsroom/src/ui/Shell.tsx","examples/plain-page/src/main.ts","packages/devtools-ui/package.json","packages/devtools-ui/src/Mount.ts","packages/devtools-ui/src/MountDevtools.ts","packages/devtools-ui/src/Options.ts","packages/devtools-ui/src/Preset.ts","packages/devtools-ui/src/effect-ui/DevtoolsMount.ts","packages/devtools-ui/src/index.ts","packages/devtools-ui/src/mount/Eager.ts","packages/devtools-ui/src/mount/OnDemand.ts","packages/devtools-ui/src/react/QadiDevtools.tsx","packages/devtools/package.json","packages/devtools/src/model/RemoteDiagnostics.ts","packages/devtools/src/server/DevtoolsServer.ts","packages/devtools/src/server/index.ts","packages/react/src/DevtoolsFeed.ts","scripts/check-bundle-sentinel.mjs","scripts/check-house-style.mjs","scripts/check-package-install.mjs","scripts/lib/global-write-scan.mjs","spec/behaviors/37-devtools-presets.md","spec/invariants.md","spec/traceability.md"]
-covered_digest: "v4:sha256:e016d9bb5ca019a6911e985d5d1a4183f36b9baeff5ae2e058c9dbc329686e07"
+covered_digest: "v4:sha256:7d18d06d42c8d29a64207ce918497263d9df942762e3fa19a728c5c751653a47"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -15,6 +15,23 @@ re_verification:
   gaps_closed: []
   gaps_remaining: []
   regressions: []
+  later_rounds:
+    - trigger: "Phase 128 close-out fixes (128-REVIEW-FIX.md) moved covered files after 413f37554; the report read stale again"
+      date: 2026-12-16
+      head: 7b5adc9ff
+      previous_status: passed
+      previous_score: 5/5
+      previous_verified: 2026-12-16T09:42:36Z
+      commits: [302ac2ee0, 12f396628, d58a90c1a, 7af8f5f5a, 1ac607933, ac368802d]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
+      covered_file_changes:
+        - "packages/devtools-ui/src/Mount.ts: only its focusWithRing import moved from ./dock/Focus.ts to ./Focus.ts (302ac2ee0, P-WR-04). Focus.ts was never in this phase's covered_files, so the list keeps its paths"
+        - "packages/devtools-ui/src/mount/Eager.ts: the render wrapper became Effect.fn(\"qadi.devtoolsUi.renderOpened\") with the same body, so focus still waits for input.committed and focusIf() (12f396628, P-IN-03). It is still bound to #mount development and still the target of OnDemand.ts's one import(\"./Eager.ts\") (:243). Truths 2 and 3 hold"
+        - "spec/traceability.md: BEH-QD-945 and INV-QD-518 name the new Focus.ts path (302ac2ee0). These are not phase-123 rows; spec:verify:strict PASS 21 / FAIL 0"
+        - "scripts/check-house-style.mjs: additive rules only, none touching no-global-write: dock-panel-words reads dock .ts consts (d58a90c1a), a credential-on-argv doc rule (7af8f5f5a), header text and e2e-waits plants (1ac607933), the two axe helpers' judging must match (ac368802d). Exit 0, 1352 files clean"
+        - "Owner approvals 11 to 13 (the Log policy-track floor, Next servers binding 127.0.0.1, the Log's Pause toggle) touch no file this phase covers and no phase-123 truth"
 ---
 
 # Phase 123: Presets and production Verification Report
@@ -29,6 +46,18 @@ Must-haves are the five ROADMAP success criteria (the contract) merged with DVPR
 statement as one criterion, so the merged list is five truths. Owner-accepted deviations are not gaps: the Next production
 example shows `guards 0` with the Lens enabled (UI-SPEC amended in 5f317a5d4), the backlog and lens-geometry specs run on
 the Next dev server, the mount takes fifteen options (WR-04 `credentials`), and `DevtoolsLoad.Failed.stage` gained `"options"`.
+
+## Second round: phase 128 close-out (2026-12-16, HEAD 7b5adc9ff)
+
+After 413f37554 the close-out fixes moved four covered files: `Mount.ts`, `mount/Eager.ts`, `spec/traceability.md` and
+`scripts/check-house-style.mjs`. The commits are 302ac2ee0, 12f396628, d58a90c1a, 7af8f5f5a, 1ac607933 and ac368802d. Nothing weakens a
+phase-123 truth. `Mount.ts` changed only its focus-helper import path. `Eager.ts` wraps the same render body in `Effect.fn`, and
+`#mount` and the one literal `import("./Eager.ts")` (`OnDemand.ts:243`) are unchanged. The traceability edits rename the Focus path
+in two rows that belong to phase 122. The house-style additions are new rules, and `no-global-write` is untouched. Owner approvals 11
+to 13 touch none of this phase's files. Re-run at 7b5adc9ff: vitest `--project devtools-ui` on `OnDemand.test.ts`,
+`OnDemand.subject.test.ts`, `SubjectRebuild.test.ts`, `react/QadiDevtools.test.tsx`, `effect-ui/DevtoolsMount.test.ts`, `Preset.test.ts`,
+`Mount.test.ts`, `Focus.test.ts` and `FocusOnCommit.test.ts` passed (9 files, 129 tests). `node scripts/check-house-style.mjs` exited 0
+("1352 file(s) clean"). `pnpm spec:verify:strict` gave PASS 21 / FAIL 0. Gate 14, Playwright and Stryker were not run. Score stays 5/5.
 
 ## What moved since the last verification, and why none of it breaks a truth
 
