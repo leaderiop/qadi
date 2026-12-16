@@ -12,7 +12,7 @@
 // record, ADR-QD-242's format: criterion, measure, value, op, bound, verdict, scope, tab-separated.
 // Exits as the form below does: 0 every judged measure passes, 1 a miss, 2 undecidable.
 //
-// Decides pre-registered single-arm benchmark criteria from `vitest bench --outputJson` run files.
+// Decides pre-registered single-arm benchmark criteria from `vitest bench --reporter=json --outputFile` run files (vitest 5.1.0 has no `--outputJson`).
 // `analyze.mjs` compares two arms; a criterion such as "N = 5000 costs at most 1.5 times N = 500"
 // or "under 100 ms" has one arm, and this file is that reader. The workloads file names the
 // workloads (`analyze.mjs`'s format) and the criteria file names the criteria, both committed
@@ -423,7 +423,7 @@ const selfTest = () => {
       { id: "B2", requirement: "DVMOD-02", kind: "under", workload: BACKLOG, milliseconds: 100 },
     ],
   };
-  // A run file as `vitest bench --outputJson` writes it: latency in ms, one bench file per run.
+  // A run file as `vitest bench --reporter=json --outputFile` writes it: latency in ms, one bench file per run.
   const runJson = (minMs) =>
     JSON.stringify({
       success: true,
