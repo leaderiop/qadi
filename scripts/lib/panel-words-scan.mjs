@@ -1,7 +1,7 @@
 /**
  * The dock panels' words rule's parse for `scripts/check-house-style.mjs`, run as a child process of it.
  *
- *   node scripts/lib/panel-words-scan.mjs <dir> <file>...
+ *   node scripts/lib/panel-words-scan.mjs [--module-consts] <dir> <file>...
  *
  * Reads each `<dir>/<file>` with TypeScript's own parse, through the `tsconfig.json` the parent wrote into `<dir>`, and
  * prints one line of JSON: for every file, in the order given, each place that writes an English word, as
@@ -15,8 +15,8 @@
  * - the value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label` or a component's `group`, `all`, `heading` or `idLabel`, written as a string or as an
  *   expression that holds one of those literal forms.
  *
- * - in a `.tsx` file, a module-level `const` that is directly a string of letters only (`const LENS = "Lens"`), a word held in
- *   a name;
+ * - with `--module-consts` (the parent passes it for `dock/`, every `.ts` and `.tsx` file there, and not for `state/`), a
+ *   module-level `const` that is directly a string of letters only (`const LENS = "Lens"`), a word held in a name;
  * - in any file, a string or template that reads as a sentence or a label of several words (`isProse`), wherever it is: in a
  *   module-level const, an object, a `Match` arm, a function's return or a JSX attribute. A template reads as its text with each
  *   substitution one character. A string in a type position (`type K = "not keyable" | "x"`) is a type and is not read. The island's
@@ -31,7 +31,9 @@
 import { join } from "node:path";
 import { nameServerPids } from "./typescript-server-child.mjs";
 
-const [dir, ...files] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const moduleConsts = args[0] === "--module-consts";
+const [dir, ...files] = moduleConsts ? args.slice(1) : args;
 const ATTRIBUTES = new Set(["aria-label", "aria-description", "title", "placeholder", "alt", "label", "group", "all", "heading", "idLabel"]);
 const hasLetter = (text) => /[A-Za-z]/.test(text);
 
@@ -50,7 +52,7 @@ const isProse = (text) => {
 
 try {
   if (dir === undefined || files.length === 0) {
-    throw new Error("usage: panel-words-scan.mjs <dir> <file>...");
+    throw new Error("usage: panel-words-scan.mjs [--module-consts] <dir> <file>...");
   }
   const { API } = await import("typescript/unstable/sync");
   const { SyntaxKind } = await import("typescript/unstable/ast");
@@ -98,7 +100,6 @@ try {
     // The text a template reads as, each substitution standing for one word-less character.
     const textOfTemplate = (node) => [node.head.text, ...node.templateSpans.flatMap((span) => ["0", span.literal.text])].join("");
     const isTypeLiteral = (node) => node.parent !== undefined && node.parent.kind === SyntaxKind.LiteralType;
-    const isTsx = file.fileName.endsWith(".tsx");
     // A module-level `const` that is directly a string (through a type-level wrapper): a word held in a name.
     const directString = (node) =>
       node.kind === SyntaxKind.ParenthesizedExpression ||
@@ -109,7 +110,7 @@ try {
         : node.kind === SyntaxKind.StringLiteral || node.kind === SyntaxKind.NoSubstitutionTemplateLiteral
           ? node
           : undefined;
-    if (isTsx) {
+    if (moduleConsts) {
       for (const statement of file.statements) {
         if (statement.kind !== SyntaxKind.VariableStatement) continue;
         for (const declaration of statement.declarationList.declarations) {

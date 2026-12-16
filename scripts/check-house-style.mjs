@@ -5872,6 +5872,7 @@ const panelWordsPlants = [
   { what: "a sentence in a template with a substitution, in a function", text: "export const f = (n: number) => `Gate outcome: ${n}`;\n", forms: ["string that reads as a sentence"] },
   { what: "a sentence in a `.ts` file of the dock", ext: ".ts", text: 'export const sentence = "Nothing to show here.";\n', forms: ["string that reads as a sentence"] },
   { what: "class lists, an id, a selector, an enum value and a string type in module-level consts", text: 'export const TONE = { error: "qd-ink--error", plain: "qd-muted qd-small" }; const PANEL_ID = "qadi-panel"; const AXIS = { h: "horizontal" }; const SELECTOR = \'[data-focus="pill"]\'; type Key = "not keyable" | "x"; const ON = (a: boolean) => (a ? "qd-button qd-button--on" : "qd-button");\n', forms: [] },
+  { what: "a module-level letters-only const in a `.ts` file of the dock", ext: ".ts", text: 'export const LABEL = "Pin";\n', forms: ["module-level string const"] },
   { what: "an id and a dotted name in a `.ts` file of the dock", ext: ".ts", text: 'export const SPAN = "qadi.devtoolsUi.say"; export const ids = ["matrix", "qadi-id"];\n', forms: [] },
 ];
 {
@@ -5903,7 +5904,7 @@ const panelWordsPlants = [
       }),
     );
     const parsed = JSON.parse(
-      runTypescriptChild(PANEL_WORDS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+      runTypescriptChild(PANEL_WORDS_SCAN, ["--module-consts", scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
     );
     present.forEach((rel, i) => {
       for (const { line, form } of parsed[i]) {
@@ -5953,6 +5954,7 @@ const stateWordsPlants = [
   { what: "a two-word label in an object", text: 'export const LABELS = { a: "not keyable" };\n', forms: ["string that reads as a sentence"] },
   { what: "a sentence in a template with a substitution", text: "export const say = (n: number) => `Closest: ${n} requirements away`;\n", forms: ["string that reads as a sentence"] },
   { what: "a sentence behind `??`", text: 'export const at = (a?: string) => [a ?? "no action"];\n', forms: ["string that reads as a sentence"] },
+  { what: "a module-level letters-only const, which `state/` does not read (its one-word labels are held by review)", text: 'export const LABEL = "Pin";\n', forms: [] },
   { what: "ids, tags, a dotted name, a class list and a string type", text: 'export const ID = "qadi-id"; export const SPAN = "qadi.devtoolsUi.say"; export const TAGS = ["matrix", "whoCan"]; export const CLASS = "qd-muted qd-small"; export type Kind = "not keyable" | "x";\n', forms: [] },
 ];
 {
