@@ -87,7 +87,7 @@ Four options are required and have no default; the rest are optional, and each d
 | `capacity` | the log's own default, 500 | How many records the log keeps, an integer from 1 to 10,000, so one backlog answer stays bounded. |
 | `remedies` | absent: no `/__remedies` route, and the dock shows no remedy | `{ permission, policy? }`, the grant that lets a viewer see remedies; its policy defaults to the read policy and the remedies permission together. A remedy is a recipe for gaining access, so reading decisions never grants it. |
 | `whoCan` | absent: no `/__who-can` route, and the Access tab offers no Who can view and no directory subjects | `{ permission, policy? }`, the grant that lets a viewer list who a policy admits; the same default policy. Who-can is an enumeration oracle, so it has a permission of its own. |
-| `whyNot` | absent: no `/__why-not` route, and `qadi mcp`'s `explain` answers its why-not section `NotGranted` | `{ permission, policy? }`, the grant that lets an agent ask why a question was denied; the same default policy. Why-not shows what a policy requires, so an agent gets it only behind its own grant. The dock reads no grant for it: a reader of decisions already holds every record's policy. |
+| `whyNot` | absent: no `/__why-not` route, and [`qadi mcp`](/docs/packages/cli/#qadi-mcp)'s `explain` answers its why-not section `NotGranted` | `{ permission, policy? }`, the grant that lets an agent ask why a question was denied; the same default policy. Why-not shows what a policy requires, so an agent gets it only behind its own grant. The dock reads no grant for it: a reader of decisions already holds every record's policy. |
 | `cors` | absent: no CORS header is sent | `{ origins, credentials? }`, the exact origins that may read the routes from another origin, and whether a session cookie may cross with them. Absent, a page on another origin reads nothing, which is the safe default. |
 | `reauth` | every 60 seconds | `{ interval }`, or `"off"`. An open decision stream re-extracts its subject and re-checks the guard on that interval and ends when the check fails, so a revoked viewer's stream ends within a minute. |
 | `services` | absent: the diagnostics reading reports the wiring as not handed | The host's layer, whose wiring (which ports are provided, and by what) the diagnostics route reports. |
@@ -227,7 +227,7 @@ grant of its own. `devtoolsServer` takes `whyNot?: { permission, policy? }` and 
 `204` to a viewer holding both the read permission and the why-not permission, and the guard's `403` to everyone else; in
 production only when `allowInProduction` names `"whyNot"` as well. `DevtoolsCapability` is `"remedies" | "whoCan" | "whyNot"`,
 so a `Grants` row has three members and the island probes three routes per poll. The dock itself shows why-not to every reader
-as before; the grant is read by `qadi mcp`'s `explain` tool, which answers the section `NotGranted` without it.
+as before; the grant is read by [`qadi mcp`](/docs/packages/cli/#qadi-mcp)'s `explain` tool, which answers the section `NotGranted` without it.
 
 ```typescript
 import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
@@ -257,7 +257,7 @@ answer, and a reading no preset built writes no key (`makeDiagnosticsRead` takes
 answers it beside the reading (a `RemoteDiagnostics` of `_tag: "Read"` carries `reading` and `deployment`) as a `Deployment`: `Development`,
 `Production` or `Undeclared` when the key is absent. It is read from the server's own answer and from nothing else, never from
 the address the request went to, because a production server reached over a loopback tunnel is still a production server; it
-is what `qadi mcp --dev-writes` decides from. The diagnostics wire is decoded strictly, so a client of an earlier release
+is what [`qadi mcp --dev-writes`](/docs/packages/cli/#qadi-mcp) decides from. The diagnostics wire is decoded strictly, so a client of an earlier release
 refuses an answer that carries the key: upgrade the server and its clients together.
 
 ## The client call: one mount, given `url`
@@ -917,7 +917,7 @@ export const subject = candidateSubjectOf(CandidateSubject.Typed({ subject: make
 
 ## Beyond the browser: what a terminal and an agent read
 
-`@qadi/cli` (`qadi tail`, `qadi explain`, `qadi devtools`, `qadi mcp`) has no models of its own: it lays out what this
+`@qadi/cli` (`qadi tail`, `qadi explain`, `qadi devtools`, [`qadi mcp`](/docs/packages/cli/#qadi-mcp)) has no models of its own: it lays out what this
 package answers, so a terminal, the served dock and an agent word one state one way.
 
 ### A row's cells: `logLine`
@@ -987,7 +987,7 @@ host's resolvers:
   reason no replay can be had, or `Planned` with how many evaluations it makes and the run itself, so a caller says how much
   it will do before it does it.
 
-A result measured against a policy an agent drafted in `qadi mcp --dev-writes` says so in `MeasuredUnder.draft`, the draft's
+A result measured against a policy an agent drafted in [`qadi mcp --dev-writes`](/docs/packages/cli/#qadi-mcp) says so in `MeasuredUnder.draft`, the draft's
 name, absent for a run over the host's own policies. It is not a stale reason: `staleReasonsOf` never compares it.
 
 ## The caused-by join: `CommandIndex` and `causedBy`

@@ -64,7 +64,8 @@ instead (below).
 ### `qadi tail <url>`
 
 ```sh
-QADI_TOKEN=… qadi tail https://app.example.com --backlog 50 --verdict deny
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+qadi tail https://app.example.com --backlog 50 --verdict deny
 ```
 
 It first asks the server what it may read, and prints the last `--backlog` held records (default 20, from 0 to
@@ -114,7 +115,8 @@ server of this release.
 ### `qadi explain <url> <decision>`
 
 ```sh
-QADI_TOKEN=… qadi explain https://app.example.com ev_7c1d2e9a40f84b1c
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+qadi explain https://app.example.com ev_7c1d2e9a40f84b1c
 ```
 
 `<decision>` is an evaluation id, the last field of a `qadi tail` line. It asks the server what it may read, reads the
@@ -163,7 +165,8 @@ record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capp
 ### `qadi devtools <url…>`
 
 ```sh
-QADI_TOKEN=… qadi devtools https://api.example.com/__qadi https://edge.example.com/__qadi --catalogue ./catalogue.json
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+qadi devtools https://api.example.com/__qadi https://edge.example.com/__qadi --catalogue ./catalogue.json
 ```
 
 It serves the dock on `127.0.0.1` (on `--port`, or a free port) and reads each server through a proxy of its own, so the
@@ -228,7 +231,8 @@ large to decode within the catalogue's bound (1,000,000 characters) is `TooLong`
 ### `qadi mcp <url>`
 
 ```sh
-QADI_TOKEN=… qadi mcp https://api.example.com/__qadi --catalogue ./catalogue.json --pins ./pins.json
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+qadi mcp https://api.example.com/__qadi --catalogue ./catalogue.json --pins ./pins.json
 ```
 
 It speaks MCP on standard input and output and nothing else: standard output carries only JSON-RPC, and every log line goes to
