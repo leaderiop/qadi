@@ -144,6 +144,14 @@
  * that finds no file is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every run plants one
  * violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees with a plant.
  *
+ * **`credential-on-argv`** reads every `README.md` under `packages/` and `examples/` and every `.md` and `.mdx` under
+ * `apps/website/src/content/docs/` from text (`scripts/lib/credential-argv-scan.mjs`) and refuses a documented `qadi` (or `npx @qadi/cli`)
+ * command, of a fenced block or an inline code span, whose argv holds a `--header` naming one of the CLI's own `CREDENTIAL_HEADERS` (read from
+ * `packages/cli/src/Credentials.ts`) or a URL with userinfo, the two things the CLI refuses (`CredentialOnArgv`, `CredentialInUrl`). A header
+ * passed through `QADI_HEADERS` and a variable filled by `read -rs` are not on argv. A walk that finds no file or no `qadi` command is
+ * `[credential-on-argv-walk]`, and every run plants violations and accepted controls (`[credential-on-argv-self-check]`) (CCR-QD-627, AGENTS.md
+ * section 13c). It runs inside this gate, so `pnpm check`'s steps do not change.
+ *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
  * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
@@ -193,6 +201,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, w
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { credentialsOnArgv, qadiCommandCount } from "./lib/credential-argv-scan.mjs";
 import { planningIdComments, planningIdTitles } from "./lib/planning-id-scan.mjs";
 import { RAW_DECISION_READ } from "./lib/raw-decision-read.mjs";
 import { CHARACTERISATION, walkTypeTests } from "./lib/type-tests.mjs";
@@ -6525,6 +6534,95 @@ const globalWritePlants = [
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// T-127-04 / CCR-QD-627 — a documented `qadi` command line never puts a credential on argv, because argv lands in shell history and
+// `ps`. The CLI refuses it itself (`CredentialOnArgv`, `CredentialInUrl`); this holds the docs a user copies from to the same
+// refusal: every `README.md` under `packages/` and `examples/`, and every `.md` and `.mdx` under
+// `apps/website/src/content/docs/`. A `qadi` (or `npx @qadi/cli`) command of a fenced block or an inline code span is refused when its
+// argv holds a `--header` naming one of the CLI's `CREDENTIAL_HEADERS` (read from `packages/cli/src/Credentials.ts`, so the two
+// cannot drift) or a URL with userinfo. A header passed through `QADI_HEADERS` or `QADI_TOKEN`, and a variable filled by
+// `read -rs`, is not on argv and is not read (`scripts/lib/credential-argv-scan.mjs`, from text, since the inputs are Markdown). A
+// walk that finds no file or no `qadi` command is `[credential-on-argv-walk]`, and every run plants violations and accepted controls
+// and fails `[credential-on-argv-self-check]` when the reading disagrees with one.
+// ---------------------------------------------------------------------------
+const CREDENTIAL_ARGV_SOURCE = "packages/cli/src/Credentials.ts";
+const CREDENTIAL_ARGV_SKIP = new Set(["node_modules", "lib", "dist", ".next", "dist-dev", "dist-e2e", "island-dist", "test-results"]);
+const credentialArgvDocs = (dir, accept) => {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return entries.flatMap((name) => {
+    if (CREDENTIAL_ARGV_SKIP.has(name)) return [];
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return credentialArgvDocs(path, accept);
+    return accept(name) ? [path] : [];
+  });
+};
+const credentialArgvPlants = [
+  { what: "a `--header` naming Authorization", text: "```sh\nqadi tail https://api.example.test/__qadi --header 'Authorization: Bearer abc'\n```\n", forms: ["--header authorization"] },
+  { what: "a `--header=` form naming a cookie", text: "```sh\nqadi tail https://x.test --header=Cookie:a=b\n```\n", forms: ["--header cookie"] },
+  { what: "a credential header whose value is a shell variable, which the shell expands onto argv", text: '```sh\nqadi tail https://x.test --header "X-Api-Key: $KEY"\n```\n', forms: ["--header x-api-key"] },
+  { what: "a credential header cased and padded", text: "```sh\nqadi tail https://x.test --header ' PROXY-Authorization : Basic x'\n```\n", forms: ["--header proxy-authorization"] },
+  { what: "a credential header on a continuation line", text: "```sh\nqadi tail https://x.test \\\n  --header 'X-Auth-Token: t'\n```\n", forms: ["--header x-auth-token"] },
+  { what: "a command run through npx", text: "```sh\nnpx @qadi/cli tail https://x.test --header 'Cookie: s=1'\n```\n", forms: ["--header cookie"] },
+  { what: "a command in an inline code span", text: "Run `qadi tail https://x.test --header 'Authorization: Bearer t'` to read it.\n", forms: ["--header authorization"] },
+  { what: "a URL with a password", text: "```sh\nqadi tail https://user:pw@api.example.test/__qadi\n```\n", forms: ["a URL with userinfo"] },
+  { what: "a URL with a user and no password", text: "```sh\nqadi devtools https://token@api.example.test\n```\n", forms: ["a URL with userinfo"] },
+  { what: "a credential after a command separator of another qadi command", text: "```sh\nqadi tail https://a.test && qadi tail https://b.test --header 'Cookie: x'\n```\n", forms: ["--header cookie"] },
+  { what: "a header passed through QADI_HEADERS", text: "```sh\nQADI_HEADERS='Authorization: Bearer x' qadi tail https://x.test\n```\n", forms: [] },
+  { what: "a token read without echo and exported", text: "```sh\nread -rs QADI_TOKEN && export QADI_TOKEN\nqadi tail https://x.test\n```\n", forms: [] },
+  { what: "a plain header", text: "```sh\nqadi tail https://x.test --header 'X-Request-Id: 1' --header=Accept:text/plain\n```\n", forms: [] },
+  { what: "a credential header on a command that is not qadi", text: "```sh\ncurl --header 'Authorization: Bearer x' https://x.test\n```\n", forms: [] },
+  { what: "prose naming the flag and a header", text: "`--header` refuses `Authorization`; pass it through `QADI_TOKEN`.\n", forms: [] },
+  { what: "an at-sign in a URL path, a package name and a config path", text: "```sh\nqadi tail https://x.test/a@b\nnpm i @qadi/core\nless ~/.config/qadi/headers\n```\n", forms: [] },
+];
+{
+  const source = readFileSync(join(ROOT, CREDENTIAL_ARGV_SOURCE), "utf8");
+  const declared = /export const CREDENTIAL_HEADERS = \[([^\]]*)\] as const;/.exec(source)?.[1];
+  const names = [...(declared ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "");
+  if (names.length === 0) {
+    failures += 1;
+    console.error(`${CREDENTIAL_ARGV_SOURCE}  [credential-on-argv-names] holds no \`CREDENTIAL_HEADERS\` list the rule can read, so the docs are not judged.`);
+  } else {
+    const docs = [
+      ...credentialArgvDocs(join(ROOT, "packages"), (name) => name === "README.md"),
+      ...credentialArgvDocs(join(ROOT, "examples"), (name) => name === "README.md"),
+      ...credentialArgvDocs(join(ROOT, "apps", "website", "src", "content", "docs"), (name) => /\.mdx?$/.test(name)),
+    ].map((path) => relative(ROOT, path));
+    let commands = 0;
+    for (const rel of docs) {
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      commands += qadiCommandCount(text);
+      for (const { line, what } of credentialsOnArgv(text, names)) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [credential-on-argv] a documented \`qadi\` command puts a credential on argv (${what}): argv lands in shell history ` +
+            `and \`ps\`, so a credential comes from \`QADI_TOKEN\` or \`QADI_HEADERS\` and nowhere else (AGENTS.md section 13c).`,
+        );
+      }
+    }
+    if (docs.length === 0 || commands === 0) {
+      failures += 1;
+      console.error(
+        `docs  [credential-on-argv-walk] the walk found ${docs.length} file(s) and ${commands} \`qadi\` command(s), so there is nothing to judge.`,
+      );
+    }
+    for (const plant of credentialArgvPlants) {
+      const forms = credentialsOnArgv(plant.text, names).map(({ what }) => what);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [credential-on-argv-self-check] the reading found ${JSON.stringify(forms)} in a planted ` +
+            `${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    }
   }
 }
 

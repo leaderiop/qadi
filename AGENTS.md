@@ -1333,6 +1333,17 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   record's snapshot. `POLICY_WALK_PREFIXES` (§6's policy-walk rule) names `packages/cli/src/` and the policy-walk table has no row for it, so a
   module there that names `foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` or `childrenOf` fails the gate
   (`[policy-walk]`), as a second evaluator would be (ADR-QD-004, ADR-QD-246).
+- **A documented `qadi` command never puts a credential on argv, and the docs are held to the CLI's own refusal.** argv lands in shell
+  history and `ps`, so the CLI refuses a `--header` that names a credential (`CredentialOnArgv`, `CREDENTIAL_HEADERS` in `packages/cli/src/Credentials.ts`:
+  `authorization`, `proxy-authorization`, `cookie`, `x-api-key`, `x-auth-token`, compared trimmed and lowercased) and a URL with userinfo
+  (`CredentialInUrl`), and a credential comes from `QADI_TOKEN` or `QADI_HEADERS` (T-127-04). The house-style rule `credential-on-argv`
+  (`node scripts/check-house-style.mjs`, inside the existing `pnpm check` step, from text through `scripts/lib/credential-argv-scan.mjs`)
+  reads every `README.md` under `packages/` and `examples/` and every `.md` and `.mdx` under `apps/website/src/content/docs/`, and refuses a
+  `qadi` or `npx @qadi/cli` command of a fenced block or an inline code span whose argv holds either form, even when the value is a shell
+  variable, because the shell expands it before `qadi` starts. Its header names are read from the CLI's own source, so the two cannot drift. A
+  header passed through `QADI_HEADERS`, and a variable filled by `read -rs`, is not on argv and is not read. A walk that finds no file or no
+  `qadi` command is `[credential-on-argv-walk]`, and every run plants violations and accepted controls (`[credential-on-argv-self-check]`).
+  It has no budget (CCR-QD-627).
 - **In `qadi mcp`, stdout carries only JSON-RPC.** Every log line and every console write goes to stderr, and `packages/cli/src` calls no
   `console.*` (`no-ambient-console`, §6). The holder is INV-QD-511: the stdio server's `Stdout.ts` supplies the stderr console and logger, and
   `packages/cli/test/mcp/Stdout.test.ts` asserts that nothing reaches stdout after any console or log method.
