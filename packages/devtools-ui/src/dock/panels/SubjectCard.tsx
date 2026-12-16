@@ -10,7 +10,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode, RefObject } from "react";
 import { dockText } from "@qadi/devtools";
 import type { ChipAdded, FieldView } from "@qadi/devtools";
-import { focusWithRing } from "../../Focus.ts";
+import { focusIn, focusWithRing } from "../../Focus.ts";
 
 /** What a chip editor holds that the session does not: text typed and not yet committed. */
 interface Buffer {
@@ -31,8 +31,7 @@ export const useInputInView = (chips: number): RefObject<HTMLInputElement | null
   useLayoutEffect(() => {
     const node = input.current;
     // Focus is read through the island's own root, where the input lives (the document's focus is the host).
-    const root = node?.getRootNode();
-    if (node !== null && root instanceof ShadowRoot && root.activeElement === node) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (node !== null && focusIn(node) === node) node.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [chips]);
   return input;
 };
