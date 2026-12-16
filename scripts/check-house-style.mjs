@@ -136,13 +136,29 @@
  * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
- * **`dock-panel-words`** reads the syntax tree of every `.tsx` file under `packages/devtools-ui/src/dock/` (the walk is the list, so a new panel is read the day it is written)
+ * **`dock-panel-words`** reads the syntax tree of every `.ts` and `.tsx` file under `packages/devtools-ui/src/dock/` (the walk is the list, so a
+ * new panel is read the day it is written; `[dock-panel-words-walk]` fails when it stops short of a file it must read)
  * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
- * (directly or as a branch of a conditional or logical expression), and in the string value of `aria-label`,
- * `aria-description`, `title`, `placeholder`, `alt` or `label`, so a panel's English words live in `@qadi/devtools`' text modules
- * and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are not words. A walk
- * that finds no file is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every run plants one
- * violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees with a plant.
+ * (directly or as a branch of a conditional or logical expression, behind `as`, `satisfies` or `!`), and in the string value of
+ * `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label` or a component's `group`, `all`, `heading` or `idLabel`;
+ * a module-level `const` that is directly a string of letters only (`const LENS = "Lens"`, read in every dock file, `.ts` included);
+ * and, in any file, a string that reads as a sentence or a label of several words. So a panel's English words live in
+ * `@qadi/devtools`' text modules and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are
+ * not words. A walk that finds no file is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every
+ * run plants one violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees
+ * with a plant.
+ *
+ * **`state-words`** gives every `.ts` file under `packages/devtools-ui/src/state/` the one form of the scan above that needs no JSX: a
+ * string that reads as a sentence or a label of several words (a one-word label is a key by its text and is held by review, so the
+ * module-level const form is not read there). It fails `[state-words-missing]` when its walk finds no file, and plants violations and
+ * accepted controls on every run (`[state-words-self-test]`).
+ *
+ * **`e2e-waits`** reads the syntax tree (`scripts/lib/e2e-waits-scan.mjs`) of every file under an example's `e2e/` directory and every
+ * `playwright*.config.ts` of an example (the one rule that reads the examples' code), and refuses `networkidle` in any string or template
+ * part, a `waitForTimeout` outside a function bound to `quietFor`, a `setTimeout` or `setInterval` there too, a `retries` whose value
+ * is not the numeric literal `0`, and any `retries` set per project or through `test.describe.configure`, even at zero (ADR-QD-251). The
+ * `waitForTimeout`s and timers inside `quietFor` are counted per file against `E2E_QUIET_BUDGET` (AGENTS.md section 6), checked in
+ * both directions (`[e2e-waits-table]`), and every run plants one violation of each form and five controls (`[e2e-waits-self-check]`).
  *
  * **`credential-on-argv`** reads every `README.md` under `packages/` and `examples/` and every `.md` and `.mdx` under
  * `apps/website/src/content/docs/` from text (`scripts/lib/credential-argv-scan.mjs`) and refuses a documented `qadi` (or `npx @qadi/cli`)
@@ -5828,12 +5844,12 @@ const rendererSinkPlants = [
 // ---------------------------------------------------------------------------
 // ADR-QD-248 section i. / INV-QD-478 — a dock panel writes no English word. Every label, sentence and card of a new
 // panel is `@qadi/devtools`' (`dockText` and the `*Text` modules), which the CLI and an MCP server read too, so a panel
-// that wrote a word itself would be a second wording nothing tests. Every `.tsx` file under `dock/` is read
+// that wrote a word itself would be a second wording nothing tests. Every `.ts` and `.tsx` file under `dock/` is read
 // from the syntax tree (`scripts/lib/panel-words-scan.mjs`); every run plants one violation per form and one accepted form
 // each, and a planted violation the reading does not refuse fails the gate.
 // ---------------------------------------------------------------------------
 const PANEL_WORDS_SCAN = join(ROOT, "scripts", "lib", "panel-words-scan.mjs");
-// Every `.tsx` file under `src/dock/`: a new panel is judged the day it is written, with no list to join (ADR-QD-248 section i.,
+// Every `.ts` and `.tsx` file under `src/dock/`: a new panel is judged the day it is written, with no list to join (ADR-QD-248 section i.,
 // dated note 2026-12-16).
 const PANEL_WORDS_DIR = `${DEVTOOLS_UI_SRC}dock/`;
 const PANEL_WORDS_WALK_MUST_HOLD = [
@@ -6258,6 +6274,8 @@ const e2eWaitsPlants = [
   { what: "config with `retries: process.env.CI ? 2 : 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: process.env["CI"] ? 2 : 0 });\n', refused: ["retries"] },
   { what: "config with a project's `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p", retries: 0 }] });\n', refused: ["retries per project"] },
   { what: "`test.describe.configure({ retries: 1 })` in a spec", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 1 });\n", refused: ["retries in describe.configure"] },
+  { what: "`test.describe.configure({ retries: 0 })` in a spec, refused even at zero", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 0 });\n", refused: ["retries in describe.configure"] },
+  { what: "a shorthand `retries` in a config", rel: E2E_WAITS_PLANT_CONFIG, text: "export default defineConfig({ retries });\n", refused: ["retries"] },
   { what: "comment naming `networkidle` and `waitForTimeout`", rel: E2E_WAITS_PLANT, text: '// networkidle, page.waitForTimeout(300)\n/** page.waitForLoadState("networkidle") and page.waitForTimeout(300) */\nexport const a = 1;\n', refused: [] },
   { what: "`waitForTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {\n  await page.waitForTimeout(millis);\n};\n", refused: [], quiet: 1 },
   { what: "`setTimeout` sleep in a spec body", rel: E2E_WAITS_PLANT, text: "await new Promise((resolve) => setTimeout(resolve, 25));\n", refused: ["timer"] },
