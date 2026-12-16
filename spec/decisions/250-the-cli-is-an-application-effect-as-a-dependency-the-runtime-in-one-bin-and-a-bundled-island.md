@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-250                                                       |
-> | Revision       | 1.3                                                                |
+> | Revision       | 1.4                                                                |
 > | Effective Date | 2026-12-10                                                         |
 > | Status         | Accepted — amends ADR-QD-049 (the served island); reads ADR-QD-033, ADR-QD-059, ADR-QD-099, ADR-QD-249 |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.3 (2026-12-16): Notes: the redis probe, the floor skip, the bin budget's row and the island sentinel as built (CCR-QD-623)<br>1.2 (2026-12-13): The bin-only rule needs an exports subpath map; every other shape is rooted (review fix WR-B-05)<br>1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
+> | Change History | 1.4 (2026-12-16): The notes name gate 14's script where they name the gate (gate 11, CCR-QD-623 extended)<br>1.3 (2026-12-16): Notes: the redis probe, the floor skip, the bin budget's row and the island sentinel as built (CCR-QD-623)<br>1.2 (2026-12-13): The bin-only rule needs an exports subpath map; every other shape is rooted (review fix WR-B-05)<br>1.1 (2026-12-13): What enforces it as built: the bin budget's three checks, the bundle sentinel in build:island, the Node floor helper and the manifest read at run time (CCR-QD-572)<br>1.0 (2026-12-10): Initial (CCR-QD-572)                             |
 
 ---
 
@@ -141,7 +141,7 @@ scan finds no live sandbox, fault or time-travel module in them.
 > `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, whose closed list of strings no chunk of a
 > production build may hold is `qadi-sandbox-live`, the live sandbox controller's marker (and so the faults it carries, INV-QD-501), and
 > `qadi-joins-live`, the live joins' (INV-QD-516); the renderer must sit behind its dynamic import. There is no time-travel marker: the
-> recorder is absent because `#timeTravel` resolves to its off module under the production condition, which gate 14's check 3g holds.
+> recorder is absent because `#timeTravel` resolves to its off module under the production condition, which check 3g of gate 14 (`node scripts/check-package-install.mjs`) holds.
 
 Rejected: esbuild directly (an `onlyBuiltDependencies` entry and not a pinned dependency, where the repository's browser builds are
 Vite); a development-condition build (it would ship the sandbox seam and faults to a page served against production upstreams); a
