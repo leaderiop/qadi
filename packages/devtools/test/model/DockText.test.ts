@@ -159,6 +159,10 @@ describe("the dock's own words are built from the values they are given", () => 
     ]);
   });
 
+  it("says how to make Diff available, after the reason, as the Diff button's second description (P-IN-05)", () => {
+    expect(dockText.diff.unavailable.remedy).toBe("Load or simplify a draft to compare it.");
+  });
+
   it("the Diff view's labels are the UI-SPEC's, and say `no new access` nowhere", () => {
     const { diff } = dockText;
     const labels = [

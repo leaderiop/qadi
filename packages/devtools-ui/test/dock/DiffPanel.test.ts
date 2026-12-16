@@ -87,7 +87,14 @@ describe("the Diff view (ADR-QD-247, DVPOL-03)", () => {
 
     expect(diff.getAttribute("aria-disabled")).toBe("true");
     expect(reason?.textContent).toBe(dockText.diff.unavailable.visible);
-    expect(diff.getAttribute("aria-describedby")).toBe(reason?.id);
+    // The reason, then how to make Diff available, one description carrier and no `title` (P-IN-05).
+    const [first, second, ...rest] = (diff.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(first).toBe(reason?.id);
+    expect(rest).toEqual([]);
+    const remedy = dock.root.getElementById(second ?? "");
+    expect(remedy?.textContent).toBe(dockText.diff.unavailable.remedy);
+    expect(remedy?.getAttribute("aria-hidden")).toBe("true");
+    expect(remedy?.classList.contains("qd-visually-hidden")).toBe(true);
     expect(diff.hasAttribute("title")).toBe(false);
     // The reason sits in the segment's own group, so a narrow toolbar cannot wrap it away from its button.
     expect(reason?.parentElement).toBe(diff.closest(".qd-explorer-group"));

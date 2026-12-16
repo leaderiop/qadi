@@ -33,9 +33,13 @@ const index: CommandIndex = { coversFrom: 0, byTrace: new Map([["t-1", { name: "
 /** The cause the index names for trace `t-1`. */
 const publish = CausedBy.Command({ name: "test/Publish", path: "/Article" });
 
-/** The span an element's `aria-describedby` names, in the dock's root. */
+/** The first span an element's `aria-describedby` names, in the dock's root. */
 const describing = (dock: MountedDock, element: Element | null | undefined): Element | null =>
-  dock.root.getElementById(element?.getAttribute("aria-describedby") ?? "");
+  dock.root.getElementById(element?.getAttribute("aria-describedby")?.split(" ")[0] ?? "");
+
+/** The texts of every span an element's `aria-describedby` names, in order. */
+const describedTexts = (dock: MountedDock, element: Element): ReadonlyArray<string | null | undefined> =>
+  (element.getAttribute("aria-describedby") ?? "").split(" ").map((id) => dock.root.getElementById(id)?.textContent);
 
 /** A record whose id cell has a description: it carries a trace and a span id. */
 const traced = () => decisionRecord({ evaluationId: "ev-traced", at: 1, traceId: "t-1", spanId: "s-1" });
@@ -136,8 +140,10 @@ describe("Policies carries each description once (BEH-QD-1077)", () => {
     const diff = button(dock, dockText.diff.diff);
 
     expect(diff.getAttribute("aria-disabled")).toBe("true");
+    // The one carrier names two spans: the visible reason, then how to make Diff available (P-IN-05).
     expect(describing(dock, diff)).toBe(one(dock, "qadi-diff-reason"));
     expect(describing(dock, diff)?.textContent).toBe(dockText.diff.unavailable.visible);
+    expect(describedTexts(dock, diff)).toEqual([dockText.diff.unavailable.visible, dockText.diff.unavailable.remedy]);
     expect(diff.hasAttribute("title")).toBe(false);
     expect(doubleCarriers(dock.root)).toEqual([]);
   });

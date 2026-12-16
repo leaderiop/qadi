@@ -256,9 +256,10 @@ export interface DockText {
     readonly tree: string;
     readonly json: string;
     readonly diff: string;
-    /** Why `Diff` cannot be chosen: the visible reason beside the segment, which the button is described by. */
+    /** Why `Diff` cannot be chosen: the visible reason beside the segment, and how to make it available, which the button is described by too. */
     readonly unavailable: {
       readonly visible: string;
+      readonly remedy: string;
     };
     readonly run: string;
     readonly stop: string;
@@ -650,6 +651,7 @@ export const dockText: DockText = {
     diff: "Diff",
     unavailable: {
       visible: "Needs a draft or a second revision.",
+      remedy: "Load or simplify a draft to compare it.",
     },
     run: "Run the diff",
     stop: "Stop the diff",

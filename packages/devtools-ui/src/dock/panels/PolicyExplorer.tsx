@@ -60,6 +60,7 @@ function Toolbar(props: {
   const { snapshot, session, idBase, coverageOn, onCoverage } = props;
   const { simplification, view, diffAvailable } = snapshot;
   const reasonId = `${idBase}-diff-reason`;
+  const remedyId = `${idBase}-diff-remedy`;
   const effect = simplification.changes
     ? dockText.panels.explorer.simplifies
     : // `simplify` rewrites two ways, single-child collapse and same-tag flattening; it does NOT eliminate double negation.
@@ -75,13 +76,13 @@ function Toolbar(props: {
             {dockText.diff.json}
           </button>
           {/* Unavailable stays focusable and says why, rather than vanishing: the reason is described, visible and beside it,
-              and carried once, so no `title` repeats it (BEH-QD-1077). */}
+              and carried once, so no `title` repeats it (BEH-QD-1077). The remedy rides in the same description (P-IN-05). */}
           <button
             className={on(view === "Diff")}
             type="button"
             aria-pressed={view === "Diff"}
             aria-disabled={diffAvailable ? undefined : true}
-            aria-describedby={diffAvailable ? undefined : reasonId}
+            aria-describedby={diffAvailable ? undefined : `${reasonId} ${remedyId}`}
             data-testid="qadi-view-diff"
             onClick={() => {
               if (diffAvailable) session.setView("Diff");
@@ -91,9 +92,15 @@ function Toolbar(props: {
           </button>
         </span>
         {diffAvailable ? null : (
-          <span className="qd-muted qd-explorer-reason" id={reasonId} data-testid="qadi-diff-reason">
-            {dockText.diff.unavailable.visible}
-          </span>
+          <>
+            <span className="qd-muted qd-explorer-reason" id={reasonId} data-testid="qadi-diff-reason">
+              {dockText.diff.unavailable.visible}
+            </span>
+            {/* How to make Diff available: read as the button's description after the reason, never drawn, so the reason stays one short line. */}
+            <span className="qd-visually-hidden" id={remedyId} aria-hidden="true">
+              {dockText.diff.unavailable.remedy}
+            </span>
+          </>
         )}
       </div>
 
