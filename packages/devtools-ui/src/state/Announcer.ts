@@ -18,6 +18,7 @@ import * as Schedule from "effect/Schedule";
 import {
   DropTotal,
   announcesStop,
+  dockText,
   dropTotal,
   entryKey,
   explanationAlert,
@@ -49,8 +50,8 @@ const count = formatCount;
 // The pill keeps its own table (`droppedOf`); see it for the one place the two differ.
 const droppedSentence: (total: DropTotal) => string | undefined = Match.type<DropTotal>().pipe(
   Match.tagsExhaustive({
-    Exact: ({ count: n }) => (n === 0 ? undefined : `${count(n)} dropped`),
-    AtLeast: ({ count: n }) => (n === 0 ? undefined : `at least ${count(n)} dropped`),
+    Exact: ({ count: n }) => (n === 0 ? undefined : dockText.views.drops.exact(count(n))),
+    AtLeast: ({ count: n }) => (n === 0 ? undefined : dockText.views.drops.atLeast(count(n))),
   }),
 );
 
@@ -66,12 +67,12 @@ export const summarise = (counts: VerdictCounts, drops: DropTotal | undefined): 
   const total = counts.allowed + counts.denied + counts.failed;
   if (total === 0) return undefined;
   const parts = [
-    counts.allowed === 0 ? undefined : `${count(counts.allowed)} allowed`,
-    counts.denied === 0 ? undefined : `${count(counts.denied)} denied`,
-    counts.failed === 0 ? undefined : `${count(counts.failed)} failed`,
+    counts.allowed === 0 ? undefined : dockText.views.announcer.allowed(count(counts.allowed)),
+    counts.denied === 0 ? undefined : dockText.views.announcer.denied(count(counts.denied)),
+    counts.failed === 0 ? undefined : dockText.views.announcer.failed(count(counts.failed)),
   ].filter((part) => part !== undefined);
   const dropped = drops === undefined ? undefined : droppedSentence(drops);
-  return `${count(total)} new: ${parts.join(", ")}${dropped === undefined ? "" : `; ${dropped}`}`;
+  return dockText.views.announcer.summary(count(total), parts, dropped);
 };
 
 /** Which count a verdict adds to: a closed row per verdict, so a new verdict is a compile error here. */

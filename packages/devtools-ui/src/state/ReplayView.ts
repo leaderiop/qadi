@@ -199,8 +199,8 @@ const questionOf = (flip: Changed, entry: TimelineDecision | undefined): string 
   const record = entry?.decision;
   return impactReplayText.flip.question({
     subject: record?.subjectId ?? flip.before.decision.subjectId,
-    action: record?.action ?? "no action",
-    resource: record?.resource === undefined ? "no resource" : resourceText(record.resource),
+    action: record?.action ?? dockText.views.rows.noAction,
+    resource: record?.resource === undefined ? dockText.views.rows.noResource : resourceText(record.resource),
   });
 };
 

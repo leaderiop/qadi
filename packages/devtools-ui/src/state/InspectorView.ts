@@ -159,5 +159,5 @@ export const headerLines = (entry: TimelineEntry, join?: JoinRead): HeaderLines 
 
 const policyLine = (entry: TimelineEntry): string | undefined => {
   if (entry._tag === "TimelineOrphan") return undefined;
-  return entry.decision.policyRef === undefined ? "inline policy" : `policy ${entry.decision.policyRef}`;
+  return entry.decision.policyRef === undefined ? dockText.views.rows.inlinePolicy : dockText.views.rows.policyOf(entry.decision.policyRef);
 };

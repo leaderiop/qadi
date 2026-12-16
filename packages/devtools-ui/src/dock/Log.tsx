@@ -195,15 +195,15 @@ function LogToolbar(
         />
       </label>
       <Segment
-        group="Environment"
-        all="All"
+        group={dockText.panels.log.environmentGroup}
+        all={dockText.panels.log.environmentAll}
         options={environments}
         value={filters.environment}
         onChange={(environment) => model.dock.setFilters({ ...current(), environment })}
       />
       <Segment<Verdict>
-        group="Verdict"
-        all="Any"
+        group={dockText.panels.log.verdictGroup}
+        all={dockText.panels.log.verdictAny}
         options={VERDICT_OPTIONS}
         value={filters.verdict}
         onChange={(verdict) => model.dock.setFilters({ ...current(), verdict })}

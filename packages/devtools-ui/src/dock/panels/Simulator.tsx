@@ -451,8 +451,8 @@ interface CardProps {
 function SimulatorSubjectCard({ snapshot, session }: CardProps): ReactElement {
   return (
     <SubjectCard
-      heading="subject"
-      idLabel="id"
+      heading={dockText.panels.simulator.subject}
+      idLabel={dockText.panels.simulator.subjectId}
       idValue={snapshot.draft.subject.id}
       idInputId="qadi-subject-id"
       idTestId="qadi-subject-id"

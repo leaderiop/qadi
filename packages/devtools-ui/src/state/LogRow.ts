@@ -31,13 +31,13 @@ export const isStripedRow = (index: number): boolean => index % 2 === 1;
 /** The pair column's cue: `⇅ differs`, `⇅ continued` (the origin) or `⇅ continues`. */
 export const pairCue = (row: PairedEntry): string | undefined => {
   if (row.partners[0] === undefined) return undefined;
-  if (row.disagrees) return "⇅ differs";
-  return row.role === "Origin" ? "⇅ continued" : "⇅ continues";
+  if (row.disagrees) return dockText.views.rows.pairDiffers;
+  return row.role === "Origin" ? dockText.views.rows.pairContinued : dockText.views.rows.pairContinues;
 };
 
 /** What a paired row says about reaching its partner; `undefined` for a row alone, which has none. */
 export const pairHint = (pair: string | undefined): string | undefined =>
-  pair === undefined ? undefined : `Press ${PARTNER_KEY} to move to the other row of this pair.`;
+  pair === undefined ? undefined : dockText.views.rows.pairHint(PARTNER_KEY);
 
 /**
  * The counts of the whole timeline, in the former `DevtoolsDock`'s words: decisions, denied and errors, and the unattached

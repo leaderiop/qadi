@@ -41,8 +41,8 @@ const count = formatCount;
 // which the pill says as `dropped: unknown` and the announcement leaves out.
 const droppedOf: (total: DropTotal) => string | undefined = Match.type<DropTotal>().pipe(
   Match.tagsExhaustive({
-    Exact: ({ count: n }) => (n === 0 ? undefined : `${count(n)} dropped`),
-    AtLeast: ({ count: n }) => (n === 0 ? "dropped: unknown" : `at least ${count(n)} dropped`),
+    Exact: ({ count: n }) => (n === 0 ? undefined : dockText.views.drops.exact(count(n))),
+    AtLeast: ({ count: n }) => (n === 0 ? dockText.views.drops.unknown : dockText.views.drops.atLeast(count(n))),
   }),
 );
 

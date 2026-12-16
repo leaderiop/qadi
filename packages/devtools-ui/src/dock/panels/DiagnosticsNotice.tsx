@@ -7,14 +7,11 @@
  * root's alert region's; the card is not live, and the reason stays in its collapsed block (T-122-76).
  */
 import type { ReactElement } from "react";
+import { dockText } from "@qadi/devtools";
 import type { DockModel } from "@qadi/devtools";
 import { diagnosticsStopCardOf } from "../../state/StopCard.ts";
 import { useStore } from "../Store.ts";
 import { StoppedBox } from "./StoppedBox.tsx";
-
-const STARTING_LEAD = "Waiting for the first sample.";
-const STARTING_BODY =
-  "Diagnostics has started and has not read anything yet. This screen fills in when the first sample arrives.";
 
 /** The note and the card for the model's diagnostics status; nothing while it is off or live. */
 export function DiagnosticsNotice({ model }: { readonly model: DockModel }): ReactElement {
@@ -24,7 +21,7 @@ export function DiagnosticsNotice({ model }: { readonly model: DockModel }): Rea
     <>
       {status._tag === "Starting" && (
         <div className="qd-card qd-wrap" data-testid="qadi-diagnostics-starting">
-          <strong>{STARTING_LEAD}</strong> {STARTING_BODY}
+          <strong>{dockText.panels.diagnosticsNotice.lead}</strong> {dockText.panels.diagnosticsNotice.body}
         </div>
       )}
       {stop !== undefined && <StoppedBox view={stop} onRestart={() => model.diagnostics.restart()} />}

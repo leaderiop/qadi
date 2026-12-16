@@ -82,7 +82,7 @@ const NO_DIFF_CARD = ChangesView.Card({ card: NO_COMPARISON });
 const rowWords = (entry: TimelineEntry): string => {
   if (entry._tag === "TimelineOrphan") return dockText.changes.orphanRow;
   const { subjectId, action, resource } = entry.decision;
-  return `${subjectId} · ${action ?? "no action"} · ${resource === undefined ? "none" : resourceText(resource)}`;
+  return dockText.views.rows.question(subjectId, action ?? dockText.views.rows.noAction, resource === undefined ? dockText.views.rows.none : resourceText(resource));
 };
 
 /** The card that says point A is marked and what it is. */

@@ -6,7 +6,7 @@
  * `dockText.panels` carries them, so the CLI and an MCP server read the same words as the island. A sentence that holds
  * markup is a few segments the panel puts around its element (`lead`, then a `<code>`, then `tail`), so no panel owns a
  * word and every text is the one the pre-phase tests pin. A sentence built from values takes them and nothing else.
- * The island's `dock-panel-words` house-style rule reads every `.tsx` file under `dock/` and refuses a word written there.
+ * The island's `dock-panel-words` house-style rule reads every file under `dock/` and refuses a word written there.
  */
 
 /** A sentence around one inline `<code>`: the panel draws `lead`, the element, then `tail`. */
@@ -16,7 +16,15 @@ interface AroundCode {
   readonly tail: string;
 }
 
+/** A flag's marker: its visible text and the sentence a screen reader gets. */
+interface FlagText {
+  readonly text: string;
+  readonly label: string;
+}
+
 export interface PanelText {
+  /** The note a Guards or Services tab draws while the diagnostics poll has started and read nothing. */
+  readonly diagnosticsNotice: { readonly lead: string; readonly body: string };
   /** The pill, the toolbar and the frame of the open dock. */
   readonly shell: {
     readonly pillMark: string;
@@ -41,6 +49,11 @@ export interface PanelText {
     readonly filter: string;
     readonly filterName: string;
     readonly filterPlaceholder: string;
+    /** The environment and verdict segments: each group's label, and the label of the option that takes no filter. */
+    readonly environmentGroup: string;
+    readonly environmentAll: string;
+    readonly verdictGroup: string;
+    readonly verdictAny: string;
     readonly point: (point: string) => string;
     readonly erased: string;
     readonly grid: string;
@@ -76,6 +89,9 @@ export interface PanelText {
     readonly cache: string;
     readonly noCache: string;
     readonly cached: (cache: string) => string;
+    /** The sentence under the obligations of an allow: the outcome not yet reported, or the one reported. */
+    readonly obligationUnreported: string;
+    readonly obligationReported: (outcome: string) => string;
   };
   /** The trace view's mode toggle and the sequence's scroller. */
   readonly traceView: {
@@ -91,6 +107,9 @@ export interface PanelText {
     readonly jsonName: string;
     readonly empty: AroundCode;
     readonly evicted: (label: string) => string;
+    /** What a simplification preview says of the tree: it would change it, or it is already as simple as it gets. */
+    readonly simplifies: string;
+    readonly simplest: string;
   };
   /** One node of a policy tree. */
   readonly tree: {
@@ -101,6 +120,11 @@ export interface PanelText {
   };
   /** The Guards tab: the registry's and the questions' notes, the hydration block's labels. */
   readonly questions: {
+    readonly noCountsYet: string;
+    readonly gatesAbsent: string;
+    readonly gatesEmpty: string;
+    readonly notKeyable: FlagText;
+    readonly collided: FlagText;
     readonly showDecision: string;
     readonly noResource: string;
     readonly nothingMounted: string;
@@ -177,6 +201,8 @@ export interface PanelText {
     readonly unseeded: string;
     readonly policy: string;
     readonly check: string;
+    readonly subject: string;
+    readonly subjectId: string;
     readonly action: string;
     readonly resource: string;
     readonly resourcePlaceholder: string;
@@ -207,6 +233,10 @@ export interface PanelText {
 }
 
 export const panelText: PanelText = {
+  diagnosticsNotice: {
+    lead: "Waiting for the first sample.",
+    body: "Diagnostics has started and has not read anything yet. This screen fills in when the first sample arrives.",
+  },
   shell: {
     pillMark: "qadi",
     mark: "◆ qadi",
@@ -223,6 +253,10 @@ export const panelText: PanelText = {
     filter: "filter",
     filterName: "Filter decisions",
     filterPlaceholder: "subject, action, resource…",
+    environmentGroup: "Environment",
+    environmentAll: "All",
+    verdictGroup: "Verdict",
+    verdictAny: "Any",
     point: (point) => `point ${point}, `,
     erased: " (erased)",
     grid: "Decisions",
@@ -254,6 +288,10 @@ export const panelText: PanelText = {
     cache: "cache",
     noCache: "no cache was consulted",
     cached: (cache) => `${cache} — a hit and a miss produce the same verdict, trace and fields`,
+    obligationUnreported:
+      "Outcome not yet reported. An undischarged binding duty turns this allow into a refusal at the enforcement boundary.",
+    obligationReported: (outcome) =>
+      `Gate outcome: ${outcome}. Per-duty state is not observable — a handler receives the whole set and reports once.`,
   },
   traceView: {
     waterfall: "Waterfall",
@@ -271,6 +309,8 @@ export const panelText: PanelText = {
       tail: "to name policies that have not run yet.",
     },
     evicted: (label) => `${label} is no longer in the log`,
+    simplifies: "simplification would collapse or flatten this tree",
+    simplest: "already as simple as this policy gets",
   },
   tree: {
     when: (effect) => `${effect.toLowerCase()} when`,
@@ -279,6 +319,12 @@ export const panelText: PanelText = {
     exposing: (fields) => `exposing only ${fields.join(", ")}`,
   },
   questions: {
+    noCountsYet: "no counts read yet.",
+    gatesAbsent:
+      "No live guards were handed to the dock. Pass gates — usually atoms.gates, from @qadi/react — to list who is asking.",
+    gatesEmpty: "No guard is registered. Pass instrument to QadiProvider to let them say that they exist.",
+    notKeyable: { text: "not keyable", label: "not keyable: joins no question" },
+    collided: { text: "hash collision", label: "hash collision: these guards may ask different questions" },
     showDecision: "Show decision",
     noResource: "no resource",
     nothingMounted: "asked, nothing mounted",
@@ -366,6 +412,8 @@ export const panelText: PanelText = {
     unseeded: "seeded from a logged row — these are yours to supply",
     policy: "Policy",
     check: "check",
+    subject: "subject",
+    subjectId: "id",
     action: "action",
     resource: "resource",
     resourcePlaceholder: '{"id": "doc-1"}',

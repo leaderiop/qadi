@@ -61,9 +61,9 @@ function Toolbar(props: {
   const { simplification, view, diffAvailable } = snapshot;
   const reasonId = `${idBase}-diff-reason`;
   const effect = simplification.changes
-    ? "simplification would collapse or flatten this tree"
+    ? dockText.panels.explorer.simplifies
     : // `simplify` rewrites two ways, single-child collapse and same-tag flattening; it does NOT eliminate double negation.
-      "already as simple as this policy gets";
+      dockText.panels.explorer.simplest;
   return (
     <div className="qd-explorer-toolbar">
       <div className="qd-explorer-group qd-explorer-views">

@@ -47,4 +47,17 @@ describe("the panels' words are built from the values they are given", () => {
     );
     expect(panels.whatIf.columns).toEqual(["edit", "verdict", "what changed"]);
   });
+  it("the obligation sentences, the flags and the diagnostics note keep the words the panels painted", () => {
+    expect(panels.inspector.obligationReported("Discharged")).toBe(
+      "Gate outcome: Discharged. Per-duty state is not observable — a handler receives the whole set and reports once.",
+    );
+    expect(panels.inspector.obligationUnreported).toMatch(/^Outcome not yet reported\. An undischarged binding duty/);
+    expect(panels.questions.notKeyable).toEqual({ text: "not keyable", label: "not keyable: joins no question" });
+    expect(panels.questions.collided.label).toBe("hash collision: these guards may ask different questions");
+    expect(panels.diagnosticsNotice.lead).toBe("Waiting for the first sample.");
+    expect([panels.explorer.simplifies, panels.explorer.simplest]).toEqual([
+      "simplification would collapse or flatten this tree",
+      "already as simple as this policy gets",
+    ]);
+  });
 });

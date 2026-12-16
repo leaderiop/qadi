@@ -121,13 +121,7 @@ export type FocusTarget = "measured" | "unmeasured" | "remediesHeading" | "evalu
 
 export const SECTION_HEADINGS = whyNotText.headings;
 
-export const BUTTON_LABELS = Object.freeze({
-  evaluateAll: "Evaluate all branches",
-  stopEvaluating: "Stop evaluating",
-  verifyRemedies: "Verify remedies",
-  stopVerifying: "Stop verifying",
-  openInSimulator: "Open in Simulator",
-});
+export const BUTTON_LABELS = Object.freeze({ ...dockText.views.whyNot });
 
 /** The label of the sub-view's one tabpanel inside the Inspector's, which a test names. */
 export const WHY_NOT_REGION_LABEL = dockText.subViews.whyNot;

@@ -8,7 +8,7 @@
  * the kept-records sentence and an assistive technology hears one sentence. The reason is a `Cause.pretty`
  * trace for the host's own process: it is carried for a collapsed block and no text here reads it (T-122-47).
  */
-import { DiagnosticsStatus, DockExplanation, StoppedFeed, explanationText } from "@qadi/devtools";
+import { DiagnosticsStatus, DockExplanation, StoppedFeed, dockText, explanationText } from "@qadi/devtools";
 import type { TabId } from "@qadi/devtools";
 
 /** One stopped feed's card. */
@@ -27,10 +27,7 @@ export interface StopCardView {
   readonly reason: string;
 }
 
-const LABELS = {
-  timeline: { restart: "Restart timeline", reasonLabel: "Why the timeline stopped" },
-  diagnostics: { restart: "Restart diagnostics", reasonLabel: "Why diagnostics stopped" },
-} as const;
+const LABELS = dockText.views.stopCard;
 
 /** The card a stop explanation asks for; `undefined` for every explanation that is not a stop. */
 export const stopCardOf = (explanation: DockExplanation): StopCardView | undefined => {

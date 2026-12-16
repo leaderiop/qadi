@@ -29,17 +29,10 @@ export const TAB_ORDER: ReadonlyArray<TabId> = Object.freeze([
  * registered guards, and no longer by the binding that registers them (a one-way relabel).
  */
 export const TAB_LABELS: Readonly<Record<TabId, string>> = Object.freeze({
-  log: "Log",
-  inspector: "Inspector",
-  changes: "Changes",
-  policies: "Policies",
-  roles: "Roles",
-  services: "Services",
-  simulator: "Simulator",
+  ...dockText.views.tabs,
   pins: dockText.pins.tab,
   access: dockText.access.tab,
   sandbox: dockText.sandbox.tab,
-  questions: "Guards",
 });
 
 const FIRST: TabId = "log";

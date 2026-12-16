@@ -19,11 +19,11 @@ import { resourceText, shortEvaluationId } from "./Words.ts";
 
 /** The word a guard's state takes on the lens chip and in the popover: a closed row per state. */
 const STATE_WORDS: { readonly [S in GateState]: string } = {
-  Allowed: "Allowed",
-  Denied: "Denied",
-  Pending: "Checking",
-  Rechecking: "Checking",
-  Failed: "Failed",
+  Allowed: dockText.views.guards.allowed,
+  Denied: dockText.views.guards.denied,
+  Pending: dockText.views.guards.checking,
+  Rechecking: dockText.views.guards.checking,
+  Failed: dockText.views.guards.failed,
 };
 
 /** `Allowed`, `Denied`, `Checking` or `Failed`. */
@@ -46,23 +46,23 @@ export const decisionLinkOf = (instance: GateInstance, timeline: Timeline): Deci
   const link = gateDecisionLink(instance, timeline);
   return link._tag === "Linked"
     ? DecisionLink.Linked({ evaluationId: link.evaluationId, entryKey: link.entryKey })
-    : DecisionLink.Unlinked({ reason: gateLinkReason(link) ?? "no decision to show" });
+    : DecisionLink.Unlinked({ reason: gateLinkReason(link) ?? dockText.views.guards.noDecisionToShow });
 };
 
 /** The popover title's text after the verdict tag: `· kind · binding`. */
-export const popoverTitleText = (view: Pick<PopoverView, "kind" | "binding">): string => ` · ${view.kind} · ${view.binding}`;
+export const popoverTitleText = (view: Pick<PopoverView, "kind" | "binding">): string => dockText.views.guards.titleTail(view.kind, view.binding);
 
 /** The popover's decision button: the start of the evaluation id; the whole id is its tooltip. */
-export const decisionButtonText = (evaluationId: string): string => `Decision ${shortEvaluationId(evaluationId)}`;
+export const decisionButtonText = (evaluationId: string): string => dockText.views.guards.decisionButton(shortEvaluationId(evaluationId));
 
 /** The popover's sentence for a guard whose decision the log does not hold. */
-export const noDecisionText = (reason: string): string => `No decision to link: ${reason}.`;
+export const noDecisionText = (reason: string): string => dockText.views.guards.noDecision(reason);
 
 /** The popover's primary action, so it is never a dead end: the inspector when linked, the Guards tab otherwise. */
-export const popoverActionText = (link: DecisionLink): string => (DecisionLink.$is("Linked")(link) ? "Open in inspector" : "Open in Guards");
+export const popoverActionText = (link: DecisionLink): string => (DecisionLink.$is("Linked")(link) ? dockText.views.guards.openInInspector : dockText.views.guards.openInGuards);
 
 /** The popover dialog's accessible name, from the kind of the guard it describes when it still exists. */
-export const popoverDialogName = (kind: string | undefined): string => (kind === undefined ? "Guard" : `Guard: ${kind}`);
+export const popoverDialogName = (kind: string | undefined): string => (kind === undefined ? dockText.views.guards.dialog : dockText.views.guards.dialogOf(kind));
 
 /** What the `highlight` button of a question says and does. */
 export interface HighlightControl {
@@ -124,15 +124,15 @@ export const closestLineOf = (view: WhyNot): string | undefined => {
   const [first] = view.branches;
   if (first !== undefined) {
     return first.measured
-      ? `Closest: ${String(first.denied.length)} ${first.denied.length === 1 ? "requirement" : "requirements"} away: ${first.label}`
-      : `Closest: not fully measured: ${first.label}`;
+      ? dockText.views.guards.closestMeasured(first.denied.length, first.label)
+      : dockText.views.guards.closestUnmeasured(first.label);
   }
   const [blocker] = view.blockers;
-  return blocker === undefined ? "Closest: none." : `Closest: none. ${whyNotText.blocker(blocker)}`;
+  return blocker === undefined ? dockText.views.guards.closestNone : dockText.views.guards.closestBlocker(whyNotText.blocker(blocker));
 };
 
 /** The sentence for a guard with no explanation to show. */
-const noExplanation = (reason: string): Why => Why.Sentence({ text: `No explanation: ${reason}.` });
+const noExplanation = (reason: string): Why => Why.Sentence({ text: dockText.views.guards.noExplanation(reason) });
 
 /**
  * The popover for `instance`.
@@ -146,17 +146,17 @@ export const popoverViewOf = (instance: GateInstance, timeline: Timeline, groupL
   const top = entry === undefined ? undefined : explanationTopOf(entry);
   const why: Why =
     top !== undefined && top.lines.length > 0
-      ? Why.Lines({ lines: top.lines, more: top.more > 0 ? `and ${String(top.more)} more in the inspector` : undefined })
+      ? Why.Lines({ lines: top.lines, more: top.more > 0 ? dockText.views.guards.more(top.more) : undefined })
       : instance.state === "Failed"
-        ? noExplanation("the check failed")
-        : noExplanation(DecisionLink.$is("Unlinked")(link) ? link.reason : "this decision holds none");
+        ? noExplanation(dockText.views.guards.checkFailed)
+        : noExplanation(DecisionLink.$is("Unlinked")(link) ? link.reason : dockText.views.guards.holdsNone);
   const closest = entry === undefined || instance.state !== "Denied" ? undefined : closestLineOf(whyNot(entry));
-  const name = GatePolicy.$is("Ref")(instance.policy) && groupLabel !== undefined ? groupLabel : "inline policy";
+  const name = GatePolicy.$is("Ref")(instance.policy) && groupLabel !== undefined ? groupLabel : dockText.views.rows.inlinePolicy;
   return {
     tag: displayOfGateState(instance.state),
     kind: instance.kind,
     binding: instance.binding,
-    state: `State: ${stateWordOf(instance.state)}`,
+    state: dockText.views.guards.state(stateWordOf(instance.state)),
     policy: instance.resource === undefined ? name : `${name} · ${resourceText(instance.resource)}`,
     why,
     closest,

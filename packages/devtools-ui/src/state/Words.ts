@@ -41,7 +41,7 @@ export const resourceText = dockText.resourceText;
 
 /** A policy rail item's count line. */
 export const decisionCountText = (count: number): string =>
-  count === 0 ? "never evaluated" : `${count} ${plural(count, "decision", "decisions")}`;
+  count === 0 ? dockText.views.words.neverEvaluated : dockText.views.words.decisions(count);
 
 /**
  * Each policy rail row's revision line: the policy's short hash, `#146df264`, only when another row shares its label, so two
@@ -60,7 +60,7 @@ export const railRevisions = (sightings: ReadonlyArray<PolicySighting>): Readonl
 
 /** The Roles tab's warning that parents were dropped, naming them. */
 export const droppedParentsText = (dropped: ReadonlyArray<string>): string =>
-  `⚠ dropped unknown ${plural(dropped.length, "parent", "parents")}: ${dropped.join(", ")} — those roles grant less than their author wrote.`;
+  dockText.views.words.droppedParents(dropped);
 
 /**
  * What the simulator's duration says, or `undefined` when the run decided nothing.
@@ -70,6 +70,6 @@ export const droppedParentsText = (dropped: ReadonlyArray<string>): string =>
 export const durationText = (outcome: EvaluationOutcome, clock: EvaluationClock): string | undefined => {
   if (outcome._tag !== "Decided") return undefined;
   return clock === "deterministic"
-    ? "not measured — the deterministic clock does not advance"
-    : `${String(outcome.decision.durationMillis)} ms in this browser, not in the deployment that logged the row`;
+    ? dockText.views.words.notMeasured
+    : dockText.views.words.measured(outcome.decision.durationMillis);
 };

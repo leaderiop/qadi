@@ -10,7 +10,7 @@
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
-import { makeExternalStore } from "@qadi/devtools";
+import { dockText, makeExternalStore } from "@qadi/devtools";
 import type { ReadableStore } from "@qadi/devtools";
 import { DEFAULT_SHELL } from "../Options.ts";
 import type { DockPlacement, ShellOptions, ThemeChoice, ToggleKey } from "../Options.ts";
@@ -158,8 +158,8 @@ export interface PlacementControl {
 
 // The control names the action, not the state, so a dock at the bottom offers the right; a closed row per placement.
 const PLACEMENT_CONTROLS: Readonly<Record<DockPlacement, PlacementControl>> = Object.freeze({
-  bottom: Object.freeze({ next: "right", name: "Dock to the right", text: "⇨ Right" }),
-  right: Object.freeze({ next: "bottom", name: "Dock to the bottom", text: "⇩ Bottom" }),
+  bottom: Object.freeze({ next: "right", ...dockText.views.shell.right }),
+  right: Object.freeze({ next: "bottom", ...dockText.views.shell.bottom }),
 });
 
 /** The placement control of a dock placed at `placement`. */
@@ -206,7 +206,7 @@ export interface LensControl {
 export const lensControl = (handed: boolean, picking: boolean, popoverOpen: boolean, paused = false): LensControl => ({
   pressed: picking || popoverOpen,
   disabled: !handed || paused,
-  title: handed ? (paused ? LENS_PAUSED : undefined) : "No gate registry was handed to the dock, so there is nothing to pick.",
+  title: handed ? (paused ? LENS_PAUSED : undefined) : dockText.views.shell.noRegistry,
   action: !handed || paused ? "None" : popoverOpen ? "ClosePopover" : "Toggle",
 });
 

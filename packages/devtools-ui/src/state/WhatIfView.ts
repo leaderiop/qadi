@@ -6,60 +6,44 @@
  * of this file. The traces' own words (`describeTracePath`) are the model's.
  */
 import type { TraceDifference, VerdictChanged } from "@qadi/core";
-import { describeTracePath } from "@qadi/devtools";
+import { describeTracePath, dockText } from "@qadi/devtools";
 import type { SimulationEdit, WhatIfReport } from "@qadi/devtools";
-import { plural } from "./Words.ts";
 
 /** The kinds of difference, one phrase each, closed over the difference tags. */
-const WORDING: { readonly [Tag in TraceDifference["_tag"]]: string } = {
-  VerdictChanged: "verdicts",
-  ReasonChanged: "reasons",
-  UndeterminedChanged: "whether the answer could be established",
-  // A node's own identity, not its outcome: a rename or a different kind of node at the same position.
-  PolicyTagChanged: "the kind of check",
-  LabelChanged: "a label",
-  FieldsChanged: "visible fields",
-  ObligationsChanged: "obligations",
-  // A composite that short-circuited at a different point genuinely has fewer children on one side.
-  ChildCountChanged: "the path taken",
-};
+// `PolicyTagChanged` is a node's own identity, not its outcome: a rename or a different kind of node at the same position; and
+// `ChildCountChanged` is a composite that short-circuited at a different point, which genuinely has fewer children on one side.
+const WORDING: { readonly [Tag in TraceDifference["_tag"]]: string } = dockText.views.whatIf.kinds;
 
 /** The kinds of difference a comparison found, each named once, in the order first found. */
 export const differenceKinds = (differences: ReadonlyArray<TraceDifference>): string =>
   [...new Set(differences.map((one) => WORDING[one._tag]))].join(", ");
 
 /** The edit's direction as one character and its tooltip, closed over the directions. */
-const DIRECTIONS: { readonly [D in SimulationEdit["direction"]]: { readonly mark: string; readonly title: string } } = {
-  Weaken: { mark: "−", title: "takes something away" },
-  Strengthen: { mark: "+", title: "supplies something the policy asks for" },
-  Mixed: { mark: "±", title: "both at once" },
-};
+const DIRECTIONS: { readonly [D in SimulationEdit["direction"]]: { readonly mark: string; readonly title: string } } = dockText.views.whatIf.directions;
 
 /** Which way an edit moves the subject's standing. */
 export const directionOf = (direction: SimulationEdit["direction"]): { readonly mark: string; readonly title: string } =>
   DIRECTIONS[direction];
 
-const answer = (allowed: boolean): string => (allowed ? "allowed" : "denied");
+const answer = (allowed: boolean): string => (allowed ? dockText.views.whatIf.allowed : dockText.views.whatIf.denied);
 
 /** The node whose verdict turned, with its label when it has one. */
 export const flippedText = (flipped: VerdictChanged): string =>
-  `${flipped.policyTag} at ${describeTracePath(flipped.path)} ${answer(flipped.before)} → ${answer(flipped.after)}${
-    flipped.label === undefined ? "" : ` (${flipped.label})`
-  }`;
+  dockText.views.whatIf.flipped(flipped.policyTag, describeTracePath(flipped.path), answer(flipped.before), answer(flipped.after), flipped.label);
 
 /** An edit that broke the evaluation, never worded like a denial: nothing could be decided. */
-export const becameErrorText = (error: { readonly _tag: string }): string => `broke the evaluation — ${error._tag}, so nothing was decided`;
+export const becameErrorText = (error: { readonly _tag: string }): string => dockText.views.whatIf.becameError(error._tag);
 
 /** Two failures: the same one, or a different one then and now. */
 export const stillFailedText = (same: boolean, before: { readonly _tag: string }, after: { readonly _tag: string }): string =>
-  same ? `still ${after._tag}` : `a different failure: ${before._tag} then, ${after._tag} now`;
+  same ? dockText.views.whatIf.stillFailed(after._tag) : dockText.views.whatIf.differentFailure(before._tag, after._tag);
 
 /** What a row's verdict was before the edit, shown when it moved. */
-export const wasText = (baseline: string): string => ` was ${baseline}`;
+export const wasText = (baseline: string): string => dockText.views.whatIf.was(baseline);
 
 /** The footnote for pairs the bounded sweep did not try. */
 export const omittedPairsText = (omitted: number): string =>
-  `${String(omitted)} further ${plural(omitted, "pair was", "pairs were")} not tried — the pair count grows quadratically, so the sweep is bounded.`;
+  dockText.views.whatIf.omittedPairs(omitted);
 
 /** The footnote line for a requirement with no buildable remedy. */
 export const skippedRemedyText = (one: { readonly requirement: string; readonly reason: string }): string =>
@@ -67,4 +51,4 @@ export const skippedRemedyText = (one: { readonly requirement: string; readonly 
 
 /** `N variations of M evaluations`. */
 export const variationCountText = (report: Pick<WhatIfReport, "rows" | "evaluations">): string =>
-  `${String(report.rows.length)} ${plural(report.rows.length, "variation", "variations")} of ${String(report.evaluations)} ${plural(report.evaluations, "evaluation", "evaluations")}`;
+  dockText.views.whatIf.variationCount(report.rows.length, report.evaluations);

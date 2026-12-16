@@ -41,22 +41,8 @@ export interface QuestionsPanelProps {
   readonly grid: Pick<GridSession, "focusRow">;
 }
 
-const NO_COUNTS_YET = "no counts read yet.";
-
-const GATES_ABSENT_TEXT =
-  "No live guards were handed to the dock. Pass gates — usually atoms.gates, from @qadi/react — to list who is asking.";
-const GATES_EMPTY_TEXT = "No guard is registered. Pass instrument to QadiProvider to let them say that they exist.";
-
-/** What each flag says: the marker's visible text, and the sentence a screen reader gets. */
-interface FlagText {
-  readonly text: string;
-  readonly label: string;
-}
-
-const NOT_KEYABLE: FlagText = { text: "not keyable", label: "not keyable: joins no question" };
-const COLLIDED: FlagText = { text: "hash collision", label: "hash collision: these guards may ask different questions" };
-
-function Flag({ flag, testId }: { readonly flag: FlagText; readonly testId: string }): ReactElement {
+/** One flag: the marker's visible text, and the sentence a screen reader gets. */
+function Flag({ flag, testId }: { readonly flag: { readonly text: string; readonly label: string }; readonly testId: string }): ReactElement {
   return (
     <span role="note" aria-label={flag.label} title={flag.label} className="qd-ink--error qd-small" data-testid={testId}>
       {flag.text}
@@ -143,8 +129,8 @@ function FlaggedGroups({ groups, rows }: { readonly groups: ReadonlyArray<GateGr
           <div className="qd-guard-line">
             <span>{group.label}</span>
             <span className="qd-muted qd-small">{group.resource === undefined ? dockText.panels.questions.noResource : resourceText(group.resource)}</span>
-            {Option.isNone(group.key) ? <Flag flag={NOT_KEYABLE} testId="qadi-group-unkeyable" /> : null}
-            {group.collided ? <Flag flag={COLLIDED} testId="qadi-group-collided" /> : null}
+            {Option.isNone(group.key) ? <Flag flag={dockText.panels.questions.notKeyable} testId="qadi-group-unkeyable" /> : null}
+            {group.collided ? <Flag flag={dockText.panels.questions.collided} testId="qadi-group-collided" /> : null}
           </div>
           {group.instances.map((instance) => (
             <InstanceRow key={instance.id} instance={instance} rows={rows} />
@@ -204,8 +190,8 @@ const gatesNote = (text: string): ReactElement => (
 
 const gatesBlock = (view: GatesView): ReactNode =>
   GatesView.$match(view, {
-    Absent: () => gatesNote(GATES_ABSENT_TEXT),
-    Empty: () => gatesNote(GATES_EMPTY_TEXT),
+    Absent: () => gatesNote(dockText.panels.questions.gatesAbsent),
+    Empty: () => gatesNote(dockText.panels.questions.gatesEmpty),
     Listed: () => null,
     // The precedent's wording: `ServicesPanel`'s `qadi-wiring-failed`.
     Failed: ({ reason }) => (
@@ -300,7 +286,7 @@ const hydrationBlock: (view: HydrationView) => ReactNode = Match.type<HydrationV
     // Advice to pass `diagnostics` would be wrong: it was passed, and nothing has been read yet.
     Pending: () => (
       <span className="qd-muted" data-testid="qadi-hydration-pending">
-        {NO_COUNTS_YET}
+        {dockText.panels.questions.noCountsYet}
       </span>
     ),
     Unwired: () => (

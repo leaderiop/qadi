@@ -560,8 +560,8 @@ function ObligationsPanel(props: { readonly duties: ReadonlyArray<Obligation>; r
 const obligationLine: (self: ObligationState) => string | undefined = Match.type<ObligationState>().pipe(
   Match.tagsExhaustive({
     NoneOwed: () => undefined,
-    Unreported: () => "Outcome not yet reported. An undischarged binding duty turns this allow into a refusal at the enforcement boundary.",
-    Reported: ({ outcome }) => `Gate outcome: ${outcome}. Per-duty state is not observable — a handler receives the whole set and reports once.`,
+    Unreported: () => dockText.panels.inspector.obligationUnreported,
+    Reported: ({ outcome }) => dockText.panels.inspector.obligationReported(outcome),
   }),
 );
 

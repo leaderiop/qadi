@@ -98,16 +98,16 @@ const streamOf: (state: SourceState) => StripItem = (state) =>
     }),
   );
 
-const STOPPED = (label: string): StripItem => item("source", `${label} · stopped`, "Absent");
+const STOPPED = (label: string): StripItem => item("source", dockText.views.strip.stopped(label), "Absent");
 
 /** A refusal keeps its own words, being terminal and more specific; a stopped timeline otherwise outranks a state that reads as live. */
 const sourceItem = (connection: ConnectionView, timeline: TimelineStatus): StripItem => {
   const stopped = TimelineStatus.$is("Stopped")(timeline);
   return Match.value(connection).pipe(
     Match.tagsExhaustive({
-      NoSource: () => item("source", "no source", "NotHanded"),
-      InProcess: () => (stopped ? STOPPED("in-process") : item("source", "in-process", "Healthy")),
-      Stream: ({ state }) => (stopped && state._tag !== "Refused" ? STOPPED("stream") : streamOf(state)),
+      NoSource: () => item("source", dockText.views.strip.noSource, "NotHanded"),
+      InProcess: () => (stopped ? STOPPED(dockText.views.strip.inProcess) : item("source", dockText.views.strip.inProcess, "Healthy")),
+      Stream: ({ state }) => (stopped && state._tag !== "Refused" ? STOPPED(dockText.views.strip.stream) : streamOf(state)),
     }),
   );
 };
@@ -116,34 +116,34 @@ const sourceItem = (connection: ConnectionView, timeline: TimelineStatus): Strip
 const sinkItem = (wiring: WiringReport | undefined): ReadonlyArray<StripItem> => {
   const row = wiring?.ports.find(({ port }) => port === "DecisionSink");
   if (row === undefined) return [];
-  return [row.present ? item("sink", "sink present", "Healthy") : item("sink", "sink absent", "Absent")];
+  return [row.present ? item("sink", dockText.views.strip.sinkPresent, "Healthy") : item("sink", dockText.views.strip.sinkAbsent, "Absent")];
 };
 
 /** No item at all when nothing was handed to say whether port calls are collected. */
 const portCallsItem = (collected: boolean | undefined): ReadonlyArray<StripItem> =>
   collected === undefined
     ? []
-    : [collected ? item("portCalls", "port calls collected", "Healthy") : item("portCalls", "port calls not collected", "Absent")];
+    : [collected ? item("portCalls", dockText.views.strip.portCallsCollected, "Healthy") : item("portCalls", dockText.views.strip.portCallsNotCollected, "Absent")];
 
 const guardsItem = (guards: number | undefined): StripItem =>
-  guards === undefined ? item("guards", "no guard registry", "Absent") : item("guards", `guards ${guards}`, "Healthy");
+  guards === undefined ? item("guards", dockText.views.strip.noGuardRegistry, "Absent") : item("guards", dockText.views.strip.guards(guards), "Healthy");
 
 /** The classes a record's redaction took out, in a fixed order; a count of zero is none. */
 const erasedClasses = (erased: DecisionRecord["erased"]): ReadonlyArray<string> =>
   erased === undefined
     ? []
     : [
-        ...(erased.total === true ? ["whole record"] : []),
-        ...((erased.resourceFields ?? 0) > 0 ? ["resource fields"] : []),
-        ...((erased.resourceId ?? 0) > 0 ? ["resource id"] : []),
-        ...((erased.text ?? 0) > 0 ? ["text"] : []),
+        ...(erased.total === true ? [dockText.views.strip.wholeRecord] : []),
+        ...((erased.resourceFields ?? 0) > 0 ? [dockText.views.strip.resourceFields] : []),
+        ...((erased.resourceId ?? 0) > 0 ? [dockText.views.strip.resourceId] : []),
+        ...((erased.text ?? 0) > 0 ? [dockText.views.strip.text] : []),
       ];
 
 const erasesItem = (erased: DecisionRecord["erased"]): StripItem => {
   const classes = erasedClasses(erased);
   return classes.length === 0
-    ? item("erases", "no redaction stated", "Muted")
-    : item("erases", `erases: ${classes.join(", ")}`, "Warn");
+    ? item("erases", dockText.views.strip.noRedaction, "Muted")
+    : item("erases", dockText.views.strip.erases(classes), "Warn");
 };
 
 /**
@@ -168,7 +168,7 @@ const pausedItems = (page: PauseState | undefined): ReadonlyArray<StripItem> =>
   page === undefined || !PauseState.$is("Paused")(page)
     ? []
     : [
-        item("pause", `page paused at ${pageTime(page.at)}`, "Warn"),
+        item("pause", dockText.views.strip.pagePaused(pageTime(page.at)), "Warn"),
         ...(page.unshown > 0 ? [item("pauseFallbacks", fallbackSentence(page.unshown), "Warn")] : []),
       ];
 
