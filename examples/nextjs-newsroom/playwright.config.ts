@@ -24,6 +24,8 @@ import { defineConfig, devices } from "@playwright/test";
  * on its own port, and the production project skips that folder. The project browses `localhost`, because `next dev`
  * hydrates no page at `127.0.0.1`, so a dev spec that waits on hydration runs against a hydrated page.
  *
+ * Both servers bind the loopback address (`--hostname 127.0.0.1`), so neither listens on a LAN interface.
+ *
  * A run on other ports changes `startPort` and `devPort` and nothing else; no spec names an origin.
  */
 const startPort = 3211;
@@ -60,13 +62,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `next start --port ${startPort}`,
+      command: `next start --hostname 127.0.0.1 --port ${startPort}`,
       url: startOrigin,
       reuseExistingServer: false,
       timeout: 60_000,
     },
     {
-      command: `next dev --port ${devPort}`,
+      command: `next dev --hostname 127.0.0.1 --port ${devPort}`,
       url: devOrigin,
       reuseExistingServer: false,
       timeout: 120_000,
