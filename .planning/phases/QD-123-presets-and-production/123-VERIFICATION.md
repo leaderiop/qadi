@@ -1,25 +1,58 @@
 ---
 phase: QD-123-presets-and-production
-verified: 2026-12-07T17:05:00Z
+verified: 2026-12-16T09:42:36Z
 status: passed
 score: 5/5 must-haves verified
 covered_files: [".planning/phases/QD-123-presets-and-production/123-01-PLAN.md",".planning/phases/QD-123-presets-and-production/123-01-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-02-PLAN.md",".planning/phases/QD-123-presets-and-production/123-02-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-03-PLAN.md",".planning/phases/QD-123-presets-and-production/123-03-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-04-PLAN.md",".planning/phases/QD-123-presets-and-production/123-04-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-05-PLAN.md",".planning/phases/QD-123-presets-and-production/123-05-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-06-PLAN.md",".planning/phases/QD-123-presets-and-production/123-06-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-07-PLAN.md",".planning/phases/QD-123-presets-and-production/123-07-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-08-PLAN.md",".planning/phases/QD-123-presets-and-production/123-08-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-09-PLAN.md",".planning/phases/QD-123-presets-and-production/123-09-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-10-PLAN.md",".planning/phases/QD-123-presets-and-production/123-10-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-11-PLAN.md",".planning/phases/QD-123-presets-and-production/123-11-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-12-PLAN.md",".planning/phases/QD-123-presets-and-production/123-12-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-13-PLAN.md",".planning/phases/QD-123-presets-and-production/123-13-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-14-PLAN.md",".planning/phases/QD-123-presets-and-production/123-14-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-15-PLAN.md",".planning/phases/QD-123-presets-and-production/123-15-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-16-PLAN.md",".planning/phases/QD-123-presets-and-production/123-16-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-17-PLAN.md",".planning/phases/QD-123-presets-and-production/123-17-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-18-PLAN.md",".planning/phases/QD-123-presets-and-production/123-18-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-19-PLAN.md",".planning/phases/QD-123-presets-and-production/123-19-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-20-PLAN.md",".planning/phases/QD-123-presets-and-production/123-20-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-21-PLAN.md",".planning/phases/QD-123-presets-and-production/123-21-SUMMARY.md","examples/effect-ui-newsroom/src/client/main.ts","examples/effect-ui-newsroom/src/server/app.ts","examples/nextjs-newsroom/src/server/layer.ts","examples/nextjs-newsroom/src/ui/Shell.tsx","examples/plain-page/src/main.ts","packages/devtools-ui/package.json","packages/devtools-ui/src/Mount.ts","packages/devtools-ui/src/MountDevtools.ts","packages/devtools-ui/src/Options.ts","packages/devtools-ui/src/Preset.ts","packages/devtools-ui/src/effect-ui/DevtoolsMount.ts","packages/devtools-ui/src/index.ts","packages/devtools-ui/src/mount/Eager.ts","packages/devtools-ui/src/mount/OnDemand.ts","packages/devtools-ui/src/react/QadiDevtools.tsx","packages/devtools/package.json","packages/devtools/src/model/RemoteDiagnostics.ts","packages/devtools/src/server/DevtoolsServer.ts","packages/devtools/src/server/index.ts","packages/react/src/DevtoolsFeed.ts","scripts/check-bundle-sentinel.mjs","scripts/check-house-style.mjs","scripts/check-package-install.mjs","scripts/lib/global-write-scan.mjs","spec/behaviors/37-devtools-presets.md","spec/invariants.md","spec/traceability.md"]
-covered_digest: "v4:sha256:f943e7dee9e9c75497dea9a8d5be56a6a072350d8c3acaec141baa740c0b9977"
+covered_digest: "v4:sha256:e016d9bb5ca019a6911e985d5d1a4183f36b9baeff5ae2e058c9dbc329686e07"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 5/5
+  reason: "stale: phase 128 (and phases 124-127) changed covered files; re-verified 2026-12-16 for phase 128 (plan 38 handoff)"
+  verified_at_head: fe8db0945
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 123: Presets and production Verification Report
 
 **Phase Goal:** A team adopts devtools in two calls, and a production deployment cannot expose it by accident.
-**Verified:** 2026-12-07T17:05:00Z, HEAD 7b092ec05, branch `devtools`
+**Verified:** 2026-12-16T09:42:36Z, HEAD fe8db0945, branch `devtools`
 **Status:** passed
-**Re-verification:** No (initial verification)
+**Re-verification:** Yes. Phase 128 re-verification on 2026-12-16. The previous report (2026-12-07, HEAD 7b092ec05, passed 5/5) went
+stale because phases 124 to 128 changed 24 of its covered files. Every truth was checked again against the code as it is now.
 
 Must-haves are the five ROADMAP success criteria (the contract) merged with DVPRE-01..05. Each requirement is the same
 statement as one criterion, so the merged list is five truths. Owner-accepted deviations are not gaps: the Next production
 example shows `guards 0` with the Lens enabled (UI-SPEC amended in 5f317a5d4), the backlog and lens-geometry specs run on
 the Next dev server, the mount takes fifteen options (WR-04 `credentials`), and `DevtoolsLoad.Failed.stage` gained `"options"`.
+
+## What moved since the last verification, and why none of it breaks a truth
+
+`git diff 7b092ec05 HEAD` over the covered files shows additive changes from later phases. None removes or weakens a phase-123
+behaviour:
+
+- `DevtoolsServer.ts`: three more grant routes (`remedies` from ADR-QD-246, `whoCan` from ADR-QD-248, `whyNot` from DVMCP-02). Each is
+  mounted only when its own option is given, and in production only when `allowInProduction` also names it (`mountedOf`). Each is
+  guarded by its own permission, which must differ from the read permission (`DevtoolsPermissionShared`, IN-A-06). The diagnostics
+  read now takes `deployment`. `redact` and `permission` are still required, and the `DevtoolsDeployment` union is unchanged.
+- `devtools-ui/package.json`: adds the `#timeTravel`, `#sandbox` and `#joins` conditions next to `#mount`, which is unchanged, plus
+  `@qadi/effect-ui` as an optional peer.
+- `OnDemand.ts` / `MountDevtools.ts` / `QadiDevtools.tsx`: the mount now takes the package-private `IslandOptions`, which adds the page
+  pause and the sandbox seam. There is still exactly one string-literal `import("./Eager.ts")` (`OnDemand.ts:243`), and it is reached
+  only after `refusalOf` answers `undefined` for `Read` (`:126-133`).
+- `Eager.ts`: phase 128's focus-on-first-commit change (owner approval item 2, `FOCUS_FRAMES` removed). It focuses after
+  `input.committed` and only while `focusIf()` holds (`:43`). This is the owner-approved replacement for the 10-frame cap that the
+  old `123-UI-REVIEW.md` Info row named.
+- `DevtoolsFeed.ts`: `ProvidedDevtoolsFeed` gains `sandbox` (it is `undefined` outside development). `useProvidedDevtoolsFeed` still
+  returns `undefined` outside a provider and still does not throw.
+- `RemoteDiagnostics.ts`: the request is factored so that `fetchGrant` shares it. `Read` is still only an exact 200 whose body
+  decodes (`:271-275`), and the request keeps `cache: "no-store"` and `redirect: "manual"` (`:249-250`).
+- Examples: phase 128 journey and fixture work. The build-mode gating that truth 4 names is unchanged (see below).
+- `scripts/check-package-install.mjs`: gate 14 grew with checks 3e to 3m. The two-call consumer is still there (`:4235-4276`).
 
 ## Goal Achievement
 
@@ -27,11 +60,11 @@ the Next dev server, the mount takes fifteen options (WR-04 `credentials`), and 
 
 | # | Truth | Status | Evidence |
 | --- | --- | --- | --- |
-| 1 | `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes, ingest }` and owns the per-process log; omitting `redact` or `permission` does not compile; production without `allowInProduction` is refused at build time (SC1, DVPRE-01) | ✓ VERIFIED | `packages/devtools/src/server/DevtoolsServer.ts:80-87` (interface `{ layer, routes, ingest }`), `:159-211` (one `Effect.cached` log shared by `layer`, `routes` and `ingest`), `:42-44` (production member requires a `NonEmptyReadonlyArray<DevtoolsRoute>`; development types it `never`), `:53,55` (`redact`, `permission` required, no default), `:147-150` (`mountedOf`: production mounts only `allowInProduction`, in route order), `:195-203` (each mounted route takes the preset's `permission` and `policy`), `:115-144` (runtime refusal at the call for an untyped caller). Compile refusals: `packages/devtools/test/server/DevtoolsServer.tst.ts` (7 negative pins, each with a positive twin; tstyche both passes green in the regression run). Runtime: `DevtoolsServer.test.ts` "production with only diagnostics named mounts it, guarded, and answers 404 for the unnamed routes", "a record handed to ingest is read back from the stream", cross-runtime one-log test; re-run here, pass. Gate 14's server consumer holds the three refusals as `@ts-expect-error` (`scripts/check-package-install.mjs:2540-2545`). |
-| 2 | A host adopts the dock with `<QadiDevtools url=… />` or `mountDevtools` alone: the preset owns feed, source, merge, subject-keyed rebuild, role graph and layout (SC2, DVPRE-02) | ✓ VERIFIED | `packages/devtools-ui/src/Preset.ts:54-76` (`sourceFromStream` from `url`, `mergeSources` with a host source), `:110-115` (diagnostics poll through `fetchDiagnostics`); `Mount.ts:154-176` (role graph resolved from `catalogue`), `:185-286,405` (one run per subject in a child scope, rebuilt on a new `subjectKey`); `react/QadiDevtools.tsx:20,44` reads `useProvidedDevtoolsFeed` (`packages/react/src/DevtoolsFeed.ts:164`); `effect-ui/DevtoolsMount.ts` derives questions from `gates` + `catalog`. Tests re-run here, pass: `SubjectRebuild.test.ts`, `react/QadiDevtools.test.tsx`, `effect-ui/DevtoolsMount.test.ts`, `RemoteDiagnostics.test.ts` (5 files, 49 tests). |
-| 3 | In production the dock chunk is fetched only after the diagnostics probe answers 200; a 403 never fetches it; no instrument registry appears on `globalThis`; a sentinel check proves the production bundle holds no dock code before the toggle (SC3, DVPRE-03) | ✓ VERIFIED | `packages/devtools-ui/package.json:21-31` (`#mount`: `development` → `Eager`, `default` → `OnDemand`, also under `bun`); `src/MountDevtools.ts:1` imports `#mount`; `src/mount/OnDemand.ts` statically imports no dock/island/renderer (imports lines 16-32), draws nothing until `activate`, and `:240` is the one string-literal `import("./Eager.ts")`, reached only when `refusalOf` returns `undefined` for `Read` (`:51-57`, `:129-133`); `fetchDiagnostics` answers `Read` only for an exact 200 whose body decodes (`packages/devtools/src/model/RemoteDiagnostics.ts:181-193`, `no-store`, `redirect: manual`). Superseded activations load nothing (`:121-147`). Gate 14 log (`rg-step-spec:package.log`): "sentinel check: 11 file(s) in the static closure of 4 entry point(s) hold no "qadi-dock-renderer"; the one import() reaches 45 file(s), exactly one of which holds it", "condition resolution: the default conditions load lib/mount/OnDemand.js and not Eager.js", "a 403 loads no lib/mount/Eager.js". Example e2e (`rg-step-example.log`): network-sentinel and global-name/symbol diffs pass in all three examples' production builds. `no-global-write` rule: `scripts/check-house-style.mjs` ~5230-5350 (syntax-tree scan via `scripts/lib/global-write-scan.mjs`, plants for every write form plus negative plants, self-test fails on drift). OnDemand tests re-run here, pass (3 files with the server test, 44 tests). |
-| 4 | Each example gates the dock and `instrument` by build mode and shows devtools in two calls (SC4, DVPRE-04) | ✓ VERIFIED | Next: `examples/nextjs-newsroom/src/server/layer.ts:40-58` (`devtoolsServer` with deployment from `NODE_ENV`, production names `decisions`, `diagnostics`), `src/ui/Shell.tsx:59,119` (`instrument = NODE_ENV !== "production"`, `<QadiDevtools url="/api" />`). Effect UI: `src/server/app.ts:79-108` (deployment from `Config`), `src/client/main.ts:77` (gate registry only under `import.meta.env.DEV`), `src/ui/Devtools.ts:45` (`devtoolsMount`). Plain page: `src/main.ts:119` (`mountDevtools(host, { url: "/api", … })`), dock mode by `#mount` under Vite's production build. `examples/http-advanced` keeps per-route constructors by design (CONTEXT D-16). All three example checks green incl. production e2e and the Effect UI dev build (`rg-step-example.log`). |
-| 5 | The public surface is frozen behind the presets, and gate 14's consumer compiles exactly the two-call setup (SC5, DVPRE-05) | ✓ VERIFIED | `node scripts/surface-diff.mjs compare 123-surface-base.json 123-surface-after.json` run here: its 7 lines equal `123-surface-expected.txt` (empty diff, both sides `LC_ALL=C` sorted): six ADDED names and the `@qadi/devtools/server` entry point, no REMOVED, no kind change. No barrel or `exports` change since the snapshot commit (`git diff be70f0792 HEAD` on `packages/*/src/index.ts`, `package.json`: none; only option-field wording in `spec/overview.md`). `packages/devtools/src/server/index.ts` exports exactly `devtoolsServer` + three types. Gate 14 consumer: `scripts/check-package-install.mjs:2485-2580` compiles `<QadiDevtools url="/api" />`, `mountDevtools(element, { url: "/api" })`, `devtoolsMount({ url: "/api" })` and a server file using `devtoolsServer` alone, against packed `.d.ts`; gate 14 exit 0. |
+| 1 | `devtoolsServer({ environment, capacity, redact, permission, policy })` returns `{ layer, routes, ingest }` and owns the per-process log; omitting `redact` or `permission` does not compile; production without `allowInProduction` is refused at build time (SC1, DVPRE-01) | ✓ VERIFIED | `packages/devtools/src/server/DevtoolsServer.ts:53-55`: the `DevtoolsDeployment` union, whose production member requires `NonEmptyReadonlyArray<DevtoolsRoute>` and whose development member is `never`. `:64,66`: `redact` and `permission` are required. `mountedOf` (`:229-236`): production mounts only what `allowInProduction` names, and each grant route also needs its own option. Each mounted route takes the preset's `permission`/`policy`, or the grant's own permission (`byName`, `:284-313`). The `{ layer, routes, ingest }` interface is unchanged (`:113-120`). Re-run 2026-12-16: tstyche `--tsconfig tsconfig.tstyche.json packages/devtools/test/server/DevtoolsServer.tst.ts` gave 7/7 tests and 14/14 assertions, and vitest `DevtoolsServer.test.ts` + `RemoteDiagnostics.test.ts` passed (2 files, 61 tests). |
+| 2 | A host adopts the dock with `<QadiDevtools url=… />` or `mountDevtools` alone: the preset owns feed, source, merge, subject-keyed rebuild, role graph and layout (SC2, DVPRE-02) | ✓ VERIFIED | `Preset.ts` is unchanged since 7b092ec05 (`sourceFromStream`, `mergeSources`, and a `fetchDiagnostics` poll). `QadiDevtools.tsx` still reads `useProvidedDevtoolsFeed`, and since phase 126 it also hands over the provider's sandbox seam through `mountDevtoolsWith`. `DevtoolsMount.ts` derives questions from `gates` and `catalog`. Re-run 2026-12-16: `OnDemand.test.ts`, `OnDemand.subject.test.ts`, `SubjectRebuild.test.ts`, `react/QadiDevtools.test.tsx`, `effect-ui/DevtoolsMount.test.ts` and `Preset.test.ts` passed (6 files, 71 tests). |
+| 3 | In production the dock chunk is fetched only after the diagnostics probe answers 200; a 403 never fetches it; no instrument registry appears on `globalThis`; a sentinel check proves the production bundle holds no dock code before the toggle (SC3, DVPRE-03) | ✓ VERIFIED | `packages/devtools-ui/package.json:21-29`: `#mount` maps `development` to `Eager` and `default` to `OnDemand` (also under `bun`), unchanged. `OnDemand.ts:16-33` statically imports no dock, island or renderer. `:243` is the one literal `import("./Eager.ts")`, and `:133` reaches it only after a `Read`. `fetchDiagnostics` answers `Read` only for an exact 200 that decodes (`RemoteDiagnostics.ts:271-275`). `scripts/check-bundle-sentinel.mjs:27` still holds `SENTINEL = "qadi-dock-renderer"` with its self-test plants (`:102-106`). Re-run 2026-12-16: `node scripts/check-house-style.mjs` exited 0 ("1352 file(s) clean"), and its `no-global-write` scan plants its own violations every run. Gate 14 and the production e2e were not re-run here. The phase 128 final gate runs them, as the brief says. |
+| 4 | Each example gates the dock and `instrument` by build mode and shows devtools in two calls (SC4, DVPRE-04) | ✓ VERIFIED | Next: `examples/nextjs-newsroom/src/server/layer.ts:39-59` sets the deployment from `NODE_ENV`, and production names `decisions` and `diagnostics`. `src/ui/Shell.tsx:61` sets `instrument = NODE_ENV !== "production"`, and `:121` renders `<QadiDevtools url="/api" … />`. Effect UI: `src/server/app.ts:90-95` gets `deploymentOf` through `Config` and falls back to production. `src/client/main.ts:78` builds the gate registry only under `import.meta.env.DEV`, `:114` mounts the apart dock only in DEV, and `src/ui/Devtools.ts:56` calls `devtoolsMount`. Plain page: `src/main.ts:223` calls `mountDevtools(host, { url: "/api", … })`, and the dock mode comes from `#mount`. Phase 128's changes to the examples were journey and fixture work (the 5,000-record backlog, `?log=`/`?mount=` fixture modes, the nonce). They did not touch the build-mode gating. |
+| 5 | The public surface is frozen behind the presets, and gate 14's consumer compiles exactly the two-call setup (SC5, DVPRE-05) | ✓ VERIFIED | Re-run 2026-12-16: `node scripts/surface-diff.mjs compare 123-surface-base.json 123-surface-after.json` prints the same 7 lines as `123-surface-expected.txt` (six ADDED and the `@qadi/devtools/server` ENTRY). `packages/devtools/src/server/index.ts` still exports exactly `devtoolsServer` and the three types (`DevtoolsPermissionShared` is `@qadi/http`'s since 1ec57a666 and was not re-exported). Later phases added names elsewhere, each in its own phase's surface record. They do not remove this phase's frozen delta. Gate 14's two-call consumer is still in `scripts/check-package-install.mjs`: `:4242` `<QadiDevtools url="/api" />`, `:4264` `devtoolsMount({ url: "/api" })`, `:4270` `mountDevtools(element, { url: "/api" })`, `:4276` a server file using `devtoolsServer`. It was not executed here (phase 128's final gate runs it). |
 
 **Score:** 5/5 truths verified (0 present, behavior-unverified)
 
@@ -39,48 +72,52 @@ the Next dev server, the mount takes fifteen options (WR-04 `credentials`), and 
 
 | Artifact | Expected | Status | Details |
 | --- | --- | --- | --- |
-| `packages/devtools/src/server/DevtoolsServer.ts` | server preset | ✓ VERIFIED | 211 lines, substantive, exported via `server/index.ts`, `./server` in `exports`; used by both newsroom examples and gate 14 |
-| `packages/devtools/src/model/RemoteDiagnostics.ts` | `fetchDiagnostics` | ✓ VERIFIED | used by `OnDemand.ts:123` and `Preset.ts:115` |
+| `packages/devtools/src/server/DevtoolsServer.ts` | server preset | ✓ VERIFIED | substantive, grew with the grant routes; exported via `server/index.ts`, `./server` in `exports`; used by both newsroom examples and gate 14 |
+| `packages/devtools/src/model/RemoteDiagnostics.ts` | `fetchDiagnostics` | ✓ VERIFIED | used by `OnDemand.ts:126` and `Preset.ts` |
 | `packages/devtools-ui/src/mount/OnDemand.ts` | on-demand mount | ✓ VERIFIED | bound to `#mount` default |
 | `packages/devtools-ui/src/mount/Eager.ts` | eager mount | ✓ VERIFIED | bound to `#mount` development; reached by the one `import()` |
-| `packages/devtools-ui/src/Preset.ts` | client preset (stream, merge, poll) | ✓ VERIFIED | imported by `Mount.ts:39` and `OnDemand.ts:30` |
-| `packages/react/src/DevtoolsFeed.ts` `useProvidedDevtoolsFeed` | non-throwing provider read | ✓ VERIFIED | exported `packages/react/src/index.ts:18`, used by `QadiDevtools.tsx:44` |
-| `no-global-write` rule | house-style rule with plants | ✓ VERIFIED | lint step green (894 files clean) |
-| `spec/behaviors/37-devtools-presets.md` | BEH-QD-959..971 | ✓ VERIFIED | 13 headings, lines 39-629 |
-| `spec/invariants.md` | INV-QD-481..484 | ✓ VERIFIED | headings at 6201, 6215, 6229, 6243 |
+| `packages/devtools-ui/src/Preset.ts` | client preset (stream, merge, poll) | ✓ VERIFIED | unchanged since the previous verification |
+| `packages/react/src/DevtoolsFeed.ts` `useProvidedDevtoolsFeed` | non-throwing provider read | ✓ VERIFIED | used by `QadiDevtools.tsx` |
+| `no-global-write` rule | house-style rule with plants | ✓ VERIFIED | `check-house-style.mjs` exit 0 at fe8db0945 |
+| `spec/behaviors/37-devtools-presets.md` | BEH-QD-959..971 | ✓ VERIFIED | 13 headings |
+| `spec/invariants.md` | INV-QD-481..484 | ✓ VERIFIED | headings at 6203, 6217, 6231, 6245 |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 | --- | --- | --- | --- | --- |
-| `MountDevtools.ts` | `mount/OnDemand.ts` / `mount/Eager.ts` | `#mount` import condition | WIRED | `package.json:21-31`; gate 14 resolves both |
-| `OnDemand.ts` | `Eager.ts` | string-literal `import()` after `Read` | WIRED | `:133`, `:240` |
-| `OnDemand.ts` | diagnostics route | `fetchDiagnostics(url + devtoolsPath("diagnostics"))` | WIRED | `:123-128` |
-| `devtoolsServer.routes` | `@qadi/http` route constructors | `mountedOf` + `byName` | WIRED | `:185-208` |
-| `devtoolsServer.layer` / `routes` / `ingest` | one decision log | `Effect.cached(makeDecisionLog)` | WIRED | `:165-173`, cross-runtime test passes |
-| `QadiDevtools` | provider feed | `useProvidedDevtoolsFeed` | WIRED | `QadiDevtools.tsx:20,44` |
-| spec rows | tests | `spec/traceability.md` 247-259, 603-606 | WIRED | all 32 cited test paths exist; `spec:verify:strict` PASS 21 / FAIL 0 |
+| `MountDevtools.ts` | `mount/OnDemand.ts` / `mount/Eager.ts` | `#mount` import condition | WIRED | `package.json:21-29`; `mountDevtools` and `mountDevtoolsWith` both bind it |
+| `OnDemand.ts` | `Eager.ts` | string-literal `import()` after `Read` | WIRED | `:133`, `:243` |
+| `OnDemand.ts` | diagnostics route | `fetchDiagnostics(url + devtoolsPath("diagnostics"))` | WIRED | `:126-133` |
+| `devtoolsServer.routes` | `@qadi/http` route constructors | `mountedOf` + `byName` | WIRED | `:229-236`, `:284-317` |
+| `devtoolsServer.layer` / `routes` / `ingest` | one decision log | `Effect.cached(makeDecisionLog)` | WIRED | cross-runtime one-log test passes (re-run) |
+| `QadiDevtools` | provider feed | `useProvidedDevtoolsFeed` | WIRED | `QadiDevtools.tsx` |
+| spec rows | tests | `spec/traceability.md` | WIRED | `pnpm spec:verify:strict` re-run 2026-12-16: PASS 21 / FAIL 0 (746 cited test files exist) |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 | --- | --- | --- | --- | --- |
-| `devtoolsServer.routes` (diagnostics) | `read` | `makeDiagnosticsRead({ collector, log: { environment, epoch } })` over the served log | Yes | ✓ FLOWING |
-| Dock records (eager mount) | source | `sourceFromStream` on `url + /__decisions`, merged with host source | Yes (e2e shows records in dev and after 200 in prod) | ✓ FLOWING |
+| `devtoolsServer.routes` (diagnostics) | `read` | `makeDiagnosticsRead({ collector, redaction, log: { environment, epoch }, deployment })` over the served log | Yes | ✓ FLOWING |
+| Dock records (eager mount) | source | `sourceFromStream` on `url + /__decisions`, merged with host source | Yes | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 | --- | --- | --- | --- |
-| Server preset: one log, production mounts named routes only, refusals at call | `pnpm vitest run --maxWorkers=6 packages/devtools/test/server/DevtoolsServer.test.ts packages/devtools-ui/test/OnDemand.test.ts packages/devtools-ui/test/OnDemand.subject.test.ts` | 3 files, 44 tests passed | ✓ PASS |
-| Subject rebuild, wrappers, fetchDiagnostics | `pnpm vitest run --maxWorkers=6 …SubjectRebuild.test.ts …react/QadiDevtools.test.tsx …test/effect-ui …RemoteDiagnostics.test.ts` | 5 files, 49 tests passed | ✓ PASS |
-| Surface frozen | `node scripts/surface-diff.mjs compare 123-surface-base.json 123-surface-after.json` vs `123-surface-expected.txt` | identical (7 lines) | ✓ PASS |
-| Full merge gate | cited: `pnpm check` 20/20 steps exit 0 at 7b092ec05 (logs `rg-step-*.log`) | green | ✓ PASS |
+| Server preset and fetchDiagnostics | `pnpm exec vitest run --maxWorkers=6 --project devtools packages/devtools/test/server/DevtoolsServer.test.ts packages/devtools/test/model/RemoteDiagnostics.test.ts` | 2 files, 61 tests passed | ✓ PASS |
+| On-demand mount, subject rebuild, wrappers, preset | `pnpm exec vitest run --maxWorkers=6 --project devtools-ui …OnDemand.test.ts …OnDemand.subject.test.ts …SubjectRebuild.test.ts …react/QadiDevtools.test.tsx …effect-ui/DevtoolsMount.test.ts …Preset.test.ts` | 6 files, 71 tests passed | ✓ PASS |
+| Compile refusals | `pnpm exec tstyche --tsconfig tsconfig.tstyche.json packages/devtools/test/server/DevtoolsServer.tst.ts` | 7 tests, 14 assertions passed | ✓ PASS |
+| Surface frozen | `node scripts/surface-diff.mjs compare 123-surface-base.json 123-surface-after.json` vs `123-surface-expected.txt` | same 7 lines | ✓ PASS |
+| House style (incl. `no-global-write`) | `node scripts/check-house-style.mjs` | exit 0, 1352 files clean | ✓ PASS |
+| Traceability | `pnpm spec:verify:strict` | PASS 21 / FAIL 0 | ✓ PASS |
+| Gate 14, Playwright production e2e | not run (per the phase 128 re-verify brief, the final gate runs them) | – | ? SKIP |
 
 ### Probe Execution
 
 Step 7c: no `scripts/*/tests/probe-*.sh` declared by the phase. Gate 14's on-demand run, condition resolution and sentinel
-check are the phase's probes and ran inside `pnpm spec:package` (exit 0, cited log).
+check are the phase's probes. They run inside `pnpm spec:package`, which phase 128's final gate re-runs. They were not re-run in this
+re-verification.
 
 ### Requirements Coverage
 
@@ -96,26 +133,29 @@ No orphaned requirements: REQUIREMENTS.md maps exactly DVPRE-01..05 to Phase 123
 
 ### Anti-Patterns Found
 
-Scan over the 112 package, example and script files changed since `123-01-base.sha` (7b9a77a7f): no `TBD`, `FIXME` or
-`XXX`; the one `PLACEHOLDER` hit is a regex name in `scripts/check-house-style.mjs:3714`, not a marker.
+The moved covered files have no new `TBD`, `FIXME` or `XXX` marker, and the house-style gate is green.
 
 | File | Line | Pattern | Severity | Impact |
 | --- | --- | --- | --- | --- |
 | `examples/effect-ui-newsroom/src/ui/Devtools.ts` | ~23 | module `let held` with a `shortcut:` comment | ℹ️ Info | example code, outside `MODULE_STATE_BUDGET`'s `packages/*/src` scope; documented limit |
-| `examples/plain-page/src/main.ts` | 98 | gate registry made in every build mode | ℹ️ Info | the plain page has no `instrument`/provider; D-16 scopes build-mode gating to `instrument` (React) and Effect UI's registry; the registry is closure state, and the page's production global diff passes |
-| `123-UI-REVIEW.md` | – | 20/24; pill inset raw `16px`, 10-frame focus cap | ℹ️ Info | visual polish; Phase 128 owns the UI review |
+| `examples/plain-page/src/main.ts` | – | gate registry made in every build mode | ℹ️ Info | the plain page has no `instrument`/provider; D-16 scopes build-mode gating to `instrument` (React) and Effect UI's registry; the registry is closure state |
+| `123-UI-REVIEW.md` | – | 20/24; pill inset raw `16px`, 10-frame focus cap | ℹ️ Info | visual polish, handed to phase 128. The 10-frame cap is gone: phase 128 replaced it with focus on first commit (owner approval item 2) |
 
 ### Human Verification Required
 
 None. Every behavior-dependent truth (probe-then-load ordering, superseded activations, subject teardown) is exercised by
 named tests that pass, and the production-build behavior by Playwright specs in the cited `pnpm example` run.
 
+(History kept verbatim from the 2026-12-07 report. The 2026-12-16 re-verification re-ran the named tests and added no
+human item.)
+
 ### Gaps Summary
 
-No gaps. All five success criteria hold in code and in executed tests; the surface diff equals the pre-stated list; the spec
-rows BEH-QD-959..971 and INV-QD-481..484 exist with traceability rows whose test files all exist.
+No gaps. All five success criteria still hold in code and in the tests re-run at fe8db0945. The changes from phases 124 to 128 to the
+covered files are additive (grant routes, more import conditions, island inputs) or owner-approved (focus on first commit). None
+weakens the production refusal, the probe-gated load or the two-call adoption.
 
 ---
 
-_Verified: 2026-12-07T17:05:00Z_
+_Verified: 2026-12-16T09:42:36Z (re-verification for phase 128; previous 2026-12-07T17:05:00Z)_
 _Verifier: Claude (gsd-verifier)_

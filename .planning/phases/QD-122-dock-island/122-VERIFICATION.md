@@ -1,6 +1,6 @@
 ---
 phase: QD-122-dock-island
-verified: 2026-12-06T20:10:00Z
+verified: 2026-12-16T09:45:00Z
 status: passed
 score: 5/5 roadmap success criteria verified; 9/9 requirements satisfied
 behavior_unverified: 0
@@ -134,7 +134,17 @@ covered_files:
   - "packages/devtools/src/model/Explanation.ts"
   - "spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md"
   - "spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md"
-covered_digest: "v4:sha256:106159cfb39c0bc12c565fcfbc21bb4ba5ae3901f85e8a378d3870e2dedb6847"
+covered_digest: "v4:sha256:47dc46ae9d1c04d4d8409f22aa613c825bb0f3cbbeb9e988c926bff3ba488333"
+re_verification:
+  previous_status: passed
+  previous_verified: "2026-12-06T20:10:00Z"
+  previous_score: "5/5 roadmap success criteria verified; 9/9 requirements satisfied"
+  reason: "verification.status read stale: phase 128 (QD-128-verification) and earlier phases 123-127 changed 43 covered files (128-reverify.md, QD-122-dock-island section)"
+  triggered_by: "Phase 128 (QD-128-verification), plan 38 handoff"
+  date: "2026-12-16"
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 human_verification:
   - test: "Plan 18: fill the log past the window, select a row, let it be evicted, and read where focus and the selection land; render a 300-character resource id in a narrow column"
     expected: "Focus lands on a defined neighbour row (never the document body), and the id truncates with an ellipsis without growing the row"
@@ -151,15 +161,28 @@ human_verification:
   - test: "WR-65 baseline edge cases for ForeignLog: a call made in the baseline reading's own millisecond, and calls made between connect and the first reading"
     expected: "Both are judged consistently with the model's documented rule (a call sharing the baseline's millisecond reads as already there; calls before the first reading fall outside the baseline)"
     why_human: "Recorded as a known limit in 122-REVIEW-FIX.md; needs two real processes with skewed timing"
-re_verification: null
 ---
 
 # Phase 122: Dock island Verification Report
 
 **Phase Goal:** A host on React, Effect UI or a plain page mounts the dock into a shadow root, and everyone can use it by keyboard and screen reader and understand an empty state.
-**Verified:** 2026-12-06T20:10:00Z
+**Verified:** 2026-12-16T09:45:00Z (initial: 2026-12-06T20:10:00Z)
 **Status:** passed (with five Chromium-only items recorded for human verification; see "Status decision")
-**Re-verification:** No, initial verification
+**Re-verification:** Yes. The report read `stale` because phase 128 (and phases 123 to 127 before it) changed 43 of its covered files. Every truth and requirement was re-checked against the code at `fe8db0945` on 2026-12-16.
+
+## Re-verification (phase 128, 2026-12-16)
+
+The changed files are listed in `.planning/phases/QD-128-verification/128-reverify.md` (section QD-122-dock-island). A changed file was a reason to look again, not a failure. Each truth below was re-read in the code as it stands now. None regressed.
+
+Several of the changes come from owner-approved expectation changes in phase 128 (`128-CONTEXT.md`, Owner approvals). None of them contradicts a truth of this phase:
+
+- **Item 1, one description carrier.** `title` was removed where `aria-describedby` describes the element. The accessible structure the truths name (tablist, grid, rowcount and rowindex, live regions) is unchanged.
+- **Item 2, focus on open.** `FOCUS_FRAMES` is gone (`grep` finds no match in `packages/devtools-ui/src`). The dock now takes focus after the renderer's first commit. The keyboard path the truths describe still holds.
+- **Items 7, 8 and 9: Log column tracks, the absent status dot, and sentence-case button labels.** These change visible words and sizes only. The grid, its roles and its virtualization are unchanged.
+
+Other phases also grew the files. The two wrappers are larger now: `QadiDevtools.tsx` is 87 lines and `DevtoolsMount.ts` is 147, against 56 and 48 at the initial verification. Phase 123 added the reading of the provider's feed and the gate registry, and phase 126 added the sandbox seam. Both wrappers still only forward options to `mountDevtoolsWith` and call `configure`; neither branches on what the dock shows. This is the "decide nothing" rule in AGENTS.md section 13b, which DVISL-08's "thin" means. `effect/ui` is still imported only inside `packages/devtools-ui/src/effect-ui/`: by `DevtoolsMount.ts`, and by `TimeTravelLive.ts` and `Recorded.ts`, which belong to the time-travel row of ADR-QD-246. `packages/devtools/src` has no `effect/ui` import.
+
+ADR-QD-242 went from revision 1.10 to 1.13 (CCR-QD-608, CCR-QD-622). Revision 1.12 corrects the fixed-position wording: the `position: fixed` belongs to `.qd-pill` and `.qd-dock`, not to the host element. That is how the code is built and what truth 2 already said. The Measured section, the verdict, the Peer-range probe and the pre-registered criteria are unchanged. `criteria.json` is still blob `26f438bb...` at `83e36c231` and at HEAD.
 
 ## Status decision
 
@@ -171,17 +194,19 @@ I chose `passed`, not `human_needed`. The five items below are checks no automat
 
 None of the five is marked verified anywhere in this report.
 
+*Re-verification note (2026-12-16).* The decision stands. Since the initial verification, phase 128 added forced-colours rules for every state the dock draws by colour (BEH-QD-1076). It also added the J-FC journey (`examples/plain-page/e2e/journeys/forced-colours.spec.ts`), which reads those states in Chromium under forced colours, and it scans axe in every root (ADR-QD-251). That partly covers the forced-colours half of item 2, but not the rendered flash, so the item stays as written. Phase 128 carries the VoiceOver pass as its own human item (D-16, `128-CONTEXT.md`), so item 4 stays open. Phase 128's final gate runs the Playwright suites, and this re-verification ran none of them.
+
 ## Goal Achievement
 
 ### Observable Truths (ROADMAP success criteria)
 
-| # | Truth | Status | Evidence |
+| # | Truth | Status | Evidence (re-checked 2026-12-16) |
 |---|-------|--------|----------|
-| 1 | Renderer chosen by a spike whose criteria were committed before it ran; an ADR records outcome, package home and `effect` peer range | VERIFIED | `criteria.json` first committed in `83e36c231` (2026-12-05 21:02); its git blob is `26f438bb...` at that commit and at HEAD (never altered); first spike file added in `b121d6cda` (2026-12-06 03:00), a descendant (`git merge-base --is-ancestor` true). `spike/verdict.json` + `verdict.mjs` committed. ADR-QD-242 has the Measured section (verdict: react; Effect UI missed C2 gzip and C4 mount routes as written, no criterion changed), the package home `@qadi/devtools-ui` and a Peer-range probe (`@qadi/devtools-ui` peer `effect ~4.2.0`). `packages/devtools-ui/spike/` is deleted by design. |
-| 2 | `mountDevtools(element, options)` mounts into an open shadow root on React, Effect UI and plain pages with no style leaking, starts as a pill that resizes, docks bottom or side, toggles by key code, needs no host spacer | VERIFIED | `Mount.ts`: `host.attachShadow({ mode: "open" })`, double-mount refusal by `WeakMap`, `adoptIslandStyles`, scope-owned unmount, shell starts collapsed (`makeShellSessions`). `ToggleKey.ts` matches `event.code` with exact modifiers, capture phase, ignores editable targets through the composed path. `Stylesheet.ts`: `.qd-pill` and `.qd-dock` are `position: fixed` (owner decision, ADR-QD-242 rev 1.5), so no host spacer. Placement and resize live in `state/Shell.ts`. Real-browser proof: `examples/plain-page/e2e/isolation.spec.ts` (computed styles equal a reference without the hostile stylesheet, and a host element's styles are unchanged by the mount), `csp-and-modal.spec.ts`, `examples/nextjs-newsroom/e2e/island.spec.ts`, `examples/effect-ui-newsroom/e2e/{devtools,layout}.spec.ts`. All Playwright suites exited 0 in the regression gate. |
-| 3 | Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` interactive on 5,000 rows with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region; dock follows `prefers-color-scheme` | VERIFIED | `dock/Shell.tsx`: `role="tablist"`, `role="tab"` with `aria-selected`, `role="tabpanel"`, polite `aria-live` status and a separate `role="alert"`. `state/Tabs.ts`: ArrowLeft/ArrowRight wrap, Home/End. `dock/Log.tsx`: `role="grid"`, `aria-rowcount={ariaRowCount(...)}`, header row `aria-rowindex={1}`, rows `ariaRowIndex(index)`, `rowgroup`; rows are absolutely positioned in a fixed-height `.qd-rows` (virtualized). `state/Grid.ts`, `GridSession.ts` (roving focus), `Announcer.ts` (throttled summary). `Stylesheet.ts:269` `@media (prefers-color-scheme: light)` with the dark tokens as the base, and an explicit theme choice. The 5,000-row criterion was judged in Chromium by the spike (C1 at 50 and 500 records/s, recorded in ADR-QD-242). `keyboard.spec.ts` drives tablist and grid keys; `a11y.spec.ts` scans all seven tabs. |
-| 4 | Each empty or error state names its cause from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log | VERIFIED | `packages/devtools/src/model/Explanation.ts` computes the closed `DockExplanation` (`NoSource`, `Refused {status}`, `Stopped`, `Reconnecting`, `Connecting`, `SinkAbsent`, `ForeignLog`, `Silent`, `Showing`) with documented precedence and its text/fix/alert; the island paints it (`dock/Log.tsx` `qd-card--empty` and `qd-notice` regions, `state/StatusStrip.ts`) and writes no wording of its own (WR-10 moved wording to `state/`). Tests: `packages/devtools/test/model/Explanation.test.ts`, `devtools-ui/test/state/StatusStrip.test.ts`, `test/dock/Log.test.ts`. The refused-403 path is also covered end to end in the example specs. |
-| 5 | Lens works end to end with overlay outside the dock's root and hit-testing through open shadow roots; `<QadiDevtools>` at `@qadi/devtools-ui/react` beside an Effect UI wrapper at `@qadi/devtools-ui/effect-ui`; renderer imports are a closed set enforced by a house-style rule, with no `effect/ui` import reaching the headless model | VERIFIED (PASSED override for Effect UI gate outlines) | `lens/Driver.ts` (toolbar session, pick, `redecidedGates` for the flash), `lens/Overlay.ts`, `lens/Geometry.ts` (open-shadow-root hit test), `lens/Flash.ts` (600 ms, Clock-driven so reduced motion still gets a static highlight), `dock/Popover.tsx` (`Open in inspector` / `Open in Guards` from `gateDecisionLink`, ADR-QD-243), `state/GuardsView.ts`. `react/QadiDevtools.tsx` and `effect-ui/DevtoolsMount.ts` only call `mountDevtools` and forward `configure`; package `exports` has `.`, `./react`, `./effect-ui` and nothing else. `packages/devtools/src/react/index.ts` exports only hooks and their types (no dock). `grep "effect/ui"` finds a source import only in `packages/devtools-ui/src/effect-ui/DevtoolsMount.ts`; `packages/devtools/src` has none. `scripts/check-house-style.mjs` carries `devtools-ui-imports` and `devtools-ui-renderer`, each planting its own violations; I re-ran it: `877 file(s) clean`. Effect UI `Can`/`Cannot` gates have no on-page outline by the owner's `unlocatable-effect-ui` decision (override above). |
+| 1 | Renderer chosen by a spike whose criteria were committed before it ran; an ADR records outcome, package home and `effect` peer range | VERIFIED | `criteria.json` is blob `26f438bb522f...` at `83e36c231` (first committed 2026-12-05), at HEAD and on disk, so it was never altered. `spike/verdict.json` and `verdict.mjs` are still present. ADR-QD-242 (rev 1.13) keeps its `## Measured` (verdict: react), `### 5. The package home: @qadi/devtools-ui` and `## Peer-range probe` sections. `packages/devtools-ui/package.json` still has the peer `effect: catalog:peerUi`, which `pnpm-workspace.yaml` maps to `~4.2.0`. The spike code is still deleted (`fd30963d0`). |
+| 2 | `mountDevtools(element, options)` mounts into an open shadow root on React, Effect UI and plain pages with no style leaking, starts as a pill that resizes, docks bottom or side, toggles by key code, needs no host spacer | VERIFIED | `Mount.ts:298` `host.attachShadow({ mode: "open" })`; `Mount.ts:292` refuses a second mount through the `MOUNTED` `WeakMap`; `adoptIslandStyles` at `:479`; `makeShellSessions` at `:483`. `state/Shell.ts` always starts `Collapsed`, has the `Open { placement, size }` state and `sizeBounds` per placement. `ToggleKey.ts` matches `event.code` with the exact modifiers, listens in the capture phase and skips editable targets through `composedPath()`. `Stylesheet.ts:142` and `:150` make `.qd-pill` and `.qd-dock` `position: fixed` at `z-index: 2147483647`, so no host spacer is needed. The real-browser specs named at the initial verification are unchanged in kind. Phase 128's final gate re-runs them. |
+| 3 | Tabs are a `tablist` with arrow keys; the log is a virtualized `grid` interactive on 5,000 rows with roving focus, `aria-rowcount`/`aria-rowindex` and a throttled live region; dock follows `prefers-color-scheme` | VERIFIED | `dock/Shell.tsx:242` `role="tablist"`, `:254` `role="tab"`, `:431` `role="tabpanel"`, `:484` polite `role="status"` `aria-live`, `:487` `role="alert"`. `state/Tabs.ts:49-52`: ArrowRight and ArrowLeft wrap, Home and End. `dock/Log.tsx:416` `role="grid"`, `:418` `aria-rowcount={ariaRowCount(...)}`, `:436` header `aria-rowindex={1}`, `:443` `rowgroup` with a fixed height, `:466` `ariaRowIndex(index)`. `state/Announcer.ts` keeps the throttled polite summary. `Stylesheet.ts:613` has `@media (prefers-color-scheme: light)`. The 5,000-row measure is ADR-QD-242's spike. ADR-QD-251 judged it again in phase 128, and `rate_500` frame p95 passes in run 2. |
+| 4 | Each empty or error state names its cause from the `Wiring` report: no source, connected but silent, refused 403, sink absent, another process's log | VERIFIED | `packages/devtools/src/model/Explanation.ts:62-77` still has the closed `DockExplanation` union (`NoSource`, `Refused {status}`, `Stopped`, `Reconnecting`, `Connecting`, `SinkAbsent`, `ForeignLog`, `Silent`, `Showing`), in the documented precedence (`:10-12`, `:216-233`). `dock/Log.tsx:498-501` reads `model.explanation` into `logBody`, and its words are the model's (`explanationText`, `explanationFix`). `Explanation.test.ts`: 92 tests pass. |
+| 5 | Lens works end to end with overlay outside the dock's root and hit-testing through open shadow roots; `<QadiDevtools>` at `@qadi/devtools-ui/react` beside an Effect UI wrapper at `@qadi/devtools-ui/effect-ui`; renderer imports are a closed set enforced by a house-style rule, with no `effect/ui` import reaching the headless model | VERIFIED (PASSED override for Effect UI gate outlines) | `lens/Overlay.ts:144` creates its own open shadow root, outside the dock's. `lens/Geometry.ts` hit-tests through open roots (`shadowRootOf`). `lens/Flash.ts:11` keeps `FLASH_MS = 600`. `lens/Driver.ts` is the toolbar and pick session. Package `exports` are exactly `.`, `./react` and `./effect-ui`. `packages/devtools/src/react/index.ts` exports hooks and their types only. `effect/ui` is imported only under `devtools-ui/src/effect-ui/`; `packages/devtools/src` has none. `scripts/check-house-style.mjs` still carries `devtools-ui-imports` and `devtools-ui-renderer` (10 references). A re-run printed `house-style: 1352 file(s) clean`. `src/dock/` has no `runSync`, `innerHTML` or `dangerouslySetInnerHTML`. Effect UI `Can`/`Cannot` gates have no on-page outline, by the owner's `unlocatable-effect-ui` decision (override above). |
 
 **Score:** 5/5 truths verified (1 with an accepted override); 0 present-but-behavior-unverified.
 
@@ -189,31 +214,31 @@ None of the five is marked verified anywhere in this report.
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `packages/devtools-ui/src/{Mount,MountDevtools,Options,Preferences,ToggleKey}.ts` | The one mount, options, storage, chord | VERIFIED | Substantive (224/13/115/76/58 lines), wired through `index.ts` (`mountDevtools` and six types) |
-| `packages/devtools-ui/src/dock/**` | React renderer: shell, log grid, popover, seven panels | VERIFIED | Wired through `Renderer.tsx` from `mountDevtools`; no HTML sink or `runSync` (grep clean; enforced by `devtools-ui-renderer`) |
-| `packages/devtools-ui/src/state/**`, `lens/**`, `styles/**` | Framework-free state, lens, stylesheet | VERIFIED | No `react*` or `effect/ui*` reach (enforced by `devtools-ui-imports`) |
-| `packages/devtools-ui/src/{react,effect-ui}/` | The two wrappers | VERIFIED | Thin: 56 and 48 lines, no branch that decides anything |
+| `packages/devtools-ui/src/{Mount,MountDevtools,Options,Preferences,ToggleKey}.ts` | The one mount, options, storage, chord | VERIFIED | Present and wired through `index.ts`; `Mount.ts` grew with later phases (on-demand load, pins, sandbox), with the open-root mount unchanged |
+| `packages/devtools-ui/src/dock/**` | React renderer: shell, log grid, popover, panels | VERIFIED | Wired through `Renderer.tsx` from `mountDevtools`; no HTML sink or `runSync` in `src/dock/` (grep clean; enforced by `devtools-ui-renderer`) |
+| `packages/devtools-ui/src/state/**`, `lens/**`, `styles/**` | Framework-free state, lens, stylesheet | VERIFIED | No `react*` or `effect/ui*` reach (enforced by `devtools-ui-imports`; house-style clean) |
+| `packages/devtools-ui/src/{react,effect-ui}/` | The two wrappers | VERIFIED | 87 and 147 lines now; they forward options and `configure` and have no deciding branch (see Re-verification) |
 | `packages/devtools/src/model/{Connection,Explanation}.ts` | Connection store and `DockExplanation` | VERIFIED | Consumed by the island's status strip and log empty states |
-| `spec/decisions/242-*.md`, `243-*.md` | Island ADR with criteria and verdict; decision-id ADR | VERIFIED | Present, with the Measured and Peer-range sections and the rev 1.2 to 1.5 owner decisions |
-| `spec/behaviors/36-devtools-island.md` | BEH-QD-933..958 | VERIFIED | Present; `spec:verify:strict` green in the regression gate |
+| `spec/decisions/242-*.md`, `243-*.md` | Island ADR with criteria and verdict; decision-id ADR | VERIFIED | Present; 242 at rev 1.13 with the Measured, Peer-range and owner-decision sections intact |
+| `spec/behaviors/36-devtools-island.md` | BEH-QD-933..958 | VERIFIED | Present (phase 128 appended BEH-QD-1076..1079 to the same file) |
 
 ### Key Link Verification
 
 | From | To | Via | Status |
 |------|----|-----|--------|
 | `mountDevtools` | `mountIsland` + React `Renderer` | `MountDevtools.ts` | WIRED |
-| `QadiDevtools` / `devtoolsMount` | `mountDevtools` | direct call, `configure` on prop change | WIRED |
+| `QadiDevtools` / `devtoolsMount` | `mountDevtoolsWith` | direct call in a layout effect / `Effect.acquireRelease`, `configure` on change | WIRED |
 | `Mount.ts` | `@qadi/devtools` `makeDockModel` | `configure(modelInputsOf(options))` | WIRED |
 | `lens/Driver.ts` | model lens session and gates registry | `pickedOf`, `isPicking`, `redecidedGates` | WIRED |
 | Popover `Open in inspector` | tabpanel focus | `sessions.panelFocus.request` | WIRED |
-| Log empty state | `DockExplanation` | model store read in `dock/Log.tsx` | WIRED |
-| React and Effect UI gates | core gate registry | `gateWriterFor` with `decisionId` (plan 05, ADR-QD-243) | WIRED (Effect UI gates register with `element: undefined` by owner decision) |
+| Log empty state | `DockExplanation` | `useStore(model.explanation)` in `dock/Log.tsx:498` | WIRED |
+| React and Effect UI gates | core gate registry | `gateWriterFor` with `decisionId` (ADR-QD-243) | WIRED (Effect UI gates register with `element: undefined` by owner decision) |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data | Source | Real data | Status |
 |----------|------|--------|-----------|--------|
-| Log grid rows | model `log` store | `sourceFromStream` records through the model | yes (Playwright `decision-log.spec.ts` against a live server) | FLOWING |
+| Log grid rows | model `log` store | `sourceFromStream` records through the model | yes | FLOWING |
 | Empty-state card | `DockExplanation` | model's `connection`, `wiring`, `silentSince` | yes | FLOWING |
 | Pill counts | model readouts via `state/Pill.ts` | model | yes | FLOWING |
 
@@ -221,51 +246,48 @@ None of the five is marked verified anywhere in this report.
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Island unit and integration suite | `pnpm exec vitest run packages/devtools-ui --maxWorkers=6` | 78 files, 1066 tests passed | PASS |
-| House-style gate incl. the island rules and their planted self-checks | `node scripts/check-house-style.mjs` | `877 file(s) clean` | PASS |
-| Keyboard, axe, isolation and CSP in Chromium | regression gate `example` step (not re-run) | Playwright 35, 26, 21 passed; vitest 45 and 79 passed; exit 0 | PASS (from the gate's log) |
-| Whole merge gate | regression gate (not re-run) | every `pnpm check` step exit 0 at HEAD (coverage fn 99.15 %, branch 97.84 %; mutation every package >= 92) | PASS (from the gate's log) |
+| Island unit and integration suite (2026-12-16) | `pnpm exec vitest run --maxWorkers=6 --project devtools-ui` | 174 files, 2389 tests passed | PASS |
+| `DockExplanation` model (2026-12-16) | `pnpm exec vitest run --maxWorkers=6 --project devtools packages/devtools/test/model/Explanation.test.ts` | 1 file, 92 tests passed | PASS |
+| House-style gate incl. the island rules and their planted self-checks (2026-12-16) | `node scripts/check-house-style.mjs` | `1352 file(s) clean` | PASS |
+| Keyboard, axe, isolation and CSP in Chromium | not re-run (the brief forbids Playwright; phase 128's final gate runs it) | initial run: Playwright 35, 26 and 21 passed | PASS (from the initial gate's log) |
 
 ### Probe Execution
 
-Step 7c: no `probe-*.sh` is declared by this phase; gate 14's packed-install probe ran inside `spec:package` (exit 0). SKIPPED for this phase.
+Step 7c: this phase declares no `probe-*.sh`. Gate 14 was not run, as the brief requires. SKIPPED.
 
 ### Requirements Coverage
 
-Every ID in the 35 plans' `requirements:` frontmatter appears in REQUIREMENTS.md under Phase 122, and REQUIREMENTS.md maps no other ID to Phase 122. No orphans.
+REQUIREMENTS.md maps DVISL-01..09 to Phase 122, now checked `[x]` with traceability `Complete`, and maps no other ID to it. No orphans.
 
 | Requirement | Source plans | Status | Evidence |
 |-------------|--------------|--------|----------|
-| DVISL-01 | 01, 14, 15, 16, 24, 31 | SATISFIED | Criteria committed first and untouched; verdict recomputed by `verdict.mjs`; ADR records outcome (react), home and peer range |
-| DVISL-02 | 02, 08, 09, 10, 12, 17, 21, 26, 28, 30, 31 | SATISFIED | Open-root mount on three host kinds, isolation e2e, CSP fallback |
-| DVISL-03 | 09, 10, 28, 30 | SATISFIED | Pill, resize, docking, key-code chord, `position: fixed` (no spacer) |
-| DVISL-04 | 10, 11, 17, 18, 21, 28, 30 | SATISFIED | tablist, virtualized grid, roving focus, rowcount/rowindex, throttled live region |
-| DVISL-05 | 07, 09, 19, 20, 22, 23, 26, 30, 33 | SATISFIED | `prefers-color-scheme`, tokens and contrast tests; the UI-review leftovers were worked (review WR-01..WR-07 fixed) |
-| DVISL-06 | 03, 04, 10, 17, 18, 19, 21, 26, 30, 33 | SATISFIED | Closed `DockExplanation`, five named causes plus connecting/stopped states |
-| DVISL-07 | 05, 06, 07, 13, 20, 23, 27, 28, 30, 32 | SATISFIED for React and plain hosts; Effect UI gates are list-only by owner decision (override) | Toolbar toggle, verdict outline, popover, Open in inspector, gate-to-decision link, flash, overlay outside dock root |
-| DVISL-08 | 01, 25, 26, 27, 29, 30, 31, 34, 35 | SATISFIED | Two thin wrappers at their subpaths; `@qadi/devtools/react` is hooks only; old dock export and tests removed |
-| DVISL-09 | 12, 24, 30, 31, 35 | SATISFIED | `devtools-ui-imports` and `devtools-ui-renderer` rules with planted violations; no `effect/ui` in `packages/devtools/src` |
-
-Note for the orchestrator: REQUIREMENTS.md still shows the nine DVISL checkboxes unchecked and the traceability rows `Pending`. I did not run `requirements.mark-complete`.
+| DVISL-01 | 01, 14, 15, 16, 24, 31 | SATISFIED | Criteria blob unchanged; verdict files present; ADR records outcome (react), home and peer range (`~4.2.0` via `catalog:peerUi`) |
+| DVISL-02 | 02, 08, 09, 10, 12, 17, 21, 26, 28, 30, 31 | SATISFIED | Open-root mount, double-mount refusal, adopted styles; isolation e2e (gate-run) |
+| DVISL-03 | 09, 10, 28, 30 | SATISFIED | `Collapsed` start, placement and size bounds, key-code chord, `position: fixed` pill and dock |
+| DVISL-04 | 10, 11, 17, 18, 21, 28, 30 | SATISFIED | tablist with arrow keys, virtualized grid with rowcount and rowindex, roving focus, throttled live region |
+| DVISL-05 | 07, 09, 19, 20, 22, 23, 26, 30, 33 | SATISFIED | `prefers-color-scheme: light` over dark base tokens; phase 128 adds forced colours |
+| DVISL-06 | 03, 04, 10, 17, 18, 19, 21, 26, 30, 33 | SATISFIED | Closed `DockExplanation`, five named causes plus connecting and stopped states |
+| DVISL-07 | 05, 06, 07, 13, 20, 23, 27, 28, 30, 32 | SATISFIED for React and plain hosts; Effect UI gates are list-only by owner decision (override) | Overlay in its own open root, open-root hit test, 600 ms flash, popover links |
+| DVISL-08 | 01, 25, 26, 27, 29, 30, 31, 34, 35 | SATISFIED | Two forwarding wrappers at their subpaths; `@qadi/devtools/react` is hooks only |
+| DVISL-09 | 12, 24, 30, 31, 35 | SATISFIED | `devtools-ui-imports` and `devtools-ui-renderer` with planted violations, gate clean; no `effect/ui` in `packages/devtools/src` |
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| `packages/devtools-ui/src/**` | - | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK`, `innerHTML`, `runSync`, `console.` | none | grep finds no match |
-
-Code review: 59 findings, 55 fixed and 4 skipped (all info: IN-09, IN-38, IN-40, IN-41); no critical finding is open. The UI review scored 16/24 before the review fixes, with no pillar below 2 and no blocker. SECURITY: 81/81 threats closed.
+| `packages/devtools-ui/src/**` | - | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` | none | grep finds no match |
+| `packages/devtools-ui/src/dock/**` | - | `innerHTML`, `dangerouslySetInnerHTML`, `runSync` | none | grep finds no match |
+| `packages/devtools-ui/src/{Mount,PinStorage}.ts`, `lens/Driver.ts`, `mount/OnDemand.ts` | - | `Effect.runSync` | info | Outside `src/dock/`, where the renderer rule does not apply; these run synchronous, scoped effects at the mount's edges. (The initial report said the whole of `src/**` had no `runSync`. That was too broad; the rule covers `src/dock/` only.) |
 
 ### Human Verification Required
 
-See the `human_verification` list in the frontmatter: (1) plan 18's eviction focus and id ellipsis, (2) plan 13's flash, reduced-motion and forced-colours rendering, (3) the lens halo over varied colours, (4) a real screen-reader pass, (5) WR-65's baseline edge cases. None is marked verified.
+See the `human_verification` list in the frontmatter, kept as written at the initial verification: (1) plan 18's eviction focus and id ellipsis, (2) plan 13's flash, reduced-motion and forced-colours rendering, (3) the lens halo over varied colours, (4) a real screen-reader pass, (5) WR-65's baseline edge cases. None is marked verified. For what phase 128 changed about items 2 and 4, see "Status decision".
 
 ### Gaps Summary
 
-No gaps. The phase goal is achieved in the code: one mount works on React, Effect UI and plain pages in an open shadow root; keyboard and structural accessibility are proven in real Chromium by the regression gate; every empty or error state is explained by the model's closed `DockExplanation`. One owner-accepted deviation (no on-page outline for Effect UI `Can`/`Cannot` gates) is carried as an override. The residual risk is the Chromium-only, assistive-technology and visual items above.
+No gaps and no regressions. The phase 128 changes to the dock (forced colours, one description carrier, focus at the first commit, sentence-case labels, Log columns, dock words moved into `dockText`) leave every success criterion of this phase holding in the code. The accepted override for Effect UI gate outlines is unchanged. The remaining risk is the five Chromium-only, assistive-technology and visual items above.
 
 ---
 
-_Verified: 2026-12-06T20:10:00Z_
+_Verified: 2026-12-16T09:45:00Z (re-verification after phase 128; initial 2026-12-06T20:10:00Z)_
 _Verifier: Claude (gsd-verifier)_
-

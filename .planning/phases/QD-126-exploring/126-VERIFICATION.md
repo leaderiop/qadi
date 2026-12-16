@@ -1,6 +1,6 @@
 ---
 phase: 126-exploring
-verified: 2026-12-11T01:05:00Z
+verified: 2026-12-16T09:50:00Z
 status: passed
 score: 7/7 must-haves verified
 covered_files:
@@ -115,7 +115,7 @@ covered_files:
   - "packages/react/src/SandboxSeamLive.ts"
   - "packages/react/src/SandboxSeamOff.ts"
   - "scripts/check-package-install.mjs"
-covered_digest: "v4:sha256:5042501447f122bc5bf91cc1d029f9e5387f2ae33027959a1dbbf3dbbab89290"
+covered_digest: "v4:sha256:1b0806f623d28c20ea0db130123ef6ed960ae8bb581d86290ad5c1558f8dcded"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -126,6 +126,9 @@ overrides:
 re_verification:
   previous_status: passed
   previous_score: 7/7
+  trigger: "phase 128 (and phase 127) moved covered files; verification.status read stale"
+  date: 2026-12-16
+  by_phase: 128
   gaps_closed: []
   gaps_remaining: []
   regressions: []
@@ -134,11 +137,128 @@ re_verification:
 # Phase 126: Exploring Verification Report
 
 **Phase goal:** A developer can ask who can do what, see the app as another subject, and force states and faults, and none of the last two is reachable outside development.
-**Verified:** 2026-12-11T01:05:00Z (HEAD `f9cbbf2c3`)
+**Verified:** 2026-12-16T09:50:00Z (HEAD `fe8db0945`)
 **Status:** passed
-**Re-verification:** Yes. The previous report (passed 7/7, committed `dfced7760`) went stale because two covered source files changed: `Grants.ts` and `DevtoolsServer.ts`.
+**Re-verification:** Yes, for phase 128 (2026-12-16). The previous report (passed 7/7, committed `b05400cda`) read `stale` because seven covered files moved after it.
 
-## Re-verification 2026-12-11
+## Re-verification 2026-12-16 (phase 128)
+
+**What moved since `b05400cda`** (`git log b05400cda..HEAD` on each file):
+
+| File | Commits | What changed |
+|------|---------|--------------|
+| `packages/devtools/src/model/WhoCan.ts` | `c48a3490b` (127 review fix WR-B-03/WR-A-03) | `whoCan` split into `whoCanRun` (the run, no `measured`, for a host with no dock: the CLI's MCP server) and `whoCan` (measured first, then `whoCanRun`). `WhoCanResult`/`WhoCanRunOptions` added; `answerOfRows` keeps its signature for the session's stopped run. Still one `decideSubjects` per chunk inside one sealed `evaluationEnvironment` (`WhoCan.ts:19,267`). |
+| `packages/devtools/src/server/DevtoolsServer.ts` | `a3a107add` (127-04) | One line: the diagnostics route receives `deployment`. No grant, mount or production-naming rule changed. |
+| `packages/devtools-ui/package.json` | `11dac8e02` (127-32) | A `#joins` import condition added beside `#sandbox`; `#sandbox` unchanged. |
+| `packages/devtools-ui/src/dock/Shell.tsx` | `762552ae0`, `11dac8e02` (127); `6c598bd94`, `dbc6b9dda`, `70f3d0ee5`, `b84aef15e`, `e611feaae` (128) | Strip gains `upstreams`; the Simulator gains a `runs` prop (L-108); focus on first commit (owner approval 2); words to `dockText`. The Simulator still receives `faults={sessions.sandbox.faults}`. |
+| `packages/devtools-ui/src/dock/panels/SandboxPanel.tsx` | `00900f7dc`, `7c09a58e9`, `008874f82` (128-27) | Scroll-into-view of the pressed segment (L-118) and the heading's row (NEW-10); the refusal line's class. No command, seam or fault path changed. |
+| `packages/devtools-ui/src/dock/panels/Simulator.tsx` | `c4156733b`, `70f3d0ee5`, `6a012f36a`, `9ef4a402a`, `e611feaae`, `ed397d52e` (128) | Words moved into `dockText`, sentence-case labels (owner approval 9), `runs.owe("simulation")` before a run (L-108), text-size classes. `FaultArming` still gates the fault control. |
+| `scripts/check-package-install.mjs` | nine 127 commits (`7a93e1db2` … `f01ab7a58`) | New checks 3l/3m, upstreams, joins, CLI bin. Check 3h (sandbox: off controller under default conditions, live under `development`) and `SANDBOX_SENTINEL = "qadi-sandbox-live"` are unchanged. |
+
+No other covered source file moved: `EvaluationEnvironment.ts`, `packages/devtools-ui/src/sandbox/*`, `Matrix.ts`, `MatrixSession.ts`, `PortFaults.ts`, `FaultsSession.ts`, `SandboxHolds.ts`, `WhoCanSession.ts`, `WhoCanRoute.ts`, the react and effect-ui seams and `FaultsAbsent.test.ts` show an empty `git diff b05400cda HEAD`.
+
+**Owner-approved expectation changes that touch this phase's files:** item 2 (focus on first commit, `Shell.tsx`) and item 9 (sentence-case button labels: the Simulator's `run`/`what if`/`pairs`/clock buttons now read their words from `dockText.simulator`). Neither touches a truth below: no truth names a label or a focus frame, and the behaviour each truth names still holds.
+
+## Goal Achievement
+
+### Observable Truths
+
+| # | Truth | Status | Evidence |
+|---|-------|--------|----------|
+| 1 | SC1 / DVEXR-01: the permissions matrix shows Allow, Deny and Allow-with-obligation cells, computed in batch through `decideEach`. A cell opens its explanation on click. The matrix reads a snapshot unless live is chosen, and states the live cost. | ✓ VERIFIED | `Matrix.ts`/`MatrixSession.ts` unchanged since `b05400cda`. `Matrix`, `Matrix.sealed`, `MatrixSession`, `DockModel.matrix` and the dock's `MatrixGrid` test passed in this run (cell names lead with their visible word, owner approval 3, is presentation only). |
+| 2 | SC2 / DVEXR-02: who-can goes through `decideSubjects`, with granting and closest paths, behind its own permission, and live ports are opt-in. | ✓ VERIFIED | The `whoCanRun`/`whoCan` split keeps the run unchanged: chunks of 50, one `decideSubjects` per chunk in one sealed environment, and `whoCan` adds `measured` exactly as before. `WhoCanRoute.ts` and `WhoCanSession.ts` unchanged. `WhoCan`, `WhoCan.sealed`, `WhoCanSession`, `DockModel.whoCan`, `WhoCanRoute`, `DevtoolsRoutes`, `DevtoolsServer`, `WhoCanPanel` and `WhoCanAbsent` passed. |
+| 3 | SC3 / DVEXR-03: view-as is development-only, goes through the sealed environment, shows a banner, persists nothing, tags its records, has no server route and is refused outside development. | ✓ VERIFIED | `#sandbox` map unchanged; sandbox modules unchanged. `test/sandbox` (5 files), `SandboxPanel`, `SandboxFocus`, `SandboxOperable`, `SandboxSections`, the devtools `Sandbox*` tests and the react and effect-ui `Sandbox*` tests passed. The `#joins` condition is a separate dev-only join and opens no route. `check-house-style` (with `sandbox-dev-only`) exited 0 over 1352 files. |
+| 4 | SC4a / DVEXR-04: port faults run as `scriptedPort` doubles in the sealed environment, with a list and a one-click reset. | ✓ VERIFIED | `PortFaults.ts` and `FaultsSession.ts` unchanged. `PortFaults`, `PortFaults.sealed`, `FaultsSession`, `DockModel.faults` and the dock's `FaultList` passed. |
+| 5 | SC4b / DVEXR-04: forced states hold a question Pending or Rechecking, per question, in the sealed environment, development only. | ✓ PASSED (override) | `SandboxHolds.ts` unchanged. The override is carried forward: holds are a question's state, not a port reply. It is an autonomous decision, not an explicit owner approval. |
+| 6 | SC4c / phase goal: port faults are refused outside development. | ✓ VERIFIED | `SandboxService`/`SandboxLive`/`SandboxOff` unchanged; the Simulator still reaches faults only through `sessions.sandbox.faults` (`FaultArming`). `FaultsAbsent.test.ts` passed in this run. Gate 14 check 3h unchanged (not run here, per the brief; phase 128's final gate runs it). |
+| 7 | The complete seal (INV-QD-497). | ✓ VERIFIED | `EvaluationEnvironment.ts` unchanged. The four `*.sealed` tests passed. |
+
+**Score:** 7/7 truths verified: 6 VERIFIED and 1 PASSED (override). None are present but behaviour-unverified.
+
+### Required Artifacts
+
+| Artifact | Expected | Status | Details |
+|----------|----------|--------|---------|
+| `packages/devtools/src/model/WhoCan.ts` | Who-can through `decideSubjects` in the sealed environment | ✓ VERIFIED | Split into `whoCanRun` + `whoCan`; the dock's path is unchanged in behaviour |
+| `packages/devtools/src/model/Grants.ts` | Closed capability union, one row per capability | ✓ VERIFIED | Unchanged since `b05400cda` |
+| `packages/devtools/src/server/DevtoolsServer.ts` | Grants mounted only when their option is given, and in production only when also named | ✓ VERIFIED | Only `deployment` passed to diagnostics |
+| `packages/devtools-ui/package.json` | `#sandbox` resolves live only under `development` | ✓ VERIFIED | `#sandbox` unchanged; `#joins` added beside it |
+| `packages/devtools-ui/src/dock/{Shell,panels/SandboxPanel,panels/Simulator}.tsx` | Panels paint the sandbox, faults and simulator without deciding | ✓ VERIFIED | Presentation, focus, scroll and words only |
+| `packages/react/src/SandboxRead.ts` | A sandboxed suspending read never hands back a settled promise | ✓ VERIFIED | Unchanged; `SandboxReadSuspension.test.ts` passed |
+| Sandbox controller, seams, banner, Matrix, PortFaults, holds | as in the initial verification | ✓ VERIFIED | Unchanged since `b05400cda` |
+
+### Key Link Verification
+
+| From | To | Via | Status | Details |
+|------|----|-----|--------|---------|
+| Simulator/Access/Sandbox fault controls | `#sandbox` controller | `sessions.sandbox.faults` (`FaultArming`) | WIRED | `Shell.tsx` still passes `faults={sessions.sandbox.faults}` |
+| `Matrix.ts` / `WhoCan.ts` | core `decideEach` / `decideSubjects` | sealed `evaluationEnvironment` | WIRED | `whoCan` → `whoCanRun` → `decideSubjects` per chunk |
+| `WhoCanSession` / `MatrixSession` | `grants` store | `.whoCan` / `.remedies` only | WIRED | Unchanged |
+| `devtoolsServer` | `whoCanRoute` | `byName.whoCan` with its own permission | WIRED | Unchanged |
+
+### Data-Flow Trace (Level 4)
+
+| Artifact | Data Variable | Source | Produces Real Data | Status |
+|----------|---------------|--------|--------------------|--------|
+| `MatrixGrid.tsx` | cells | `accessMatrix` ← core `decideEach` | Yes | ✓ FLOWING |
+| `WhoCanPanel.tsx` | rows | `whoCan` ← `whoCanRun` ← core `decideSubjects` | Yes | ✓ FLOWING |
+| `FaultList.tsx` | `FaultSet` | `Armable.session` = `model.faults` (development) | Yes | ✓ FLOWING (development); absent (production) |
+
+### Behavioral Spot-Checks
+
+| Behavior | Command | Result | Status |
+|----------|---------|--------|--------|
+| Grants, matrix, who-can, faults, sandbox model, server | `vitest --project devtools` on 19 files (Grants, Matrix*, WhoCan*, PortFaults*, FaultsSession, DockModel.{matrix,whoCan,faults}, Sandbox*, SandboxLane, DevtoolsServer, DevtoolsRouteList) | 301/301 passed | ✓ PASS |
+| Island sandbox, faults and panels | `vitest --project devtools-ui` on `test/sandbox`, dock FaultsAbsent, FaultList, Sandbox{Focus,Operable,Panel,Sections}, Shell, Simulator, MatrixGrid, WhoCanAbsent, WhoCanPanel, Mount, Preset | 18 files, 253/253 passed | ✓ PASS |
+| Grant routes | `vitest --project http` on WhoCanRoute, DevtoolsRoutes | 2 files, 22/22 passed | ✓ PASS |
+| React sandbox seam and SandboxRead | `vitest --project react` on SandboxRead, SandboxReadSuspension, SandboxSeam, SandboxSeamOff, SandboxSeed | 5 files, 31/31 passed | ✓ PASS |
+| Effect UI sandbox seam | `vitest --project effect-ui` on SandboxHostQuery, SandboxSeam, SandboxSeamLive, SandboxSeamOff | 4 files, 40/40 passed | ✓ PASS |
+| Typecheck | `pnpm typecheck` | rc=0, 0 errors | ✓ PASS |
+| House style | `node scripts/check-house-style.mjs` | 1352 files clean, rc=0 | ✓ PASS |
+| Gate 14, Playwright, Stryker | not run, per the brief | phase 128's final gate runs them | ? SKIP |
+
+### Probe Execution
+
+Not applicable. The phase declares no `scripts/*/tests/probe-*.sh`.
+
+### Requirements Coverage
+
+| Requirement | Description | Status | Evidence |
+|-------------|-------------|--------|----------|
+| DVEXR-01 | Permissions matrix | ✓ SATISFIED | Truth 1 |
+| DVEXR-02 | Who-can behind its own permission | ✓ SATISFIED | Truth 2 |
+| DVEXR-03 | View-as, development only | ✓ SATISFIED | Truth 3 |
+| DVEXR-04 | Forced states and port faults, refused outside development | ✓ SATISFIED | Truths 4 and 6, plus truth 5 by override |
+
+No requirements are orphaned.
+
+### Anti-Patterns Found
+
+| File | Line | Pattern | Severity | Impact |
+|------|------|---------|----------|--------|
+| `packages/devtools/src/model/FaultsSession.ts` | 12-15 | The headless store's `arm` has no build condition. This is documented and on purpose, carried from the previous report | ℹ️ Info | The island reaches it only through `Armable` |
+
+No TBD, FIXME or XXX markers in the moved files (`WhoCan.ts`, `DevtoolsServer.ts`, `Shell.tsx`, `SandboxPanel.tsx`, `Simulator.tsx`).
+
+### Advisory (New Scope, Unevidenced)
+
+None.
+
+### Human Verification Required
+
+None.
+
+The override on truth 5 remains an autonomous decision, not an explicit owner approval.
+
+### Gaps Summary
+
+There are no gaps.
+
+- The `whoCan` split is a refactor: the dock's answer is the run's result plus the same `measured`, and every who-can test passes.
+- The phase 128 dock edits (words to `dockText`, sentence case, focus on first commit, scroll-into-view, the run announcement) are presentation; no fault, hold or sandbox path changed, and fault controls still go through `FaultArming`.
+- `#sandbox`, the sandbox modules and gate 14's check 3h are unchanged.
+
+## Re-verification 2026-12-11 (history, kept verbatim)
 
 **What changed since `dfced7760`:**
 
@@ -169,104 +289,9 @@ re_verification:
    - The test passes now.
    - In the mutation re-run, `SandboxRead.ts` scores 96.00 (24 detected, 1 undetected), react 96.83, effect-ui 95.07, and the per-file floor is 34/34 at 80 or above (`/private/tmp/claude-502/qadi-v116-kit/mut126r/results2.txt` and `perfile2.log`, read here).
 
-## Goal Achievement
-
-### Observable Truths
-
-| # | Truth | Status | Evidence |
-|---|-------|--------|----------|
-| 1 | SC1 / DVEXR-01: the permissions matrix shows Allow, Deny and Allow-with-obligation cells, computed in batch through `decideEach`. A cell opens its explanation on click. The matrix reads a snapshot unless live is chosen, and states the live cost. | ✓ VERIFIED | `Matrix.ts`/`MatrixSession.ts` are unchanged apart from a one-line edit to the test grant fixtures. `Matrix`, `Matrix.sealed`, `MatrixSession` and `DockModel.matrix` passed in this run. A `whyNot` grant change does not touch the matrix result (see check 1 above). |
-| 2 | SC2 / DVEXR-02: who-can goes through `decideSubjects`, with granting and closest paths, behind its own permission, and live ports are opt-in. | ✓ VERIFIED | `WhoCan.ts`, `WhoCanSession.ts` and `WhoCanRoute.ts` are unchanged. `WhoCan`, `WhoCan.sealed`, `WhoCanSession`, `DockModel.whoCan`, `WhoCanRoute`, `DevtoolsRoutes` and `DevtoolsServer` passed. Who-can's own permission and the `DevtoolsPermissionShared` refusal still stand. |
-| 3 | SC3 / DVEXR-03: view-as is development-only, goes through the sealed environment, shows a banner, persists nothing, tags its records, has no server route and is refused outside development. | ✓ VERIFIED | No change to the `#sandbox` modules. `test/sandbox` (5 files) and the react, effect-ui and devtools `Sandbox*` tests passed. `whyNotRoute` is a grant probe, not a sandbox route. `check-house-style` (with `sandbox-dev-only`) exited 0 over 1217 files. |
-| 4 | SC4a / DVEXR-04: port faults run as `scriptedPort` doubles in the sealed environment, with a list and a one-click reset. | ✓ VERIFIED | `PortFaults.ts` and `FaultsSession.ts` are unchanged. `PortFaults`, `PortFaults.sealed`, `FaultsSession` and `DockModel.faults` passed. |
-| 5 | SC4b / DVEXR-04: forced states hold a question Pending or Rechecking, per question, in the sealed environment, development only. | ✓ PASSED (override) | `SandboxHolds.ts` is unchanged. The override is carried forward: holds are a question's state, not a port reply. It is an autonomous decision, not an explicit owner approval. |
-| 6 | SC4c / phase goal: port faults are refused outside development. | ✓ VERIFIED | `SandboxService`/`SandboxLive`/`SandboxOff` and the panels are unchanged. `FaultsAbsent.test.ts` passed in this run. Gate 14 check 3h is unchanged. |
-| 7 | The complete seal (INV-QD-497). | ✓ VERIFIED | `EvaluationEnvironment.ts` is unchanged. The four `*.sealed` tests passed. |
-
-**Score:** 7/7 truths verified: 6 VERIFIED and 1 PASSED (override). None are present but behaviour-unverified.
-
-### Required Artifacts
-
-| Artifact | Expected | Status | Details |
-|----------|----------|--------|---------|
-| `packages/devtools/src/model/Grants.ts` | Closed capability union, one row per capability | ✓ VERIFIED | It now has three members. `remedies` and `whoCan` behave as before |
-| `packages/devtools/src/server/DevtoolsServer.ts` | The grants each mounted only when their option is given, and in production only when also named | ✓ VERIFIED | The `whyNot` clause mirrors the existing two |
-| `packages/react/src/SandboxRead.ts` | A sandboxed suspending read never hands back a settled promise | ✓ VERIFIED | Fixed in `0cfa4499f`. Tested by `SandboxReadSuspension.test.ts` |
-| Sandbox controller, seams, banner, panels, Matrix, WhoCan, PortFaults | as in the initial verification | ✓ VERIFIED | Unchanged since `dfced7760` |
-
-### Key Link Verification
-
-| From | To | Via | Status | Details |
-|------|----|-----|--------|---------|
-| Simulator/Access/Sandbox fault controls | `#sandbox` controller | `sessions.sandbox.faults` (`FaultArming`) | WIRED | Unchanged |
-| `Matrix.ts` / `WhoCan.ts` | core `decideEach` / `decideSubjects` | sealed `evaluationEnvironment` | WIRED | Unchanged |
-| `WhoCanSession` / `MatrixSession` | `grants` store | `.whoCan` / `.remedies` only | WIRED | They do not read `whyNot` |
-| `devtoolsServer` | `whoCanRoute` | `byName.whoCan` with its own permission | WIRED | Unchanged |
-
-### Data-Flow Trace (Level 4)
-
-| Artifact | Data Variable | Source | Produces Real Data | Status |
-|----------|---------------|--------|--------------------|--------|
-| `MatrixGrid.tsx` | cells | `accessMatrix` ← core `decideEach` | Yes | ✓ FLOWING |
-| `WhoCanPanel.tsx` | rows | `whoCan` ← core `decideSubjects` | Yes | ✓ FLOWING |
-| `FaultList.tsx` | `FaultSet` | `Armable.session` = `model.faults` (development) | Yes | ✓ FLOWING (development); absent (production) |
-
-### Behavioral Spot-Checks
-
-| Behavior | Command | Result | Status |
-|----------|---------|--------|--------|
-| Grants, matrix, who-can, faults, sandbox model, server | `vitest --project devtools` on 19 files (Grants, Matrix*, WhoCan*, PortFaults*, FaultsSession, DockModel.{matrix,whoCan,faults}, Sandbox*, DevtoolsServer, DevtoolsRouteList) | 19 files, 299/299 passed | ✓ PASS |
-| Grant routes | `vitest --project http` on WhoCanRoute, WhyNotRoute, RemediesRoute, DevtoolsRoutes, DevtoolsCors | 5 files, 60/60 passed | ✓ PASS |
-| React sandbox seam and the SandboxRead fix | `vitest --project react` on SandboxRead, SandboxReadSuspension, SandboxSeam, SandboxSeamOff, SandboxSeed | 5 files, 31/31 passed | ✓ PASS |
-| Effect UI sandbox seam | `vitest --project effect-ui` on SandboxSeamLive, SandboxSeam, SandboxSeamOff, SandboxHostQuery | 4 files, 40/40 passed | ✓ PASS |
-| Island probes and production fault absence | `vitest --project devtools-ui` on Mount, Preset, dock/FaultsAbsent, test/sandbox | 8 files, 103/103 passed | ✓ PASS |
-| Typecheck | `pnpm typecheck` | rc=0, 0 errors | ✓ PASS |
-| House style | `node scripts/check-house-style.mjs` | 1217 files clean | ✓ PASS |
-| API surface | `node scripts/check-api-surface.mjs` | 1369 exports documented | ✓ PASS |
-| Mutation floor (run by the orchestrator) | read `mut126r/results2.txt`, `perfile2.log` | react rc=0, effect-ui rc=0, per-file 34/34 at 80 or above | ✓ PASS (artifact read, not re-run) |
-
-### Probe Execution
-
-Not applicable. The phase declares no `scripts/*/tests/probe-*.sh`.
-
-### Requirements Coverage
-
-| Requirement | Description | Status | Evidence |
-|-------------|-------------|--------|----------|
-| DVEXR-01 | Permissions matrix | ✓ SATISFIED | Truth 1 |
-| DVEXR-02 | Who-can behind its own permission | ✓ SATISFIED | Truth 2 |
-| DVEXR-03 | View-as, development only | ✓ SATISFIED | Truth 3 |
-| DVEXR-04 | Forced states and port faults, refused outside development | ✓ SATISFIED | Truths 4 and 6, plus truth 5 by override |
-
-No requirements are orphaned.
-
-### Anti-Patterns Found
-
-| File | Line | Pattern | Severity | Impact |
-|------|------|---------|----------|--------|
-| `packages/devtools/src/model/FaultsSession.ts` | 12-15 | The headless store's `arm` has no build condition. This is documented and on purpose, carried from the previous report | ℹ️ Info | The island reaches it only through `Armable` |
-
-There are no TBD, FIXME or XXX markers in the changed files (`Grants.ts`, `DevtoolsServer.ts`, `SandboxRead.ts`, `WhyNotRoute.ts`, `DevtoolsRoutes.ts`).
-
-### Advisory (New Scope, Unevidenced)
-
-None.
-
-### Human Verification Required
-
-None.
-
-The override on truth 5 remains an autonomous decision, not an explicit owner approval.
-
-### Gaps Summary
-
-There are no gaps.
-
-- The why-not grant is additive. It does not change how the remedies or who-can grants gate the matrix's directory, who-can's answers or remedies, and grants play no part in staleness.
-- The development-only sandbox, faults and holds did not change.
-- The SandboxRead fix is correct and covered by a test.
+The 2026-12-11 report recorded "Human Verification Required: None." and no deferred items.
 
 ---
 
-_Verified: 2026-12-11T01:05:00Z_
+_Verified: 2026-12-16T09:50:00Z_
 _Verifier: Claude (gsd-verifier)_

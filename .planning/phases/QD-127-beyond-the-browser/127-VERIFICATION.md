@@ -1,6 +1,6 @@
 ---
 phase: QD-127-beyond-the-browser
-verified: 2026-12-14T00:02:13Z
+verified: 2026-12-16T09:45:45Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -336,13 +336,19 @@ covered_files:
   - "scripts/lib/typescript-server-child.mjs"
   - "scripts/surface-diff.mjs"
   - "stryker.http.mjs"
-covered_digest: "v4:sha256:d9d5b1c0f5f1234904cf3af2580a4a5d420c76095ad4ff754cbd5cd68bd05393"
+covered_digest: "v4:sha256:2ed1b103757a69e0ea32fbcc1c4fd304142233aa472309e491dd4169345d8060"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: passed
   previous_score: 5/5
-  reason: "verification.status read stale: covered files changed in 3cdd2351d, 834c44638 and 4c01647e6 after the 2026-12-13 report"
+  reason: "verification.status read stale: phase 128 (verification) changed 33 covered files after the 2026-12-14 report (128-reverify.md, QD-127 section); re-verified 2026-12-16"
+  phase: QD-128-verification
+  date: 2026-12-16
+  owner_approved_changes:
+    - "item 1 (2026-12-14): one description carrier; the trace copy button and the cause and id cells carry aria-describedby and no title"
+    - "item 9 (2026-12-15): sentence-case dock button labels, words in dockText"
+    - "item 10 (2026-12-16): cliText.refusals.redirected, cliText.startup.headersLine and cliText.startup.headerFlag each end with a one-clause fix"
   gaps_closed: []
   gaps_remaining: []
   regressions: []
@@ -361,19 +367,25 @@ human_verification:
 # Phase 127: Beyond the browser Verification Report
 
 **Phase Goal:** The same models serve a terminal, an agent and Effect's own tools, and none of them can see more than the browser could.
-**Verified:** 2026-12-14T00:02:13Z
-**Status:** passed. The three human-verification items were run by the owner on 2026-12-14 and answered "all good" (see Human Validation below).
-**Re-verification:** Yes. The 2026-12-13 report (passed, 5/5) read stale because three commits changed covered files after it was written. This report re-checks those changes against every success criterion and requirement and refreshes the fingerprint.
+**Verified:** 2026-12-16T09:45:45Z
+**Status:** passed. The three human-verification items were run by the owner on 2026-12-14 and answered "all good" (see Human Validation below). Nothing phase 128 changed reopens them: see "Human verification history" below.
+**Re-verification:** Yes, after phase 128 (verification), on 2026-12-16. The 2026-12-14 report (passed, 5/5) read stale because phase 128 changed 33 of its 332 covered files. Each change was read against every success criterion and requirement, the affected tests were re-run at HEAD (`fe8db0945`), and the fingerprint was refreshed. The covered-file list is unchanged.
 
 ## What changed since the previous report
 
-| Commit | Files | Effect on the phase |
-|--------|-------|---------------------|
-| 3cdd2351d | `packages/http/test/DevtoolsCors.test.ts` (+39 test lines), `stryker.http.mjs` (exports `perFileFloor = ["packages/http/src/DevtoolsCors.ts"]` with the ten equivalent survivors explained), `scripts/check-mutation-files.mjs` (`EXPECTED_FLOOR` row), `spec/process/definitions-of-done.md` | Test-only and gate-only. No source line in `packages/*/src` changed. It closes the one out-of-scope item the previous report named: `DevtoolsCors.ts` went from 70.83 (not floored) to 89.58, now held at the per-file floor. Strengthens truth 2/3's CORS boundary, weakens nothing. |
-| 834c44638 | Effect UI newsroom: `src/domain/devtools.ts` (`readWhyNot`, `canReadWhyNot` = `allOf(devtools:read, devtools:whyNot)`), `src/domain/users.ts` (the editor gains `devtools:whyNot`), `src/server/app.ts` (`whyNot: { permission, policy }` passed to `devtoolsServer`), `test/devtools-routes.test.ts`, README | Example configuration only. It mounts `/__why-not` with a policy stricter than the dock's own read, so only the editor passes, and production mounts no route (404). The grant model of truth 3 (why-not under its own grant, the upstream is the authority) is exercised by a real host rather than changed. |
-| 4c01647e6 | Next newsroom: `permissions.ts`, `policies.ts`, `roles.ts` (ChiefEditor gains `devtools:whyNot`), `server/layer.ts` (`whyNot` preset option), `test/devtools-routes.test.ts`, README | Same as above for the Next host: Hakim 204 with `cache-control: private, no-store`, Leila and Yasmine 403. |
+Every covered-file change since the 2026-12-14 report is a phase-128 commit (base `7931441274f9`, nothing between the report's commit `cc94d87cc` and that base touched a covered file). Grouped by effect:
 
-None of the three touches `packages/cli`, `packages/devtools`, `packages/devtools-ui`, `packages/http/src` or `packages/core`, so no criterion's implementation moved. Both example grants only narrow who may read the why-not route. Neither widens what a terminal or an agent can see past the browser, which is the phase goal's limit.
+| Change | Files | Commits | Effect on the phase |
+|--------|-------|---------|---------------------|
+| CLI refusals name their fix (owner approval 10) | `packages/devtools/src/model/CliText.ts` (three sentences), `packages/devtools/test/model/CliText.test.ts`, `packages/cli/test/Credentials.test.ts`, `packages/cli/test/Upstream.test.ts` | d38c889c5 | `refusals.redirected`, `startup.headersLine` and `startup.headerFlag` each gain one clause naming the fix. The refusals still fire on the same inputs and still name only a line number or position, never header text (`headerFlag.length === 1` still pinned). `CredentialOnArgv` and `DuplicateCredential` are unchanged. Truth 1's "never from argv" holds. |
+| One description carrier (owner approval 1) | `dock/Log.tsx` (id, cause and erased cells), `dock/panels/Inspector.tsx` (trace copy button), `dock/Shell.tsx` (Lens), and the tests `CauseColumn.test.ts`, `TraceChip.test.tsx`, `CommandJoin.test.ts` | ed397d52e, c4156733b and others in 128-27 | The trace chip's copy button and the cause cell keep `aria-describedby` with the same hidden sentence (`dockText.joins.copyTraceDescription`, `caused by Command test/Publish (/Article)`) and drop the duplicate `title`. The chip still copies, and the cause still joins. The tests now pin the description and the absence of `title`. |
+| Dock words move into `dockText`, with sentence-case labels (owner approval 9) | `state/StatusStrip.ts`, `state/LogRow.ts`, `state/InspectorView.ts`, `state/WhyNotView.ts`, `state/Words.ts`, `Options.ts`, `dock/*`, `packages/devtools/src/model/DockText.ts`, `DockText.test.ts`, `LogRow.test.ts` | ed397d52e, c4156733b, 6a012f36a | Words only. The strip's `upstreams` item is untouched (`upstreamsItem`, `cliText.upstreamsStrip`/`upstreamsDescription`, `Muted`, two or more labels only). `dockText.strip.stream.connected` is still `stream · connected`. `countsLine` now groups thousands. |
+| Focus on first commit | `src/Mount.ts` | dbc6b9dda, 5172209e1 | `IslandInput.committed` is a `Deferred`, and focus waits on it in the run's scope instead of counting frames. `#joins` and `upstreams` are still read as before. |
+| Panel scroller and styles | `styles/Stylesheet.ts`, `dock/Shell.tsx` | 2cb659455, 008874f82 | Layout and focus-ring room only. No CSSOM rule changed (§13b). |
+| Build sentinel `--development` mode | `scripts/check-bundle-sentinel.mjs` | phase 128 | Additive. Without the flag, the production rules (renderer behind a dynamic import, no `qadi-sandbox-live` and no `qadi-joins-live`) run unchanged, and `build:island` still calls it without the flag. The self-check passes. |
+| House-style rules | `scripts/check-house-style.mjs` | phase 128 | New rules for panel words, renderer sinks and e2e waits, plus their plants. `CLI_BIN_BUDGET`, `cli-imports` and the CLI's policy-walk scope are unchanged. Exit 0 at HEAD. |
+| DockModel comment and test title | `DockModel.ts` (doc comment: configure is fifteen steps), `DockModel.listeners.test.ts` (DL22 title) | phase 128 | Comment and title only. |
+| e2e and README | `examples/effect-ui-newsroom/e2e/{cli-devtools,dev/joins,devtools}.spec.ts`, `e2e/support/QadiProcess.ts`, `package.json`, README; `examples/plain-page/e2e/production.spec.ts`; `packages/cli/README.md` | 3394eaf61, 3937f6134, d0a774719, fc51eb227, 2ee3483c2, 20f1c0df2, 06ba04b6f, 24d90031c | The specs gain keyboard journeys: every tab of the CLI-served dock, two upstreams in its strip with the production absences, and the cause cell and `caused by` line by keyboard. They also move to named waits. No assertion of a phase-127 behaviour was removed. One literal `stream · connected` is now read through `dockText`, which has the same value. The CLI README now keeps credentials off the command line, which is consistent with truth 1. Playwright was not re-run here: phase 128's final gate runs it. |
 
 ## Goal Achievement
 
@@ -381,30 +393,32 @@ None of the three touches `packages/cli`, `packages/devtools`, `packages/devtool
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | `qadi tail <url>` streams decisions with custom headers, takes a token through `Config.redacted` and never from argv, and `qadi explain <url> <decision>` prints the explanation and why-not | ✓ VERIFIED | Unchanged since the previous report (no `packages/cli` change). Credential intake: `src/Credentials.ts` `readCredentials` reads `QADI_TOKEN` and `QADI_HEADERS` with `Config.Redacted`, and every value is `Redacted` from the moment it is read. `--header` refuses credential names (`CredentialOnArgv`), and no flag takes a token. Tail: `src/Tail.ts` merges the headers into `sourceFromStream`. Explain: `src/Explain.ts` reads `inspect`/`traceView`/`whyNot` from the held record. The two newsrooms now grant `devtools:whyNot` to their editors, so `qadi explain` against either example shows the why-not section for that viewer only (owner-confirmed in the human validation). |
-| 2 | `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback, with a per-run secret and Host/Origin checks | ✓ VERIFIED | Unchanged. Listener: `bin/qadi.ts` binds the literal `127.0.0.1`, with no host option. Guards: `src/devtools/Guards.ts` (`WrongHost` 421, `WrongOrigin` 403, `WrongMethod` 405). Secret: `Secret.ts` (`SecureRandom`, `Mac.timingSafeEqual`). Proxy: the closed `PROXY_ROUTES` table in `Proxy.ts`. The upstream's own CORS, `packages/http/src/DevtoolsCors.ts`, is now held at the per-file mutation floor (89.58, `check-mutation-files` exit 0). |
-| 3 | `qadi mcp <url>` serves the 7 tools over stdio. Each output validates against a Schema. Stdout carries only JSON-RPC. Redaction is enforced at the boundary. Record content arrives in fenced, control-stripped, capped untrusted fields. Permissions are checked server-side, with who_can and why-not under their own grants. Draft tools exist only with `--dev-writes` against a development server | ✓ VERIFIED | Unchanged in `packages/cli/src/mcp`. `ToolGrant.ts` still asks the upstream's `whyNot` route, and the upstream is the authority. The new example tests pin that authority at both hosts: Effect UI editor 204, auditor/reporter/reader 403, production 404; Next Hakim 204 (`private, no-store`), Leila/Yasmine 403. Both re-run here and pass. |
-| 4 | `@qadi/cli` ships as a package: runtime-neutral `src`, the bin's `node:http` under a budget row, Node `>=22.19.0`, gate 14 checks the bin and the island asset, ADR-QD-049 amended, and gate 12's CLI absence claims retired | ✓ VERIFIED | Unchanged. `engines.node >=22.19.0`, `CLI_BIN_BUDGET = { "packages/cli/bin/qadi.ts": 1 }`, check 3l of `scripts/check-package-install.mjs`, ADR-QD-049 rev 1.1, CCR-QD-576. The only gate-script change since (`check-mutation-files.mjs`, one `EXPECTED_FLOOR` row) is additive. |
-| 5 | A decision's trace-id chip copies and identifies its trace for Effect DevTools (development only), proven to be the same trace. In an Effect UI host, a decision shows its causing command, joined through a `MessageLog` fanout by trace id | ✓ VERIFIED | Unchanged (no `devtools-ui`, `devtools` or `EffectDevtools.ts` change). `state/TraceChip.ts`, `#joins` → `JoinsLive` under `development` only, `TimeTravelLive.ts` `MessageLog.fanoutAll([log, commandLog.log])`, and `EffectDevtoolsTrace.test.ts`, which proves it is the same trace. The owner found a copied trace id in the Effect DevTools extension's Tracer (human validation 1). |
+| 1 | `qadi tail <url>` streams decisions with custom headers, takes a token through `Config.redacted` and never from argv, and `qadi explain <url> <decision>` prints the explanation and why-not | ✓ VERIFIED | `packages/cli/src` is unchanged since the previous report. `Credentials.ts` reads `QADI_TOKEN`/`QADI_HEADERS` as `Redacted`. `--header` refuses credential names (`CredentialOnArgv`, sentence unchanged). Owner approval 10 changed only the wording of three refusal sentences, and their triggers and redaction are unchanged. `Credentials.test.ts` and `Upstream.test.ts` pin the new sentences. Whole cli project: 43 files, 839 passed at HEAD. |
+| 2 | `qadi devtools <url…>` serves the pre-bundled island locally and proxies one or more streams with headers, bound to loopback, with a per-run secret and Host/Origin checks | ✓ VERIFIED | `bin/qadi.ts` still binds the literal `127.0.0.1` (lines 44–45), and `Guards.ts`, `Secret.ts` and `Proxy.ts` are unchanged. The served page's strip still draws `upstreams` for two or more labels (`StatusStrip.ts:195-201`), which the new e2e `cli-devtools.spec.ts` (20f1c0df2) now reaches by keyboard. `build:island` still runs the production sentinel. `StatusStrip.test.ts` and `Options.test.ts` pass. |
+| 3 | `qadi mcp <url>` serves the 7 tools over stdio. Each output validates against a Schema. Stdout carries only JSON-RPC. Redaction is enforced at the boundary. Record content arrives in fenced, control-stripped, capped untrusted fields. Permissions are checked server-side, with who_can and why-not under their own grants. Draft tools exist only with `--dev-writes` against a development server | ✓ VERIFIED | `packages/cli/src/mcp` and `packages/http/src` are unchanged. The cli project (ToolList, McpRedaction, Stdout, Mode, ToolGrant, Seal, the spawned McpStdio) passes 839/839. The devtools agreement corpus, including its `mcp` member, passes. The newsroom's `devtools-routes.test.ts` passes (editor 204, others 403, production 404). |
+| 4 | `@qadi/cli` ships as a package: runtime-neutral `src`, the bin's `node:http` under a budget row, Node `>=22.19.0`, gate 14 checks the bin and the island asset, ADR-QD-049 amended, and gate 12's CLI absence claims retired | ✓ VERIFIED | `engines.node >=22.19.0` (`packages/cli/package.json:63`), `CLI_BIN_BUDGET = { "packages/cli/bin/qadi.ts": 1 }` (`check-house-style.mjs:5257`), and `node scripts/check-house-style.mjs` exits 0 (1352 files clean). `check-package-install.mjs` is unchanged since the previous report. Gate 14 was not run here, by the brief, because phase 128's final gate runs it. |
+| 5 | A decision's trace-id chip copies and identifies its trace for Effect DevTools (development only), proven to be the same trace. In an Effect UI host, a decision shows its causing command, joined through a `MessageLog` fanout by trace id | ✓ VERIFIED | `TraceChip.ts`, `joins/*`, `TimeTravelLive.ts` and `CommandIndex.ts` are unchanged. `Inspector.tsx`'s copy button keeps its action and its hidden description and drops only `title` (owner approval 1). `TraceChip.test.tsx`, `CauseColumn.test.ts`, `CommandJoin.test.ts` (the description is read through `aria-describedby`), `Joins.test.ts`, `JoinsOff.test.ts` and `CommandIndex.test.ts` pass (13 files, 196). `EffectDevtoolsTrace.test.ts` and `CommandTrace.test.ts` pass (newsroom, 3 files, 15). The production sentinel still refuses `qadi-joins-live`. |
 
 **Score:** 5/5 truths verified (0 present, behavior-unverified)
 
-Note on wording: ROADMAP SC5 and DVJOIN-01 say "copies and identifies". This is the amended wording (CONTEXT owner-flag resolution 5), because effect 4.2.0's DevTools protocol cannot open a trace. The built chip claims nothing more than that.
+Note on wording: ROADMAP SC5 and DVJOIN-01 say "copies and identifies". This is the amended wording (CONTEXT owner-flag resolution 5), because effect 4.2.0's DevTools protocol cannot open a trace. The built chip claims nothing more than that. The earlier report's chip description was "mirrored in its title". Under owner approval 1 it is now carried once, by `aria-describedby`, and the behaviour (copy, identify, development only) holds.
 
 ### Required Artifacts
 
-Unchanged from the previous report. `verify.artifacts` passed across all 38 plans, with one exception: plan 17's `packages/cli/island/IslandConfig.ts` moved to `packages/cli/src/IslandContract.ts`, a rename that gives the proxy and the page one shared definition (AGENTS §13c). The three new commits add no plan artifact and remove none. Every path in `covered_files` exists (checked before fingerprinting).
+Unchanged from the 2026-12-13 report. `verify.artifacts` passed across all 38 plans, except plan 17's `packages/cli/island/IslandConfig.ts`, which was renamed to `packages/cli/src/IslandContract.ts` (AGENTS §13c). Phase 128 added no plan artifact and removed none. All 332 `covered_files` exist (checked before fingerprinting), and the fingerprint command returned the same list.
 
 ### Key Link Verification
 
-Unchanged. The three commits touch no import in the linked modules. One new example-level link was checked:
-
 | From | To | Via | Status |
 |------|----|-----|--------|
-| examples/effect-ui-newsroom/src/server/app.ts | `devtoolsServer` `whyNot` option | `{ permission: readWhyNot, policy: canReadWhyNot }` | WIRED (204/403/404 test) |
-| examples/nextjs-newsroom/src/server/layer.ts | `devtoolsServer` `whyNot` option | `{ permission: readWhyNot, policy: canReadWhyNot }` | WIRED (204/403 test) |
+| `devtools-ui/src/Mount.ts` | `#joins` → `JoinsLive` / `JoinsOff` | package `imports` condition (`package.json:49`) | WIRED (Joins, JoinsOff tests) |
+| `devtools-ui/src/state/StatusStrip.ts` | `cliText.upstreamsStrip` / `upstreamsDescription` | `upstreamsItem(StripInput.upstreams)` | WIRED (StatusStrip test; e2e 20f1c0df2) |
+| `devtools-ui/src/dock/panels/Inspector.tsx` `TraceChipRow` | `state/TraceChip.ts` + `src/Clipboard.ts` | `aria-describedby` hidden span; `copy` handler | WIRED (TraceChip.test.tsx) |
+| `devtools-ui/src/dock/Log.tsx` cause cell | `state/CauseView.ts` via joins | `Cell column="cause" describedBy` | WIRED (CauseColumn, CommandJoin tests) |
+| `packages/cli/package.json` `build:island` | `scripts/check-bundle-sentinel.mjs island-dist` | production mode (no `--development`) | WIRED |
+| examples' `devtoolsServer` `whyNot` option | `{ permission: readWhyNot, policy: canReadWhyNot }` | unchanged | WIRED (204/403/404 test) |
 
-The earlier link table (bin → Program/ExitCode/Listener, Tail → `sourceFromStream`, Proxy → `devtoolsPath`, Server → Mode/McpRedaction/Toolkits, TimeTravelLive → CommandIndex, Mount → `#joins`, island/main → `mountDevtools`, and the rest) stands as written on 2026-12-13.
+The earlier link table (bin → Program/ExitCode/Listener, Tail → `sourceFromStream`, Proxy → `devtoolsPath`, Server → Mode/McpRedaction/Toolkits, TimeTravelLive → CommandIndex, island/main → `mountDevtools`) touches no file phase 128 changed and stands as written.
 
 ### Data-Flow Trace (Level 4)
 
@@ -412,44 +426,45 @@ The earlier link table (bin → Program/ExitCode/Listener, Tail → `sourceFromS
 |----------|------|--------|-----------|--------|
 | `qadi tail` lines | decision records | `sourceFromStream` over the upstream's SSE and backlog | yes, the fixture upstream serves a real `devtoolsServer` | ✓ FLOWING |
 | MCP tool answers | records, why-not, who-can | upstream routes through `Upstream.ts`, then `projected` | yes (FixtureUpstream, counting-upstream seal) | ✓ FLOWING |
-| Example why-not route | 204/403 | `devtoolsServer` `whyNot` option evaluated per request | yes, both newsrooms' route tests | ✓ FLOWING |
-| Cause column | CommandIndex | `MessageLog.fanoutAll` in TimeTravelLive | yes, e2e joins.spec | ✓ FLOWING |
+| Served dock's upstreams item | labels | `MountDevtoolsOptions.upstreams` → mount store → `StripInput.upstreams` | yes, CLI config route; e2e two-upstream spec | ✓ FLOWING |
+| Cause column | CommandIndex | `MessageLog.fanoutAll` in TimeTravelLive | yes, CommandJoin test, e2e joins.spec | ✓ FLOWING |
 | Trace chip | `traceId` | record's `traceId` = `qadi.evaluate` span | yes, EffectDevtoolsTrace test | ✓ FLOWING |
 
-### Behavioral Spot-Checks
+### Behavioral Spot-Checks (run 2026-12-16 at HEAD `fe8db0945`)
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| `@qadi/http` after the DevtoolsCors tests (CORS, why-not route, route address, routes) | `pnpm exec vitest run --maxWorkers=6 --project http < /dev/null` | 23 files, 430 passed | ✓ PASS (re-run 2026-12-14) |
-| Effect UI newsroom why-not route: editor 204, auditor/reporter/reader 403, production 404 | `cd examples/effect-ui-newsroom && pnpm exec vitest run test/devtools-routes.test.ts --maxWorkers=6 < /dev/null` | 1 file, 10 passed | ✓ PASS (re-run 2026-12-14) |
-| Next newsroom why-not route: Hakim 204 `private, no-store`, Leila/Yasmine 403 | `cd examples/nextjs-newsroom && pnpm exec vitest run test/devtools-routes.test.ts --maxWorkers=6 < /dev/null` | 1 file, 5 passed | ✓ PASS (re-run 2026-12-14) |
-| DevtoolsCors per-file floor | `node scripts/check-mutation-files.mjs` | `89.58 86 detected 10 undetected packages/http/src/DevtoolsCors.ts`; 69 files in 6 suites at 80 or more; exit 0 | ✓ PASS (re-run 2026-12-14, reads the stored Stryker report) |
-| Whole cli project, joins, trace | earlier report's runs (cli 43 files 839 passed; devtools 74; devtools-ui 32 + 21; newsroom trace 5) | no covered `packages/cli`, `devtools`, `devtools-ui` file changed since | ✓ PASS (carried, regression-checked by diff) |
-| Full gate, e2e, mutation | `/private/tmp/claude-502/qadi-v116-kit/127-regression.md` (HEAD 8fa854d76), plus the commit messages' e2e (Effect UI 71, Next 49 on throwaway 3299/3298) | every `pnpm check` step exited 0 | ✓ PASS (evidence, not re-run) |
+| Whole cli project: credentials, refusals, tail, explain, devtools serve/proxy/guards/secret, MCP tools, spawned bin | `pnpm exec vitest run --maxWorkers=6 --project cli < /dev/null` | 43 files, 839 passed | ✓ PASS |
+| Joins, trace chip, cause column, strip, mount, options, preset | `pnpm exec vitest run --maxWorkers=6 --project devtools-ui` on CauseColumn, TraceChip, CommandJoin, CommandIndex, joins/, CauseView, LogRow, StatusStrip, TraceChip (state), Mount, Options, Preset | 13 files, 196 passed | ✓ PASS |
+| cliText, dockText, CommandIndex, DockModel joins and listeners, agreement (mcp member), grants, server | `pnpm exec vitest run --maxWorkers=6 --project devtools` on those paths | 10 files, 259 passed | ✓ PASS |
+| Effect DevTools same trace, Command trace, why-not route grants | `cd examples/effect-ui-newsroom && pnpm exec vitest run test/CommandTrace.test.ts test/EffectDevtoolsTrace.test.ts test/devtools-routes.test.ts --maxWorkers=6 < /dev/null` | 3 files, 15 passed | ✓ PASS |
+| House style (CLI_BIN_BUDGET, cli-imports, policy-walk incl. `packages/cli/src`) | `node scripts/check-house-style.mjs` | `1352 file(s) clean`, exit 0 | ✓ PASS |
+| Bundle sentinel self-check | `node scripts/check-bundle-sentinel.mjs` | self-check passed, then usage exit 1 (no dist given, as expected) | ✓ PASS |
+| Playwright, gate 14, Stryker | not run (brief) | phase 128's final gate runs them | ? SKIP (by brief) |
 
 ### Probe Execution
 
-Step 7c: the phase declares no `scripts/*/tests/probe-*.sh`. The gate-14 checks the plans call probes are part of `pnpm spec:package`, which exited 0 in the regression run.
+Step 7c: the phase declares no `scripts/*/tests/probe-*.sh`. The gate-14 checks the plans call probes are part of `pnpm spec:package`, which phase 128's final gate runs.
 
 ### Requirements Coverage
 
 | Requirement | Description | Status | Evidence |
 |-------------|-------------|--------|----------|
-| DVCLI-01 | tail, headers, token via Config, never argv | ✓ SATISFIED | Truth 1 |
-| DVCLI-02 | explain prints explanation and why-not | ✓ SATISFIED | Truth 1; both examples now grant why-not to their editors |
+| DVCLI-01 | tail, headers, token via Config, never argv | ✓ SATISFIED | Truth 1. The three refusal sentences now end with their fix (owner approval 10). |
+| DVCLI-02 | explain prints explanation and why-not | ✓ SATISFIED | Truth 1. Both examples grant why-not to their editors. |
 | DVCLI-03 | devtools: served island, proxy, loopback, secret, Host/Origin | ✓ SATISFIED | Truth 2 |
 | DVCLI-04 | runtime-neutral src, bin budget, Node floor, gate 14, ADR-QD-049, gate 12 | ✓ SATISFIED | Truth 4 |
 | DVMCP-01 | 7 tools over stdio, schemas, stdout only JSON-RPC | ✓ SATISFIED | Truth 3 |
-| DVMCP-02 | redaction boundary, untrusted fields, server-side grants | ✓ SATISFIED | Truth 3; the new route tests pin the server-side why-not grant at both hosts |
+| DVMCP-02 | redaction boundary, untrusted fields, server-side grants | ✓ SATISFIED | Truth 3 |
 | DVMCP-03 | draft tools only with --dev-writes against development | ✓ SATISFIED | Truth 3 |
-| DVJOIN-01 | trace chip copies/identifies, same trace, development only | ✓ SATISFIED | Truth 5 |
+| DVJOIN-01 | trace chip copies/identifies, same trace, development only | ✓ SATISFIED | Truth 5. The description is carried once, by `aria-describedby` (owner approval 1). |
 | DVJOIN-02 | Effect UI host shows causing command via MessageLog fanout | ✓ SATISFIED | Truth 5 |
 
-No orphaned requirements. REQUIREMENTS.md was marked complete by the orchestrator in 87a38c1bd. This verifier did not edit it.
+No orphaned requirements. This verifier did not edit REQUIREMENTS.md.
 
 ### Anti-Patterns Found
 
-None. The lines the three commits add hold no `TBD`, `FIXME`, `XXX`, `TODO`, `HACK` or placeholder text. The example additions follow the existing `remedies`/`whoCan` pattern (a `labeled` `allOf` policy beside its permission). The previous report's one out-of-scope note, `DevtoolsCors.ts` at mutation 70.83 and not floored, is closed by 3cdd2351d (89.58, floored), and the file is now in `covered_files`.
+None blocking. The phase-128 lines in the moved files hold no unreferenced `TBD`, `FIXME` or `XXX`. The moved tests carry the required "owner-approved expectation change (2026-12-16, item 10)" comment where an expectation changed.
 
 ### Human Verification Required
 
@@ -470,13 +485,26 @@ None. The lines the three commits add hold no `TBD`, `FIXME`, `XXX`, `TODO`, `HA
 
 All three were run by the owner on 2026-12-14 (Human Validation, below).
 
+**Human verification history (2026-12-16):** Phase 128 does not reopen any of the three. Item 1 is behaviourally untouched: the trace id, the chip's action and `EffectDevtoolsTrace.test.ts` are unchanged and pass. Item 3 is untouched: no `packages/cli/src/mcp` change. For item 2, the terminal ANSI output and the upstreams item are unchanged. The chip and the cause cell lost only their hover `title` (owner approval 1), and the dock's look was re-judged across hosts in phase 128's own UI review and keyboard journeys (128-21, 128-22).
+
 ### Gaps Summary
 
-No gaps. The three commits since the 2026-12-13 report are test, gate and example-configuration changes. None touches the source of `@qadi/cli`, `@qadi/devtools`, `@qadi/devtools-ui` or `@qadi/core`. One adds mutation tests and floors the one http file that was below the per-file floor. The other two grant `devtools:whyNot` to each newsroom's editor behind a policy stricter than the dock's read, which narrows rather than widens what a terminal or agent may see. The http project and both examples' route tests pass at HEAD, and the mutation-files check exits 0. Every success criterion and all nine requirements stand as verified.
+No gaps. Phase 128 changed 33 covered files. None of them changes the source of `packages/cli/src`, `packages/cli/bin`, `packages/http/src`, the joins, the trace chip's model or `TimeTravelLive`. The changes are:
+
+- three CLI refusal sentences that now end with their fix (owner approval 10)
+- the dock's description carrier, where `title` is dropped and `aria-describedby` is kept (owner approval 1)
+- dock words moved into `dockText`, with sentence-case labels (owner approval 9)
+- focus that waits on the first commit
+- styling
+- an additive `--development` mode for the bundle sentinel
+- new house-style rules
+- e2e specs that only add journeys
+
+Each owner-approved wording change leaves the behaviour its truth names intact. All five success criteria and all nine requirements still hold. The targeted test runs (cli 839, devtools-ui 196, devtools 259, newsroom 15) and the house-style gate pass at HEAD.
 
 ---
 
-_Verified: 2026-12-14T00:02:13Z_
+_Verified: 2026-12-16T09:45:45Z_
 _Verifier: Claude (gsd-verifier)_
 
 ## Human Validation (2026-12-14)
