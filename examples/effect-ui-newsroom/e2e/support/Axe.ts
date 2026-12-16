@@ -7,9 +7,8 @@
  * background gradient measured from the drawn pixels, and the node scrolled into view and scanned there) and the same
  * `scanBoth`. Only the dock's host differs: the newsroom's dock is the island `devtoolsMount` draws into the element the app
  * renders as `[data-testid="devtools-host"]`, or in development beside the app as `[data-testid="devtools-apart-host"]`. The
- * lens overlay's and the sandbox banner's hosts are the island's own, on `body`. One reading is added to the copy: a row of
- * `INCOMPLETE_ACCEPTED` is matched against the element axe names as well as against axe's selector for it
- * (`elementsMatching`).
+ * lens overlay's and the sandbox banner's hosts are the island's own, on `body`. The two copies' judging (the sections between
+ * `qadi-axe-judge` markers) is byte-identical, and `check-house-style.mjs` (`axe-judge-copies`) fails when they differ.
  *
  * `AxeBuilder.include({ fromShadowDom })` names a host and then a selector inside its open root, so the scan reads the
  * island and never the page around it. The rule set and the scope are the whole claim and neither is narrowed to make a state
@@ -26,6 +25,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+// qadi-axe-judge:begin — the judging below is byte-identical in the plain page and the Effect UI newsroom (`check-house-style.mjs`, axe-judge-copies)
 export const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 /**
@@ -40,17 +40,41 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
   readonly rule: string;
   readonly target: string;
   readonly summary: RegExp;
+  /** Accepted only for a node that is not wholly clear (`obscuredIn`): one wholly in view is measured, never accepted by this row. */
+  readonly unclear?: true;
   readonly reason: string;
 }> = [
   {
     rule: "color-contrast",
     target: '[role="gridcell"]',
-    summary: /partially obscured|overlapped|too short/,
+    summary: /partially obscured|overlapped/,
     reason:
       "A body row is absolutely positioned inside a scrolled rowgroup, so axe cannot resolve the background of a row whose box lies " +
-      "outside the visible part of it and reports it overlapped or partially obscured, and it will not judge the one- or two-digit " +
-      "milliseconds text. The dock's colour pairs, in both schemes, are computed from its tokens by " +
-      "`packages/devtools-ui/test/styles/theme.contrast.test.ts`, and the rows in view are decided by this same scan.",
+      "outside the visible part of it and reports it overlapped or partially obscured. The dock's colour pairs, in both schemes, are " +
+      "computed from its tokens by `packages/devtools-ui/test/styles/theme.contrast.test.ts`, and the rows in view are decided by this " +
+      "same scan.",
+  },
+  {
+    rule: "color-contrast",
+    target: '[role="gridcell"]',
+    summary: /too short to determine/,
+    unclear: true,
+    reason:
+      "The case of the gridcell row above for the one- or two-digit milliseconds text, which axe will not judge and words as too " +
+      "short rather than as obscured. It is accepted only for a cell that is not wholly clear (`obscuredIn`: cut by the grid's client " +
+      "box, or covered at a sampled point by the sticky header, measured 2026-12-16 on rows 31 to 39 of the Log); a cell wholly in " +
+      "view is measured from the drawn pixels like any other undecided text and fails below its ratio.",
+  },
+  {
+    rule: "color-contrast",
+    target: 'div[aria-describedby="log-title-',
+    summary: /partially obscured|overlapped/,
+    reason:
+      "A described cell of a body row (its id or its cause), the case of the gridcell row above: axe names a cell that carries an " +
+      "`aria-describedby` by that attribute, not by its role (measured 2026-12-15, J-LOG's segments test on Deny: the id cell of " +
+      "row 1,427, which carries a trace, at y 346 to 364, wholly above the grid's client box at y 533 to 677). The grid is never scrolled by this scan, because " +
+      "scrolling it moves the log's own position; the colour pairs are computed by `theme.contrast.test.ts`, and a row in view is " +
+      "decided by this same scan.",
   },
   {
     rule: "color-contrast",
@@ -78,15 +102,6 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
   },
   {
     rule: "color-contrast",
-    target: ".qd-node-mark",
-    summary: /too short to determine/,
-    reason:
-      "The same status mark as the row above, a one-character glyph, which axe reads as too short to be text rather than as no " +
-      "text (measured 2026-12-14: the dot of a requirement not reached, 7 by 14 px, wholly inside the Inspector's scroller and " +
-      "hit as itself at its points in view); its tone is a token colour whose pairs `theme.contrast.test.ts` computes.",
-  },
-  {
-    rule: "color-contrast",
     target: '.qd-changed-change > span[aria-hidden="true"]',
     summary: /only non-text characters/,
     reason:
@@ -105,40 +120,6 @@ export const INCOMPLETE_ACCEPTED: ReadonlyArray<{
       "position; the tag's colour pair is computed by `theme.contrast.test.ts`, and a row in view is decided by this same scan.",
   },
 ];
-
-/**
- * For each node, whether the element axe judged matches each row's `target`, in the order of `INCOMPLETE_ACCEPTED`.
- *
- * axe names a node by whichever selector it finds unique, so the same element can be reported under different selectors: in the
- * newsroom a Log id or cause cell is reported as `div[aria-describedby="…"]` (measured 2026-12-14: `role="gridcell"`,
- * `.qd-col-id` and `.qd-col-cause`, their rows above the grid's client box), where the plain page's reports carry
- * `[role="gridcell"]`. A row is about the element it names, so it is matched against that element as well as against axe's words
- * for it. The element is axe's own copy of the node as it judged it (`node.html`), parsed alone, and not the live page: the
- * newsroom's page asks a decision every two seconds, and a new Log row can move the grid's window between axe's reading and this
- * one, so a live lookup would read another state. Parsed alone, the element has no parent, so a row whose target needs one
- * (a combinator) is matched by axe's selector only.
- */
-const elementsMatching = (page: Page, nodes: ReadonlyArray<{ readonly html: string }>): Promise<ReadonlyArray<ReadonlyArray<boolean>>> =>
-  nodes.length === 0
-    ? Promise.resolve([])
-    : page.evaluate(
-        ({ all, rows }) =>
-          all.map((html) => {
-            const parsed = document.createElement("template");
-            // Without its `style` attributes, which no row names: parsing one is a `style-src-attr` violation on a page served under
-            // `style-src 'self'` (the CLI-served page), in any document of the page, and the scan must raise none of its own.
-            parsed.innerHTML = html.replace(/\sstyle="[^"]*"/g, "");
-            const element = parsed.content.firstElementChild;
-            return rows.map((row) => {
-              try {
-                return element !== null && element.matches(row);
-              } catch {
-                return false;
-              }
-            });
-          }),
-        { all: nodes.map((node) => node.html), rows: INCOMPLETE_ACCEPTED.map((row) => row.target) },
-      );
 
 /**
  * Text over a background gradient, decided by measuring it and never by naming a selector (owner decision, 2026-12-14, item 4).
@@ -359,7 +340,7 @@ const selectorsOf = (target: ReadonlyArray<unknown>): ReadonlyArray<string> =>
  * Measures, in the page, whether each target (one selector per shadow level, as axe reports it) is a node a scroll edge
  * cuts and nothing overlaps. A target that cannot be resolved is not accepted.
  */
-const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+export const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
   page.evaluate((all) => {
     const resolve = (selectors: ReadonlyArray<string>): Element | null => {
       let scope: Document | ShadowRoot | null = document;
@@ -435,6 +416,70 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
 
 
 /**
+ * Whether each target (one selector per shadow level) is a node that is not wholly clear: its box reaches past the client box of
+ * a scrolling ancestor or the viewport, or at one of nine points across it the element a person would hit is neither the node,
+ * what it holds nor one of its ancestors (a sticky header over a row, a popover). Such a node has no text wholly in view to
+ * measure. A target the page no longer draws (a Log row the grid's window has moved past since axe read it) is not clear either;
+ * only a row marked `unclear` reads that, and the measurement of any other node that is gone finds no text and fails.
+ */
+export const obscuredIn = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+  page.evaluate((all) => {
+    const resolve = (selectors: ReadonlyArray<string>): Element | null => {
+      let scope: Document | ShadowRoot | null = document;
+      let found: Element | null = null;
+      for (const selector of selectors) {
+        found = scope === null ? null : scope.querySelector(selector);
+        if (found === null) return null;
+        scope = found.shadowRoot;
+      }
+      return found;
+    };
+    const parentOf = (element: Element): Element | null => {
+      if (element.parentElement !== null) return element.parentElement;
+      const root = element.getRootNode();
+      return root instanceof ShadowRoot ? root.host : null;
+    };
+    const isAncestor = (maybe: Element, element: Element): boolean => {
+      for (let up = parentOf(element); up !== null; up = parentOf(up)) if (up === maybe) return true;
+      return false;
+    };
+    const hitAt = (x: number, y: number): Element | null => {
+      let top: Element | undefined = document.elementsFromPoint(x, y)[0];
+      while (top?.shadowRoot) {
+        const inner: Element | undefined = top.shadowRoot.elementsFromPoint(x, y)[0];
+        if (inner === undefined) break;
+        top = inner;
+      }
+      return top ?? null;
+    };
+    return all.map((selectors) => {
+      const node = resolve(selectors);
+      if (node === null) return true;
+      const box = node.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) return true;
+      if (box.top < -0.5 || box.left < -0.5 || box.bottom > innerHeight + 0.5 || box.right > innerWidth + 0.5) return true;
+      for (let up = parentOf(node); up !== null; up = parentOf(up)) {
+        const style = getComputedStyle(up);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const rect = up.getBoundingClientRect();
+        const top = rect.top + up.clientTop;
+        const left = rect.left + up.clientLeft;
+        if (box.top < top - 0.5 || box.left < left - 0.5 || box.bottom > top + up.clientHeight + 0.5 || box.right > left + up.clientWidth + 0.5) return true;
+      }
+      return ![0.1, 0.5, 0.9].every((fx) =>
+        [0.1, 0.5, 0.9].every((fy) => {
+          const hit = hitAt(box.left + box.width * fx, box.top + box.height * fy);
+          return hit === null || node.contains(hit) || isAncestor(hit, node);
+        }),
+      );
+    });
+  }, targets);
+
+/** Whether a row of `INCOMPLETE_ACCEPTED` accepts a node: its rule, a fragment of its target, axe's words, and, for a row that asks, that the node is obscured. */
+const accepts = (row: (typeof INCOMPLETE_ACCEPTED)[number], rule: string, target: string, summary: string, obscured: boolean): boolean =>
+  row.rule === rule && target.includes(row.target) && row.summary.test(summary) && (row.unclear !== true || obscured);
+
+/**
  * An ancestor's box edge through a node's text, accepted by measuring it and never by naming a selector (owner decisions,
  * 2026-12-10 and 2026-12-14, item 4).
  *
@@ -450,7 +495,7 @@ const cutByScrollEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string
 const ANCESTOR_EDGE_CUT = { rule: "color-contrast", summary: /partially overlaps other elements/ } as const;
 
 /** Measures, in the page, whether each target (one selector per shadow level) is a node only a transparent ancestor's edge cuts. */
-const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
+export const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<string>>): Promise<ReadonlyArray<boolean>> =>
   page.evaluate((all) => {
     const resolve = (selectors: ReadonlyArray<string>): Element | null => {
       let scope: Document | ShadowRoot | null = document;
@@ -515,7 +560,9 @@ const cutByAncestorEdge = (page: Page, targets: ReadonlyArray<ReadonlyArray<stri
  * other elements`), because the part out of view has no drawn background to read. Such a node is not accepted: the scan scrolls it
  * into view (`scrollIntoView`, nearest edge, instantly), runs the same rules on it and on every other such node now wholly in view,
  * and puts every scroll position back. A node is decided when axe passes or fails it there; one that is still undecided, or that
- * will not come wholly into view, fails. A node inside a grid that scrolls (the log) is never scrolled to, because scrolling that
+ * will not come wholly into view, fails. axe does not read a node past the viewport's own edge at all (seen in `judges.spec.ts`:
+ * a line below the viewport is in no result, a line a scroller holds above its box inside the viewport is undecided), so this
+ * rule decides what a scroller hides inside the viewport, and a journey's steps bring the rest into view to be scanned. A node inside a grid that scrolls (the log) is never scrolled to, because scrolling that
  * grid moves the log's own position, and is left to the rows above; a node only the viewport cuts is not either, because the
  * page's scroll does not move the island.
  */
@@ -623,17 +670,12 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
       const results = batch.length === 0 ? undefined : await builder.analyze();
       for (const selectors of batch) {
         const where = selectors.join(" >> ");
-        const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly html: string; readonly failureSummary?: string | undefined }> }>) =>
+        const of = (list: ReadonlyArray<{ readonly id: string; readonly nodes: ReadonlyArray<{ readonly target: ReadonlyArray<unknown>; readonly failureSummary?: string | undefined }> }>) =>
           list.filter((rule) => rule.id === IN_VIEW.rule).flatMap((rule) => rule.nodes.filter((node) => sameTarget(node.target, selectors)));
         const failed = of(results?.violations ?? []);
-        const reported = of(results?.incomplete ?? []);
-        const rowsOf = await elementsMatching(page, reported);
-        const unaccepted = reported.filter(
-          (node, index) =>
-            !INCOMPLETE_ACCEPTED.some(
-              (row, at) =>
-                row.rule === IN_VIEW.rule && (where.includes(row.target) || rowsOf[index]?.[at] === true) && row.summary.test(node.failureSummary ?? ""),
-            ),
+        const [obscured] = await obscuredIn(page, [selectors]);
+        const unaccepted = of(results?.incomplete ?? []).filter(
+          (node) => !INCOMPLETE_ACCEPTED.some((row) => accepts(row, IN_VIEW.rule, where, node.failureSummary ?? "", obscured === true)),
         );
         // In view, an ancestor's edge through the node's text, or a gradient under it, is an undecided reading a measurement decides.
         const [edgedInView] = unaccepted.some((node) => ANCESTOR_EDGE_CUT.summary.test(node.failureSummary ?? ""))
@@ -667,6 +709,7 @@ const decidedInView = async (page: Page, nodes: ReadonlyArray<ReadonlyArray<stri
   }
   return lines;
 };
+// qadi-axe-judge:end
 
 /**
  * The dock's root: the island's host inside the element the app renders for it, then the element that holds everything in it. A
@@ -704,6 +747,7 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
     const roots = Array.from(hosts, (host) => host.shadowRoot).filter((found) => found !== null);
     await Promise.all(roots.flatMap((found) => found.getAnimations()).map((animation) => animation.finished));
   }, `${HOSTS}, ${root[0]}`);
+  // qadi-axe-judge:begin — the judging below is byte-identical in the plain page and the Effect UI newsroom (`check-house-style.mjs`, axe-judge-copies)
   const results = await new AxeBuilder({ page }).include({ fromShadowDom: [root[0], root[1]] }).withTags(TAGS).analyze();
   // A scan that checked nothing would pass vacuously.
   expect(results.passes.length, `axe checked rules in ${root.join(" >> ")}`).toBeGreaterThan(0);
@@ -712,13 +756,13 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
   );
   const undecided: string[] = [];
   for (const incomplete of results.incomplete) {
-    const rowsOf = await elementsMatching(page, incomplete.nodes);
+    const obscured = await obscuredIn(
+      page,
+      incomplete.nodes.map((node) => selectorsOf(node.target)),
+    );
     const open = incomplete.nodes.filter((node, index) => {
       const target = node.target.join(" >> ");
-      return !INCOMPLETE_ACCEPTED.some(
-        (row, at) =>
-          row.rule === incomplete.id && (target.includes(row.target) || rowsOf[index]?.[at] === true) && row.summary.test(node.failureSummary ?? ""),
-      );
+      return !INCOMPLETE_ACCEPTED.some((row) => accepts(row, incomplete.id, target, node.failureSummary ?? "", obscured[index] === true));
     });
     const cut =
       incomplete.id === SCROLL_EDGE_CUT.rule
@@ -764,6 +808,7 @@ export const violationsIn = async (page: Page, root: readonly [string, string]):
     undecided.push(...(await decidedInView(page, toDecide)));
   }
   return [...violations, ...undecided];
+  // qadi-axe-judge:end
 };
 
 /** Where {@link scanBoth} finds the dock's host when the page is not the newsroom's own. */

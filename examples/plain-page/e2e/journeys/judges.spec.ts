@@ -14,7 +14,7 @@
  */
 import { TOGGLE_CHORD, allowProbe, dock, pill } from "../dock.ts";
 import type { Page } from "@playwright/test";
-import { DOCK_ROOT, cutByAncestorEdge, cutByScrollEdge, measuredContrast, violationsIn } from "../support/Axe.ts";
+import { DOCK_ROOT, cutByAncestorEdge, cutByScrollEdge, measuredContrast, obscuredIn, violationsIn } from "../support/Axe.ts";
 import { expect, test } from "../support/Fixture.ts";
 import { startJourney } from "../support/Journey.ts";
 
@@ -224,6 +224,52 @@ test.describe("the journey judge rejects what it exists to catch (DVVER-01)", ()
     });
     const lines = await violationsIn(page, DOCK_ROOT);
     expect(lines.filter((line) => line.includes("qd-plant-far") && line.includes("in view")), lines.join("\n")).toHaveLength(1);
+  });
+
+  test("a gridcell axe words as too short is measured when it is wholly in view, and accepted by its row only when it is covered (H-WR-03)", async ({ page }) => {
+    await allowProbe(page);
+    await page.goto("/");
+    if (test.info().project.name === "development") await expect(pill(page)).toBeVisible();
+    await page.keyboard.press(TOGGLE_CHORD);
+    await expect(dock(page)).toBeVisible();
+    await page.emulateMedia({ colorScheme: "light" });
+    await dock(page).getByRole("tab", { name: /^Roles/ }).click();
+    await expect(dock(page).getByRole("tabpanel", { name: /^Roles/ })).toBeVisible();
+    // A one-character gridcell in the panel, wholly in view and in a grey close to the panel's background: axe will not judge a
+    // text this short, and the row for the Log's cells must not accept it by its role.
+    const panel = dock(page).locator(".qd-panel").first();
+    await panel.evaluate((element) => {
+      const cell = document.createElement("p");
+      cell.setAttribute("role", "gridcell");
+      cell.textContent = "1";
+      element.prepend(cell);
+    });
+    // No id: axe names a node by its id when it has one, and the row under test is the one that names a gridcell by its role.
+    const short = dock(page).locator("p[role=\"gridcell\"]");
+    const ink = (value: string): Promise<void> =>
+      short.evaluate((node, color) => {
+        if (node instanceof HTMLElement) node.style.setProperty("color", color, "important");
+      }, value);
+    const mine = (lines: ReadonlyArray<string>): ReadonlyArray<string> => lines.filter((line) => line.includes("p[role=\"gridcell\"]") && line.includes("color-contrast"));
+    await ink("#000000");
+    expect(mine(await violationsIn(page, DOCK_ROOT)), "the cell in the dock's ink").toEqual([]);
+    await ink("#e6e8ec");
+    const faint = mine(await violationsIn(page, DOCK_ROOT));
+    expect(faint, "wholly in view, the faint cell is refused by its measured ratio").toHaveLength(1);
+    expect(faint[0]).toContain("measured");
+    // Covered at its sampled points by another layer, the same cell is not wholly clear, and its row accepts it as it does a Log row
+    // under the sticky header.
+    await short.evaluate((node) => {
+      const cover = document.createElement("div");
+      cover.id = "qd-plant-cover";
+      const box = node.getBoundingClientRect();
+      for (const [name, value] of Object.entries({ position: "fixed", left: `${String(box.left - 20)}px`, top: `${String(box.top - 20)}px`, width: `${String(box.width + 40)}px`, height: `${String(box.height + 40)}px`, background: "#ffffff", "z-index": "2147483000" })) {
+        cover.style.setProperty(name, value, "important");
+      }
+      node.parentElement?.append(cover);
+    });
+    expect(await obscuredIn(page, [[DOCK_ROOT[0], "p[role=\"gridcell\"]"]]), "the covered cell is obscured").toEqual([true]);
+    expect(mine(await violationsIn(page, DOCK_ROOT)), "the covered cell is accepted by its row").toEqual([]);
   });
 
   test("finish rejects an inline style element the page's policy refuses", async ({ page }) => {
