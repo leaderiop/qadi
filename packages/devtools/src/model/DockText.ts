@@ -8,12 +8,14 @@
  * formatted in the page's own zone: which zone that is is the island's, not a reading of a record.
  *
  * Only what the Log toolbar's toggle and clear, the Log's counts line and its waiting line, the Simulator's run announcements and toolbar buttons, the Policies explorer's buttons, the Guards tab's invalidate button, the Inspector's replay button, the status strip's stream item, the Access tab's labels, the Changes tab, the mark and compare controls, the Raw JSON view, the page pause, the trace
- * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The Why not buttons and the shell labels stay with the island's views of them.
+ * columns, the Pins tab's labels, the export block's labels, the Diff view's labels, the coverage labels, the replay labels and the joins' words say is here. The Pins tab's sentences, which read model values, are `pinsText`'s, the export's are `exportTestText`'s, the diff's are `policyDiffText`'s, coverage's are `coverageText`'s and the replay's are `impactReplayText`'s. The Access tab's sentences are `matrixText`'s and `whoCanText`'s. The Inspector's sub-view labels are `subViews`'. The shell's, the Log's, the Inspector's, the Policies, Roles, Services, Guards and Simulator panels' remaining words are `panels`' (`PanelText.ts`, INV-QD-478), so the island's renderer writes no word of its own.
  */
 import type { EvaluationClock, Resource } from "@qadi/core";
 import { CausedBy } from "./CommandIndex.ts";
 import type { TimelineDiffCard } from "./TimelineDiffText.ts";
 import type { NodeStatus } from "./Inspect.ts";
+import { panelText } from "./PanelText.ts";
+import type { PanelText } from "./PanelText.ts";
 import type { Counts, Verdict } from "./Verdict.ts";
 
 /** The point a Changes explanation is taken at. */
@@ -27,6 +29,8 @@ interface CopySentences {
 }
 
 export interface DockText {
+  /** The words the shell and the panels used to spell in place, one group per panel (INV-QD-478). */
+  readonly panels: PanelText;
   /** The Log toolbar's pause toggle, which reads `Live` while the timeline follows and `Paused` while it does not, and its clear. */
   readonly log: {
     readonly live: string;
@@ -472,6 +476,7 @@ const fallback = (unshown: number): string =>
   `${unshown.toLocaleString("en-US")} ${plural(unshown, "component could", "components could")} not be shown as ${plural(unshown, "it", "they")} ${plural(unshown, "was", "were")}`;
 
 export const dockText: DockText = {
+  panels: panelText,
   log: { live: "Live", paused: "Paused", clearView: "Clear view" },
   logCounts: ({ decisions, denies, errors, orphans }) =>
     `${decisions.toLocaleString("en-US")} decisions · ${denies.toLocaleString("en-US")} denied · ${errors.toLocaleString("en-US")} errors${

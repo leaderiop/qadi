@@ -9,6 +9,7 @@
  */
 import type { ReactElement } from "react";
 import type { Obligation } from "@qadi/core";
+import { dockText } from "@qadi/devtools";
 
 /**
  * `undefined` is the top of the field lattice and means every field.
@@ -19,11 +20,11 @@ import type { Obligation } from "@qadi/core";
 export function FieldsPanel({ fields }: { readonly fields: ReadonlyArray<string> | undefined }): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-fields">
-      <div className="qd-insp-heading">visible fields</div>
+      <div className="qd-insp-heading">{dockText.panels.decision.visibleFields}</div>
       {fields === undefined ? (
-        <span data-testid="qadi-fields-all">every field</span>
+        <span data-testid="qadi-fields-all">{dockText.panels.decision.everyField}</span>
       ) : fields.length === 0 ? (
-        <span data-testid="qadi-fields-none">no fields</span>
+        <span data-testid="qadi-fields-none">{dockText.panels.decision.noFields}</span>
       ) : (
         <span data-testid="qadi-fields-some">{fields.join(", ")}</span>
       )}
@@ -43,7 +44,7 @@ export function ObligationList({ duties }: { readonly duties: ReadonlyArray<Obli
       {duties.map((duty) => (
         <div key={duty.id}>
           <span>{duty.id}</span>
-          <span className="qd-muted qd-duty-kind">{duty.advisory ? "advisory" : "binding"}</span>
+          <span className="qd-muted qd-duty-kind">{duty.advisory ? dockText.panels.decision.advisory : dockText.panels.decision.binding}</span>
         </div>
       ))}
     </>

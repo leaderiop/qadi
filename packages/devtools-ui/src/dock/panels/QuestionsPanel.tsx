@@ -120,7 +120,7 @@ function InstanceRow({ instance, rows }: { readonly instance: GateInstance; read
               sessions.panelFocus.request();
             }}
           >
-            Show decision
+            {dockText.panels.questions.showDecision}
           </button>
         ),
         Unlinked: ({ reason }) => (
@@ -142,7 +142,7 @@ function FlaggedGroups({ groups, rows }: { readonly groups: ReadonlyArray<GateGr
         <div key={`${group.label}-${String(index)}`} data-testid="qadi-flagged-group">
           <div className="qd-guard-line">
             <span>{group.label}</span>
-            <span className="qd-muted qd-small">{group.resource === undefined ? "no resource" : resourceText(group.resource)}</span>
+            <span className="qd-muted qd-small">{group.resource === undefined ? dockText.panels.questions.noResource : resourceText(group.resource)}</span>
             {Option.isNone(group.key) ? <Flag flag={NOT_KEYABLE} testId="qadi-group-unkeyable" /> : null}
             {group.collided ? <Flag flag={COLLIDED} testId="qadi-group-collided" /> : null}
           </div>
@@ -166,12 +166,12 @@ function Question({ entry, rows }: { readonly entry: QuestionRow; readonly rows:
       <div className="qd-guard-line" data-testid="qadi-question">
         <span>{policyLabel(question.policy)}</span>
         <span className="qd-muted qd-small" data-testid="qadi-question-scope">
-          {question.resource === undefined ? "no resource" : resourceText(question.resource)}
+          {question.resource === undefined ? dockText.panels.questions.noResource : resourceText(question.resource)}
         </span>
         {asking === undefined ? null : asking.length === 0 ? (
           <span className="qd-muted qd-small" data-testid="qadi-question-unmounted">
             {/* Not an error. A component that asked and then unmounted leaves its question behind in the atom layer. */}
-            asked, nothing mounted
+            {dockText.panels.questions.nothingMounted}
           </span>
         ) : (
           <button
@@ -210,7 +210,7 @@ const gatesBlock = (view: GatesView): ReactNode =>
     // The precedent's wording: `ServicesPanel`'s `qadi-wiring-failed`.
     Failed: ({ reason }) => (
       <p className="qd-muted qd-ink--error qd-wrap" data-testid="qadi-gates-failed">
-        The registry handed to the dock threw, so who is asking cannot be shown: {reason}
+        {dockText.panels.questions.registryThrew(reason)}
       </p>
     ),
   });
@@ -219,12 +219,13 @@ const questionsBlock = (view: QuestionsView, rows: Rows): ReactNode =>
   QuestionsView.$match(view, {
     Absent: () => (
       <p className="qd-muted qd-wrap" data-testid="qadi-questions-absent">
-        No atom set was handed to the dock. Pass <code>questions</code> — usually <code>atoms.asked()</code> — to list what has been asked.
+        {dockText.panels.questions.absent.lead} <code>{dockText.panels.questions.absent.questions}</code> {dockText.panels.questions.absent.usually} <code>{dockText.panels.questions.absent.asked}</code>{" "}
+        {dockText.panels.questions.absent.tail}
       </p>
     ),
     Empty: () => (
       <p className="qd-muted qd-wrap" data-testid="qadi-questions-empty">
-        Nothing has been asked yet. A question appears here the first time a component reads its decision.
+        {dockText.panels.questions.empty}
       </p>
     ),
     Rows: (found) =>
@@ -232,7 +233,7 @@ const questionsBlock = (view: QuestionsView, rows: Rows): ReactNode =>
     // The sibling of `gatesBlock`'s `qadi-gates-failed`: same shape of sentence.
     Failed: ({ reason }) => (
       <p className="qd-muted qd-ink--error qd-wrap" data-testid="qadi-questions-failed">
-        The questions handed to the dock threw, so what has been asked cannot be shown: {reason}
+        {dockText.panels.questions.questionsThrew(reason)}
       </p>
     ),
   });
@@ -275,10 +276,10 @@ function Counts({ counts }: { readonly counts: CountsView }): ReactElement {
   return (
     <>
       <div className="qd-hydration-counts">
-        <Count label="dehydrated" value={counts.dehydrated} testId="qadi-hydration-dehydrated" />
-        <Count label="seeded" value={counts.seeded} testId="qadi-hydration-seeded" />
-        <Count label="re-checked" value={counts.rechecked} testId="qadi-hydration-rechecked" />
-        <Count label="mismatched" value={counts.mismatched} testId="qadi-hydration-mismatched" />
+        <Count label={dockText.panels.questions.dehydrated} value={counts.dehydrated} testId="qadi-hydration-dehydrated" />
+        <Count label={dockText.panels.questions.seeded} value={counts.seeded} testId="qadi-hydration-seeded" />
+        <Count label={dockText.panels.questions.rechecked} value={counts.rechecked} testId="qadi-hydration-rechecked" />
+        <Count label={dockText.panels.questions.mismatched} value={counts.mismatched} testId="qadi-hydration-mismatched" />
       </div>
       {counts.rate === undefined ? null : (
         <div className="qd-muted qd-small" data-testid="qadi-hydration-rate">
@@ -304,8 +305,9 @@ const hydrationBlock: (view: HydrationView) => ReactNode = Match.type<HydrationV
     ),
     Unwired: () => (
       <span className="qd-muted qd-wrap" data-testid="qadi-hydration-unwired">
-        no counts read. Pass <code>{"diagnostics={{}}"}</code> to sample them, or <code>hydration</code> — the result of{" "}
-        <code>hydrationActivity</code>, which needs no wiring — to fill this in.
+        {dockText.panels.questions.unwired.lead} <code>{dockText.panels.questions.unwired.diagnostics}</code> {dockText.panels.questions.unwired.toSample}{" "}
+        <code>{dockText.panels.questions.unwired.hydration}</code> {dockText.panels.questions.unwired.resultOf} <code>{dockText.panels.questions.unwired.activity}</code>
+        {dockText.panels.questions.unwired.tail}
       </span>
     ),
     Counts: (view) => <Counts counts={view} />,
@@ -335,8 +337,8 @@ export function QuestionsPanel({ model, sessions, grid }: QuestionsPanelProps): 
         {/* Said up front, because a reader counting rows against components in their tree would otherwise conclude the panel is
             broken. Both halves have to be said: the row count is questions, the nested count is components, and they are
             different numbers on purpose. */}
-        One row per <em>question</em>, not per component. Atoms are keyed structurally, so ten gates on the same policy are one atom —
-        that is what the evaluator sees. The guards asking each question are listed underneath.
+        {dockText.panels.questions.keying.lead} <em>{dockText.panels.questions.keying.question}</em>
+        {dockText.panels.questions.keying.body}
       </p>
 
       {gatesBlock(read.gates)}
@@ -344,7 +346,7 @@ export function QuestionsPanel({ model, sessions, grid }: QuestionsPanelProps): 
       {questionsBlock(read.questions, rows)}
 
       <div data-testid="qadi-hydration">
-        <div className="qd-insp-heading">hydration</div>
+        <div className="qd-insp-heading">{dockText.panels.questions.hydrationHeading}</div>
         {hydrationBlock(hydration)}
       </div>
 

@@ -62,13 +62,13 @@ const changedOf: (comparison: Comparison) => ReactElement = Match.type<Compariso
         {becameErrorText(error)}
       </span>
     ),
-    Recovered: () => <span>decided, where the unedited input could not</span>,
+    Recovered: () => <span>{dockText.panels.whatIf.recovered}</span>,
     StillFailed: ({ same, before, after }) => (
       <span>{stillFailedText(same, before, after)}</span>
     ),
     Compared: ({ differences, flipped }) =>
       differences.length === 0 ? (
-        <span data-testid="qadi-whatif-nochange">no change</span>
+        <span data-testid="qadi-whatif-nochange">{dockText.panels.whatIf.noChange}</span>
       ) : (
         <span>
           {flipped === undefined ? null : <Flipped flipped={flipped} />}
@@ -107,7 +107,7 @@ function Footnotes({ report }: { readonly report: WhatIfReport }): ReactElement 
       )}
       {report.skipped.length === 0 ? null : (
         <div data-testid="qadi-whatif-skipped">
-          <div className="qd-insp-heading">no remedy could be built for</div>
+          <div className="qd-insp-heading">{dockText.panels.whatIf.skipped}</div>
           {report.skipped.map((one) => (
             <div key={one.requirement} className="qd-muted qd-small qd-wrap">
               {skippedRemedyText(one)}
@@ -127,7 +127,7 @@ export function WhatIfTable({ report }: WhatIfTableProps): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-whatif">
       <div className="qd-sim-row">
-        <div className="qd-insp-heading">what if</div>
+        <div className="qd-insp-heading">{dockText.panels.whatIf.title}</div>
         <button
           className={onlyChanged ? "qd-button qd-button--on" : "qd-button"}
           type="button"
@@ -145,15 +145,15 @@ export function WhatIfTable({ report }: WhatIfTableProps): ReactElement {
       {report.rows.length === 0 ? (
         // Said in words: an empty table reads like a sweep that found nothing, which is a different fact from a sweep with nothing to try.
         <p className="qd-muted" data-testid="qadi-whatif-empty">
-          Nothing to vary. This subject holds no grant to drop, and the policy names nothing that could be supplied.
+          {dockText.panels.whatIf.empty}
         </p>
       ) : (
         <table className="qd-table">
           <thead>
             <tr>
-              <th>edit</th>
-              <th>verdict</th>
-              <th>what changed</th>
+              {dockText.panels.whatIf.columns.map((column) => (
+                <th key={column}>{column}</th>
+              ))}
             </tr>
           </thead>
           <tbody>

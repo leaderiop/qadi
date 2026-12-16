@@ -72,11 +72,10 @@ const on = (active: boolean): string => (active ? "qd-button qd-button--on" : "q
 function RefusedCard({ choice, refusal }: { readonly choice: SourceChoice; readonly refusal: SourceRefusal }): ReactElement {
   return (
     <section className="qd-insp-panel qd-insp-panel--error" data-testid="qadi-simulator-refused">
-      <div className="qd-insp-heading qd-ink--error">{`nothing was run — ${choice} cannot be used`}</div>
+      <div className="qd-insp-heading qd-ink--error">{dockText.panels.simulator.refusedHeading(choice)}</div>
       <span>{refusal.reason}</span>
       <p className="qd-muted">
-        The simulator does not answer from another source in its place. Choose one that is available, or have the host supply what this
-        one needs.
+        {dockText.panels.simulator.refusedNote}
       </p>
     </section>
   );
@@ -125,11 +124,10 @@ export const resultGrant: (self: RecordOutcome) => ReactNode = Match.type<Record
         <FieldsPanel fields={fields} />
         {obligation._tag === "NoneOwed" ? null : (
           <section className="qd-insp-panel" data-testid="qadi-simulator-obligations">
-            <div className="qd-insp-heading">obligations</div>
+            <div className="qd-insp-heading">{dockText.panels.inspector.obligations}</div>
             <ObligationList duties={duties} />
             <p className="qd-muted">
-              Owed, and undischarged: a simulation runs no obligation handler, so nothing here was attempted. A binding duty left
-              undischarged turns this allow into a refusal at the enforcement boundary.
+              {dockText.panels.simulator.owedNote}
             </p>
           </section>
         )}
@@ -148,12 +146,12 @@ function ResultCard({ result, stale }: { readonly result: Ran; readonly stale: b
     <>
       <section className="qd-insp-panel" data-testid="qadi-simulator-result">
         <div className="qd-sim-row">
-          <div className="qd-insp-heading">result</div>
+          <div className="qd-insp-heading">{dockText.panels.simulator.result}</div>
           <VerdictTag verdict={verdictOfOutcome(outcome)} />
           {/* Never presented like a current answer: the reader edited the form after this ran. */}
           {stale ? (
             <span className="qd-ink--error" data-testid="qadi-simulator-stale">
-              stale — the form has changed since this ran
+              {dockText.panels.simulator.stale}
             </span>
           ) : null}
           {underFaults === undefined ? null : (
@@ -180,9 +178,9 @@ const runView = (state: RunState, stale: boolean): ReactNode =>
       Broke: ({ message }) => (
         <section className="qd-insp-panel qd-insp-panel--error" data-testid="qadi-simulator-broke">
           <div className="qd-insp-heading qd-ink--error" role="alert">
-            the simulation itself failed
+            {dockText.panels.simulator.failed}
           </div>
-          <pre className="qd-stop-reason" role="group" aria-label="Why the simulation failed" tabIndex={0}>
+          <pre className="qd-stop-reason" role="group" aria-label={dockText.panels.simulator.failedName} tabIndex={0}>
             {message}
           </pre>
         </section>
@@ -196,14 +194,14 @@ function BaselineCard({ baseline }: { readonly baseline: Baseline }): ReactEleme
   if (baseline._tag !== "Checked") {
     return (
       <section className="qd-insp-panel" data-testid="qadi-baseline">
-        <div className="qd-insp-heading">baseline</div>
+        <div className="qd-insp-heading">{dockText.panels.simulator.baseline}</div>
         <span className="qd-muted">{baseline._tag === "Unavailable" ? baseline.reason : baseline.caveat.reason}</span>
       </section>
     );
   }
   return (
     <section className="qd-insp-panel" data-testid="qadi-baseline" data-matches={baseline.reading.matches}>
-      <div className="qd-insp-heading">{`baseline ${baseline.evaluationId}`}</div>
+      <div className="qd-insp-heading">{dockText.panels.simulator.baselineOf(baseline.evaluationId)}</div>
       <div data-testid="qadi-baseline-state">{baseline.reading.sentence}</div>
       {baseline.caveat === undefined ? null : (
         <p className="qd-ink--error" data-testid="qadi-baseline-caveat">
@@ -218,7 +216,7 @@ function BaselineCard({ baseline }: { readonly baseline: Baseline }): ReactEleme
 function UnseededCard({ unseeded }: { readonly unseeded: ReadonlyArray<UnseededField> }): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-unseeded">
-      <div className="qd-insp-heading">seeded from a logged row — these are yours to supply</div>
+      <div className="qd-insp-heading">{dockText.panels.simulator.unseeded}</div>
       {unseeded.map((one) => (
         <div key={one.field} className="qd-small">
           <span>{one.field}</span> <span className="qd-muted">{one.reason}</span>
@@ -329,7 +327,7 @@ function Controls(props: {
     <div className="qd-sim-row">
       <select
         className="qd-input"
-        aria-label="Policy"
+        aria-label={dockText.panels.simulator.policy}
         data-testid="qadi-simulator-policy"
         value={policyMenu.selected}
         // A position of the list this render drew, which the session maps to the policy it names; this parses nothing.
@@ -472,10 +470,10 @@ function CheckCard({ snapshot, session }: CardProps): ReactElement {
   const { text, error } = snapshot.resourceText;
   return (
     <section className="qd-insp-panel" data-testid="qadi-check-card">
-      <div className="qd-insp-heading">check</div>
+      <div className="qd-insp-heading">{dockText.panels.simulator.check}</div>
       <div className="qd-sim-row">
         <label className="qd-muted qd-small" htmlFor="qadi-action">
-          action
+          {dockText.panels.simulator.action}
         </label>
         <input
           id="qadi-action"
@@ -487,13 +485,13 @@ function CheckCard({ snapshot, session }: CardProps): ReactElement {
       </div>
       <div className="qd-sim-row">
         <label className="qd-muted qd-small" htmlFor="qadi-resource">
-          resource
+          {dockText.panels.simulator.resource}
         </label>
         <input
           id="qadi-resource"
           className="qd-input qd-input--wide"
           value={text}
-          placeholder='{"id": "doc-1"}'
+          placeholder={dockText.panels.simulator.resourcePlaceholder}
           data-testid="qadi-resource"
           onChange={(event) => session.editResourceText(event.target.value)}
         />
@@ -510,12 +508,10 @@ function CheckCard({ snapshot, session }: CardProps): ReactElement {
 function FixturesCard({ snapshot, session }: CardProps): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-fixtures-card">
-      <div className="qd-insp-heading">fixtures — what the ports would answer</div>
+      <div className="qd-insp-heading">{dockText.panels.simulator.fixtures}</div>
       <Fields fields={snapshot.fields} holder="Port" session={session} />
       <p className="qd-muted">
-        Edges, events and signatures are attributed to the subject above, and the ones naming it follow a rename; one naming somebody
-        else is shown in full and stays. A port left empty answers the way an unwired one does, so a policy that needs it denies for the
-        reason a misconfigured deployment would.
+        {dockText.panels.simulator.fixturesNote}
       </p>
     </section>
   );
@@ -533,9 +529,8 @@ export function Simulator({ session, pins, faults, idBase, announce, runs }: Sim
     return (
       <p className="qd-muted qd-panel-note qd-wrap" data-testid="qadi-simulator-empty">
         {/* An empty form with a dead run button teaches nobody why it is dead. */}
-        Nothing to simulate yet. This screen runs a policy against a subject you describe, and it takes its policies from what the log
-        has seen, so it fills up while decisions arrive. Pass a <code>catalogue</code> to name policies that have not run yet, or open a
-        decision and choose <em>{dockText.inspector.replayInSimulator}</em>.
+        {dockText.panels.simulator.empty.lead} <code>{dockText.panels.simulator.empty.code}</code> {dockText.panels.simulator.empty.mid}{" "}
+        <em>{dockText.inspector.replayInSimulator}</em>{dockText.panels.simulator.empty.tail}
       </p>
     );
   }

@@ -140,7 +140,7 @@ function Selected(props: {
   if (selection._tag === "NoSelection") {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-empty">
-        Select a decision to inspect it.
+        {dockText.panels.inspector.noSelection}
       </p>
     );
   }
@@ -166,7 +166,7 @@ function Selected(props: {
     return (
       <p className="qd-muted qd-inspector-note" data-testid="qadi-inspector-evicted">
         {/* Not a silent return to the placeholder: the row they were reading is gone, and a panel that empties itself without saying so reads as a bug in the tool rather than as a bounded buffer doing its job. */}
-        That decision has scrolled out of the log — the buffer is bounded, and it was dropped to make room.
+        {dockText.panels.inspector.evicted}
       </p>
     );
   }
@@ -441,18 +441,15 @@ function OrphanPanel({ entry }: { readonly entry: TimelineOrphan }): ReactElemen
   const { subjectId, action, resourceId } = entry.obligations;
   return (
     <section className="qd-insp-panel" data-testid="qadi-orphan">
-      <div className="qd-insp-heading">obligations</div>
+      <div className="qd-insp-heading">{dockText.panels.inspector.obligations}</div>
       {/* Present only on a row written after the record named its question; an older row is anonymous, as every orphan used to be. */}
       {subjectId === undefined ? null : (
         <p className="qd-muted qd-insp-lead" data-testid="qadi-orphan-question">
-          for subject {subjectId}
-          {action === undefined ? "" : `, action ${action}`}
-          {resourceId === undefined ? "" : `, resource ${resourceId}`}
+          {dockText.panels.inspector.orphanQuestion({ subjectId, action, resourceId })}
         </p>
       )}
       <p className="qd-muted">
-        An obligation outcome arrived for this evaluation, but the decision it belongs to never did — so there is nothing to explain. It is
-        kept because a duty that was refused turned someone&apos;s allow into an error.
+        {dockText.panels.inspector.orphanNote}
       </p>
     </section>
   );
@@ -485,7 +482,7 @@ const outcomePanels: (self: RecordOutcome) => ReactNode = Match.type<RecordOutco
     Withheld: ({ kept, obligation }) => (
       <>
         <section className="qd-insp-panel" data-testid="qadi-withheld">
-          <div className="qd-insp-heading">withheld</div>
+          <div className="qd-insp-heading">{dockText.panels.inspector.withheld}</div>
           <p className="qd-muted qd-insp-lead">{withheldSentence(kept)}</p>
         </section>
         <ObligationsPanel duties={[]} obligation={obligation} />
@@ -516,7 +513,7 @@ const outcomePanels: (self: RecordOutcome) => ReactNode = Match.type<RecordOutco
 function FailurePanel({ error }: { readonly error: EvaluationError }): ReactElement {
   return (
     <section className="qd-insp-panel qd-insp-panel--error" data-testid="qadi-failure">
-      <div className="qd-insp-heading qd-ink--error">error — no verdict was reached</div>
+      <div className="qd-insp-heading qd-ink--error">{dockText.panels.inspector.failure}</div>
       <div data-testid="qadi-failure-tag">{error._tag}</div>
       <p className="qd-muted qd-insp-lead">{FAILURE_IS_NOT_A_DENIAL}</p>
     </section>
@@ -526,11 +523,11 @@ function FailurePanel({ error }: { readonly error: EvaluationError }): ReactElem
 function ExplanationPanel({ tree }: { readonly tree: InspectNode }): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-explanation">
-      <div className="qd-insp-heading">explanation</div>
+      <div className="qd-insp-heading">{dockText.panels.inspector.explanation}</div>
       {isTruncated(tree) ? (
         <p className="qd-muted qd-insp-lead" data-testid="qadi-trace-undisclosed">
           {/* A trace cut off below its root (a hand-built or foreign one, or a replay baseline that was not disclosed) is a disclosure boundary rather than a defect, so the fix is to say so: never to fabricate a tree, and never to let the reader read "never resolved" as "short-circuited". */}
-          Trace not disclosed below the root. This decision was hydrated from a payload that did not carry one.
+          {dockText.panels.inspector.traceUndisclosed}
         </p>
       ) : null}
       <PolicyTree node={tree} showStatus />
@@ -550,7 +547,7 @@ function ObligationsPanel(props: { readonly duties: ReadonlyArray<Obligation>; r
   if (line === undefined) return null;
   return (
     <section className="qd-insp-panel" data-testid="qadi-obligations">
-      <div className="qd-insp-heading">obligations</div>
+      <div className="qd-insp-heading">{dockText.panels.inspector.obligations}</div>
       <ObligationList duties={props.duties} />
       <p className="qd-muted qd-insp-trail" data-testid="qadi-obligation-state">
         {line}
@@ -576,12 +573,12 @@ const obligationLine: (self: ObligationState) => string | undefined = Match.type
 function CachePanel({ entry }: { readonly entry: TimelineDecision }): ReactElement {
   return (
     <section className="qd-insp-panel" data-testid="qadi-cache">
-      <div className="qd-insp-heading">cache</div>
+      <div className="qd-insp-heading">{dockText.panels.inspector.cache}</div>
       <span data-testid="qadi-cache-state">
         {/* Worded without the phrase "as a miss": `scripts/check-house-style.mjs` matches `as` textually and reads it inside a template literal, so the sentence is phrased to avoid a false positive rather than the rule loosened to admit one. */}
         {entry.decision.cache === undefined
-          ? "no cache was consulted"
-          : `${entry.decision.cache} — a hit and a miss produce the same verdict, trace and fields`}
+          ? dockText.panels.inspector.noCache
+          : dockText.panels.inspector.cached(entry.decision.cache)}
       </span>
     </section>
   );

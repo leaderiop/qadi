@@ -10,7 +10,7 @@
  * - JSX text (`<p>Access</p>`), the trimmed text of a text node, so punctuation and glyphs such as ` · `, `›` and `✓` are
  *   not words and neither is the whitespace between elements;
  * - a string or substitution-free template literal that is a JSX child (`{"Access"}`), directly or as a branch of a
- *   conditional, a logical expression or parentheses (`{open ? "Hide" : "Show"}`), and the literal parts of a template
+ *   conditional, the right operand of `&&`, either operand of `||`, `??` or `+`, or parentheses (`{open ? "Hide" : "Show"}`), and the literal parts of a template
  *   with substitutions (`` {`Access ${n}`} ``);
  * - the value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt` or `label`, written as a string or as an
  *   expression that holds one of those literal forms.
@@ -56,8 +56,13 @@ try {
           return literalsOf(node.expression);
         case SyntaxKind.ConditionalExpression:
           return [...literalsOf(node.whenTrue), ...literalsOf(node.whenFalse)];
+        // Only an operator that can put its operand in the output is read: `&&` renders its right operand (its left is a
+        // condition, as in `tab === "log" && <Panel />`); `||`, `??` and `+` can render either; a comparison renders neither.
         case SyntaxKind.BinaryExpression:
-          return [...literalsOf(node.left), ...literalsOf(node.right)];
+          if (node.operatorToken.kind === SyntaxKind.AmpersandAmpersandToken) return literalsOf(node.right);
+          return [SyntaxKind.BarBarToken, SyntaxKind.QuestionQuestionToken, SyntaxKind.PlusToken].includes(node.operatorToken.kind)
+            ? [...literalsOf(node.left), ...literalsOf(node.right)]
+            : [];
         default:
           return [];
       }

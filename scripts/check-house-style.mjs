@@ -136,14 +136,13 @@
  * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
  * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
  *
- * **`dock-panel-words`** reads the syntax tree of each file in its closed `PANEL_WORDS_FILES` list, today the Access panel, its form, the matrix grid, the Who can panel, the fault list, the Sandbox panel, the Sandbox banner and the shared subject card
+ * **`dock-panel-words`** reads the syntax tree of every `.tsx` file under `packages/devtools-ui/src/dock/` (the walk is the list, so a new panel is read the day it is written)
  * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
  * (directly or as a branch of a conditional or logical expression), and in the string value of `aria-label`,
  * `aria-description`, `title`, `placeholder`, `alt` or `label`, so a panel's English words live in `@qadi/devtools`' text modules
- * and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are not words. A listed file
- * that is missing is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every run plants one
+ * and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are not words. A walk
+ * that finds no file is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every run plants one
  * violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees with a plant.
- * A new panel joins the list in the plan that builds it.
  *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
@@ -5820,22 +5819,22 @@ const rendererSinkPlants = [
 // ---------------------------------------------------------------------------
 // ADR-QD-248 section i. / INV-QD-478 — a dock panel writes no English word. Every label, sentence and card of a new
 // panel is `@qadi/devtools`' (`dockText` and the `*Text` modules), which the CLI and an MCP server read too, so a panel
-// that wrote a word itself would be a second wording nothing tests. Each file of the closed `PANEL_WORDS_FILES` list is read
+// that wrote a word itself would be a second wording nothing tests. Every `.tsx` file under `dock/` is read
 // from the syntax tree (`scripts/lib/panel-words-scan.mjs`); every run plants one violation per form and one accepted form
 // each, and a planted violation the reading does not refuse fails the gate.
 // ---------------------------------------------------------------------------
 const PANEL_WORDS_SCAN = join(ROOT, "scripts", "lib", "panel-words-scan.mjs");
-const PANEL_WORDS_FILES = [
-  `${DEVTOOLS_UI_SRC}dock/panels/AccessPanel.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/AccessForm.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/MatrixGrid.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/WhoCanPanel.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/FaultList.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/SandboxPanel.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/SandboxBanner.tsx`,
-  `${DEVTOOLS_UI_SRC}dock/panels/SubjectCard.tsx`,
+// Every `.tsx` file under `src/dock/`: a new panel is judged the day it is written, with no list to join (ADR-QD-248 section i.,
+// dated note 2026-12-16).
+const PANEL_WORDS_DIR = `${DEVTOOLS_UI_SRC}dock/`;
+const PANEL_WORDS_WALK_MUST_HOLD = [
+  `${DEVTOOLS_UI_SRC}dock/Shell.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/Log.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/Popover.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/panels/ServicesPanel.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/panels/PolicyExplorer.tsx`,
 ];
-const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/panels/P.tsx`;
+const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/Shell.tsx`;
 const panelWordsPlants = [
   { what: "JSX text", text: "export const v = <p>Planted words</p>;\n", forms: ["JSX text"] },
   { what: "string-literal JSX child", text: 'export const v = <p>{"Planted"}</p>;\n', forms: ["string child"] },
@@ -5850,6 +5849,9 @@ const panelWordsPlants = [
   { what: "`alt` string", text: 'export const v = <img alt="Planted" />;\n', forms: ["`alt`"] },
   { what: "`label` string", text: 'export const v = <option label="Planted" />;\n', forms: ["`label`"] },
   { what: "`title` expression holding a string", text: 'export const v = <p title={"Planted"} />;\n', forms: ["`title`"] },
+  { what: "string in an `||` JSX child", text: 'export const v = <p>{label || "Planted"}</p>;\n', forms: ["string child"] },
+  { what: "string in a `+` JSX child", text: 'export const v = <p>{"Planted " + n}</p>;\n', forms: ["string child"] },
+  { what: "a string compared in the condition of an `&&` and `?:` child", text: 'export const v = <p>{tab === "log" && <b>{n}</b>}{kind === "a" ? <i /> : null}</p>;\n', forms: [] },
   { what: "string behind `as` in a JSX child", text: 'export const v = <p>{"Planted" as string}</p>;\n', forms: ["string child"] },
   { what: "string behind `satisfies` in a JSX child", text: 'export const v = <p>{"Planted" satisfies string}</p>;\n', forms: ["string child"] },
   { what: "string behind `!` in a JSX child", text: 'export const v = <p>{"Planted"!}</p>;\n', forms: ["string child"] },
@@ -5863,12 +5865,18 @@ const panelWordsPlants = [
 {
   const scratch = mkdtempSync(join(tmpdir(), "dock-panel-words-"));
   try {
-    const present = [];
-    for (const rel of PANEL_WORDS_FILES) {
-      if (existsSync(join(ROOT, rel))) present.push(rel);
-      else {
+    const present = listEffectUiFiles(join(ROOT, PANEL_WORDS_DIR))
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => relative(ROOT, file));
+    if (present.length === 0) {
+      failures += 1;
+      console.error(`${PANEL_WORDS_DIR}  [dock-panel-words-missing] the walk found no \`.tsx\` file, so there is nothing to judge.`);
+    }
+    // The files a closed list once left out must be in the walk, so a walk that stops short of a directory is refused.
+    for (const rel of PANEL_WORDS_WALK_MUST_HOLD) {
+      if (!present.includes(rel)) {
         failures += 1;
-        console.error(`${rel}  [dock-panel-words-missing] the rule lists a panel that does not exist.`);
+        console.error(`${rel}  [dock-panel-words-walk] the walk of ${PANEL_WORDS_DIR} did not reach a file the rule must read.`);
       }
     }
     const judged = [

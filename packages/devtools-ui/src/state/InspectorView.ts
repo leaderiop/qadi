@@ -30,7 +30,7 @@ export const SUB_VIEW_LABELS: Readonly<Record<SubView, string>> = Object.freeze(
 });
 
 /** The label of the sub-view tablist. */
-export const SUB_VIEW_TABLIST_LABEL = "Decision views";
+export const SUB_VIEW_TABLIST_LABEL = dockText.panels.inspector.subViews;
 
 const WITHOUT_WHY_NOT: ReadonlyArray<SubView> = ORDER.filter((view) => view !== "whyNot");
 

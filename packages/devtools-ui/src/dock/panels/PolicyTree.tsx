@@ -12,7 +12,7 @@
  * in visually hidden text beside the `aria-hidden` glyph.
  */
 import type { ReactElement } from "react";
-import { displayOfNodeStatus } from "@qadi/devtools";
+import { displayOfNodeStatus, dockText } from "@qadi/devtools";
 import type { InspectNode } from "@qadi/devtools";
 import { FLIPPED_WORD } from "../../state/ChangesSession.ts";
 import type { CoverageOverlay } from "../../state/CoverageView.ts";
@@ -73,7 +73,7 @@ export function PolicyTree({ node, showStatus, depth = 0, flippedPath, coverage 
             <span className="qd-visually-hidden">{treatmentOf(display).label}</span>
           </>
         ) : null}
-        {node.effect === undefined ? null : <span className="qd-muted qd-node-gap">{node.effect.toLowerCase()} when</span>}
+        {node.effect === undefined ? null : <span className="qd-muted qd-node-gap">{dockText.panels.tree.when(node.effect)}</span>}
         <span>{node.label}</span>
         {node.detail === undefined ? null : <span className="qd-muted qd-node-after">({node.detail})</span>}
         {mark?.times === undefined ? null : (
@@ -84,18 +84,18 @@ export function PolicyTree({ node, showStatus, depth = 0, flippedPath, coverage 
         {mark === undefined ? null : <span className="qd-visually-hidden">{mark.words}</span>}
         {unreached ? (
           <span className="qd-muted qd-node-after" data-testid="qadi-never-resolved">
-            never resolved
+            {dockText.panels.tree.neverResolved}
           </span>
         ) : null}
         {/* A reason belongs to an evaluation. Rendering one here without a status would be the same claim made quietly. */}
         {showStatus && node.reason !== undefined ? <span className="qd-muted qd-node-after">— {node.reason}</span> : null}
         {showStatus && node.undetermined ? (
           <span className="qd-muted qd-node-after" data-undetermined="true">
-            could not be established
+            {dockText.panels.tree.undetermined}
           </span>
         ) : null}
         {node.restrictsFields === undefined ? null : (
-          <span className="qd-muted qd-node-after">exposing only {node.restrictsFields.join(", ")}</span>
+          <span className="qd-muted qd-node-after">{dockText.panels.tree.exposing(node.restrictsFields)}</span>
         )}
         {flipped ? <span className="qd-node-after qd-strong">{FLIPPED_WORD}</span> : null}
       </div>

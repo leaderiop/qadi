@@ -196,10 +196,10 @@ function CoverageRow(props: {
 function DepthLine({ depth }: { readonly depth: Showing["depth"] }): ReactElement {
   return (
     <div className="qd-muted qd-explorer-line" data-testid="qadi-policy-depth">
-      depth {depth.depth} of {depth.bound}
+      {dockText.panels.explorer.depth(depth.depth, depth.bound)}
       {depth.overBound ? (
         <span className="qd-ink--error qd-explorer-over" data-testid="qadi-depth-over">
-          — deeper than the default bound; `evaluate` would raise PolicyTooDeep
+          {dockText.panels.explorer.overBound}
         </span>
       ) : null}
     </div>
@@ -216,7 +216,7 @@ function JsonView({ snapshot, session }: { readonly snapshot: Showing; readonly 
     <div>
       <textarea
         className="qd-input qd-explorer-json"
-        aria-label="Policy JSON"
+        aria-label={dockText.panels.explorer.jsonName}
         data-testid="qadi-policy-json"
         value={snapshot.json.text}
         onChange={(event) => session.editJson(event.target.value)}
@@ -301,8 +301,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: Po
   if (snapshot._tag === "Empty") {
     return (
       <p className="qd-muted qd-panel-note" data-testid="qadi-policies-empty">
-        No policies to show. This rail lists what the log has seen, so it fills as
-        decisions arrive — pass a <code>catalogue</code> to name policies that have not run yet.
+        {dockText.panels.explorer.empty.lead} <code>{dockText.panels.explorer.empty.code}</code> {dockText.panels.explorer.empty.tail}
       </p>
     );
   }
@@ -345,7 +344,7 @@ export function PolicyExplorer({ model, idBase, announce, focusPanel, runs }: Po
       <div className="qd-explorer-main">
         {snapshot.shown._tag === "Evicted" ? (
           <div className="qd-muted qd-explorer-line" data-testid="qadi-policies-evicted">
-            {snapshot.shown.value.label} is no longer in the log
+            {dockText.panels.explorer.evicted(snapshot.shown.value.label)}
           </div>
         ) : null}
         <Toolbar snapshot={snapshot} session={session} idBase={idBase} coverageOn={coverageOn} onCoverage={toggle} />

@@ -183,13 +183,13 @@ function LogToolbar(
     <div className="qd-log-toolbar">
       {sourceControl}
       <label className="qd-filter">
-        <span className="qd-label">filter</span>
+        <span className="qd-label">{dockText.panels.log.filter}</span>
         <input
           ref={filter}
           className="qd-input"
           type="text"
-          aria-label="Filter decisions"
-          placeholder="subject, action, resource…"
+          aria-label={dockText.panels.log.filterName}
+          placeholder={dockText.panels.log.filterPlaceholder}
           value={filters.text}
           onChange={(event) => model.dock.setFilters({ ...current(), text: event.target.value })}
         />
@@ -270,7 +270,7 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
     <>
       <Cell column="env">
         {/* Said here as the id cell is, because a narrow dock hides it. */}
-        {point !== undefined && <span className="qd-visually-hidden">{`point ${point}, `}</span>}
+        {point !== undefined && <span className="qd-visually-hidden">{dockText.panels.log.point(point)}</span>}
         {/* A narrow dock hides the pair column, so the cue is also said here, where it is never hidden. */}
         {view.pair !== undefined && <span className="qd-visually-hidden">{`${view.pair} `}</span>}
         {view.pairHint !== undefined && <span className="qd-visually-hidden">{`${view.pairHint} `}</span>}
@@ -284,7 +284,7 @@ function RowCells(props: { readonly view: LogRowView; readonly point: "A" | "B" 
         {view.resource}
         {view.erased !== undefined && (
           <span className="qd-muted" data-testid="qadi-erased-mark" aria-describedby={erasedDescribed}>
-            {" (erased)"}
+            {dockText.panels.log.erased}
             {view.erasedDetail !== undefined && (
               <span className="qd-visually-hidden" id={erasedDescribed} aria-hidden="true">
                 {view.erasedDetail}
@@ -414,7 +414,7 @@ function DecisionGrid(
         ref={scroller}
         className={classes("qd-grid", join !== undefined && "qd-grid--cause")}
         role="grid"
-        aria-label={lane ? dockText.lane.lane : "Decisions"}
+        aria-label={lane ? dockText.lane.lane : dockText.panels.log.grid}
         aria-rowcount={ariaRowCount(keys.length)}
         onScroll={(event) => {
           const element = event.currentTarget;
@@ -478,7 +478,7 @@ function DecisionGrid(
       </div>
       {newer > 0 && (
         <button className="qd-button qd-jump" type="button" onClick={() => grid.jumpToLatest()}>
-          {`Jump to latest · ${newer} new`}
+          {dockText.panels.log.jumpToLatest(newer)}
         </button>
       )}
     </div>
@@ -563,12 +563,12 @@ export function Log(props: LogProps): ReactElement {
                 {title}
               </div>
               <p className="qd-card-body">{text}</p>
-              {fix !== undefined && <p className="qd-card-fix">{`Fix: ${fix}`}</p>}
+              {fix !== undefined && <p className="qd-card-fix">{dockText.panels.log.fix(fix)}</p>}
             </div>
           ),
         FilteredEmpty: () => (
           <div className="qd-card qd-card--empty qd-card--filtered">
-            <div className="qd-card-title">No decision matches this filter.</div>
+            <div className="qd-card-title">{dockText.panels.log.filteredEmpty}</div>
             {/* The button leaves with its card, so focus goes to the filter it emptied, never to nothing (ledger L-99). */}
             <button
               className="qd-button"
@@ -578,7 +578,7 @@ export function Log(props: LogProps): ReactElement {
                 if (filter.current !== null) focusWithRing(filter.current);
               }}
             >
-              Clear filters
+              {dockText.panels.log.clearFilters}
             </button>
           </div>
         ),

@@ -149,7 +149,7 @@ function Pill({ model, sessions }: Pick<DockProps, "model" | "sessions">): React
       data-focus="pill"
       onClick={() => sessions.shell.toggle()}
     >
-      <span className="qd-pill-mark">qadi</span>
+      <span className="qd-pill-mark">{dockText.panels.shell.pillMark}</span>
       <span className="qd-pill-allow" aria-hidden="true" data-text={`✓ ${pill.allowed}`} />
       <span className="qd-pill-deny" aria-hidden="true" data-text={`✕ ${pill.denied}`} />
       <span className="qd-pill-failed" aria-hidden="true" data-text={`! ${pill.failed}`} />
@@ -174,7 +174,7 @@ function Separator(props: {
       className={`qd-separator qd-separator--${placement}${dragging ? " qd-separator--dragging" : ""}`}
       role="separator"
       tabIndex={0}
-      aria-label="Resize dock"
+      aria-label={dockText.panels.shell.resize}
       aria-orientation={ORIENTATION[placement]}
       aria-valuenow={size}
       aria-valuemin={bounds.min}
@@ -237,9 +237,9 @@ function Toolbar(props: {
   return (
     <div className="qd-toolbar">
       <span className="qd-mark" aria-hidden="true">
-        ◆ qadi
+        {dockText.panels.shell.mark}
       </span>
-      <div className="qd-tablist" role="tablist" aria-label="Qadi devtools sections">
+      <div className="qd-tablist" role="tablist" aria-label={dockText.panels.shell.tablist}>
         {ids.tabs.map(({ tab: value, id }) => {
           const count = tabCount(value, { logRows: dock.rows.length, changed, pins, sandboxOn });
           return (
@@ -292,7 +292,7 @@ function Toolbar(props: {
         onClick={lensCommands[lens.action]}
       >
         <span aria-hidden="true">⌖ </span>
-        Lens
+        {dockText.panels.shell.lens}
       </button>
       {paused && (
         <span className="qd-visually-hidden" id={lensReasonId}>
@@ -300,7 +300,7 @@ function Toolbar(props: {
         </span>
       )}
       <button className="qd-button" type="button" onClick={() => sessions.shell.cycleTheme()}>
-        {`Theme: ${theme}`}
+        {dockText.panels.shell.theme(theme)}
       </button>
       <button className="qd-button" type="button" aria-label={control.name} onClick={() => sessions.shell.place(control.next)}>
         {control.text}
@@ -308,7 +308,7 @@ function Toolbar(props: {
       <button
         className="qd-button"
         type="button"
-        aria-label="Collapse to pill"
+        aria-label={dockText.panels.shell.collapse}
         title={toggleHint(sessions.toggleKey, sessions.isMac)}
         onClick={() => sessions.shell.collapse()}
       >
@@ -422,7 +422,7 @@ function OpenDock(props: {
   const stop = timelineStopCardAbove(tab, useStore(model.explanation));
   const geometry: CustomProperties = { "--qd-size": `${size}px` };
   return (
-    <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label="Qadi devtools" style={geometry}>
+    <div className={`qd-dock qd-dock--${placement}`} role="region" aria-label={dockText.panels.shell.region} style={geometry}>
       <div className="qd-dock-body">
         <Toolbar placement={placement} model={model} sessions={sessions} ids={ids} changes={changes} />
         <Strip root={root} model={model} sessions={sessions} guardsId={ids.guards} announce={announce} />

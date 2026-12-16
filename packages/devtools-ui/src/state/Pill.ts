@@ -10,7 +10,7 @@
  * the total is exactly zero, and `dropped: unknown` when a gap of unknown size holds nothing known.
  */
 import * as Match from "effect/Match";
-import { DropTotal } from "@qadi/devtools";
+import { DropTotal, dockText } from "@qadi/devtools";
 import type { ToggleKey } from "../Options.ts";
 import { toggleHint } from "./Shell.ts";
 import { formatCount } from "./Words.ts";
@@ -56,8 +56,6 @@ export const pillView = ({ allowed, denied, failed, drops, toggleKey, isMac }: P
     failed: count(failed),
     dropped,
     hint,
-    name: `Qadi devtools: ${count(allowed)} allowed, ${count(denied)} denied, ${count(failed)} failed${
-      dropped === undefined ? "" : `, ${dropped}`
-    }. Open with ${hint}.`,
+    name: dockText.panels.shell.pillName({ allowed: count(allowed), denied: count(denied), failed: count(failed), dropped, hint }),
   };
 };

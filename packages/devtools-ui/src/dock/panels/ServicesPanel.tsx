@@ -17,7 +17,7 @@
  */
 import * as Match from "effect/Match";
 import type { ReactElement, ReactNode } from "react";
-import { CallsView } from "@qadi/devtools";
+import { CallsView, dockText } from "@qadi/devtools";
 import type { DockModel, PortCardRow, ServicesView } from "@qadi/devtools";
 import { useStore } from "../Store.ts";
 import { DiagnosticsNotice } from "./DiagnosticsNotice.tsx";
@@ -38,7 +38,8 @@ const callsOf: (self: CallsView) => ReactNode = Match.type<CallsView>().pipe(
     Hidden: () => null,
     Uncollected: () => (
       <div className="qd-muted qd-wrap" data-testid="qadi-calls-uncollected">
-        What each call asked is not shown — pass <code>portCalls</code> from <code>collectPortCalls</code> to read it from the spans.
+        {dockText.panels.services.uncollected.lead} <code>{dockText.panels.services.uncollected.portCalls}</code> {dockText.panels.services.uncollected.from}{" "}
+        <code>{dockText.panels.services.uncollected.collect}</code> {dockText.panels.services.uncollected.tail}
       </div>
     ),
     Listed: ({ calls, earlier }) => (
@@ -97,12 +98,11 @@ function CacheCard({ size }: { readonly size: string }): ReactElement {
   return (
     <section className="qd-card" data-testid="qadi-cache-card">
       <div className="qd-card-head">
-        <strong>DecisionCache</strong>
+        <strong>{dockText.panels.services.cacheName}</strong>
         <span data-testid="qadi-cache-size">{size}</span>
       </div>
       <div className="qd-muted qd-wrap">
-        Bounded by capacity and evicted by insertion order — there is no time-to-live. Flushing a cache differs from clearing this
-        panel&apos;s log.
+        {dockText.panels.services.cacheNote}
       </div>
     </section>
   );
@@ -117,18 +117,18 @@ const screenOf: (self: ServicesView) => ReactNode = Match.type<ServicesView>().p
     Withheld: () => null,
     NotHanded: () => (
       <p className="qd-muted qd-wrap" data-testid="qadi-wiring-absent">
-        No layer was handed to the dock, so which implementation is behind each port cannot be shown. Pass{" "}
-        <code>{"diagnostics={{ layer }}"}</code>, or a <code>wiring</code> report read elsewhere.
+        {dockText.panels.services.notHanded.lead} <code>{dockText.panels.services.notHanded.layer}</code>{dockText.panels.services.notHanded.or}{" "}
+        <code>{dockText.panels.services.notHanded.wiring}</code> {dockText.panels.services.notHanded.tail}
       </p>
     ),
     Failed: ({ reason }) => (
       <p className="qd-muted qd-ink--error qd-wrap" data-testid="qadi-wiring-failed">
-        The layer handed to the dock failed to build, so which implementation is behind each port cannot be shown: {reason}
+        {dockText.panels.services.failed(reason)}
       </p>
     ),
     Read: ({ rows, cache }) => (
-      <section className="qd-cards" role="region" aria-label="Wired services">
-        <h2 className="qd-heading">Services</h2>
+      <section className="qd-cards" role="region" aria-label={dockText.panels.services.region}>
+        <h2 className="qd-heading">{dockText.panels.services.heading}</h2>
         {rows.map((row) => (
           <PortCard key={row.port} row={row} />
         ))}
@@ -150,9 +150,7 @@ export function ServicesPanel({ model }: ServicesPanelProps): ReactElement {
       <p className="qd-muted qd-wrap" data-testid="qadi-activity-scope">
         {/* Still true, and now only half the story, so it says which half. The counts come from metrics and are process-wide; the
             calls beneath each card come from spans and are the recent ones this reader collected. */}
-        Call counts are process-wide aggregates — not per request, and not per decision. Correlating a call with one evaluation would
-        mean threading a collector through the evaluator, which risks the short-circuit guarantee for a debug view. The listed calls
-        are read from spans instead, and are the recent ones rather than all of them.
+        {dockText.panels.services.scope}
       </p>
     </div>
   );

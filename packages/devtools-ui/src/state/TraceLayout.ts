@@ -7,7 +7,7 @@
  * last call's end, so a renderer paints the layout and computes no offset, duration or percentage of its own.
  */
 import * as Arr from "effect/Array";
-import { SequenceMessage, makeExternalStore, sequenceOf, traceText, traceView } from "@qadi/devtools";
+import { SequenceMessage, dockText, makeExternalStore, sequenceOf, traceText, traceView } from "@qadi/devtools";
 import type { ExternalStore, PortCallLog, TimedTrace, TimelineEntry, TraceCall, TraceText, TraceView } from "@qadi/devtools";
 import { inOrder } from "./Words.ts";
 
@@ -21,15 +21,15 @@ export const TRACE_MODES: ReadonlyArray<TraceMode> = inOrder<TraceMode>(POSITION
 
 /** What each mode's button says. */
 export const TRACE_MODE_LABELS: Readonly<Record<TraceMode, string>> = Object.freeze({
-  waterfall: "Waterfall",
-  sequence: "Sequence",
+  waterfall: dockText.panels.traceView.waterfall,
+  sequence: dockText.panels.traceView.sequence,
 });
 
 /** The label of the toggle's group. */
-export const TRACE_MODE_GROUP_LABEL = "Trace view";
+export const TRACE_MODE_GROUP_LABEL = dockText.panels.traceView.group;
 
 /** The accessible name of the sequence's scroller. */
-export const SEQUENCE_SCROLLER_LABEL = "Sequence of port calls";
+export const SEQUENCE_SCROLLER_LABEL = dockText.panels.traceView.scroller;
 
 /** The held mode of each owner (a dock's model), so the choice lasts as long as the mount and is stored nowhere. */
 const modes = new WeakMap<object, ExternalStore<TraceMode>>();

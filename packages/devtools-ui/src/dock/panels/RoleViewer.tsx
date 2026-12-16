@@ -15,7 +15,7 @@
  */
 import type { ReactElement } from "react";
 import type { Role } from "@qadi/core";
-import { grantPath, heldIndex, heldValue, roleSummary } from "@qadi/devtools";
+import { dockText, grantPath, heldIndex, heldValue, roleSummary } from "@qadi/devtools";
 import type { Coverage, HeldChoiceStore, ReadableStore } from "@qadi/devtools";
 import { neverAskedView } from "../../state/CoverageView.ts";
 import type { NeverAskedView } from "../../state/CoverageView.ts";
@@ -97,8 +97,7 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
     return (
       <div className="qd-roles">
         <p className="qd-muted qd-panel-note qd-wrap" data-testid="qadi-roles-empty">
-          No roles to show. A role is a value your application holds, not something the log can observe — pass one through the{" "}
-          <code>catalogue</code> prop.
+          {dockText.panels.roles.empty.lead} <code>{dockText.panels.roles.empty.code}</code> {dockText.panels.roles.empty.tail}
         </p>
         <NeverAsked view={never} />
       </div>
@@ -128,14 +127,14 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
 
       {evicted ? (
         <p className="qd-muted qd-wrap" data-testid="qadi-role-evicted">
-          {role.name} is no longer in the list
+          {dockText.panels.roles.evicted(role.name)}
         </p>
       ) : null}
 
       <div className="qd-wrap" data-testid="qadi-role-counts">
         <strong>{role.name}</strong>
         <span className="qd-muted qd-node-after">
-          {summary.ownCount} own · {summary.inheritedCount} inherited
+          {dockText.panels.roles.counts(summary.ownCount, summary.inheritedCount)}
         </span>
       </div>
 
@@ -159,12 +158,12 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
             data-index={row.index}
           >
             <span>{row.name}</span>
-            {row.own.length === 0 ? null : <span className="qd-muted qd-node-after">{row.own.length} own</span>}
+            {row.own.length === 0 ? null : <span className="qd-muted qd-node-after">{dockText.panels.roles.own(row.own.length)}</span>}
             {row.repeated ? (
               // A diamond's second arm. The structure is real; the permissions under it were already counted once, and a
               // reader summing the rows would otherwise double-count. `data-first` is the row where they were.
               <span className="qd-muted qd-node-after" data-testid="qadi-role-repeated" data-first={row.first}>
-                already reached above
+                {dockText.panels.roles.repeated}
               </span>
             ) : null}
           </div>
@@ -172,7 +171,7 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
       })}
 
       <div className="qd-roles-grants">
-        <div className="qd-insp-heading">permissions</div>
+        <div className="qd-insp-heading">{dockText.panels.roles.permissions}</div>
         {summary.grants.map((grant) => (
           <div key={grant.permission} className="qd-wrap" data-testid="qadi-grant">
             <span className={grant.path.length === 1 ? undefined : "qd-muted"}>{grant.permission}</span>
@@ -185,8 +184,7 @@ export function RoleViewer({ choice, unknownParents, coverage }: RoleViewerProps
 
       {/* Stated rather than implied by the absence of a tick. */}
       <p className="qd-muted qd-wrap" data-testid="qadi-cycle-note">
-        A by-value role cannot express a cycle, so there is no cycle check to report here. Cycles are only representable through
-        name-referenced definitions, and `resolveRoleGraph` refuses those.
+        {dockText.panels.roles.cycleNote}
       </p>
     </div>
   );

@@ -94,7 +94,7 @@ function Explanation({ view }: { readonly view: PopoverView }): ReactElement {
   return Why.$match(view.why, {
     Lines: ({ lines, more }) => (
       <div className="qd-popover-why qd-wrap" data-testid="qadi-popover-why">
-        <div>Why:</div>
+        <div>{dockText.panels.popover.why}</div>
         {lines.map((line, index) => (
           <div key={`${String(index)}-${line}`}>{line}</div>
         ))}
@@ -272,8 +272,8 @@ function GatePopover({ id, container, input }: { readonly id: string; readonly c
                 </button>
               ),
             })}
-        <button className="qd-button" type="button" aria-label="Close guard details" onClick={close}>
-          Close
+        <button className="qd-button" type="button" aria-label={dockText.panels.popover.closeName} onClick={close}>
+          {dockText.panels.popover.close}
         </button>
       </div>
     </>
