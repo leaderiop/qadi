@@ -1,6 +1,6 @@
 import { DockExplanation, StoppedFeed, explanationFix, explanationText, pairedEntries } from "@qadi/devtools";
 import { describe, expect, it } from "vitest";
-import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView, pairCue, pairHint } from "../../src/state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView, logWaiting, pairCue, pairHint } from "../../src/state/LogRow.ts";
 import { stored, timelineOf } from "../support/timelines.ts";
 import { dockText, emptyTimeline, erasedText, ingestAll, logLine } from "@qadi/devtools";
 import { decisionRecord, failedRecord, obligationRecord } from "../support/records.ts";
@@ -203,5 +203,29 @@ describe("what the log's body is (DVISL-04, DVISL-06)", () => {
 describe("isStripedRow (DVISL-04)", () => {
   it("stripes every second body row, starting with the second", () => {
     expect([0, 1, 2, 3].map(isStripedRow)).toEqual([false, true, false, true]);
+  });
+});
+
+describe("the line the Log says above an empty grid (NEW-20, review P-WR-03)", () => {
+  it("is the first-decision words for a connected source that has sent nothing", () => {
+    expect(logWaiting({ records: 0, explanation: DockExplanation.Showing(), cleared: false })).toBe(dockText.logWaiting);
+  });
+
+  it("is the view-cleared words, not the first-decision ones, once the viewer cleared a connected source's view", () => {
+    const said = logWaiting({ records: 0, explanation: DockExplanation.Showing(), cleared: true });
+
+    expect(said).toBe(dockText.views.log.waitingCleared);
+    expect(said).not.toBe(dockText.logWaiting);
+  });
+
+  it("is none while the explanation has a card of its own, cleared or not, so a disconnected source says nothing twice", () => {
+    for (const explanation of [DockExplanation.NoSource(), DockExplanation.Connecting(), DockExplanation.Refused({ status: 403 })]) {
+      for (const cleared of [false, true]) expect(logWaiting({ records: 0, explanation, cleared })).toBeUndefined();
+    }
+  });
+
+  it("is none once a record exists, whatever was cleared before", () => {
+    expect(logWaiting({ records: 1, explanation: DockExplanation.Showing(), cleared: true })).toBeUndefined();
+    expect(logWaiting({ records: 2, explanation: DockExplanation.Showing(), cleared: false })).toBeUndefined();
   });
 });

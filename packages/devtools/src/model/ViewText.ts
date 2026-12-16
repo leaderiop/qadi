@@ -62,6 +62,11 @@ export interface ViewText {
     readonly pairContinues: string;
     readonly pairHint: (key: string) => string;
   };
+  /** What the Log says in its grid's place while it is empty. */
+  readonly log: {
+    /** After `Clear view` on a source that answered: the view was emptied by the viewer, so the next decision is not the first. */
+    readonly waitingCleared: string;
+  };
   /** The guard popover and the lens chip. */
   readonly guards: {
     readonly allowed: string;
@@ -181,6 +186,7 @@ export const viewText: ViewText = {
     pairContinues: "⇅ continues",
     pairHint: (key) => `Press ${key} to move to the other row of this pair.`,
   },
+  log: { waitingCleared: "View cleared. Waiting for the next decision." },
   guards: {
     allowed: "Allowed",
     denied: "Denied",

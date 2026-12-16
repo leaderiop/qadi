@@ -219,6 +219,8 @@ export interface ChangesSession {
    * none, and the tab reads `No comparison yet.` and not a card that blames the log's bound for a row the reader removed.
    */
   readonly clearView: () => void;
+  /** Whether the viewer emptied the Log's view and no record has arrived since, so an empty Log is not one that never held a record. */
+  readonly viewCleared: ReadableStore<boolean>;
 }
 
 /**
@@ -307,6 +309,7 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
   };
 
   const store = makeExternalStore<ChangesView>(viewOf());
+  const cleared = makeExternalStore(false);
   const refresh = (): void => store.set(viewOf());
   const releases = [
     // An arrival is stamped as it happens, shown or not; the shown timeline moving is what the diff is redrawn for.
@@ -314,6 +317,7 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
     model.timeline.subscribe(() => {
       stampAll(false);
       refresh();
+      if (model.timeline.getSnapshot().entries.length > 0) cleared.set(false);
     }),
     points.points.subscribe(refresh),
   ];
@@ -335,7 +339,9 @@ export const makeChangesSession = Effect.fn("qadi.devtoolsUi.makeChangesSession"
       // The points first, so no refresh reads a point whose row is gone.
       points.clear();
       model.timeline.clear();
+      cleared.set(true);
     },
+    viewCleared: { subscribe: cleared.subscribe, getSnapshot: cleared.getSnapshot },
   };
   return session;
 });

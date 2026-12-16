@@ -169,6 +169,18 @@ describe("the Changes view's cards (BEH-QD-988)", () => {
     expect(changes.view.getSnapshot()).toEqual(ChangesView.Card({ card: NO_COMPARISON }));
   });
 
+  it("says the view was cleared from `Clear view` until a record arrives, and a record ends it", () => {
+    const first = timelineOf([denied("ev-a", 1)]);
+    const { changes, timeline } = open(first);
+    expect(changes.viewCleared.getSnapshot()).toBe(false);
+
+    changes.clearView();
+    expect(changes.viewCleared.getSnapshot()).toBe(true);
+
+    timeline.set(ingestAll(emptyTimeline({ capacity: first.capacity }), [allowed("ev-b", 2)]));
+    expect(changes.viewCleared.getSnapshot()).toBe(false);
+  });
+
   it("reads SamePoint when both points are one row, which the session never makes but a store can hold", () => {
     const base = timelineOf([denied("ev-a", 1)]);
     const timeline = timelineStore(base);

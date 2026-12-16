@@ -374,6 +374,20 @@ describe("the empty log explains itself (DVISL-06, ADR-QD-242)", () => {
     expect(held.root.querySelector("[data-testid=qadi-log-waiting]")).toBeNull();
   });
 
+  it("does not say it waits for the first decision after `Clear view` on a connected source: it says the view was cleared", async () => {
+    const dock = await inAct(() => mountDock({ source: sourceOf(records(2)) }));
+    await settled(dock, 2);
+    await open(dock);
+    const waiting = () => dock.root.querySelector("[data-testid=qadi-log-waiting]");
+    expect(waiting()).toBeNull();
+
+    await inAct(() => dock.within.getByRole("button", "Clear view").click());
+
+    expect(dock.model.explanation.getSnapshot()._tag).toBe("Showing");
+    expect(waiting()?.textContent).toBe(dockText.views.log.waitingCleared);
+    expect(waiting()?.textContent).not.toBe(dockText.logWaiting);
+  });
+
   it("shows the Refused words for a source refused with 403", async () => {
     const dock = await inAct(() => mountDock({ source: refusedSource(403) }));
     await open(dock);

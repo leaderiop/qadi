@@ -41,7 +41,7 @@ import { laneCaptionOf, laneEntryOf, sourceSegmentOf } from "../state/LaneView.t
 import type { LaneSession, SourceSegment } from "../state/LaneView.ts";
 import { joinRead } from "../state/CauseView.ts";
 import type { JoinRead } from "../state/CauseView.ts";
-import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView } from "../state/LogRow.ts";
+import { LogBody, VERDICT_OPTIONS, countsLine, idDescription, isStripedRow, logBody, logRowView, logWaiting } from "../state/LogRow.ts";
 import type { Joins } from "../joins/Joins.ts";
 import { compareButton, markButton, pointTag, pointsReason } from "../state/PointsSession.ts";
 import type { PointButton, Points, PointsSession } from "../state/PointsSession.ts";
@@ -500,7 +500,10 @@ export function Log(props: LogProps): ReactElement {
   const explanation = useStore(model.explanation);
   const source = useStore(lane.source);
   const laneRows = useStore(lane.rows);
-  const body = logBody({ records: dock.counts.decisions + dock.counts.orphans, rows: dock.rows.length, explanation });
+  const cleared = useStore(changes.viewCleared);
+  const records = dock.counts.decisions + dock.counts.orphans;
+  const body = logBody({ records, rows: dock.rows.length, explanation });
+  const waiting = logWaiting({ records, explanation, cleared });
   const stop = stopCardOf(explanation);
   const filter = useRef<HTMLInputElement>(null);
   if (source === "lane") {
@@ -592,9 +595,9 @@ export function Log(props: LogProps): ReactElement {
               </div>
             )}
             {/* A source that answered and has sent nothing yet: said in words until the Silent card takes over (NEW-20). */}
-            {dock.rows.length === 0 && dock.counts.decisions + dock.counts.orphans === 0 && (
+            {waiting !== undefined && (
               <p className="qd-muted" data-testid="qadi-log-waiting">
-                {dockText.logWaiting}
+                {waiting}
               </p>
             )}
             <DecisionGrid

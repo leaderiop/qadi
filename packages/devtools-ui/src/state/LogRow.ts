@@ -138,3 +138,19 @@ export const logBody = (input: {
   if (input.rows === 0) return LogBody.FilteredEmpty();
   return LogBody.Grid({ notice: noticed(input.explanation) ? text?.title : undefined });
 };
+
+/**
+ * The line the Log says above its empty grid, or `undefined` when it says none: a source that answered and has delivered
+ * nothing yet (until the Silent card takes over), in the first-decision words, or, once the viewer cleared the view, in the
+ * words that say so, because the next decision is then not the first.
+ *
+ * It is said exactly where {@link logBody} answers a grid for a Log that holds no record: any other explanation has its card.
+ */
+export const logWaiting = (input: {
+  readonly records: number;
+  readonly explanation: DockExplanation;
+  readonly cleared: boolean;
+}): string | undefined => {
+  if (input.records !== 0 || !LogBody.$is("Grid")(logBody({ records: 0, rows: 0, explanation: input.explanation }))) return undefined;
+  return input.cleared ? dockText.views.log.waitingCleared : dockText.logWaiting;
+};
