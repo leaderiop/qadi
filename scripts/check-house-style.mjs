@@ -168,6 +168,12 @@
  * `[credential-on-argv-walk]`, and every run plants violations and accepted controls (`[credential-on-argv-self-check]`) (CCR-QD-627, AGENTS.md
  * section 13c). It runs inside this gate, so `pnpm check`'s steps do not change.
  *
+ * **`axe-judge-copies`** compares the two copies of the e2e axe helper (`examples/plain-page/e2e/support/Axe.ts` and
+ * `examples/effect-ui-newsroom/e2e/support/Axe.ts`, which share no package) between their `qadi-axe-judge` marker lines: the two sections
+ * (the helpers with the accepted-row table, and the incomplete-result loop of `violationsIn`) must be byte-identical, so an undecided node
+ * is decided alike in both (INV-QD-517). A copy with another count of sections, or a marker with no partner, is refused, and every run
+ * plants pairs that agree and pairs that do not (`[axe-judge-copies-self-check]`).
+ *
  * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
  * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
  * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
@@ -6552,6 +6558,93 @@ const globalWritePlants = [
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// INV-QD-517 — the plain page and the Effect UI newsroom each carry a copy of the axe helper (the examples share no package), and the
+// two must judge alike: the same accepted rows, the same measurements, the same decision of an undecided node. Each copy marks its
+// judging with `// qadi-axe-judge:begin` and `// qadi-axe-judge:end` lines (two sections: the helpers and the table, and the
+// incomplete-result loop of `violationsIn`), and the text between the markers must be byte-identical in the two files. Only the dock's
+// host, the header comment and `scanBoth`'s options may differ, and they lie outside the markers. A copy with a section missing, or with
+// another count of them, is refused too. Every run plants a pair that agrees and pairs that do not (`[axe-judge-copies-self-check]`).
+// ---------------------------------------------------------------------------
+const AXE_JUDGE_COPIES = [
+  "examples/plain-page/e2e/support/Axe.ts",
+  "examples/effect-ui-newsroom/e2e/support/Axe.ts",
+];
+const AXE_JUDGE_SECTIONS = 2;
+/** The text between each pair of `qadi-axe-judge` marker lines, or a reason the markers are not a clean run of pairs. */
+const axeJudgeSections = (text) => {
+  const sections = [];
+  let open;
+  for (const line of text.split("\n")) {
+    if (line.includes("// qadi-axe-judge:begin")) {
+      if (open !== undefined) return { refused: "a begin marker inside a section" };
+      open = [];
+    } else if (line.includes("// qadi-axe-judge:end")) {
+      if (open === undefined) return { refused: "an end marker with no begin" };
+      sections.push(open.join("\n"));
+      open = undefined;
+    } else if (open !== undefined) open.push(line);
+  }
+  if (open !== undefined) return { refused: "a begin marker with no end" };
+  return sections.length === AXE_JUDGE_SECTIONS ? { sections } : { refused: `${sections.length} section(s), not ${AXE_JUDGE_SECTIONS}` };
+};
+/** What differs between two copies' judging, or `undefined` when they judge alike. */
+const axeJudgeDifference = (a, b) => {
+  const left = axeJudgeSections(a);
+  const right = axeJudgeSections(b);
+  if (left.refused !== undefined) return `the first copy holds ${left.refused}`;
+  if (right.refused !== undefined) return `the second copy holds ${right.refused}`;
+  for (let i = 0; i < AXE_JUDGE_SECTIONS; i += 1) {
+    const x = (left.sections[i] ?? "").split("\n");
+    const y = (right.sections[i] ?? "").split("\n");
+    const at = x.findIndex((line, index) => line !== y[index]);
+    if (at >= 0 || x.length !== y.length) return `section ${i + 1} differs at its line ${(at >= 0 ? at : Math.min(x.length, y.length)) + 1}`;
+  }
+  return undefined;
+};
+{
+  const marked = (...parts) => parts.map((part) => `// qadi-axe-judge:begin\n${part}\n// qadi-axe-judge:end\n`).join("const between = 1;\n");
+  const plants = [
+    { what: "two copies that agree, with different text outside the markers", a: `// one\n${marked("A", "B")}`, b: `// two\nmore();\n${marked("A", "B")}`, differs: false },
+    { what: "a character changed in the first section", a: marked("A", "B"), b: marked("A!", "B"), differs: true },
+    { what: "a line added to the second section", a: marked("A", "B"), b: marked("A", "B\nC"), differs: true },
+    { what: "a copy with one section", a: marked("A"), b: marked("A", "B"), differs: true },
+    { what: "a begin marker with no end", a: "// qadi-axe-judge:begin\nA\n", b: marked("A", "B"), differs: true },
+    { what: "an end marker with no begin", a: marked("A", "B"), b: "A\n// qadi-axe-judge:end\n", differs: true },
+  ];
+  const texts = AXE_JUDGE_COPIES.map((rel) => {
+    try {
+      return readFileSync(join(ROOT, rel), "utf8");
+    } catch {
+      failures += 1;
+      console.error(`${rel}  [axe-judge-copies] is missing, so the two copies of the axe helper cannot be compared.`);
+      return undefined;
+    }
+  });
+  const [plain, newsroom] = texts;
+  if (plain !== undefined && newsroom !== undefined) {
+    const difference = axeJudgeDifference(plain, newsroom);
+    if (difference !== undefined) {
+      failures += 1;
+      console.error(
+        `${AXE_JUDGE_COPIES[1]}  [axe-judge-copies] the judging between the \`qadi-axe-judge\` markers is not byte-identical to ` +
+          `${AXE_JUDGE_COPIES[0]}: ${difference}. The two copies must decide an undecided node alike (INV-QD-517, AGENTS.md section 13b); ` +
+          `edit both.`,
+      );
+    }
+  }
+  for (const plant of plants) {
+    const found = axeJudgeDifference(plant.a, plant.b) !== undefined;
+    if (found !== plant.differs) {
+      failures += 1;
+      console.error(
+        `${JSON.stringify(plant.a)}  [axe-judge-copies-self-check] the comparison ${found ? "refused" : "accepted"} a planted ` +
+          `${plant.what}, expected it to ${plant.differs ? "refuse" : "accept"} it.`,
+      );
+    }
   }
 }
 

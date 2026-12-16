@@ -1273,6 +1273,10 @@ like §13a, so no later section renumbers.
   Effect UI newsroom's two, wait only on named states (`e2e-waits`, §6), and are part of definition-of-done steps 16
   (`pnpm --filter @qadi/example-effect-ui check`) and 17 (`pnpm --filter @qadi/example-plain-page check`), so `pnpm check` runs them
   and `pnpm bench` stays out of it (INV-QD-517, INV-QD-518, ADR-QD-251).
+  The two examples share no package, so each carries a copy of the axe helper (`e2e/support/Axe.ts`), and the judging in the two,
+  the text between their `qadi-axe-judge` marker lines (the accepted-row table, the measurements and the loop that decides an
+  incomplete result), must be byte-identical: the house-style rule `axe-judge-copies` (`node scripts/check-house-style.mjs`) fails
+  when they differ, and plants pairs that agree and pairs that do not (CCR-QD-628).
 
 ## 13c. The CLI
 
