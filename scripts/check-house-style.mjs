@@ -5835,6 +5835,7 @@ const PANEL_WORDS_WALK_MUST_HOLD = [
   `${DEVTOOLS_UI_SRC}dock/panels/PolicyExplorer.tsx`,
 ];
 const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/Shell.tsx`;
+const PANEL_WORDS_PLANT_TS = `${DEVTOOLS_UI_SRC}dock/Store.ts`;
 const panelWordsPlants = [
   { what: "JSX text", text: "export const v = <p>Planted words</p>;\n", forms: ["JSX text"] },
   { what: "string-literal JSX child", text: 'export const v = <p>{"Planted"}</p>;\n', forms: ["string child"] },
@@ -5848,6 +5849,10 @@ const panelWordsPlants = [
   { what: "`placeholder` string", text: 'export const v = <input placeholder="Planted" />;\n', forms: ["`placeholder`"] },
   { what: "`alt` string", text: 'export const v = <img alt="Planted" />;\n', forms: ["`alt`"] },
   { what: "`label` string", text: 'export const v = <option label="Planted" />;\n', forms: ["`label`"] },
+  { what: "`group` string", text: 'export const v = <Segment group="Planted" />;\n', forms: ["`group`"] },
+  { what: "`all` string", text: 'export const v = <Segment all="Planted" />;\n', forms: ["`all`"] },
+  { what: "`heading` string", text: 'export const v = <Card heading="planted" />;\n', forms: ["`heading`"] },
+  { what: "`idLabel` string", text: 'export const v = <Card idLabel="id" />;\n', forms: ["`idLabel`"] },
   { what: "`title` expression holding a string", text: 'export const v = <p title={"Planted"} />;\n', forms: ["`title`"] },
   { what: "string in an `||` JSX child", text: 'export const v = <p>{label || "Planted"}</p>;\n', forms: ["string child"] },
   { what: "string in a `+` JSX child", text: 'export const v = <p>{"Planted " + n}</p>;\n', forms: ["string child"] },
@@ -5860,17 +5865,22 @@ const panelWordsPlants = [
   { what: "a model word behind `as`, `satisfies` and `!`", text: 'export const v = <p title={words.title as string}>{words.a satisfies string}{words.b!}</p>;\n', forms: [] },
   { what: "an expression child, a class name, a data attribute and punctuation", text: 'export const v = <p className="qd-card" data-label="Planted" title={words.title}>{words.body} · ›</p>;\n', forms: [] },
   { what: "glyphs, whitespace and a non-word attribute", text: 'export const v = <div id="access" role="tabpanel"> ✓ <b>{n}</b> </div>;\n', forms: [] },
-  { what: "a string outside any JSX child or attribute", text: 'const name = "Planted"; export const v = <p>{name}</p>;\n', forms: [] },
+  { what: "a module-level string const of letters only", text: 'const name = "Planted"; export const v = <p>{name}</p>;\n', forms: ["module-level string const"] },
+  { what: "a module-level string const that reads as a sentence", text: 'const NOTE = "Waiting for the first sample.";\n', forms: ["string that reads as a sentence"] },
+  { what: "a module-level object holding a two-word label", text: 'const FLAG = { label: "not keyable" };\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence returned by an arm of a module-level match", text: 'export const line = Match.type<S>().pipe(Match.tagsExhaustive({ A: () => "Outcome not yet reported." }));\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a template with a substitution, in a function", text: "export const f = (n: number) => `Gate outcome: ${n}`;\n", forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a `.ts` file of the dock", ext: ".ts", text: 'export const sentence = "Nothing to show here.";\n', forms: ["string that reads as a sentence"] },
+  { what: "class lists, an id, a selector, an enum value and a string type in module-level consts", text: 'export const TONE = { error: "qd-ink--error", plain: "qd-muted qd-small" }; const PANEL_ID = "qadi-panel"; const AXIS = { h: "horizontal" }; const SELECTOR = \'[data-focus="pill"]\'; type Key = "not keyable" | "x"; const ON = (a: boolean) => (a ? "qd-button qd-button--on" : "qd-button");\n', forms: [] },
+  { what: "an id and a dotted name in a `.ts` file of the dock", ext: ".ts", text: 'export const SPAN = "qadi.devtoolsUi.say"; export const ids = ["matrix", "qadi-id"];\n', forms: [] },
 ];
 {
   const scratch = mkdtempSync(join(tmpdir(), "dock-panel-words-"));
   try {
-    const present = listEffectUiFiles(join(ROOT, PANEL_WORDS_DIR))
-      .filter((file) => file.endsWith(".tsx"))
-      .map((file) => relative(ROOT, file));
+    const present = listEffectUiFiles(join(ROOT, PANEL_WORDS_DIR)).map((file) => relative(ROOT, file));
     if (present.length === 0) {
       failures += 1;
-      console.error(`${PANEL_WORDS_DIR}  [dock-panel-words-missing] the walk found no \`.tsx\` file, so there is nothing to judge.`);
+      console.error(`${PANEL_WORDS_DIR}  [dock-panel-words-missing] the walk found no file, so there is nothing to judge.`);
     }
     // The files a closed list once left out must be in the walk, so a walk that stops short of a directory is refused.
     for (const rel of PANEL_WORDS_WALK_MUST_HOLD) {
@@ -5881,9 +5891,9 @@ const panelWordsPlants = [
     }
     const judged = [
       ...present.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
-      ...panelWordsPlants.map(({ text }) => ({ rel: PANEL_WORDS_PLANT, text })),
+      ...panelWordsPlants.map(({ text, ext }) => ({ rel: ext === ".ts" ? PANEL_WORDS_PLANT_TS : PANEL_WORDS_PLANT, text })),
     ];
-    const names = judged.map((_, i) => `f${i}.tsx`);
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
     judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
     writeFileSync(
       join(scratch, "tsconfig.json"),
@@ -5918,6 +5928,80 @@ const panelWordsPlants = [
     failures += 1;
     console.error(
       `scripts/lib/panel-words-scan.mjs  [dock-panel-words-scan] could not read the panels' words ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// INV-QD-478 — the island's `state/` modules compose no sentence of their own. They turn a model's values into views, labels and
+// accessible names, and every word of one is `@qadi/devtools`' (`dockText` and the `*Text` modules). `state/` has no JSX, so the
+// JSX forms of `dock-panel-words` cannot read it; what can be read exactly is a string that reads as a sentence or a label of
+// several words (`scripts/lib/panel-words-scan.mjs`, the same reading `dock-panel-words` gives a `.ts` file of `dock/`): two or more
+// whitespace-separated parts, one of them letters with the punctuation of prose. A class list, an id, a selector or a dotted name
+// has a code character in every part and is not read. A one-word label is indistinguishable from a key by its text and is held by
+// review; AGENTS.md section 13b says so. Every `.ts` file under `packages/devtools-ui/src/state/` is read, and every run plants
+// violations and accepted controls and fails when the reading disagrees with one.
+// ---------------------------------------------------------------------------
+const STATE_WORDS_DIR = `${DEVTOOLS_UI_SRC}state/`;
+const STATE_WORDS_PLANT = `${DEVTOOLS_UI_SRC}state/P.ts`;
+const stateWordsPlants = [
+  { what: "a sentence in a module-level const", text: 'export const NOTE = "Nothing to show here.";\n', forms: ["string that reads as a sentence"] },
+  { what: "a two-word label in an object", text: 'export const LABELS = { a: "not keyable" };\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a template with a substitution", text: "export const say = (n: number) => `Closest: ${n} requirements away`;\n", forms: ["string that reads as a sentence"] },
+  { what: "a sentence behind `??`", text: 'export const at = (a?: string) => [a ?? "no action"];\n', forms: ["string that reads as a sentence"] },
+  { what: "ids, tags, a dotted name, a class list and a string type", text: 'export const ID = "qadi-id"; export const SPAN = "qadi.devtoolsUi.say"; export const TAGS = ["matrix", "whoCan"]; export const CLASS = "qd-muted qd-small"; export type Kind = "not keyable" | "x";\n', forms: [] },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "state-words-"));
+  try {
+    const present = listEffectUiFiles(join(ROOT, STATE_WORDS_DIR)).map((file) => relative(ROOT, file));
+    if (present.length === 0) {
+      failures += 1;
+      console.error(`${STATE_WORDS_DIR}  [state-words-missing] the walk found no file, so there is nothing to judge.`);
+    }
+    const judged = [
+      ...present.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...stateWordsPlants.map(({ text }) => ({ rel: STATE_WORDS_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(PANEL_WORDS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    present.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [state-words] a ${form} writes English words in a state module: the words are ` +
+            `\`@qadi/devtools\`' text modules (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    stateWordsPlants.forEach((plant, j) => {
+      const forms = parsed[present.length + j].map(({ form }) => form);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [state-words-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/panel-words-scan.mjs  [state-words-scan] could not read the state modules' words ` +
         `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );

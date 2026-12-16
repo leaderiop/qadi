@@ -12,11 +12,19 @@
  * - a string or substitution-free template literal that is a JSX child (`{"Access"}`), directly or as a branch of a
  *   conditional, the right operand of `&&`, either operand of `||`, `??` or `+`, or parentheses (`{open ? "Hide" : "Show"}`), and the literal parts of a template
  *   with substitutions (`` {`Access ${n}`} ``);
- * - the value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt` or `label`, written as a string or as an
+ * - the value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label` or a component's `group`, `all`, `heading` or `idLabel`, written as a string or as an
  *   expression that holds one of those literal forms.
  *
- * Not read: a string passed through a variable or a function (`{words.title}` is the model's, and so is a literal in a
- * helper), a `className` or `data-` value, and any attribute outside the six. What it reads is the syntax, so a line break
+ * - in a `.tsx` file, a module-level `const` that is directly a string of letters only (`const LENS = "Lens"`), a word held in
+ *   a name;
+ * - in any file, a string or template that reads as a sentence or a label of several words (`isProse`), wherever it is: in a
+ *   module-level const, an object, a `Match` arm, a function's return or a JSX attribute. A template reads as its text with each
+ *   substitution one character. A string in a type position (`type K = "not keyable" | "x"`) is a type and is not read. The island's
+ *   `state/` modules, which have no JSX, are read by this form alone.
+ *
+ * Not read: a one-word label held anywhere but a module-level const or the attributes above (by its text it is a key), a string
+ * passed through a variable or a function (`{words.title}` is the model's), a `className` or `data-` value, and any attribute
+ * outside those. What it reads is the syntax, so a line break
  * or a comment is not a way round it. The parent decides what a hit means and starts this through
  * `scripts/lib/typescript-server-child.mjs` under a timeout, as `renderer-sink-scan.mjs` is.
  */
@@ -24,8 +32,21 @@ import { join } from "node:path";
 import { nameServerPids } from "./typescript-server-child.mjs";
 
 const [dir, ...files] = process.argv.slice(2);
-const ATTRIBUTES = new Set(["aria-label", "aria-description", "title", "placeholder", "alt", "label"]);
+const ATTRIBUTES = new Set(["aria-label", "aria-description", "title", "placeholder", "alt", "label", "group", "all", "heading", "idLabel"]);
 const hasLetter = (text) => /[A-Za-z]/.test(text);
+
+/**
+ * Whether `text` reads as a sentence or a label of several words: two or more parts split on whitespace, one of which is only
+ * letters with the punctuation of prose around them (`not keyable`, `Outcome not yet reported.`, `(erased)` after a space). A class
+ * list (`qd-button qd-button--on`), a selector, an id and a dotted name have a code character in every part, so they are not.
+ * An Effect duration input (`3 seconds`) is a number and its unit, so it is not either. A one-word label is indistinguishable from a key by its text, so it is not read here.
+ */
+const isProse = (text) => {
+  // An Effect duration input (`3 seconds`) is a number and its unit, which is code and not a word.
+  if (/^\d+ (?:nanos|micros|millis|seconds|minutes|hours|days|weeks)$/.test(text.trim())) return false;
+  const parts = text.trim().split(/\s+/);
+  return parts.length >= 2 && parts.some((part) => /^\(?[A-Za-z]+[.,;:!?\u2026\u2014\u2019)]*$/.test(part));
+};
 
 try {
   if (dir === undefined || files.length === 0) {
@@ -68,14 +89,54 @@ try {
       }
     };
 
+    const reported = new Set();
+    const keyOf = (node) => `${node.getStart(file)}:${node.end}`;
+    const addOnce = (node, form) => {
+      reported.add(keyOf(node));
+      add(node, form);
+    };
+    // The text a template reads as, each substitution standing for one word-less character.
+    const textOfTemplate = (node) => [node.head.text, ...node.templateSpans.flatMap((span) => ["0", span.literal.text])].join("");
+    const isTypeLiteral = (node) => node.parent !== undefined && node.parent.kind === SyntaxKind.LiteralType;
+    const isTsx = file.fileName.endsWith(".tsx");
+    // A module-level `const` that is directly a string (through a type-level wrapper): a word held in a name.
+    const directString = (node) =>
+      node.kind === SyntaxKind.ParenthesizedExpression ||
+      node.kind === SyntaxKind.AsExpression ||
+      node.kind === SyntaxKind.SatisfiesExpression ||
+      node.kind === SyntaxKind.NonNullExpression
+        ? directString(node.expression)
+        : node.kind === SyntaxKind.StringLiteral || node.kind === SyntaxKind.NoSubstitutionTemplateLiteral
+          ? node
+          : undefined;
+    if (isTsx) {
+      for (const statement of file.statements) {
+        if (statement.kind !== SyntaxKind.VariableStatement) continue;
+        for (const declaration of statement.declarationList.declarations) {
+          const literal = declaration.initializer === undefined ? undefined : directString(declaration.initializer);
+          if (literal !== undefined && /^[A-Za-z]+$/.test(literal.text)) addOnce(literal, "module-level string const");
+        }
+      }
+    }
+
     const visit = (node) => {
+      // A string a JSX form already reported under its own name is not reported twice.
+      if (
+        !reported.has(keyOf(node)) &&
+        !isTypeLiteral(node) &&
+        (node.kind === SyntaxKind.StringLiteral || node.kind === SyntaxKind.NoSubstitutionTemplateLiteral
+          ? isProse(node.text)
+          : node.kind === SyntaxKind.TemplateExpression && isProse(textOfTemplate(node)))
+      ) {
+        addOnce(node, "string that reads as a sentence");
+      }
       if (node.kind === SyntaxKind.JsxText) {
         if (hasLetter(node.text)) add(node, "JSX text");
       } else if (node.kind === SyntaxKind.JsxExpression) {
         const parent = node.parent;
         const isChild = parent !== undefined && (parent.kind === SyntaxKind.JsxElement || parent.kind === SyntaxKind.JsxFragment);
         if (isChild && node.expression !== undefined) {
-          for (const literal of literalsOf(node.expression)) add(literal, "string child");
+          for (const literal of literalsOf(node.expression)) addOnce(literal, "string child");
         }
       } else if (node.kind === SyntaxKind.JsxAttribute) {
         const name = node.name.kind === SyntaxKind.Identifier ? node.name.text : undefined;
@@ -85,7 +146,7 @@ try {
             value.kind === SyntaxKind.JsxExpression && value.expression !== undefined
               ? literalsOf(value.expression)
               : literalsOf(value);
-          for (const literal of literals) add(literal, `\`${name}\``);
+          for (const literal of literals) addOnce(literal, `\`${name}\``);
         }
       }
       node.forEachChild(visit);
