@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-DVT-01                                    |
-> | Revision       | 0.12 (draft)                                   |
+> | Revision       | 0.13 (draft)                                   |
 > | Effective Date | 2026-08-24                                     |
 > | Status         | Draft — pending CCR                            |
 > | Author         | Qadi Engineering                               |
 > | Classification | Design Specification (draft)                    |
-> | Change History | 0.12 (2026-12-15): the toolbar's contents and the lens's modules read against the island, each old sentence kept as a blockquote (CCR-QD-617)<br>0.11 (2026-12-15): the dock's tabs are the eleven of `TAB_ORDER`, Access and Sandbox included; the nine-tab sentence kept as a blockquote (CCR-QD-617)<br>0.10 (2026-12-13): The CLI shell is built: the three commands, the served dock and the MCP server, and its four exclusions registered as claims of absence; the old not-written sentence kept as a blockquote (CCR-QD-576)<br>0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
+> | Change History | 0.13 (2026-12-16): the Log's toggle is the one `Pause` with aria-pressed, the old sentence kept as a blockquote (CCR-QD-629)<br>0.12 (2026-12-15): the toolbar's contents and the lens's modules read against the island, each old sentence kept as a blockquote (CCR-QD-617)<br>0.11 (2026-12-15): the dock's tabs are the eleven of `TAB_ORDER`, Access and Sandbox included; the nine-tab sentence kept as a blockquote (CCR-QD-617)<br>0.10 (2026-12-13): The CLI shell is built: the three commands, the served dock and the MCP server, and its four exclusions registered as claims of absence; the old not-written sentence kept as a blockquote (CCR-QD-576)<br>0.9 (2026-12-07): the host's mount is on demand in every build but development (CCR-QD-553)<br>0.8 (2026-12-06): the form factor, the tabs and the lens note describe the island of @qadi/devtools-ui, the old text kept as blockquotes (CCR-QD-546)<br>0.7 (2026-11-24): the built lens lives in the React panel, so leaving that panel is the exit the lens-mode section names; it ends picking and clears the highlight, and the pick is kept (ARCH-127, ADR-QD-193, CCR-QD-472)<br>0.6 (2026-11-10): the inspector's "Replay in simulator" re-seeds every time, as a command on the simulation session rather than a prop (ARCH-63, BEH-QD-390, CCR-QD-405)<br>0.5 (2026-08-24): The lens is built; the gap saying it was blocked on a design change to `@qadi/react` closed, and the dock's "apart from the lens" qualifier withdrawn (CCR-QD-074)<br>0.4 (2026-08-24): The dock is built; its normative rules are BEH-QD-210 (CCR-QD-067)<br>0.3 (2026-08-24): The non-page topologies now have a data path, though still no surface (CCR-QD-066)<br>0.2 (2026-08-24): The dock recorded as one surface among several, not the only one (CCR-QD-060)<br>0.1 (2026-08-22): Initial draft from devtools design session |
 
 ---
 
@@ -108,8 +108,10 @@ a mode, not a shell.
 ## Dock anatomy
 
 - **Toolbar**: product mark, the tablist, the `Lens` toggle, the theme, the placement (bottom or right) and the collapse to
-  the pill (`packages/devtools-ui/src/dock/Shell.tsx`). `Live`/`Paused` and `Clear view` are the Log tab's own toolbar, and
+  the pill (`packages/devtools-ui/src/dock/Shell.tsx`). The `Pause` toggle (a pressed button of one name, `aria-pressed` saying the state) and `Clear view` are the Log tab's own toolbar, and
   the connection and diagnostics state is the status strip between the toolbar and the body.
+
+> Superseded 2026-12-16 (CCR-QD-629, owner-approved item 13, phase 128): "`Live`/`Paused` and `Clear view` are the Log tab's own toolbar". The pause toggle is one constant name, `Pause`, with `aria-pressed` carrying the state.
 
 > Superseded 2026-12-15 (CCR-QD-617): "Toolbar: product mark, SRV/CLI legend, live/paused indicator, element-pick (lens)
 > toggle, clear." The island's toolbar holds no environment legend, and pausing and clearing are the Log's.

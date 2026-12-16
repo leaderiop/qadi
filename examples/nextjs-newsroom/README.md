@@ -324,7 +324,7 @@ the page and does nothing in a text field, and opening the dock leaves the page'
 height alone.
 
 `playwright.config.ts` serves the build on port 3211, and `next dev` on port 3212 for the
-`development` project, which runs the specs under `e2e/dev/` and nothing else: the two
+`development` project (both servers bind `127.0.0.1` through `--hostname`, so neither listens on a LAN interface), which runs the specs under `e2e/dev/` and nothing else: the two
 `/api/__decisions/backlog` specs (the production build names only `decisions` and `diagnostics`,
 so that route is a 404 there), `lens-geometry.spec.ts`, which needs the guard marker only an
 instrumented build renders, and `sandbox.spec.ts`, described below. On a host where 3211 is held (an ssh tunnel, say), run the same
