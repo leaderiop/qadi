@@ -467,3 +467,10 @@ Re-queried after the orchestrator's verifier runs (commit `413f37554`). Each `- 
   "route": ""
 }
 ```
+
+## Closing result (plan 39)
+
+- Files changed under the eight phase directories since `128-38-base.sha`: exactly the eight `*-VERIFICATION.md` reports, and nothing else (tracked files; the untracked `.planning/phases/QD-124-explaining/.ui-review/` directory predates plan 38 and is not this phase's).
+- Every report states `status: passed`, and every `re_verification` block lists `regressions: []` and `gaps_remaining: []`.
+- No earlier truth is broken, so no phase-128 plan is named as having broken one.
+- What each verifier said moved: 120 dropped three deleted React dock files (phase 122) and added `QadiHttpError.ts`; 121 eight covered files (`GateRegistry.ts`, `DockModel.ts`, `PairIndex.ts`, `TimelineStore.ts` and others); 122 forty-three covered files; 123 and 125 covered files moved by phases 124 to 128; 124 `RemediesGrant.ts` replaced by `Grants.ts` plus 53 moved files; 126 and 127 files moved by phases 127 and 128 (127: owner-approved items 1, 9 and 10).
