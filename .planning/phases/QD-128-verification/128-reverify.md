@@ -359,3 +359,111 @@ Recorded at base `f516e98a902b4fb610fdbd603ffeff1d7ec8df5e` (`128-38-base.sha`);
 - QD-127-beyond-the-browser: route execute-phase, command /gsd-execute-phase
 
 The orchestrator dispatches one `gsd-verifier` per phase listed above before wave 39, following the route each line names (`execute-phase`, which resumes at its verify-phase-goal step), and each verifier edits only that phase's `*-VERIFICATION.md`. This executor dispatched nothing and edited no earlier-phase file; plan 39 re-queries every listed phase and gates on `passed`.
+
+## After
+
+Re-queried after the orchestrator's verifier runs (commit `413f37554`). Each `- status:` line equals a live `verification.status` query.
+
+### QD-120-data-plane
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-121-model
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-122-dock-island
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-123-presets-and-production
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-124-explaining
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-125-policy-work
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-126-exploring
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
+
+### QD-127-beyond-the-browser
+
+- status: passed
+
+```json
+{
+  "status": "passed",
+  "next_action": "Verification passed — continue.",
+  "next_command": "",
+  "route": ""
+}
+```
