@@ -628,6 +628,8 @@ These are the owner's answers, binding for every plan; a plan that changes a pre
 
 9. **Sentence-case dock button labels (2026-12-15, L-122).** Approved: every dock button label is sentence case (`Live`, `Clear view`, `Replay in simulator`, …), its words in `dockText`; the pre-phase pins that look buttons up by name (`Log.test.ts:258,260,326`, `ChangesPanel.test.ts:91`, `ported/Dock.test.ts:146-156`, `InspectorViews.test.ts:230`, `RemediesAbsent.test.ts:96`, `ported/Simulator.test.ts:68`, and any journey/e2e that names them) are updated. Record as "owner-approved expectation change (2026-12-15, item 9)".
 
+10. **CLI refusals name their fix (2026-12-16, BEH-QD-1047).** Approved: `cliText.refusals.redirected`, `cliText.startup.headersLine` and `cliText.startup.headerFlag` each end with a one-clause fix; the pre-phase pins naming them (e.g. `packages/cli/test/Upstream.test.ts:383`) are updated and BEH-QD-1047's As-built note goes. Record as "owner-approved expectation change (2026-12-16, item 10)".
+
 The other owner flags listed by the discuss step (the wait migration, the F2–F5 benchmark bounds, the website merge conflict, the VoiceOver pass by a person) are settled under the standing rule (decided autonomously); none changes a pre-phase expectation.
 </specifics>
 
