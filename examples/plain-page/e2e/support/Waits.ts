@@ -39,14 +39,6 @@ export const tabShown = async (page: Page, name: RegExp): Promise<void> => {
 };
 
 /**
- * The dock's polite region holds `sentence`: the run it announces has finished. The region is the island's, beside the open
- * dock's `region` rather than inside it, so it is found from the island's host.
- */
-export const runFinished = async (page: Page, sentence: string): Promise<void> => {
-  await expect(dockHost(page).locator('[aria-live="polite"]', { hasText: sentence })).not.toHaveCount(0);
-};
-
-/**
  * What {@link listenPolitely} answers: a wait for a sentence the polite region said since the listening began, or for any
  * one of several (a copy says one of three results, whichever the browser allowed), or for one matching a pattern (a
  * record summary, whose counts are the backlog's).
