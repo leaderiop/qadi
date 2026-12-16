@@ -1191,7 +1191,8 @@ like §13a, so no later section renumbers.
   (INV-QD-501, BEH-QD-1040). `@qadi/react` and `@qadi/effect-ui` bind the same condition for their seams. Four layers hold it: the
   `sandbox-dev-only` rule (it reads every module reach of the three packages and plants its own violations on every run), gate 14
   (`node scripts/check-package-install.mjs`, checks 3e, 3h, 3i and 3j) under both conditions, the build-output sentinel
-  (`scripts/check-bundle-sentinel.mjs` and the Next build's `SandboxBundle.test.ts`), and the production browser specs. A sandbox is
+  (`scripts/check-bundle-sentinel.mjs`, which reads the Effect UI newsroom's server output too with `--server`, and the Next build's
+  `SandboxBundle.test.ts`), and the production browser specs. A sandbox is
   development-only and is not enforcement: it decides nothing for the page's server, writes neither storage nor the host's subject
   state, and a lane entry is never a page record (INV-QD-502). The run controller's `faults` is a closed `FaultArming`, `Armable` only
   from `SandboxLive.ts` and `Refused` from `SandboxOff.ts`, so a production dock draws no fault control and arms nothing (INV-QD-501); the
@@ -1204,7 +1205,7 @@ like §13a, so no later section renumbers.
   `import()`, a packed `lib/joins/JoinsLive.js`, another package's test) and plants each on every run; gate 14
   (`node scripts/check-package-install.mjs`, check 3e for the `qadi-joins-live` marker in no static closure of the default conditions and
   check 3m for `JoinsOff.js` alone under them and `JoinsLive.js` under `development`); the build-output sentinel
-  (`scripts/check-bundle-sentinel.mjs`, `qadi-joins-live` in no chunk); and the production browser specs (nine Log columns, no `caused by`
+  (`scripts/check-bundle-sentinel.mjs`, `qadi-joins-live` in no chunk and, with `--server`, in no `.js` file of the Effect UI newsroom's server output); and the production browser specs (nine Log columns, no `caused by`
   line, no chip). The joins present and decide nothing (INV-QD-478): `causedBy` reads a record's trace id and stamp only, never by a time
   window, and no state is blank or says `no cause`. Only the Effect UI time-travel recorder keeps the Command index the join reads, as one
   more `MessageLog` in its fanout held at `COMMAND_INDEX_BOUND`, so a React host and a plain page draw the chip and no join. A sandbox lane
