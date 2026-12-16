@@ -4,18 +4,18 @@ milestone: v1.16
 milestone_name: Devtools Enhancement
 current_phase: 128
 current_phase_name: Verification
-current_plan: 37
+current_plan: 38
 status: executing
-stopped_at: Completed 128-36-PLAN.md
-last_updated: "2026-12-16T08:52:52.819Z"
+stopped_at: Completed 128-37-PLAN.md
+last_updated: "2026-12-16T09:36:09.274Z"
 last_activity: 2026-12-14
 last_activity_desc: Phase 127 complete, transitioned to Phase 128
-state_head: be8805a1b96eeb9c6ebd27689d6625f9db31470e
+state_head: 3d2d4fdf44836928ac8200fdd10042b361db7e92
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 272
-  completed_plans: 268
+  completed_plans: 269
   percent: 89
 ---
 
@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 ## Current Position
 
 Phase: 128 — Verification
-Current Plan: 37
+Current Plan: 38
 Total Plans in Phase: 40
 Status: Ready to execute
 Last activity: 2026-12-14 — Phase 127 complete, transitioned to Phase 128
@@ -1329,6 +1329,7 @@ Progress: [█████████░] 89%
 | Phase 128 P34 | 17 min | 3 tasks | 5 files |
 | Phase 128 P35 | 18 min | 3 tasks | 12 files |
 | Phase 128 P36 | 24 min | 3 tasks | 9 files |
+| Phase 128 P37 | 40 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -2602,6 +2603,7 @@ Progress: [█████████░] 89%
 - [Phase 128]: CCR-QD-621 (plan 34): BEH-QD-1047's every-refusal-names-a-fix rule is kept; the three shipped refusals that name none are an As built note and a reported gap
 - [Phase 128]: 128-35: CCR-QD-622 reconciles ADR-QD-239 to ADR-QD-246 (C-548 to C-668); a record whose dated notes stop short of the code gets one more dated as-built note
 - [Phase 128]: CCR-QD-623: ADR-QD-247 to ADR-QD-251 reconciled (174 ledger rows C-669 to C-842: 129 true, 30 corrected, 15 historical); the records now state the redis probe, the floor skip and the island sentinel as the code does them
+- [Phase 128]: 128-37: CCR-QD-625 covers the DoD rows 16 and 17, AGENTS.md 13b, traceability and README edits; the @qadi/devtools changeset is minor and states the dockText.diff.unavailable.full removal; no changeset for other packages (only devtools and devtools-ui touched src)
 
 ### Pending Todos
 
@@ -2735,8 +2737,8 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 
 ## Session Continuity
 
-Last session: 2026-12-16T08:52:51.027Z
-Stopped at: Completed 128-36-PLAN.md
+Last session: 2026-12-16T09:36:07.603Z
+Stopped at: Completed 128-37-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
