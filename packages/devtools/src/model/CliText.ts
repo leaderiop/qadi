@@ -180,7 +180,7 @@ export const cliText: CliText = {
     unavailable: (status) =>
       `unavailable ${status}: the server failed, timed out or is limiting requests; retry later, or check that the server is running`,
     redirected: (status) =>
-      `refused ${status}: the server redirected; the CLI does not follow redirects with credentials`,
+      `refused ${status}: the server redirected; the CLI does not follow redirects with credentials; pass the URL the redirect leads to`,
     noDiagnostics: `${NO_DIAGNOSTICS}; mount devtoolsServer's diagnostics route`,
     unreachable: (label, tag) =>
       `cannot reach ${label}: ${tag}; check that the URL is right and the server is running`,
@@ -196,8 +196,8 @@ export const cliText: CliText = {
     credentialInUrl: (scheme, host) =>
       `${scheme}://${host}: a credential cannot be passed in the URL: ${CREDENTIAL_SOURCES}`,
     insecureUpstream: (label) => `${label}: a credential is configured, so the upstream must be https or loopback`,
-    headersLine: (line) => `QADI_HEADERS: line ${line} is not "Name: value"`,
-    headerFlag: (position) => `--header ${position}: not "Name: value"`,
+    headersLine: (line) => `QADI_HEADERS: line ${line} is not "Name: value"; write the line as Name: value, or delete it`,
+    headerFlag: (position) => `--header ${position}: not "Name: value"; pass it as --header 'Name: value'`,
     duplicateCredential: (name) =>
       `${name}: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line`,
     tokenMalformed: "QADI_TOKEN holds a character a header cannot carry (a line break, a control character or one past U+00FF); set it to the token alone, on one line",

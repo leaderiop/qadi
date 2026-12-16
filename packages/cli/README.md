@@ -24,7 +24,7 @@ process listing:
 
 - `QADI_TOKEN` is a bearer token, sent as `authorization: Bearer <token>`.
 - `QADI_HEADERS` is a set of extra request headers, one `Name: value` per line (a blank line is skipped), sent after the
-  bearer in the order written. A malformed line is refused by its number, `QADI_HEADERS: line 2 is not "Name: value"`,
+  bearer in the order written. A malformed line is refused by its number, `QADI_HEADERS: line 2 is not "Name: value"; write the line as Name: value, or delete it`,
   never by its text.
 
 Every command refuses a credential that arrives any other way, before it makes a request, with exit code 2:

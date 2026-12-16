@@ -49,7 +49,7 @@ in a process listing, and never in shell history if you set it the way below:
 - `QADI_TOKEN` is a bearer token, sent as `authorization: Bearer <token>`.
 - `QADI_HEADERS` is a set of extra request headers, one `Name: value` per line (a blank line is
   skipped), sent after the bearer in the order written. A malformed line is refused by its number,
-  `QADI_HEADERS: line 2 is not "Name: value"`, never by its text.
+  `QADI_HEADERS: line 2 is not "Name: value"; write the line as Name: value, or delete it`, never by its text.
 
 Set the token without typing it into a command line:
 

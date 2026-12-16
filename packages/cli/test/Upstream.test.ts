@@ -380,7 +380,8 @@ describe("refusalOf", () => {
       [UpstreamRead.Refused({ status: 418 }), "refused 418: the server refused the stream; check that the URL points at the server's devtools prefix", "Refused"],
       [
         UpstreamRead.Redirected({ status: 302 }),
-        "refused 302: the server redirected; the CLI does not follow redirects with credentials",
+        // owner-approved expectation change (2026-12-16, item 10): the refusal ends with its fix.
+        "refused 302: the server redirected; the CLI does not follow redirects with credentials; pass the URL the redirect leads to",
         "Refused",
       ],
       [

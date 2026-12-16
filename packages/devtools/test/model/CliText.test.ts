@@ -136,7 +136,8 @@ describe("a refusal answers its cause and one fix (amendment 1)", () => {
       "unavailable 429: the server failed, timed out or is limiting requests; retry later, or check that the server is running",
     );
     expect(refusals.redirected(302)).toBe(
-      "refused 302: the server redirected; the CLI does not follow redirects with credentials",
+      // owner-approved expectation change (2026-12-16, item 10): the refusal ends with its fix.
+      "refused 302: the server redirected; the CLI does not follow redirects with credentials; pass the URL the redirect leads to",
     );
   });
 
@@ -213,11 +214,13 @@ describe("startup refusals shared by every command (DVCLI-01)", () => {
   });
 
   it("names only the line number of a malformed QADI_HEADERS", () => {
-    expect(startup.headersLine(3)).toBe('QADI_HEADERS: line 3 is not "Name: value"');
+    // owner-approved expectation change (2026-12-16, item 10): the refusal ends with its fix.
+    expect(startup.headersLine(3)).toBe('QADI_HEADERS: line 3 is not "Name: value"; write the line as Name: value, or delete it');
   });
 
   it("names only the position of a malformed --header, never its text", () => {
-    expect(startup.headerFlag(2)).toBe('--header 2: not "Name: value"');
+    // owner-approved expectation change (2026-12-16, item 10): the refusal ends with its fix.
+    expect(startup.headerFlag(2)).toBe(`--header 2: not "Name: value"; pass it as --header 'Name: value'`);
     expect(startup.headerFlag.length).toBe(1);
   });
 

@@ -181,8 +181,13 @@ describe("the refusals", () => {
     expect(new CredentialOnArgv({ name: "cookie" })[CliError.userMessage]).toBe(
       "--header cookie: a credential cannot be passed on the command line: set QADI_TOKEN or QADI_HEADERS",
     );
-    expect(new HeadersMalformed({ line: 3 })[CliError.userMessage]).toBe('QADI_HEADERS: line 3 is not "Name: value"');
-    expect(new HeaderFlagMalformed({ position: 2 })[CliError.userMessage]).toBe('--header 2: not "Name: value"');
+    // owner-approved expectation change (2026-12-16, item 10): the refusal ends with its fix.
+    expect(new HeadersMalformed({ line: 3 })[CliError.userMessage]).toBe(
+      'QADI_HEADERS: line 3 is not "Name: value"; write the line as Name: value, or delete it',
+    );
+    expect(new HeaderFlagMalformed({ position: 2 })[CliError.userMessage]).toBe(
+      `--header 2: not "Name: value"; pass it as --header 'Name: value'`,
+    );
     expect(new DuplicateCredential({ name: "authorization" })[CliError.userMessage]).toBe(
       "authorization: a credential header is set more than once: set it once, in QADI_TOKEN or in one QADI_HEADERS line",
     );
