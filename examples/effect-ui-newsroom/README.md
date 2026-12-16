@@ -178,7 +178,9 @@ sandbox (the binding's own entries read a sandbox-first value of their own, `qad
   at load (no pill, no shadow root), the chord (`Alt+Shift+Q`) asks `/__diagnostics`, and only a `200` loads
   the dock's chunk. A subject without `devtools:read` gets a `403`, no dock and no dock code. `pnpm check`
   proves it twice: `scripts/check-bundle-sentinel.mjs` finds the renderer's sentinel only behind a dynamic
-  `import()` in the e2e client build, and `e2e/devtools.spec.ts` reads every script response (none holds
+  `import()` in the e2e client build (and, run with `--server` on `dist-e2e/server`, finds no live sandbox or joins marker in the
+  server bundle: `vite.config.ts` resolves the package `imports` conditions from the build's mode, so an ambient
+  `NODE_ENV=development` cannot give a production build the live modules), and `e2e/devtools.spec.ts` reads every script response (none holds
   the sentinel before the `200`, and none ever does for the reporter) and the page's global names and symbols
   before the chord and after the load or the refusal.
 - **Not locatable.** An Effect UI `Can` is headless: it has no node of its own, so the lens cannot outline it.
@@ -327,5 +329,5 @@ saying so, on an older Node.
 
 `pnpm check` runs all of it as one step, named by command:
 `pnpm --filter @qadi/example-effect-ui check` (typecheck, the vitest suite with the bundle test, the
-e2e build, the development build, the bundle sentinel, then Playwright on port 3221 against a server running with
+e2e build, the development build, the bundle sentinel on the e2e client and, with `--server`, on the e2e server output, then Playwright on port 3221 against a server running with
 `NODE_ENV=production` and, for the specs under `e2e/dev/`, on port 3222 against the development build).

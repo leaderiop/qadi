@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "pnpm typecheck && pnpm test && pnpm build:e2e && pnpm build:dev && node ../../scripts/check-bundle-sentinel.mjs dist-e2e/client && node scripts/e2e.mjs"
+    "check": "pnpm typecheck && pnpm test && pnpm build:e2e && pnpm build:dev && node ../../scripts/check-bundle-sentinel.mjs dist-e2e/client && node ../../scripts/check-bundle-sentinel.mjs --server dist-e2e/server && node scripts/e2e.mjs"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
