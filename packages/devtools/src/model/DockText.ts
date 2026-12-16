@@ -35,10 +35,9 @@ export interface DockText {
   readonly panels: PanelText;
   /** The words the island's `state/` modules used to compose themselves (INV-QD-478). */
   readonly views: ViewText;
-  /** The Log toolbar's pause toggle, which reads `Live` while the timeline follows and `Paused` while it does not, and its clear. */
+  /** The Log toolbar's pause toggle, whose name stays `Pause` while `aria-pressed` says whether the timeline is paused, and its clear. */
   readonly log: {
-    readonly live: string;
-    readonly paused: string;
+    readonly pause: string;
     readonly clearView: string;
   };
   /**
@@ -483,7 +482,7 @@ const fallback = (unshown: number): string =>
 export const dockText: DockText = {
   panels: panelText,
   views: viewText,
-  log: { live: "Live", paused: "Paused", clearView: "Clear view" },
+  log: { pause: "Pause", clearView: "Clear view" },
   logCounts: ({ decisions, denies, errors, orphans }) =>
     `${decisions.toLocaleString("en-US")} decisions · ${denies.toLocaleString("en-US")} denied · ${errors.toLocaleString("en-US")} errors${
       orphans === 0 ? "" : ` · ${orphans.toLocaleString("en-US")} unattached`

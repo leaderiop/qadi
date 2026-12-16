@@ -41,8 +41,7 @@ describe("the dock's own words are built from the values they are given", () => 
       dockText.access.form.noRole,
     ];
     expect(words).toEqual([
-      "Live",
-      "Paused",
+      "Pause",
       "Clear view",
       "Replay in simulator",
       "Live clock",
@@ -62,7 +61,7 @@ describe("the dock's own words are built from the values they are given", () => 
   });
 
   it("the Log toolbar's toggle and clear, the Inspector's replay and the strip's stream item are worded here, as the panels paint them", () => {
-    expect(dockText.log).toEqual({ live: "Live", paused: "Paused", clearView: "Clear view" });
+    expect(dockText.log).toEqual({ pause: "Pause", clearView: "Clear view" });
     expect(dockText.inspector.replayInSimulator).toBe("Replay in simulator");
     const { stream } = dockText.strip;
     expect([stream.connecting, stream.connected, stream.refused(403), stream.reconnecting]).toEqual([

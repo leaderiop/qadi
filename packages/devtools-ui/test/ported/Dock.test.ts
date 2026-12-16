@@ -142,11 +142,13 @@ describe("the dock", () => {
   it("pauses and resumes", async () => {
     const dock = await mountOpen([decisionRecord({ evaluationId: "a", at: 100 })]);
 
-    await click(dock.within.getByRole("button", "Live"));
-    assert.isNotNull(dock.within.getByRole("button", "Paused"));
+    const toggle = dock.within.getByRole("button", "Pause");
+    assert.strictEqual(toggle.getAttribute("aria-pressed"), "false");
+    await click(toggle);
+    assert.strictEqual(dock.within.getByRole("button", "Pause").getAttribute("aria-pressed"), "true");
 
-    await click(dock.within.getByRole("button", "Paused"));
-    assert.isNotNull(dock.within.getByRole("button", "Live"));
+    await click(dock.within.getByRole("button", "Pause"));
+    assert.strictEqual(dock.within.getByRole("button", "Pause").getAttribute("aria-pressed"), "false");
   });
 
   it("clearing empties the view", async () => {

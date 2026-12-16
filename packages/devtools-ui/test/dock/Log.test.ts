@@ -243,9 +243,9 @@ describe("follow and anchor (DVISL-04, ADR-QD-191)", () => {
 });
 
 describe("the toolbar (DVISL-04)", () => {
-  it("reads live and paused with aria-pressed, and pausing leaves an anchored view as it is", async () => {
+  it("keeps one name and says paused by aria-pressed, and pausing leaves an anchored view as it is", async () => {
     const dock = await openLog(30, 10);
-    const toggle = dock.within.getByRole("button", "Live");
+    const toggle = dock.within.getByRole("button", "Pause");
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     const row = bodyRows(dock)[2];
     if (row === undefined) throw new Error("no row");
@@ -255,10 +255,10 @@ describe("the toolbar (DVISL-04)", () => {
 
     await inAct(() => toggle.click());
 
-    expect(dock.within.getByRole("button", "Paused").getAttribute("aria-pressed")).toBe("true");
+    expect(dock.within.getByRole("button", "Pause").getAttribute("aria-pressed")).toBe("true");
     expect(jump(dock)?.textContent).toBe("Jump to latest · 10 new");
-    await inAct(() => dock.within.getByRole("button", "Paused").click());
-    expect(dock.within.getByRole("button", "Live").getAttribute("aria-pressed")).toBe("false");
+    await inAct(() => dock.within.getByRole("button", "Pause").click());
+    expect(dock.within.getByRole("button", "Pause").getAttribute("aria-pressed")).toBe("false");
   });
 
   it("narrows aria-rowcount as the filter is typed and never moves grid focus", async () => {
