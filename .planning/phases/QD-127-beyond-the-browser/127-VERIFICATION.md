@@ -1,6 +1,6 @@
 ---
 phase: QD-127-beyond-the-browser
-verified: 2026-12-16T22:06:24Z
+verified: 2026-12-16T22:42:05Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -336,7 +336,7 @@ covered_files:
   - "scripts/lib/typescript-server-child.mjs"
   - "scripts/surface-diff.mjs"
   - "stryker.http.mjs"
-covered_digest: "v4:sha256:ac4911bc0f1e2181549582814d4d9f2f86d2ace2ac37b0e3618e87fe0a4b190d"
+covered_digest: "v4:sha256:a4df9b05637923f33508c332875766afa1164a3075680505fba3315692631eb4"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -370,6 +370,21 @@ re_verification:
       gaps_closed: []
       gaps_remaining: []
       regressions: []
+    - previous_status: passed
+      previous_score: 5/5
+      previous_verified: "2026-12-16T22:06:24Z"
+      previous_commit: 7b5adc9ff
+      trigger: "milestone audit: verification.status read stale; commit 4c523b712 (CCR-QD-629) moved one covered file, examples/nextjs-newsroom/README.md"
+      phase: milestone-audit
+      date: 2026-12-16
+      head: d9c777010
+      commits: ["4c523b712"]
+      owner_approved_changes:
+        - "item 12 (2026-12-16): the Next.js newsroom's Playwright servers bind 127.0.0.1; the README now states it in one sentence (128-CONTEXT.md approval 12)"
+      covered_files_changed: ["examples/nextjs-newsroom/README.md"]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
 human_verification:
   - test: "Run the Effect UI newsroom with NODE_ENV=development and the Effect DevTools extension (VS Code) listening on ws://localhost:34437. Publish an article, open the dock's Inspector on the decision, press Copy for Effect DevTools, and find the copied trace id in the extension's trace view."
     expected: "The extension shows a trace with that id that holds the qadi.evaluate span of the decision."
@@ -385,9 +400,21 @@ human_verification:
 # Phase 127: Beyond the browser Verification Report
 
 **Phase Goal:** The same models serve a terminal, an agent and Effect's own tools, and none of them can see more than the browser could.
-**Verified:** 2026-12-16T22:06:24Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:45:45Z (HEAD `fe8db0945`)
+**Verified:** 2026-12-16T22:42:05Z (HEAD `d9c777010`); before that 2026-12-16T22:06:24Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:45:45Z (HEAD `fe8db0945`)
 **Status:** passed. The three human-verification items were run by the owner on 2026-12-14 and answered "all good" (see Human Validation below). Nothing phase 128 changed reopens them: see "Human verification history" below.
 **Re-verification:** Yes, after phase 128 (verification), on 2026-12-16. The 2026-12-14 report (passed, 5/5) read stale because phase 128 changed 33 of its 332 covered files. Each change was read against every success criterion and requirement, the affected tests were re-run at HEAD (`fe8db0945`), and the fingerprint was refreshed. The covered-file list is unchanged.
+
+## Re-verification 2026-12-16, milestone audit
+
+The report at `7b5adc9ff` (passed 5/5) read `stale` again because commit `4c523b712` (CCR-QD-629) moved one covered file, `examples/nextjs-newsroom/README.md`. No other covered file has a commit after `7b5adc9ff` (`git log 7b5adc9ff..HEAD` over every covered path names only `4c523b712`).
+
+**What moved:** one sentence in the README's Playwright paragraph. `next start` on 3211 and `next dev` on 3212 are now described as binding `127.0.0.1` through `--hostname`, so neither listens on a LAN interface. This matches `examples/nextjs-newsroom/playwright.config.ts` (lines 65 and 71: `--hostname 127.0.0.1`). It is owner approval 12 (`128-CONTEXT.md`).
+
+**Correction to the previous round:** that round recorded item 12 as touching "no covered file of this phase". The config change itself touched none, but the README sentence that documents it, added later in `4c523b712`, is a covered file. The earlier entry is kept as written.
+
+**Does the README still say what phase 127 claims of it?** Phase 127 changed this README in `4c01647e6`: the `whyNot` grant (`whyNot: { permission: readWhyNot, policy: canReadWhyNot }`), "all six routes", and the `whyNot` bullet (`/api/__why-not` answers 204 to `devtools:read` plus `devtools:whyNot` and 403 otherwise, read by `qadi explain` and the MCP `explain` tool, Hakim holds it and Leila does not, production does not name it). All three are still present, word for word, at README lines 37–38, 52 and 62–65. Truth 3 cites the newsroom's why-not grant through `devtools-routes.test.ts`, and that test, the newsroom's source and `packages/{cli,http,devtools}` have no commit after `7b5adc9ff`. No truth names the Playwright servers' host. All five truths hold, and the score is still 5/5.
+
+**Fingerprint:** `verification.fingerprint` returned the same 332 covered paths. Only the digest changed. No test was run, because the change is one documentation sentence with no code. The three human-verification items are not reopened.
 
 ## Re-verification 2026-12-16, phase 128 close-out
 
