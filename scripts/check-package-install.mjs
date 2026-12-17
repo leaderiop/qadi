@@ -955,6 +955,39 @@ else if (escapes === 0) {
 // nothing is installed from a registry; where it is absent the probe cannot run and the gate fails rather than skip.
 // ---------------------------------------------------------------------------
 
+// The loader trace every library probe runs under: a resolve hook that reports each URL it resolves, and refuses the
+// specifiers a probe names. It is `module.register`'s hook, which runs on its own thread and is in Node since 20.6, and not
+// `registerHooks`, which Node has from 22.15 and the libraries' `engines.node` floor of 22.12.0 does not. The hook thread
+// posts each URL on a port the probe drains with `receiveMessageOnPort`, which reads what was posted before the resolution
+// the probe has just awaited, so `urls()` is complete the moment an `import()` settles.
+const HOOK_THREAD = `let port;
+let refuse;
+export const initialize = (data) => {
+  port = data.port;
+  refuse = data.refuse;
+};
+export const resolve = async (specifier, context, next) => {
+  if (refuse.some((name) => specifier === name || specifier.startsWith(name + "/"))) throw new Error("refused: " + specifier);
+  const resolved = await next(specifier, context);
+  port.postMessage(resolved.url);
+  return resolved;
+};
+`;
+const resolveTrace = (refuse = []) => `import { register } from "node:module";
+import { MessageChannel, receiveMessageOnPort } from "node:worker_threads";
+const channel = new MessageChannel();
+register(${JSON.stringify(`data:text/javascript,${encodeURIComponent(HOOK_THREAD)}`)}, {
+  parentURL: import.meta.url,
+  data: { port: channel.port2, refuse: ${JSON.stringify(refuse)} },
+  transferList: [channel.port2],
+});
+const seen = [];
+const urls = () => {
+  for (let message; (message = receiveMessageOnPort(channel.port1)); ) seen.push(message.message);
+  return seen;
+};
+`;
+
 // The pieces both island probes share: a happy-dom window registered as the globals of the probe's own process, and a
 // poll that waits for a claim to hold. Each probe runs in a child process of its own, so neither reaches another check.
 const HAPPY_DOM_WINDOW = `import { Window } from "happy-dom";
@@ -1185,17 +1218,8 @@ await import("./k.js");
 
       writeFileSync(
         join(SANDBOX, "probe-conditions.mjs"),
-        `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-await import("@qadi/devtools-ui");
-console.log(JSON.stringify(seen));
+        `${resolveTrace()}await import("@qadi/devtools-ui");
+console.log(JSON.stringify(urls()));
 `,
       );
       const mountsOf = (flags) => {
@@ -1239,16 +1263,7 @@ console.log(JSON.stringify(seen));
 
 writeFileSync(
   join(SANDBOX, "probe-time-travel.mjs"),
-  `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-const { DevtoolsTimeTravel, devtoolsTimeTravel } = await import("@qadi/devtools-ui/effect-ui");
+  `${resolveTrace()}const { DevtoolsTimeTravel, devtoolsTimeTravel } = await import("@qadi/devtools-ui/effect-ui");
 const Context = await import("effect/Context");
 const Effect = await import("effect/Effect");
 const Layer = await import("effect/Layer");
@@ -1258,7 +1273,7 @@ console.log(
   JSON.stringify({
     service: Context.getOrUndefined(context, DevtoolsTimeTravel) !== undefined,
     logEnabled: Context.get(context, MessageLog.MessageLog).enabled,
-    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/effect-ui/TimeTravel")).map((url) => url.split("/").at(-1)),
+    files: urls().filter((url) => url.includes("/@qadi/devtools-ui/lib/effect-ui/TimeTravel")).map((url) => url.split("/").at(-1)),
   }),
 );
 process.exit(0);
@@ -1307,16 +1322,7 @@ try {
   else {
     writeFileSync(
       join(island.target, "probe-sandbox.mjs"),
-      `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-const Effect = await import("effect/Effect");
+      `${resolveTrace()}const Effect = await import("effect/Effect");
 const { makeDockModel } = await import("@qadi/devtools");
 const { sandboxController } = await import("#sandbox");
 // A controller is an Effect in a scope, built over a model and no binding: the off module refuses every command and the
@@ -1333,7 +1339,7 @@ const answer = await Effect.runPromise(
 console.log(
   JSON.stringify({
     ...answer,
-    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/sandbox/")).map((url) => url.split("/").at(-1)),
+    files: urls().filter((url) => url.includes("/@qadi/devtools-ui/lib/sandbox/")).map((url) => url.split("/").at(-1)),
   }),
 );
 process.exit(0);
@@ -1383,22 +1389,13 @@ process.exit(0);
   else {
     writeFileSync(
       join(island.target, "probe-joins.mjs"),
-      `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-const { joins } = await import("#joins");
+      `${resolveTrace()}const { joins } = await import("#joins");
 console.log(
   JSON.stringify({
     build: joins.build,
     chip: joins.chip,
     causeOf: typeof joins.causeOf,
-    files: seen.filter((url) => url.includes("/@qadi/devtools-ui/lib/joins/")).map((url) => url.split("/").at(-1)),
+    files: urls().filter((url) => url.includes("/@qadi/devtools-ui/lib/joins/")).map((url) => url.split("/").at(-1)),
   }),
 );
 process.exit(0);
@@ -1473,14 +1470,7 @@ process.exit(0);
     }
     writeFileSync(
       join(island.target, "probe-no-effect-ui.mjs"),
-      `import { registerHooks } from "node:module";
-registerHooks({
-  resolve(specifier, context, next) {
-    if (specifier === "@qadi/effect-ui" || specifier.startsWith("@qadi/effect-ui/")) throw new Error("refused: " + specifier);
-    return next(specifier, context);
-  },
-});
-const root = await import("@qadi/devtools-ui");
+      `${resolveTrace(["@qadi/effect-ui"])}const root = await import("@qadi/devtools-ui");
 const react = await import("@qadi/devtools-ui/react");
 console.log(JSON.stringify({ root: typeof root.mountDevtools, react: typeof react.QadiDevtools }));
 process.exit(0);
@@ -1555,22 +1545,13 @@ process.exit(0);
 
       writeFileSync(
         join(react.target, "probe-sandbox-seam.mjs"),
-        `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-const { build, sandboxSlot } = await import("#sandbox");
+        `${resolveTrace()}const { build, sandboxSlot } = await import("#sandbox");
 const slot = sandboxSlot();
 console.log(
   JSON.stringify({
     build,
     slot: slot === undefined ? "none" : "slot",
-    files: seen.filter((url) => /\\/@qadi\\/react\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)),
+    files: urls().filter((url) => /\\/@qadi\\/react\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)),
   }),
 );
 process.exit(0);
@@ -1654,16 +1635,7 @@ process.exit(0);
 
       writeFileSync(
         join(effectUi.target, "probe-sandbox-seam.mjs"),
-        `import { registerHooks } from "node:module";
-const seen = [];
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    seen.push(resolved.url);
-    return resolved;
-  },
-});
-const { build, sandboxSeamLayer } = await import("#sandbox");
+        `${resolveTrace()}const { build, sandboxSeamLayer } = await import("#sandbox");
 const { sandboxSeamOf } = await import("@qadi/effect-ui");
 const { makeGateRegistry } = await import("@qadi/core");
 console.log(
@@ -1672,7 +1644,7 @@ console.log(
     layer: typeof sandboxSeamLayer,
     seam: sandboxSeamOf(makeGateRegistry()) === undefined ? "none" : "seam",
     // The entry point and the probe's own import both resolve the one file, so each is listed once.
-    files: [...new Set(seen.filter((url) => /\\/@qadi\\/effect-ui\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)))],
+    files: [...new Set(urls().filter((url) => /\\/@qadi\\/effect-ui\\/lib\\/SandboxSeam(Live|Off)\\.js$/.test(url)).map((url) => url.split("/").at(-1)))],
   }),
 );
 process.exit(0);
@@ -1717,7 +1689,7 @@ process.exit(0);
 
 writeFileSync(
   join(SANDBOX, "probe-on-demand.mjs"),
-  `import { registerHooks } from "node:module";
+  `${resolveTrace()}
 ${HAPPY_DOM_WINDOW}
 const status = Number(process.argv[2]);
 const BODY = JSON.stringify({ wiring: { _tag: "NotHanded" }, activity: [] });
@@ -1726,14 +1698,7 @@ globalThis.fetch = (input) => {
   if (url.pathname !== "/api/__diagnostics") return Promise.resolve(new Response("", { status: 200 }));
   return Promise.resolve(status === 200 ? new Response(BODY, { status }) : new Response("", { status }));
 };
-let eager = 0;
-registerHooks({
-  resolve(specifier, context, next) {
-    const resolved = next(specifier, context);
-    if (resolved.url.endsWith("/@qadi/devtools-ui/lib/mount/Eager.js")) eager += 1;
-    return resolved;
-  },
-});
+const eagerLoads = () => urls().filter((url) => url.endsWith("/@qadi/devtools-ui/lib/mount/Eager.js")).length;
 const { mountDevtools } = await import("@qadi/devtools-ui");
 ${UNTIL}const problems = [];
 const outcomes = [];
@@ -1747,14 +1712,14 @@ if (outcomes.length !== 1) problems.push("onLoad was told " + outcomes.length + 
 const outcome = outcomes[0];
 if (status === 200) {
   if (outcome?._tag !== "Loaded") problems.push("a 200 told onLoad " + JSON.stringify(outcome) + ", wanted Loaded");
-  if (eager !== 1) problems.push("a 200 resolved the eager mount " + eager + " time(s), wanted 1");
+  if (eagerLoads() !== 1) problems.push("a 200 resolved the eager mount " + eagerLoads() + " time(s), wanted 1");
   const root = element.children[0]?.shadowRoot;
   await until(() => root?.querySelectorAll("[role=tab]").length === 9);
   if (!root?.querySelector("[role=region][aria-label='Qadi devtools']")) problems.push("a 200 left no region");
   else if (root.querySelectorAll("[role=tab]").length !== 11) problems.push("a 200 left " + root.querySelectorAll("[role=tab]").length + " tabs, wanted 11");
 } else {
   if (outcome?._tag !== "Refused" || outcome.status !== status) problems.push("a " + status + " told onLoad " + JSON.stringify(outcome) + ", wanted Refused with " + status);
-  if (eager !== 0) problems.push("a " + status + " resolved the eager mount " + eager + " time(s), wanted 0");
+  if (eagerLoads() !== 0) problems.push("a " + status + " resolved the eager mount " + eagerLoads() + " time(s), wanted 0");
   if (element.children.length !== 0) problems.push("a " + status + " left " + element.children.length + " child(ren) in the host");
 }
 handle.unmount();
@@ -1803,7 +1768,8 @@ for (const status of [403, 200]) {
 // so a copy under `lib/` (what a JSON import makes `tsc` emit) would stand between every file there and the real one,
 // and carry the protocols the packed manifest has resolved. No string of any packed manifest begins `workspace:` or
 // `catalog:`. The bin's runs are skipped, with the reason printed, below the Node floor the installed manifest's
-// `engines.node` states, and on win32, where a link is not run directly.
+// `engines.node` states, and on win32, where a link is not run directly; the redis hook's own self-check is skipped with them, since
+// `registerHooks` is Node's from 22.15 and the libraries' probes above do not use it, so they run on the workspace's 22.12.0 floor.
 // ---------------------------------------------------------------------------
 
 /** The hook every `--help` run is started under: it fails on a Redis client package, naming it on stderr first. */
@@ -1907,8 +1873,23 @@ for (const [label, manifest, expected] of BIN_PLANTS) {
 const binOnlyInstalled = installed.filter(({ source }) => isBinOnly(source));
 const overviewText = readFileSync(join(ROOT, "spec", "overview.md"), "utf8");
 
+/**
+ * Why a bin-only package's runs are skipped, or `undefined` when they are made: the Node below the `engines.node` floor its packed
+ * manifest states, and win32, where a link is not run directly. The redis hook is `registerHooks`, in Node since 22.15, so it
+ * runs only where a bin does, the CLI's floor being above that.
+ */
+const binSkipReason = (name, packed) => {
+  if (process.platform === "win32") return "a link is not run directly on win32";
+  const floor = nodeFloorOf(packed.engines?.node);
+  if (floor !== undefined && !atLeast(process.versions.node.split(".").map(Number), floor)) {
+    return `Node ${process.versions.node} is below the ${packed.engines.node} floor of ${name}`;
+  }
+  return undefined;
+};
+const packedManifestOf = (target) => JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+
 const hookFile = join(SANDBOX, "probe-no-redis.mjs");
-if (binOnlyInstalled.length > 0) {
+if (binOnlyInstalled.some(({ name, target }) => binSkipReason(name, packedManifestOf(target)) === undefined)) {
   writeFileSync(hookFile, REDIS_HOOK);
   // The hook must refuse a Redis client package before it may be trusted to pass the commands, and must accept effect's own `./Redis.js`.
   const plantPackage = (name, files) => {
@@ -1941,8 +1922,12 @@ if (binOnlyInstalled.length > 0) {
   if (control.status !== 0) fail(`[bin-self-check] the redis hook refused a module that imports nothing (exit ${control.status}, stderr ${String(control.stderr).slice(0, 200)})`);
 }
 
+if (binOnlyInstalled.length > 0 && !binOnlyInstalled.some(({ name, target }) => binSkipReason(name, packedManifestOf(target)) === undefined)) {
+  console.log("redis hook self-check: skipped, no packed bin is run on this Node (reasons below)");
+}
+
 for (const { name, target } of binOnlyInstalled) {
-  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+  const packed = packedManifestOf(target);
   const bins = Object.entries(typeof packed.bin === "string" ? { [binNamesOf(packed)[0]]: packed.bin } : (packed.bin ?? {}));
   if (bins.length === 0) fail(`${name}: the packed manifest declares no bin`);
 
@@ -1982,10 +1967,7 @@ for (const { name, target } of binOnlyInstalled) {
 
   const floor = nodeFloorOf(packed.engines?.node);
   if (floor === undefined) fail(`${name}: engines.node is ${JSON.stringify(packed.engines?.node)}, wanted a \`>=major.minor.patch\` floor check 3l can read`);
-  const here = process.versions.node.split(".").map(Number);
-  let skip;
-  if (process.platform === "win32") skip = "a link is not run directly on win32";
-  else if (floor !== undefined && !atLeast(here, floor)) skip = `Node ${process.versions.node} is below the ${packed.engines.node} floor of ${name}`;
+  const skip = binSkipReason(name, packed);
 
   for (const [binName, binPath] of bins) {
     const file = join(target, binPath);
