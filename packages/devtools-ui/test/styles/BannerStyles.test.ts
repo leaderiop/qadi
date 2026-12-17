@@ -35,6 +35,10 @@ describe("the banner host's rule", () => {
     assert.strictEqual(host.get("pointer-events"), "auto");
   });
 
+  it("is its own compositor layer, so what a host paints beneath it cannot change its raster", () => {
+    assert.strictEqual(rule(HOST).get("will-change"), "transform");
+  });
+
   it("is scoped to the banner's host class, so the dock's and the overlay's hosts take none of it", () => {
     assert.strictEqual(rule(":host").get("position"), undefined);
     assert.strictEqual(rule(":host").get("background"), undefined);

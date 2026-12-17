@@ -590,10 +590,12 @@ const PANEL_RULES: ReadonlyArray<string> = [
  *
  * An `!important` declaration in a shadow tree wins over the page's `!important` rule for the same host element, so no host
  * rule that targets the banner's host can hide it. The host also carries no `style` attribute: its size travels as a custom
- * property, written with `style.setProperty` (INV-QD-477). Where the Popover API is absent the host takes the maximum `z-index`.
+ * property, written with `style.setProperty` (INV-QD-477). The host is its own compositor layer (`will-change: transform`), so
+ * what is beneath it, a host modal's backdrop included, cannot change how its pixels are rastered: on Linux Chromium the rounded
+ * corners of a button near the viewport's right edge came out different once a modal opened under it. Where the Popover API is absent the host takes the maximum `z-index`.
  */
 const BANNER_RULES: ReadonlyArray<string> = [
-  `:host(.qd-banner-host) { display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; inset: 0 0 auto 0; margin: 0; border: 0; width: auto; height: auto; overflow: visible; padding: var(--qd-space-xs) var(--qd-space-sm); background: var(--qd-warn); color: var(--qd-surface); box-shadow: var(--qd-shadow); pointer-events: auto; }`,
+  `:host(.qd-banner-host) { display: block !important; visibility: visible !important; opacity: 1 !important; position: fixed !important; inset: 0 0 auto 0; margin: 0; border: 0; width: auto; height: auto; overflow: visible; padding: var(--qd-space-xs) var(--qd-space-sm); background: var(--qd-warn); color: var(--qd-surface); box-shadow: var(--qd-shadow); pointer-events: auto; will-change: transform; }`,
   `:host(.qd-banner-host--fallback) { z-index: 2147483647; }`,
   `.qd-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--qd-space-sm); min-height: var(--qd-space-2xl); font-variant-numeric: tabular-nums; }`,
   `.qd-banner-text { flex: 1 1 24ch; min-width: 0; overflow-wrap: anywhere; }`,
