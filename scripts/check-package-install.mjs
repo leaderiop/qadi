@@ -1004,7 +1004,8 @@ const pill = await until(() => root?.querySelector("button[aria-expanded='false'
 if (root === null || root === undefined) problems.push("the mount left no open root");
 else if (pill === null) problems.push("the mount rendered no collapsed pill");
 // The chord is written for the platform the sandbox reports, so either form is the default chord.
-else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\. Open with (?:Alt\+Shift\+Q|⌥⇧Q)\.$/.test(pill.getAttribute("aria-label") ?? "")) {
+// The source doubles each backslash: this line is template-literal text, and a single one would reach the probe dropped.
+else if (!/^Qadi devtools: 0 allowed, 0 denied, 0 failed\\. Open with (?:Alt\\+Shift\\+Q|⌥⇧Q)\\.$/.test(pill.getAttribute("aria-label") ?? "")) {
   problems.push("the pill is named " + pill.getAttribute("aria-label"));
 } else {
   pill.click();
