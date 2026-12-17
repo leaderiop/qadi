@@ -1,6 +1,6 @@
 ---
 phase: QD-122-dock-island
-verified: 2026-12-16T22:06:45Z
+verified: 2026-12-17T01:48:03Z
 status: passed
 score: 5/5 roadmap success criteria verified; 9/9 requirements satisfied
 behavior_unverified: 0
@@ -134,7 +134,7 @@ covered_files:
   - "packages/devtools/src/model/Explanation.ts"
   - "spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md"
   - "spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md"
-covered_digest: "v4:sha256:3be085910abdcaff6637d001484c84cd20adb9366d4cef9c46e20aec48a780fd"
+covered_digest: "v4:sha256:3bc7910220bd4ddf91c216df5837b55fa56c25e2343c81e247e5dd38a12d02c0"
 re_verification:
   previous_status: passed
   previous_verified: "2026-12-06T20:10:00Z"
@@ -162,6 +162,18 @@ re_verification:
         - "Log.tsx: the erased mark's description id and span share one condition (d3309aa15, P-WR-01); the waiting line is state's logWaiting, derived from logBody and the model's explanation (15743406b, P-WR-03); the pause toggle reads dockText.log.pause with aria-pressed (ed5041e68, P-IN-04, owner approval 13)"
         - "state/LogRow.ts gains logWaiting (15743406b); state/Words.ts drops the dead plural (6183941f5, P-IN-01)"
         - "PolicyExplorer.tsx: the unavailable Diff button is described by the reason and a remedy, both ids in the same root (0e8401d6d, P-IN-05)"
+    - trigger: "Milestone audit fixes after 8a0f27852 moved one covered file; the report read stale again"
+      date: 2026-12-17
+      head: d9b1c5339
+      previous_status: passed
+      previous_score: "5/5 roadmap success criteria verified; 9/9 requirements satisfied"
+      previous_verified: 2026-12-16T22:06:45Z
+      commits: [d9b1c5339]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
+      covered_file_changes:
+        - "Stylesheet.ts: the Log toolbar's filter input is 128px instead of 144px, so the toolbar fits one line beside the sandbox banner with the one-name Pause toggle (d9b1c5339, owner approval 13); a value change that keeps the grid, its roles, the toolbar and the position: fixed pill and dock. git diff --stat 8a0f27852 HEAD over the covered files: this file only, 2 insertions, 1 deletion. The other milestone audit commits (8e3111cf8, 6f306d462, cab8f6672, 0a092c72f) touch no covered file of this phase"
 human_verification:
   - test: "Plan 18: fill the log past the window, select a row, let it be evicted, and read where focus and the selection land; render a 300-character resource id in a narrow column"
     expected: "Focus lands on a defined neighbour row (never the document body), and the id truncates with an ellipsis without growing the row"
@@ -212,6 +224,17 @@ The report read `stale` again because seven of phase 128's close-out commits (`e
 - **DVISL-09.** `src/dock/` still has no `runSync`, `innerHTML` or `dangerouslySetInnerHTML`; `node scripts/check-house-style.mjs` prints `1352 file(s) clean` at HEAD.
 
 Spot-run at HEAD: `pnpm exec vitest run --maxWorkers=6 --project devtools-ui`, 174 files, 2395 tests passed (`Focus`, `FocusOnCommit`, `Mount`, `ToggleKey`, `dock/Log`, `dock/LogColumns`, `state/LogRow`, `state/Words`, `styles/Stylesheet` and `surface` also run on their own: 10 files, 179 passed); `--project devtools packages/devtools/test/model/Explanation.test.ts`, 92 passed. No Playwright, gate 14 or Stryker, as the brief requires.
+
+## Third re-verification (milestone audit fixes, 2026-12-17T01:48:03Z)
+
+The report read `stale` again because one covered file moved after `8a0f27852`. `git diff --stat 8a0f27852 HEAD` over the 123 covered files lists `packages/devtools-ui/src/styles/Stylesheet.ts` only (2 insertions, 1 deletion), from `d9b1c5339`. The other milestone audit commits (`8e3111cf8` the bundle sentinel's `--server`, `6f306d462` the Effect UI newsroom's build-mode conditions, `cab8f6672` CCR-QD-630's spec wording, `0a092c72f` the Next newsroom README) touch no covered file of this phase. Every truth and requirement was re-read against HEAD `d9b1c5339`. None regressed.
+
+- **The change.** `.qd-log-toolbar .qd-input` is `width: 128px` instead of `144px` (`Stylesheet.ts:239`, with a one-line comment above it). This gives the one-name `Pause` toggle (owner approval 13) and the reason's `8ch` floor room to fit on one toolbar line beside the sandbox banner at 1280px. It is a value change: the toolbar keeps its items and the reason keeps `flex: 1 1 0` with `min-width: 8ch`. `test/styles/Stylesheet.test.ts` pins both.
+- **Truth 2 (DVISL-02, DVISL-03).** `.qd-pill` and `.qd-dock` are still `position: fixed` at `z-index: 2147483647` (`Stylesheet.ts:142`, `:150`, lines unchanged). No other file behind this truth moved.
+- **Truth 3 (DVISL-04, DVISL-05).** The grid and its roles live in `dock/Log.tsx`, which did not move. `@media (prefers-color-scheme: light)` moved one line, from `:617` to `:618`, because of the added comment.
+- **Truths 1, 4 and 5, and DVISL-01, 06, 07, 08, 09.** No covered file behind them moved.
+
+Spot-run at HEAD: `pnpm exec vitest run --maxWorkers=6 --project devtools-ui packages/devtools-ui/test/styles/Stylesheet.test.ts packages/devtools-ui/test/dock/Log.test.ts packages/devtools-ui/test/dock/LogColumns.test.ts`: 3 files, 73 tests passed. The full regression run at `d9b1c5339` (`/private/tmp/claude-502/qadi-v116-kit/p128x/regression.out.md`) exited 0 on every `pnpm check` step: house-style `1352 file(s) clean`, coverage 697 files and 14075 tests, the plain page's e2e 146 passed in each of three runs, the Effect UI newsroom's 79 and the Next newsroom's 50, and mutation at 91.27 for devtools-ui and 92.38 for devtools. Those results come from that report. This re-verification ran no Playwright, gate 14 or Stryker, as the brief requires.
 
 ## Status decision
 
@@ -321,3 +344,4 @@ No gaps and no regressions. The phase 128 changes to the dock (forced colours, o
 _Verified: 2026-12-16T09:45:00Z (re-verification after phase 128; initial 2026-12-06T20:10:00Z)_
 _Verifier: Claude (gsd-verifier)_
 _Re-verified: 2026-12-16T22:06:45Z (after phase 128 close-out, HEAD 7b5adc9ff)_
+_Re-verified: 2026-12-17T01:48:03Z (after the milestone audit fixes, HEAD d9b1c5339)_

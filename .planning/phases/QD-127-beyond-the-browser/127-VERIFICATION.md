@@ -1,6 +1,6 @@
 ---
 phase: QD-127-beyond-the-browser
-verified: 2026-12-16T22:42:05Z
+verified: 2026-12-17T01:49:41Z
 status: passed
 score: 5/5 must-haves verified
 covered_files:
@@ -336,7 +336,7 @@ covered_files:
   - "scripts/lib/typescript-server-child.mjs"
   - "scripts/surface-diff.mjs"
   - "stryker.http.mjs"
-covered_digest: "v4:sha256:a4df9b05637923f33508c332875766afa1164a3075680505fba3315692631eb4"
+covered_digest: "v4:sha256:b69034a3d273e0deb6a5b43b1ac0edc277d70203b7f3dbe39b7a66ca49b15947"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -385,6 +385,21 @@ re_verification:
       gaps_closed: []
       gaps_remaining: []
       regressions: []
+    - previous_status: passed
+      previous_score: 5/5
+      previous_verified: "2026-12-16T22:42:05Z"
+      previous_commit: 5bb648689
+      trigger: "milestone audit fixes: verification.status read stale; five covered files moved after 5bb648689"
+      phase: milestone-audit-fixes
+      date: 2026-12-17
+      head: d9b1c5339
+      commits: ["8e3111cf8", "6f306d462", "0a092c72f", "d9b1c5339"]
+      owner_approved_changes:
+        - "item 13 (2026-12-16): the Log toolbar's filter input is 128px, not 144px, so the toolbar with the one-name Pause toggle fits one line beside the sandbox banner"
+      covered_files_changed: ["scripts/check-bundle-sentinel.mjs", "examples/effect-ui-newsroom/package.json", "examples/effect-ui-newsroom/README.md", "examples/nextjs-newsroom/README.md", "packages/devtools-ui/src/styles/Stylesheet.ts"]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
 human_verification:
   - test: "Run the Effect UI newsroom with NODE_ENV=development and the Effect DevTools extension (VS Code) listening on ws://localhost:34437. Publish an article, open the dock's Inspector on the decision, press Copy for Effect DevTools, and find the copied trace id in the extension's trace view."
     expected: "The extension shows a trace with that id that holds the qadi.evaluate span of the decision."
@@ -400,9 +415,36 @@ human_verification:
 # Phase 127: Beyond the browser Verification Report
 
 **Phase Goal:** The same models serve a terminal, an agent and Effect's own tools, and none of them can see more than the browser could.
-**Verified:** 2026-12-16T22:42:05Z (HEAD `d9c777010`); before that 2026-12-16T22:06:24Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:45:45Z (HEAD `fe8db0945`)
+**Verified:** 2026-12-17T01:49:41Z (HEAD `d9b1c5339`); before that 2026-12-16T22:42:05Z (HEAD `d9c777010`); before that 2026-12-16T22:06:24Z (HEAD `7b5adc9ff`); before that 2026-12-16T09:45:45Z (HEAD `fe8db0945`)
 **Status:** passed. The three human-verification items were run by the owner on 2026-12-14 and answered "all good" (see Human Validation below). Nothing phase 128 changed reopens them: see "Human verification history" below.
 **Re-verification:** Yes, after phase 128 (verification), on 2026-12-16. The 2026-12-14 report (passed, 5/5) read stale because phase 128 changed 33 of its 332 covered files. Each change was read against every success criterion and requirement, the affected tests were re-run at HEAD (`fe8db0945`), and the fingerprint was refreshed. The covered-file list is unchanged.
+
+## Re-verification 2026-12-17, milestone audit fixes
+
+The report committed in `5bb648689` (passed 5/5) read `stale` again because four milestone-audit fix commits moved five covered files. `git log 5bb648689..HEAD` over every covered path names only these:
+
+| File | Commit | What changed | Effect on the phase |
+|------|--------|--------------|---------------------|
+| `scripts/check-bundle-sentinel.mjs` | 8e3111cf8 | Adds `--server <dist>`: every `.js` file under a server output is read, and none may hold `qadi-sandbox-live` or `qadi-joins-live` as a string literal on a non-comment line. Browser mode on a directory with no `.vite/manifest.json` is now a usage error, exit 2. The self-check gains planted server outputs. | Additive. The browser production path (`problemsOf` plus `absentProblemsOf` over the same `ABSENT_EVERYWHERE`) is unchanged, and `build:island` (`packages/cli/package.json:35`) still calls it with no flag. Truth 2 (served island is the production build) and truth 5 (the production sentinel refuses `qadi-joins-live`) still hold, and the server read now refuses the joins marker in the Effect UI newsroom's server output too. |
+| `examples/effect-ui-newsroom/package.json` | 6f306d462 | `check` adds `node ../../scripts/check-bundle-sentinel.mjs --server dist-e2e/server` after the client sentinel. | Additive. Every earlier step of `check` is kept, in order. |
+| `examples/effect-ui-newsroom/README.md` | 6f306d462 | Two sentences: the sentinel also runs with `--server` on `dist-e2e/server`, and `vite.config.ts` resolves the package `imports` conditions from the build's mode. | Docs only. No truth cites this README. |
+| `examples/nextjs-newsroom/README.md` | 0a092c72f | The file-table row for `src/server/api.ts` now lists `/__remedies` (guarded by `devtools:remedies`) and `/__why-not` (guarded by `devtools:whyNot`; production names neither). | Agrees with truth 3 and DVCLI-02: the why-not grant (`whyNot: { permission: readWhyNot, policy: canReadWhyNot }`, line 38), "all six routes" (line 52) and the `whyNot` bullet (lines 62–65) are unchanged, and the new row states the same grant. |
+| `packages/devtools-ui/src/styles/Stylesheet.ts` | d9b1c5339 | `.qd-log-toolbar .qd-input` is 128px, not 144px, with a one-line reason (owner approval 13). | Layout only, still one constant text adopted through the CSSOM (§13b). No truth names the filter's width. The intended value change keeps the behaviour, so it still satisfies the phase. |
+
+`examples/effect-ui-newsroom/vite.config.ts` (6f306d462) and the CCR-QD-630 docs (cab8f6672) are not covered files of this phase.
+
+**What I checked (HEAD `d9b1c5339`):**
+
+| Check | Command | Result |
+|-------|---------|--------|
+| Sentinel self-check | `node scripts/check-bundle-sentinel.mjs` | self-check passed, then the usage line, exit 1 (no dist, as expected) |
+| Served island, production rules | `node scripts/check-bundle-sentinel.mjs packages/cli/island-dist` (existing build, read only) | renderer only behind a dynamic import, no `qadi-sandbox-live` or `qadi-joins-live`, exit 0 |
+| Newsroom server output | `node scripts/check-bundle-sentinel.mjs --server examples/effect-ui-newsroom/dist-e2e/server` | no live marker, 2 `.js` files read, exit 0 |
+| Browser mode on a server output | `node scripts/check-bundle-sentinel.mjs examples/effect-ui-newsroom/dist-e2e/server` | usage error naming `--server`, exit 2 |
+| Stylesheet, strip, cause column, trace chip | `pnpm exec vitest run --maxWorkers=6 --project devtools-ui` on `test/styles/Stylesheet.test.ts`, `test/state/StatusStrip.test.ts`, `test/dock/CauseColumn.test.ts`, `test/dock/TraceChip.test.tsx` | 4 files, 107 passed |
+| Full regression at `d9b1c5339` | `/private/tmp/claude-502/qadi-v116-kit/p128x/regression.out.md` (cited) | every `pnpm check` step exit 0; gate 14 12 packages; Effect UI newsroom e2e 79 and both sentinels clean; Next e2e 50; plain page 146 ×3; mutation devtools-ui 91.27, devtools 92.38 |
+
+**Fingerprint:** `verification.fingerprint` returned the same 332 covered paths. Only the digest changed. All five truths and all nine requirements still hold, and the score is still 5/5. The three human-verification items are not reopened: the terminal output, the upstreams item, the trace chip and the cause cell are unchanged, and the filter's width is an owner-approved layout change.
 
 ## Re-verification 2026-12-16, milestone audit
 

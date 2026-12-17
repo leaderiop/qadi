@@ -1,10 +1,10 @@
 ---
 phase: QD-123-presets-and-production
-verified: 2026-12-16T22:09:27Z
+verified: 2026-12-17T01:47:42Z
 status: passed
 score: 5/5 must-haves verified
 covered_files: [".planning/phases/QD-123-presets-and-production/123-01-PLAN.md",".planning/phases/QD-123-presets-and-production/123-01-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-02-PLAN.md",".planning/phases/QD-123-presets-and-production/123-02-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-03-PLAN.md",".planning/phases/QD-123-presets-and-production/123-03-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-04-PLAN.md",".planning/phases/QD-123-presets-and-production/123-04-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-05-PLAN.md",".planning/phases/QD-123-presets-and-production/123-05-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-06-PLAN.md",".planning/phases/QD-123-presets-and-production/123-06-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-07-PLAN.md",".planning/phases/QD-123-presets-and-production/123-07-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-08-PLAN.md",".planning/phases/QD-123-presets-and-production/123-08-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-09-PLAN.md",".planning/phases/QD-123-presets-and-production/123-09-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-10-PLAN.md",".planning/phases/QD-123-presets-and-production/123-10-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-11-PLAN.md",".planning/phases/QD-123-presets-and-production/123-11-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-12-PLAN.md",".planning/phases/QD-123-presets-and-production/123-12-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-13-PLAN.md",".planning/phases/QD-123-presets-and-production/123-13-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-14-PLAN.md",".planning/phases/QD-123-presets-and-production/123-14-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-15-PLAN.md",".planning/phases/QD-123-presets-and-production/123-15-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-16-PLAN.md",".planning/phases/QD-123-presets-and-production/123-16-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-17-PLAN.md",".planning/phases/QD-123-presets-and-production/123-17-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-18-PLAN.md",".planning/phases/QD-123-presets-and-production/123-18-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-19-PLAN.md",".planning/phases/QD-123-presets-and-production/123-19-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-20-PLAN.md",".planning/phases/QD-123-presets-and-production/123-20-SUMMARY.md",".planning/phases/QD-123-presets-and-production/123-21-PLAN.md",".planning/phases/QD-123-presets-and-production/123-21-SUMMARY.md","examples/effect-ui-newsroom/src/client/main.ts","examples/effect-ui-newsroom/src/server/app.ts","examples/nextjs-newsroom/src/server/layer.ts","examples/nextjs-newsroom/src/ui/Shell.tsx","examples/plain-page/src/main.ts","packages/devtools-ui/package.json","packages/devtools-ui/src/Mount.ts","packages/devtools-ui/src/MountDevtools.ts","packages/devtools-ui/src/Options.ts","packages/devtools-ui/src/Preset.ts","packages/devtools-ui/src/effect-ui/DevtoolsMount.ts","packages/devtools-ui/src/index.ts","packages/devtools-ui/src/mount/Eager.ts","packages/devtools-ui/src/mount/OnDemand.ts","packages/devtools-ui/src/react/QadiDevtools.tsx","packages/devtools/package.json","packages/devtools/src/model/RemoteDiagnostics.ts","packages/devtools/src/server/DevtoolsServer.ts","packages/devtools/src/server/index.ts","packages/react/src/DevtoolsFeed.ts","scripts/check-bundle-sentinel.mjs","scripts/check-house-style.mjs","scripts/check-package-install.mjs","scripts/lib/global-write-scan.mjs","spec/behaviors/37-devtools-presets.md","spec/invariants.md","spec/traceability.md"]
-covered_digest: "v4:sha256:7d18d06d42c8d29a64207ce918497263d9df942762e3fa19a728c5c751653a47"
+covered_digest: "v4:sha256:fef8760b82d873bf2f666842ba6e478298fdd600424bb5af444c1a0e4f5a9dc6"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
@@ -32,6 +32,20 @@ re_verification:
         - "spec/traceability.md: BEH-QD-945 and INV-QD-518 name the new Focus.ts path (302ac2ee0). These are not phase-123 rows; spec:verify:strict PASS 21 / FAIL 0"
         - "scripts/check-house-style.mjs: additive rules only, none touching no-global-write: dock-panel-words reads dock .ts consts (d58a90c1a), a credential-on-argv doc rule (7af8f5f5a), header text and e2e-waits plants (1ac607933), the two axe helpers' judging must match (ac368802d). Exit 0, 1352 files clean"
         - "Owner approvals 11 to 13 (the Log policy-track floor, Next servers binding 127.0.0.1, the Log's Pause toggle) touch no file this phase covers and no phase-123 truth"
+    - trigger: "Milestone audit fixes moved covered files after 8a0f27852; the report read stale again"
+      date: 2026-12-17
+      head: d9b1c5339
+      previous_status: passed
+      previous_score: 5/5
+      previous_verified: 2026-12-16T22:09:27Z
+      commits: [8e3111cf8, cab8f6672]
+      gaps_closed: []
+      gaps_remaining: []
+      regressions: []
+      covered_file_changes:
+        - "scripts/check-bundle-sentinel.mjs: gains --server <dist> (every .js of a server output, ABSENT_EVERYWHERE as a string literal outside a comment line) and a browser-mode run on a directory with no Vite manifest is now a usage error, exit 2 (8e3111cf8). Additive: the browser-mode rules (problemsOf, SENTINEL = \"qadi-dock-renderer\", now :36) and their manifest plants (:116-131) are unchanged, so truth 3 holds. Self-check re-run: exit 2 on a missing --server dir (the self-check exits 1 before that if it answers wrongly); the client run on examples/effect-ui-newsroom/dist-e2e/client exits 0"
+        - "spec/invariants.md: revision 1.316 and two superseded-in-part blockquotes on INV-QD-501 and INV-QD-516 naming the sentinel's server reach (cab8f6672). Not phase-123 rows; INV-QD-481..484 headings unchanged at 6203, 6217, 6231, 6245"
+        - "6f306d462, 0a092c72f and d9b1c5339 touch no file this phase covers. The final regression at d9b1c5339 (p128x/regression.out.md) passed every pnpm check step, including gate 14, spec:verify:strict PASS 21 / FAIL 0, house-style 1352 files clean and the sentinels clean"
 ---
 
 # Phase 123: Presets and production Verification Report
@@ -58,6 +72,18 @@ to 13 touch none of this phase's files. Re-run at 7b5adc9ff: vitest `--project d
 `OnDemand.subject.test.ts`, `SubjectRebuild.test.ts`, `react/QadiDevtools.test.tsx`, `effect-ui/DevtoolsMount.test.ts`, `Preset.test.ts`,
 `Mount.test.ts`, `Focus.test.ts` and `FocusOnCommit.test.ts` passed (9 files, 129 tests). `node scripts/check-house-style.mjs` exited 0
 ("1352 file(s) clean"). `pnpm spec:verify:strict` gave PASS 21 / FAIL 0. Gate 14, Playwright and Stryker were not run. Score stays 5/5.
+
+## Third round: milestone audit fixes (2026-12-17, HEAD d9b1c5339)
+
+After 8a0f27852 two covered files moved. `scripts/check-bundle-sentinel.mjs` gained `--server <dist>`, which reads every `.js` file
+of a server output for the live markers as string literals outside comment lines, and a browser-mode run on a directory with no Vite
+manifest is now a usage error, exit 2 (8e3111cf8). The browser-mode check that truth 3 names is unchanged: `SENTINEL =
+"qadi-dock-renderer"` (now `:36`), `problemsOf` and its planted manifests. `spec/invariants.md` gained revision 1.316 and two
+superseded-in-part blockquotes on INV-QD-501 and INV-QD-516 (cab8f6672). Neither is a phase-123 row, and INV-QD-481 to 484 are
+unchanged. The other audit commits (6f306d462, 0a092c72f, d9b1c5339) touch no file this phase covers. Re-run at d9b1c5339:
+`node scripts/check-bundle-sentinel.mjs --server <missing dir>` exited 2, which means its self-check (server plants included) passed,
+and the client run on `examples/effect-ui-newsroom/dist-e2e/client` exited 0. The final regression at d9b1c5339 passed every
+`pnpm check` step, including gate 14, `spec:verify:strict` (PASS 21 / FAIL 0) and house style (1352 files clean). Score stays 5/5.
 
 ## What moved since the last verification, and why none of it breaks a truth
 
@@ -186,5 +212,5 @@ weakens the production refusal, the probe-gated load or the two-call adoption.
 
 ---
 
-_Verified: 2026-12-16T09:42:36Z (re-verification for phase 128; previous 2026-12-07T17:05:00Z)_
+_Verified: 2026-12-16T09:42:36Z (re-verification for phase 128; previous 2026-12-07T17:05:00Z); third round 2026-12-17T01:47:42Z at d9b1c5339_
 _Verifier: Claude (gsd-verifier)_
