@@ -28,11 +28,12 @@ import { DuplicateEnvironment, UpstreamAt } from "../../src/devtools/Upstreams.t
 import { FIXTURE_TOKEN, fixtureFetch, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import { codeOf, LoopbackListener, startDevtools } from "../support/RunningDevtools.ts";
 import type { RunningDevtools } from "../support/RunningDevtools.ts";
+import { belowNodeFloor, NODE_FLOOR_REASON } from "../NodeFloor.ts";
 
 const SERVING = /^Devtools for (\d+) upstreams? at (http:\/\/127\.0\.0\.1:\d+)\/#s=([A-Za-z0-9_-]{43}) /;
 
 describe("qadi devtools: two upstreams", () => {
-  it.live("starts both, names each on stderr in order, and lists both labels in the configuration", () =>
+  it.live.skipIf(belowNodeFloor)(`starts both, names each on stderr in order, and lists both labels in the configuration (${NODE_FLOOR_REASON})`, () =>
     Effect.scoped(
       Effect.gen(function* () {
         const server = yield* fixtureUpstream({ environment: "server", prefix: "/api" });

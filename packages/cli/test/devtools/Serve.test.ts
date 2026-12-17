@@ -21,6 +21,7 @@ import { ListenFailed, PortInUse, TooManyUpstreams } from "../../src/devtools/Se
 import { fixtureFetch, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import { codeOf, LoopbackListener, startDevtools } from "../support/RunningDevtools.ts";
 import { CONFIG, request, runningApp } from "../support/ServedApp.ts";
+import { belowNodeFloor, NODE_FLOOR_REASON } from "../NodeFloor.ts";
 
 describe("qadi devtools: the served page", () => {
   it.live("answers index.html with the four page headers, whole", () =>
@@ -132,7 +133,7 @@ const statusWithHost = (port: number, host: string, secret: string): Effect.Effe
 const SERVING = /^Devtools for 1 upstream at (http:\/\/127\.0\.0\.1:(\d+)\/#s=([A-Za-z0-9_-]{43})) \(loopback only; the link is the key: do not share it\)$/;
 
 describe("qadi devtools: the command", () => {
-  it.live("probes the upstream, prints its line on stderr and the link last on stdout, and serves only to the link", () =>
+  it.live.skipIf(belowNodeFloor)(`probes the upstream, prints its line on stderr and the link last on stdout, and serves only to the link (${NODE_FLOOR_REASON})`, () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fixture = yield* fixtureUpstream();
@@ -223,7 +224,7 @@ describe("qadi devtools: the command", () => {
     ),
   );
 
-  it.live("serves as many upstreams as the dock reads, each listed in the page's configuration", () =>
+  it.live.skipIf(belowNodeFloor)(`serves as many upstreams as the dock reads, each listed in the page's configuration (${NODE_FLOOR_REASON})`, () =>
     Effect.scoped(
       Effect.gen(function* () {
         // Each upstream reports an environment of its own, which the command requires.

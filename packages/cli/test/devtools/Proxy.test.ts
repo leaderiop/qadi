@@ -30,6 +30,7 @@ import { request, runningApp } from "../support/ServedApp.ts";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import type { DevtoolsRoute } from "@qadi/http";
+import { belowNodeFloor, NODE_FLOOR_REASON } from "../NodeFloor.ts";
 
 const header = (name: string, value: string): HeaderList[number] => ({ name, value: Redacted.make(value), secret: true });
 
@@ -571,7 +572,7 @@ describe("qadi devtools: the proxy changes no byte", () => {
 });
 
 describe("qadi devtools: the proxy leaks no token", () => {
-  it.live("serves a run's bodies and headers, and writes its streams, without the CLI's token", () =>
+  it.live.skipIf(belowNodeFloor)(`serves a run's bodies and headers, and writes its streams, without the CLI's token (${NODE_FLOOR_REASON})`, () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fixture = yield* fixtureUpstream({ whyNot: true, remedies: true });

@@ -20,6 +20,7 @@ import type { CatalogueStage, PinsStage } from "../src/Files.ts";
 import { SESSION_HEADER } from "../src/IslandContract.ts";
 import { fixtureUpstream } from "./support/FixtureUpstream.ts";
 import { codeOf, fileInfo, fileOver, LoopbackListener, startDevtools } from "./support/RunningDevtools.ts";
+import { belowNodeFloor, NODE_FLOOR_REASON } from "./NodeFloor.ts";
 
 /** A marker no refusal, line or log may repeat: it sits in every hostile text below. */
 const MARKER = "marker-4c1e9b07";
@@ -305,7 +306,7 @@ describe("readPins", () => {
 });
 
 describe("qadi devtools --catalogue", () => {
-  it.live("hands the page the catalogue in its configuration, beside the upstream labels", () =>
+  it.live.skipIf(belowNodeFloor)(`hands the page the catalogue in its configuration, beside the upstream labels (${NODE_FLOOR_REASON})`, () =>
     Effect.scoped(
       Effect.gen(function* () {
         const fixture = yield* fixtureUpstream();

@@ -15,5 +15,7 @@ export default defineConfig({
   test: {
     name: "cli",
     include: ["test/**/*.test.ts"],
+    // The served-page tests read the built page, so the project builds it first (BuildIsland.ts).
+    globalSetup: ["test/support/BuildIsland.ts"],
   },
 });

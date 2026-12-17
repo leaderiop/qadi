@@ -1311,6 +1311,7 @@ INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no lat
   that condition `@qadi/devtools-ui`'s `#mount` is the on-demand mount and `#sandbox` and `#timeTravel` are their off modules, so the
   page holds no sandbox, no fault control and no recorder, and `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, which holds
   the renderer behind its dynamic import and refuses the sandbox's and the joins' live build markers (`qadi-sandbox-live`, `qadi-joins-live`).
+  The `cli` vitest project builds it too, in a `globalSetup` (`packages/cli/test/support/BuildIsland.ts`, `pnpm run build:island`): `pnpm check` runs `pnpm coverage` before the root `build`, so the served-page tests would otherwise read no page in a fresh checkout and a stale one elsewhere.
   The page reads the session secret from the link's
   fragment once, drops it with `history.replaceState`, keeps it in a closure and never in storage, and sends it as `x-qadi-session` on every
   request; it names only files inside `island-dist/`, loads no script from another origin and builds nothing under `development`
