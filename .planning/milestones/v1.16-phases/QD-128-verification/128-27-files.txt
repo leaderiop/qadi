@@ -1,0 +1,221 @@
+# Plan 128-27 (the fix wave): the files each part changed. Base: 128-27-base.sha (98a22a2cd).
+# The orchestrator split the wave into four sequential parts (A styles and layout, B focus/ARIA/words,
+# C test determinism, D performance and the close); each part appends its section. Source files of part A: 2.
+
+## Part A — styles and layout
+# rows fixed: L-119 (e6abfdf8c); L-103 (cf4969bb4); L-120, L-113, L-100, L-101, L-102, L-111 (2cb659455);
+#             L-07, L-10, L-13, L-16, L-123 (97e3bcb25)
+# rows recorded: L-15, L-62, L-124
+# rows open, reported to the owner (a pre-phase pin outside approvals 1 to 6): L-121 (LogColumns.test.ts:171-178), L-08 (ShellStyles.test.ts:140)
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/test/styles/ForcedColours.test.ts
+packages/devtools-ui/test/styles/Reflow.test.ts
+packages/devtools-ui/test/styles/UiReviewFixes.test.ts
+packages/devtools-ui/test/dock/PolicyRail.test.ts
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/changes.spec.ts
+examples/plain-page/e2e/journeys/forced-colours.spec.ts
+examples/plain-page/e2e/journeys/inspector.spec.ts
+examples/plain-page/e2e/journeys/narrow.spec.ts
+examples/plain-page/e2e/journeys/pins.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/sandbox.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/effect-ui-newsroom/e2e/dev/sandbox-keyboard.spec.ts
+examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts
+AGENTS.md
+spec/behaviors/36-devtools-island.md
+spec/README.md
+spec/traceability.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+.planning/phases/QD-128-verification/128-27-base.sha
+.planning/phases/QD-128-verification/128-27-files.txt
+
+## Part B — focus, announcements, ARIA and words
+# rows fixed: L-107 (2501000ee); L-99, L-110 (b5e469476); L-104, L-105 (39e93d7c1); L-108, L-109 (70f3d0ee5, L-109 by the
+#             UI-SPEC revision); L-115 (b84aef15e); L-118 (00900f7dc); L-114 (b7860e3d3)
+# also: words into dockText and diff.unavailable.full removed (c4156733b); the erased mark's carrier and CCR-QD-612 (b18eb47a9,
+#       corrected so no pre-phase pin moves in 1c0b650c2; J-POLICIES' replay count follows the erased record, 58a911175);
+#       Mount.ts's surviving mutant killed (3552cde9c); the J-SIM UI-SPEC row (L-109) and this ledger in the part's last commit
+# rows recorded: L-59 (the normative spec keeps both on a withheld row), L-77 (contract-mandated; pre-phase pin)
+# rows open, reported to the owner (a pre-phase pin outside approvals 1 to 8): L-122's sentence case (the words are in dockText)
+# Source files of part B: 15.
+packages/devtools/src/model/DockText.ts
+packages/devtools-ui/src/dock/Focus.ts
+packages/devtools-ui/src/dock/Log.tsx
+packages/devtools-ui/src/dock/Shell.tsx
+packages/devtools-ui/src/dock/panels/DiffPanel.tsx
+packages/devtools-ui/src/dock/panels/Inspector.tsx
+packages/devtools-ui/src/dock/panels/QuestionsPanel.tsx
+packages/devtools-ui/src/dock/panels/ReplaySection.tsx
+packages/devtools-ui/src/dock/panels/RoleViewer.tsx
+packages/devtools-ui/src/dock/panels/SandboxPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/SubjectCard.tsx
+packages/devtools-ui/src/state/Announcer.ts
+packages/devtools-ui/src/state/RunAnnouncements.ts
+packages/devtools-ui/src/state/StatusStrip.ts
+packages/devtools/test/model/DockText.test.ts
+packages/devtools-ui/test/FocusOnCommit.test.ts
+packages/devtools-ui/test/dock/DescriptionCarrier.test.ts
+packages/devtools-ui/test/dock/DiffPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/LogColumns.test.ts
+packages/devtools-ui/test/dock/Panels.test.ts
+packages/devtools-ui/test/dock/ReplaySection.test.ts
+packages/devtools-ui/test/dock/SandboxPanel.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/state/Announcer.test.ts
+examples/plain-page/fixture/Backlog.ts
+examples/plain-page/e2e/support/Frames.ts
+examples/plain-page/e2e/support/Waits.ts
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/log.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/roles-services.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/effect-ui-newsroom/e2e/cli-devtools.spec.ts
+examples/nextjs-newsroom/e2e/dev/sandbox.spec.ts
+AGENTS.md
+spec/behaviors/36-devtools-island.md
+spec/behaviors/39-devtools-policy-work.md
+spec/README.md
+spec/traceability.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+.planning/phases/QD-128-verification/128-27-files.txt
+
+## Part C — test determinism and infrastructure
+# rows: L-26 fixed by d7b886588 (128-12; production J-LENS reads --qd-x/y/w/h within 1 px, confirmed here);
+#       L-29 recorded (the normative sentinel BEH-QD-970 / INV-QD-482 reads); L-30 recorded (the Next example styles inline throughout, no CSP)
+# items: e2e-waits refuses timer sleeps (5385ec736); newsroom e2e runner finds playwright (29aacca3a); joins/page-pause row
+#        locators by evaluation id (06ba04b6f); the edge measurements and the in-view rule seen refusing (dff266a92); J-LOG split
+#        by stage (ad0fba722); Stop the diff held by frames, Compare with by type-ahead (717a0d1ce); CCR-QD-613 and the ledger
+#        in the part's last commit. No excuse or LeftOut is left in any journey (judges.spec.ts's planted excuse is the judge's test).
+# Source files of part C: 0 (packages untouched).
+scripts/check-house-style.mjs
+scripts/lib/e2e-waits-scan.mjs
+AGENTS.md
+examples/effect-ui-newsroom/e2e/decideQuiet.ts
+examples/effect-ui-newsroom/e2e/support/Waits.ts
+examples/effect-ui-newsroom/e2e/layout.spec.ts
+examples/effect-ui-newsroom/e2e/hydration.spec.ts
+examples/effect-ui-newsroom/e2e/support/QadiProcess.ts
+examples/effect-ui-newsroom/e2e/dev/joins.spec.ts
+examples/effect-ui-newsroom/e2e/dev/page-pause.spec.ts
+examples/effect-ui-newsroom/scripts/e2e.mjs
+examples/nextjs-newsroom/e2e/support/Waits.ts
+examples/plain-page/e2e/journeys/backlog.spec.ts
+examples/plain-page/e2e/journeys/judges.spec.ts
+examples/plain-page/e2e/journeys/log.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/support/Axe.ts
+spec/README.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-27-files.txt
+
+## Part D — performance, the owner's items 7 to 9, the minors and the plan's close
+# rows: L-08 fixed (fb1d774f6, item 8); L-121 fixed (fb1d774f6, 94e3e36cd, item 7); L-122 fixed (6a012f36a, item 9);
+#       L-95 fixed (43f2d30d3); L-19, L-45, L-46, L-47, L-79 recorded; L-34 and L-96's website half open for plans 128-28/29
+# perf: stampAll (562b3eeb7), setTimeline + filter text + entry keys (38fcaa24f), record pairing (af1f5f04f), grid focus
+#       fallback set (ad248b9b7); J-POLICIES Stop replay held (d2c7f7832); bench x3 into ADR-QD-251/252/253 Measured (CCR-QD-615)
+.planning/phases/QD-128-verification/128-UI-SPEC.md
+examples/plain-page/e2e/journeys/access.spec.ts
+examples/plain-page/e2e/journeys/forced-colours.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/inspector.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+examples/plain-page/e2e/journeys/simulator.spec.ts
+examples/plain-page/e2e/policies-toolbar.spec.ts
+packages/devtools-ui/src/dock/panels/Inspector.tsx
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/src/dock/panels/QuestionsPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/WhatIfTable.tsx
+packages/devtools-ui/src/Mount.ts
+packages/devtools-ui/src/Options.ts
+packages/devtools-ui/src/state/ChangesSession.ts
+packages/devtools-ui/src/state/Grid.ts
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/test/dock/ChangesPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/InspectorViews.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/LogColumns.test.ts
+packages/devtools-ui/test/dock/RemediesAbsent.test.ts
+packages/devtools-ui/test/dock/ShellStyles.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/ported/Dock.test.ts
+packages/devtools-ui/test/ported/Lifetimes.test.ts
+packages/devtools-ui/test/ported/PolicyExplorer.test.ts
+packages/devtools-ui/test/ported/Simulator.test.ts
+packages/devtools-ui/test/state/AccessView.test.ts
+packages/devtools-ui/test/state/ChangesSession.test.ts
+packages/devtools-ui/test/state/Grid.test.ts
+packages/devtools/src/model/DockSession.ts
+packages/devtools/src/model/DockText.ts
+packages/devtools/src/model/Filters.ts
+packages/devtools/src/model/PairIndex.ts
+packages/devtools/src/model/Timeline.ts
+packages/devtools/src/model/TimelineStore.ts
+packages/devtools/test/model/DockSession.test.ts
+packages/devtools/test/model/DockText.test.ts
+packages/devtools/test/model/Timeline.test.ts
+packages/devtools/test/model/TimelineStore.test.ts
+spec/behaviors/36-devtools-island.md
+spec/decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md
+spec/decisions/252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md
+spec/decisions/253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md
+spec/README.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-UI-REVIEW.md
+.planning/phases/QD-128-verification/128-27-files.txt
+.planning/phases/QD-128-verification/128-27-SUMMARY.md
+
+## Part E — the second review pass's findings (128-UI-REVIEW "Second pass after the fix wave")
+# base 9c3fb0184; rows fixed: L-125/NEW-08 (7c09a58e9, 6f97dd3d1), L-122 reopened (b139d1b23), L-126/NEW-09, L-128/NEW-11, L-129/NEW-12,
+#   L-138/NEW-21, L-139/NEW-22 (7c09a58e9), L-127/NEW-10 (008874f82), L-130/NEW-13 and L-131/NEW-14 (9ef4a402a), L-132/NEW-15 (34b009ce0),
+#   L-133/NEW-16 (a042e3b80), L-134/NEW-17 (de5f98f0d), L-136/NEW-19 (4f7a6c2ee), L-137/NEW-20 (585c508a3); spec 0b176616a (CCR-QD-616)
+# rows recorded: L-135/NEW-18 (pre-phase pin InspectorViews.test.ts:225-226 reads the actions row by structure; reported)
+AGENTS.md
+examples/effect-ui-newsroom/e2e/dev/sandbox-keyboard.spec.ts
+examples/plain-page/e2e/journeys/guards.spec.ts
+examples/plain-page/e2e/journeys/lens.spec.ts
+examples/plain-page/e2e/journeys/policies.spec.ts
+packages/devtools-ui/src/dock/Log.tsx
+packages/devtools-ui/src/dock/panels/PolicyExplorer.tsx
+packages/devtools-ui/src/dock/panels/RoleViewer.tsx
+packages/devtools-ui/src/dock/panels/SandboxPanel.tsx
+packages/devtools-ui/src/dock/panels/Simulator.tsx
+packages/devtools-ui/src/dock/panels/SubjectCard.tsx
+packages/devtools-ui/src/lens/Driver.ts
+packages/devtools-ui/src/lens/Overlay.ts
+packages/devtools-ui/src/state/GuardsView.ts
+packages/devtools-ui/src/state/LogRow.ts
+packages/devtools-ui/src/state/Words.ts
+packages/devtools-ui/src/styles/Stylesheet.ts
+packages/devtools-ui/test/dock/DiffPanel.test.ts
+packages/devtools-ui/test/dock/Guards.test.ts
+packages/devtools-ui/test/dock/Log.test.ts
+packages/devtools-ui/test/dock/SandboxPanel.test.ts
+packages/devtools-ui/test/dock/SandboxSections.test.ts
+packages/devtools-ui/test/dock/Simulator.test.ts
+packages/devtools-ui/test/lens/Overlay.test.ts
+packages/devtools-ui/test/ported/QuestionsPanel.characterisation.test.ts
+packages/devtools-ui/test/ported/QuestionsPanel.feed.characterisation.test.ts
+packages/devtools-ui/test/ported/RoleViewer.test.ts
+packages/devtools-ui/test/state/GuardsView.test.ts
+packages/devtools-ui/test/state/LogRow.test.ts
+packages/devtools-ui/test/state/Words.test.ts
+packages/devtools-ui/test/styles/UiReviewFixes.test.ts
+packages/devtools/src/model/DockText.ts
+packages/devtools/test/model/DockText.test.ts
+spec/README.md
+spec/behaviors/36-devtools-island.md
+.planning/phases/QD-128-verification/128-ui-ledger.md
+.planning/phases/QD-128-verification/128-27-files.txt
+.planning/phases/QD-128-verification/128-27-SUMMARY.md

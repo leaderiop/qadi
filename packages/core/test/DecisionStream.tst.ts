@@ -17,6 +17,7 @@ import type {
   DecisionStreamEvent,
   DecisionStreamFrame,
   DecisionStreamRead,
+  DroppedRecords,
   ReceivedFrame,
   StoredRecord,
 } from "../src/index.ts";
@@ -81,5 +82,7 @@ test("a read's backlog is optional: absent is not empty", () => {
   expect<DecisionStreamRead>().type.toBe<{
     readonly backlog?: ReadonlyArray<StoredRecord>;
     readonly live: Stream.Stream<StoredRecord>;
+    readonly dropped: Effect.Effect<DroppedRecords>;
+    readonly cursor: Effect.Effect<string | undefined>;
   }>();
 });

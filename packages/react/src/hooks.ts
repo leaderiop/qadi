@@ -6,14 +6,23 @@
  * or cancellation logic here — the registry does all of it, which is why two
  * components asking the same question cost one evaluation rather than two.
  */
-import type { AuthSubject, ClientDecision, DecisionResult, Policy, Resource } from "@qadi/core";
+import type {
+  AuthSubject,
+  ClientDecision,
+  DecisionResult,
+  GateInstance,
+  Policy,
+  Resource,
+} from "@qadi/core";
 import { projectVisible } from "@qadi/core";
 import { useAtomSuspense } from "@effect/atom-react/Hooks";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
-import type { GateInstance } from "./GateWriter.ts";
+import * as Atom from "effect/reactivity/Atom";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { subjectPending } from "./SubjectPending.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { useAtomValue, useQadiContext } from "./QadiProvider.tsx";
+import { sandboxedDecision } from "./SandboxRead.ts";
 import { isUnencumberedAllow, useGate, useGateScope, useGates } from "./useGate.ts";
 
 /** The subject under authorization, or `undefined` while it is still loading. */
@@ -64,18 +73,29 @@ export const useCan = (policy: Policy, resource?: Resource): boolean =>
 export const useDecisionSuspense = (policy: Policy, resource?: Resource): ClientDecision => {
   // `useGate` both registers this instance and opens the gate's atom, so the question is
   // opened once; its own `result` read is unused here, `useAtomSuspense` below does the
-  // actual suspending read.
-  const { atom } = useGate("useDecisionSuspense", policy, resource);
+  // actual suspending read. Its `outcome` is the one read of the override's answer while a
+  // sandbox override is set.
+  const { atom, outcome } = useGate("useDecisionSuspense", policy, resource);
   const scope = useGateScope("useDecisionSuspense");
   const held = useAtomValue(scope.atoms.subject);
+  // While a sandbox override is set the answer is the override's and never the host's: a suspending
+  // read cannot be pointed at the override's registry, so the override's outcome decides here, suspending
+  // or throwing as the host's would, and the read below is handed a settled atom holding that decision, so the
+  // host's own question (kept mounted by `useGate`) neither suspends nor fails this guard (ADR-QD-248).
+  const over = scope.override;
+  const sandboxed = over === undefined ? undefined : sandboxedDecision(over, policy, resource, outcome);
+  const settled = useMemo(
+    () => (sandboxed === undefined ? undefined : Atom.make<DecisionResult>(AsyncResult.success(sandboxed))),
+    [sandboxed],
+  );
   // While a subject change is pending it reads the decision asked for the provider's
   // subject, so it suspends until that subject's own answer settles, never returns the
   // previous subject's, and waits on no commit: the provider's effect that writes the
   // subject does not run for every tree that suspends (ADR-QD-218). Not pending, it reads
   // the gate's atom as before.
-  const read = subjectPending(scope.subject, held)
-    ? scope.subjectDecision({ policy, resource }, scope.subject)
-    : atom;
+  const read =
+    settled ??
+    (subjectPending(scope.subject, held) ? scope.subjectDecision({ policy, resource }, scope.subject) : atom);
   // Replaces `settled.ts`'s hand-rolled Suspense-race fix with
   // `@effect/atom-react`'s own `useAtomSuspense` — closed, not experimental;
   // see ADR-QD-014's Reversal section for why. `suspendOnWaiting: true`

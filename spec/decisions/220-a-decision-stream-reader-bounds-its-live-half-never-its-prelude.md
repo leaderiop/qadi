@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-220                                                       |
-> | Revision       | 1.2                                                                |
+> | Revision       | 1.3                                                                |
 > | Effective Date | 2026-11-29                                                         |
-> | Status         | Accepted — amends ADR-QD-097                                       |
+> | Status         | Accepted — amends ADR-QD-097; amended 2026-12-04 (ADR-QD-237)      |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.2 (2026-11-29): CCR-QD-500 completed: the close's scores in its consequences<br>1.1 (2026-11-29): revised after review: one forked collector replaces the masked pull loop, so the timeout never interrupts the frames' upstream (CCR-QD-500)<br>1.0 (2026-11-29): accepted (CCR-QD-500)                            |
+> | Change History | 1.3 (2026-12-04): amendment: the bounded reader is sourceFromStream and its losses are counted (ADR-QD-237, CCR-QD-528)<br>1.2 (2026-11-29): CCR-QD-500 completed: the close's scores in its consequences<br>1.1 (2026-11-29): revised after review: one forked collector replaces the masked pull loop, so the timeout never interrupts the frames' upstream (CCR-QD-500)<br>1.0 (2026-11-29): accepted (CCR-QD-500)                            |
 >
 > **Revised 2026-11-29 (1.1), after review: the forked collector replaced the masked pull loop.** Pulling the frames on the
 > reading fiber under the timed wait let `syncTimeout` interrupt the caller's upstream pull: a concurrent stage in the frames
@@ -140,3 +140,7 @@ three fields removed (`undefined` tests the same way as the `false` it replaces)
 - [BEH-QD-203](../behaviors/27-devtools-timeline.md#beh-qd-203-a-source-is-what-the-devtools-reads-never-a-transport)
 - [BEH-QD-314](../behaviors/26-decision-stream.md#beh-qd-314-the-backlog-travels-on-the-stream-and-every-frame-names-its-producer)
 - [BEH-QD-349](../behaviors/26-decision-stream.md#beh-qd-349-a-resumed-stream-loses-and-repeats-nothing)
+
+## Amendment (2026-12-04, ADR-QD-237, CCR-QD-528)
+
+The reader this decision bounds is now `sourceFromStream`, which replaces `sourceFromEventSource`; the bound (live half only, never the prelude) carries over unchanged. A reader more than `capacity` live frames behind still loses the oldest, but no longer silently: the loss is counted from cursor gaps and exposed as `dropped`. See [ADR-QD-237](./237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md). The original text above stands as written.

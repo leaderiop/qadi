@@ -6,13 +6,17 @@
  * `anonymous`, a known state that holds nothing, not a missing one.
  *
  * Authentication is outside Qadi: a persona is an unsigned selector, as in the
- * Next.js newsroom.
+ * Next.js newsroom. The editor and the auditor hold `devtools:read`, which the dock's decision stream asks
+ * for; only the editor also holds `devtools:remedies`, `devtools:whoCan` and `devtools:whyNot`, so the auditor is the
+ * reader-only viewer: the dock shows it why a decision was denied, but no remedy and no Who can view, and `qadi explain`
+ * and the MCP `explain` tool refuse it the why-not and remedies sections.
  */
-import { makeSubject } from "@qadi/core";
+import { makeSubject, permissionKey } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Schema from "effect/Schema";
+import { readDevtools, readRemedies, readWhoCan, readWhyNot } from "./devtools.ts";
 
-export const Persona = Schema.Literals(["editor", "reporter", "reader"]);
+export const Persona = Schema.Literals(["editor", "reporter", "reader", "auditor"]);
 export type Persona = typeof Persona.Type;
 
 export interface DemoUser {
@@ -25,7 +29,17 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
   editor: {
     persona: "editor",
     label: "Omar — Editor",
-    subject: makeSubject({ id: "omar", roles: ["editor"], attributes: { desk: "politics" } }),
+    subject: makeSubject({
+      id: "omar",
+      roles: ["editor"],
+      permissions: [
+        permissionKey(readDevtools),
+        permissionKey(readRemedies),
+        permissionKey(readWhoCan),
+        permissionKey(readWhyNot),
+      ],
+      attributes: { desk: "politics" },
+    }),
   },
   reporter: {
     persona: "reporter",
@@ -36,6 +50,13 @@ const demoUsers: Readonly<Record<Persona, DemoUser>> = {
     persona: "reader",
     label: "Yasmine — Reader",
     subject: makeSubject({ id: "yasmine", roles: ["reader"] }),
+  },
+  // Read-only: `devtools:read` and nothing else. Not `karim`, the staff author id `listing.ts` uses, which is
+  // no demo user: a demo user named so would own that author's articles.
+  auditor: {
+    persona: "auditor",
+    label: "Hana — Auditor",
+    subject: makeSubject({ id: "hana", roles: ["auditor"], permissions: [permissionKey(readDevtools)] }),
   },
 };
 

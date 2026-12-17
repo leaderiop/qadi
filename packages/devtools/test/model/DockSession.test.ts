@@ -11,6 +11,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Decided } from "@qadi/core";
 import { makeDockSession, type DockSession, type TabId } from "../../src/model/DockSession.ts";
 import { noFilters, type Filters } from "../../src/model/Filters.ts";
+import { pairedEntries } from "../../src/model/Pairing.ts";
 import {
   emptyTimeline,
   entryKey,
@@ -49,6 +50,9 @@ const timeline: Timeline = fold([
   denyRecord("refused", 400),
 ]);
 
+/** The same evaluation's first row alone, for a timeline that replaces `timeline`. */
+const shorter: Timeline = fold([allowRecord("pair", 100)]);
+
 const at = (entries: ReadonlyArray<TimelineEntry>, index: number): TimelineEntry => {
   const entry = entries[index];
   if (entry === undefined) throw new Error(`no entry at ${index}`);
@@ -60,6 +64,7 @@ const make = (initial: Timeline = timeline) => {
   const replayed: Array<TimelineEntry> = [];
   const session = makeDockSession({
     timeline: initial,
+    paired: pairedEntries(initial),
     simulation: { replay: (entry) => replayed.push(entry) },
   });
   return { session, replayed };
@@ -99,15 +104,19 @@ describe("construction", () => {
     assert.deepStrictEqual(snapshot.environments, ["Server", "Client"]);
   });
 
-  it("TabId is a closed union of the seven screens", () => {
+  it("TabId is a closed union of the eleven screens", () => {
     const { session } = make();
     const screens: ReadonlyArray<TabId> = [
       "log",
       "inspector",
+      "changes",
       "policies",
       "roles",
       "services",
       "simulator",
+      "pins",
+      "access",
+      "sandbox",
       "questions",
     ];
     for (const screen of screens) {
@@ -177,7 +186,7 @@ describe("setTimeline", () => {
     session.setFilters({ ...noFilters, environment: "Client" });
     assert.deepStrictEqual(session.getSnapshot().rows, []);
 
-    session.setTimeline(timeline);
+    session.setTimeline(timeline, pairedEntries(timeline));
     const snapshot = session.getSnapshot();
     assert.deepStrictEqual(
       snapshot.rows.map((row) => row.entry),
@@ -192,9 +201,9 @@ describe("setTimeline", () => {
   it("the same timeline publishes nothing; a new one publishes", () => {
     const { session } = make();
     const seen = watch(session);
-    session.setTimeline(timeline);
+    session.setTimeline(timeline, pairedEntries(timeline));
     assert.strictEqual(seen.calls, 0);
-    session.setTimeline(fold([allowRecord("pair", 100)]));
+    session.setTimeline(shorter, pairedEntries(shorter));
     assert.strictEqual(seen.calls, 1);
   });
 });
@@ -215,7 +224,7 @@ describe("select", () => {
     const { session } = make();
     const key = entryKey(at(timeline.entries, 3));
     session.select(key);
-    session.setTimeline(fold([allowRecord("pair", 100)]));
+    session.setTimeline(shorter, pairedEntries(shorter));
     const selection = session.getSnapshot().selection;
     assert.strictEqual(selection._tag, "Evicted");
     assert.strictEqual(selection._tag === "Evicted" ? selection.key : undefined, key);
@@ -319,5 +328,45 @@ describe("a command that changes nothing publishes nothing", () => {
       assert.strictEqual(seen.calls, 1);
       assert.deepStrictEqual(session.getSnapshot().filters, changed);
     }
+  });
+});
+
+/** Counts reads of every entry's evaluation id from here on: a read is a per-entry walk. */
+const countIdReads = (entries: ReadonlyArray<TimelineEntry>): { reads: number } => {
+  const seen = { reads: 0 };
+  for (const entry of entries) {
+    const id = entry.evaluationId;
+    Object.defineProperty(entry, "evaluationId", {
+      get: () => {
+        seen.reads += 1;
+        return id;
+      },
+    });
+  }
+  return seen;
+};
+
+describe("a new timeline costs no walk the view does not need (128-25 profile)", () => {
+  it("shows the store's paired rows as they are while nothing is filtered, not a filtered copy", () => {
+    const { session } = make();
+    const next = fold([allowRecord("pair", 100, "Server"), allowRecord("other", 500)]);
+    const paired = pairedEntries(next);
+    session.setTimeline(next, paired);
+    assert.strictEqual(session.getSnapshot().rows, paired);
+  });
+
+  it("filters a held row by its search text without building that text again", () => {
+    const { session } = make();
+    session.setFilters({ ...noFilters, text: "alice" });
+    const next = ingestAll(timeline, [allowRecord("later", 500)]);
+    const paired = pairedEntries(next);
+    const seen = countIdReads(timeline.entries);
+    session.setTimeline(next, paired);
+    const reads = seen.reads;
+    assert.deepStrictEqual(
+      session.getSnapshot().rows.map((row) => row.entry.evaluationId),
+      ["pair", "pair", "later"],
+    );
+    assert.strictEqual(reads, 0);
   });
 });

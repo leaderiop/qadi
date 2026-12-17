@@ -25,13 +25,14 @@
  * mean writing that phrasing a second time, and a second implementation of
  * anything is what this library exists to remove.
  */
+import type * as Arr from "effect/Array";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
 import { Combining, explain, FieldStrategy, foldAligned, tracePathKey } from "@qadi/core";
 import type {
   Allow,
-  EvaluationOutcome,
+  DecisionRecordOutcome,
   EvaluationError,
   Explanation,
   Obligation,
@@ -40,6 +41,7 @@ import type {
   Policy,
   RuleEffect,
   Trace,
+  WithheldKept,
 } from "@qadi/core";
 import type { TimelineEntry } from "./Timeline.ts";
 
@@ -147,7 +149,7 @@ export const describeTracePath = (path: ReadonlyArray<number>): string =>
 /**
  * The tree for a timeline row, or nothing.
  *
- * **Nothing** for an orphan and for a failed evaluation, and the caller must
+ * **Nothing** for an orphan, for a failed evaluation and for a withheld record, and the caller must
  * render that as an error panel rather than as an empty tree. An empty
  * requirement tree reads as "no requirements", which reads as "allowed" — the
  * exact inversion INV-QD-006 exists to prevent.
@@ -184,10 +186,12 @@ export const ObligationState = Data.taggedEnum<ObligationState>();
  * readings of one record are two places that can disagree (ARCH-67). A
  * failure carries no tree, because an empty one would read as "allowed"
  * (INV-QD-006); an allow's `fields` of `undefined` means every field
- * (INV-QD-004).
+ * (INV-QD-004). A withheld record is its own reading, with no tree for the same
+ * reason: what it kept is `kept` and nothing else (BEH-QD-909).
  */
 export type RecordOutcome = Data.TaggedEnum<{
   Failed: { readonly error: EvaluationError; readonly obligation: ObligationState };
+  Withheld: { readonly kept: WithheldKept; readonly obligation: ObligationState };
   Denied: { readonly tree: InspectNode; readonly obligation: ObligationState };
   Allowed: {
     readonly tree: InspectNode;
@@ -211,21 +215,23 @@ const obligationState = (
  * The one read of an outcome against its policy and, when one arrived, the
  * obligation gate's report.
  *
- * Package-private: the screens consume it and choose their own sentences, and
- * `inspectEntry` stays the public read of a row's tree. `ObligationState` and
+ * Public (ADR-QD-242), so an island reads an outcome against its policy and chooses its own
+ * sentences, and `inspectEntry` stays the public read of a row's tree. `ObligationState` and
  * `RecordOutcome` are exported as types only, because a finished run in the
  * simulator's snapshot carries its reading (BEH-QD-430); their constructors
  * stay private too.
  */
 export const readOutcome = (
   policy: Policy,
-  outcome: EvaluationOutcome,
+  outcome: DecisionRecordOutcome,
   reported: ObligationRecord | undefined,
 ): RecordOutcome =>
   Match.value(outcome).pipe(
     Match.tagsExhaustive({
       Failed: ({ error }) =>
         RecordOutcome.Failed({ error, obligation: obligationState([], reported) }),
+      Withheld: ({ kept }) =>
+        RecordOutcome.Withheld({ kept, obligation: obligationState([], reported) }),
       Decided: ({ decision }) =>
         Match.value(decision).pipe(
           Match.tagsExhaustive({
@@ -388,3 +394,28 @@ const shapeOf: (self: Explanation) => Shape = Match.type<Explanation>().pipe(
 
 const statusOf = (trace: Trace | undefined): NodeStatus =>
   trace === undefined ? "NeverResolved" : trace.allowed ? "Allowed" : "Denied";
+
+/**
+ * The branch an allow came in through, as the nodes it passes: from the root, into an `Any`'s or a table's first allowing
+ * way, through a name or a duty, until a node with no such choice.
+ *
+ * The one reading of that branch: the policy diff reads the last node's `path` and who-can words each node's `label`, so the
+ * two cannot disagree about which way in they mean (BEH-QD-1026). A loop, not a recursion, so a deep policy cannot overflow the
+ * stack, and it reads only `InspectNode` kinds, never a policy tag. The root is the first node and the last is the deciding one.
+ */
+export const wayIn = (root: InspectNode): Arr.NonEmptyReadonlyArray<InspectNode> => {
+  const way: [InspectNode, ...Array<InspectNode>] = [root];
+  for (let node = root; ; ) {
+    const next =
+      node.kind === "Any"
+        ? node.children.find((child) => child.status === "Allowed")
+        : node.kind === "Table"
+          ? node.children.find((child) => child.status === "Allowed" && child.effect === "Permit")
+          : node.kind === "Named" || node.kind === "Owing"
+            ? node.children[0]
+            : undefined;
+    if (next === undefined) return way;
+    way.push(next);
+    node = next;
+  }
+};

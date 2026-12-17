@@ -1,0 +1,24 @@
+diff --git a/packages/devtools/test/model/DockSession.test.ts b/packages/devtools/test/model/DockSession.test.ts
+index acae0388a..ee0fc2520 100644
+--- a/packages/devtools/test/model/DockSession.test.ts
++++ b/packages/devtools/test/model/DockSession.test.ts
+@@ -13,0 +14 @@ import { noFilters, type Filters } from "../../src/model/Filters.ts";
++import { pairedEntries } from "../../src/model/Pairing.ts";
+@@ -51,0 +53,3 @@ const timeline: Timeline = fold([
++/** The same evaluation's first row alone, for a timeline that replaces `timeline`. */
++const shorter: Timeline = fold([allowRecord("pair", 100)]);
++
+@@ -62,0 +67 @@ const make = (initial: Timeline = timeline) => {
++    paired: pairedEntries(initial),
+@@ -180 +185 @@ describe("setTimeline", () => {
+-    session.setTimeline(timeline);
++    session.setTimeline(timeline, pairedEntries(timeline));
+@@ -195 +200 @@ describe("setTimeline", () => {
+-    session.setTimeline(timeline);
++    session.setTimeline(timeline, pairedEntries(timeline));
+@@ -197 +202 @@ describe("setTimeline", () => {
+-    session.setTimeline(fold([allowRecord("pair", 100)]));
++    session.setTimeline(shorter, pairedEntries(shorter));
+@@ -218 +223 @@ describe("select", () => {
+-    session.setTimeline(fold([allowRecord("pair", 100)]));
++    session.setTimeline(shorter, pairedEntries(shorter));

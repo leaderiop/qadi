@@ -37,6 +37,13 @@ const ARTICLE = "/articles/a-017";
 
 const PAIRS = 50;
 
+/**
+ * The render deadline these tests run under. The default 500 ms drops a content entry from a render the
+ * machine is too busy to finish, which fails the assertion that every page seeds its entries; the tests
+ * are about which subject's decisions a render holds, not about that deadline, so it is made generous.
+ */
+const GENEROUS_BUDGET = "30 seconds";
+
 /** The test-only header that names the pair whose editor render is held. */
 const HOLD = "x-test-hold";
 
@@ -100,6 +107,7 @@ describe("two subjects rendered at the same instant", () => {
       );
       const order: Array<string> = [];
       const harness = yield* makeHarness({
+        renderBudget: GENEROUS_BUDGET,
         beforeRender: (page) => {
           const held = page.headers[HOLD];
           const gate = held === undefined ? undefined : gates[Number(held)];
@@ -179,6 +187,7 @@ describe("two subjects rendered at the same instant", () => {
       // What the fetches did, in order: `in` when a render reaches its fetch, `out` when it is let go.
       const events: Array<string> = [];
       const harness = yield* makeHarness({
+        renderBudget: GENEROUS_BUDGET,
         insideRender: (page) => {
           const held = page.headers[HOLD];
           const gate = held === undefined ? undefined : gates[Number(held)];

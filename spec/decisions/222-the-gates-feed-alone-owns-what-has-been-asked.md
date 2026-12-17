@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-222                                                       |
-> | Revision       | 1.1                                                                |
+> | Revision       | 1.2                                                                |
 > | Effective Date | 2026-12-01                                                         |
-> | Status         | Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-198 and ADR-QD-205 |
+> | Status         | Accepted — amends ADR-QD-169, ADR-QD-192, ADR-QD-198 and ADR-QD-205; amended 2026-12-05 (ADR-QD-241: the cadence is bounded, and the join keys by `gateKeyOf`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.1 (2026-12-01): the close's scores and coverage (CCR-QD-502)<br>1.0 (2026-12-01): accepted (ARCH-147, CCR-QD-502)                  |
+> | Change History | 1.2 (2026-12-05): Amendment note: the cadence is bounded to `[1, 600_000]` ms and the join keys by `gateKeyOf` (ADR-QD-241, ADR-QD-239, CCR-QD-536)<br>1.1 (2026-12-01): the close's scores and coverage (CCR-QD-502)<br>1.0 (2026-12-01): accepted (ARCH-147, CCR-QD-502)                  |
 
 ---
 
@@ -186,3 +186,5 @@ removed or re-kinded (`109-surface-close.json`).
 - [ADR-QD-047](./047-a-headless-devtools-model.md), kept
 - [ADR-QD-185](./185-the-dock-models-computed-stores-are-derived-stores.md), kept
 - BEH-QD-848 to BEH-QD-852 and INV-QD-451 to INV-QD-452, as the behaviour and invariant documents assign them
+
+> **Note (2026-12-05, ADR-QD-241, CCR-QD-536).** The cadence is bounded: `questionsIntervalMillis` is an integer number of milliseconds in `[1, 600_000]` and anything else throws at `configure` before anything moves, in `completeDockInputs` and in the gates feed's `configure`. The join of the guards and the questions the feed owns keys by `gateKeyOf`, the policy's reference identity plus the resource's canonical key, in place of `Equal.equals` grouping ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)). The text above is history and stays as written. See [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).

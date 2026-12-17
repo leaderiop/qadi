@@ -19,8 +19,10 @@
  * second event in the click's task, can send one to. The pick is held by the guard's id
  * and only `choose` or `toggle` replaces it.
  *
- * Package-private (ADR-QD-099): the dock's model owns it and the document adapter
- * drives it. `DockSession` is the shape.
+ * The session is public through the model (ADR-QD-241, amending ADR-QD-193): `LensSession`,
+ * `LensSnapshot`, `pickedOf` and `isPicking` are named in the devtools root, so a host's own
+ * document adapter drives `model.lens`. Its construction is not: `makeLensSession` stays
+ * package-private and only `makeDockModel` builds one, so the model still owns it.
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";

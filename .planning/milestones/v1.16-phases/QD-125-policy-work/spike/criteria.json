@@ -1,0 +1,233 @@
+{
+  "host": "macOS dev host; Node from the repository's pinned engines; the repository's pinned versions only, no bump",
+  "judged_on": "replay-source",
+  "criteria": [
+    {
+      "id": "S1",
+      "title": "Soundness: the source never answers differently from evaluate on the record's true input",
+      "inputs": {
+        "generated_pairs": 2000,
+        "drafts_per_record": 5,
+        "erased_records": 100,
+        "withheld_records": 50,
+        "seeds": [20261208, 125, 4099],
+        "draft_generators": [
+          "drop-allOf-part",
+          "add-anyOf-part",
+          "rename-role-or-permission",
+          "widen-or-remove-fields",
+          "drop-obligation",
+          "remove-not",
+          "permit-before-deny",
+          "replace-leaf",
+          "negate-leaf"
+        ]
+      },
+      "measures": [
+        {
+          "name": "misclassified_pairs",
+          "op": "==",
+          "bound": 0,
+          "unit": "pairs",
+          "scope": "all"
+        },
+        {
+          "name": "answered_on_refused_records",
+          "op": "==",
+          "bound": 0,
+          "unit": "pairs",
+          "scope": "all"
+        }
+      ],
+      "records": []
+    },
+    {
+      "id": "S2",
+      "title": "Calibration honesty: a record that does not reproduce is never answered",
+      "inputs": {
+        "built_to_fail": 100
+      },
+      "measures": [
+        {
+          "name": "uncalibrated_answered",
+          "op": "==",
+          "bound": 0,
+          "unit": "records",
+          "scope": "all"
+        },
+        {
+          "name": "built_to_fail_counted",
+          "op": ">=",
+          "bound": 100,
+          "unit": "records",
+          "scope": "built_to_fail"
+        }
+      ],
+      "records": []
+    },
+    {
+      "id": "S3",
+      "title": "Usefulness: enough records calibrate and enough pairs are answered",
+      "inputs": {
+        "draft": "the record's own policy",
+        "leaf_tags": [
+          "HasPermission",
+          "HasRole",
+          "HasAction",
+          "HasRelationship",
+          "HasActed",
+          "HasNotActed",
+          "HasSignature",
+          "HasResourceAttribute"
+        ],
+        "variants": ["allowed", "denied"]
+      },
+      "measures": [
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.6,
+          "unit": "share",
+          "scope": "all"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasPermission"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasRole"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasAction"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasRelationship"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasActed"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasNotActed"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasSignature"
+        },
+        {
+          "name": "calibrated_share",
+          "op": ">=",
+          "bound": 0.9,
+          "unit": "share",
+          "scope": "HasResourceAttribute"
+        },
+        {
+          "name": "answered_share",
+          "op": ">=",
+          "bound": 0.3,
+          "unit": "share",
+          "scope": "pairs"
+        }
+      ],
+      "records": [
+        {
+          "name": "calibrated_share",
+          "scope": "HasAttribute",
+          "recorded_not_judged": true,
+          "note": "measured and recorded, not judged"
+        },
+        {
+          "name": "calibrated_share",
+          "scope": "HasCustom",
+          "recorded_not_judged": true,
+          "note": "measured and recorded, not judged"
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "title": "No second evaluator",
+      "measures": [
+        {
+          "name": "policy_walk_identifiers",
+          "op": "==",
+          "bound": 0,
+          "unit": "identifiers",
+          "scope": "source_module",
+          "note": "the source's module, scanned by scripts/lib/policy-walk-scan.mjs"
+        },
+        {
+          "name": "evaluate_imports_outside_ground_truth",
+          "op": "==",
+          "bound": 0,
+          "unit": "imports",
+          "scope": "harness",
+          "note": "every verdict the harness reports is the return of simulate; evaluate is imported only by the ground-truth file"
+        }
+      ],
+      "records": []
+    },
+    {
+      "id": "S5",
+      "title": "Cost: 5,000 records against one draft, both passes",
+      "inputs": {
+        "records": 5000,
+        "runs": 3,
+        "max_chunk": 100
+      },
+      "measures": [
+        {
+          "name": "end_to_end_median_ms",
+          "op": "<=",
+          "bound": 10000,
+          "unit": "ms",
+          "scope": "median_of_3_runs"
+        },
+        {
+          "name": "chunk_p95_ms",
+          "op": "<=",
+          "bound": 50,
+          "unit": "ms",
+          "scope": "slowest_chunk"
+        }
+      ],
+      "records": [
+        {
+          "name": "chunk_size",
+          "scope": "harness",
+          "recorded_not_judged": true,
+          "note": "at most 100, chosen by the harness and recorded"
+        }
+      ]
+    }
+  ],
+  "missing": "a measure with no value is a miss",
+  "bounds": "inclusive",
+  "records_rule": "a records entry is printed and never judged",
+  "rule": "the source ships iff every measure of S1..S5 passes; any miss is a stop back to the owner with the measured numbers, the replay plans are not executed, DVPOL-04 stays Pending, nothing replaces the source without the owner's decision, and no criterion is retuned after a measurement"
+}

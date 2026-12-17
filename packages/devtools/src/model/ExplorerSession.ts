@@ -20,22 +20,28 @@
  * policy shown and survives a view switch, and a refusal belongs to the text it
  * refused.
  *
- * Package-private (ADR-QD-099): the dock is the one thing that drives it.
+ * The session's types are public through the model's `explorer` member (ADR-QD-241);
+ * `makeExplorerSession` is package-private (ADR-QD-099), and the dock model is the one thing that builds it.
  */
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
 import * as Match from "effect/Match";
+import * as Option from "effect/Option";
 import type * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
-import { DEFAULT_MAX_DEPTH, causeMessage, fromJson, policyDepth, simplify, toJson } from "@qadi/core";
+import { DEFAULT_MAX_DEPTH, causeMessage, fromJson, policyDepth, policyHashOf, simplify, toJson } from "@qadi/core";
 import type { Policy, PolicyDecodeTooDeep, PolicyNotJson } from "@qadi/core";
-import { sameSighting, sightingFor, type PolicySighting } from "./Catalogue.ts";
+import { policyNameOf, sameSighting, sightingFor, type PolicySighting } from "./Catalogue.ts";
 import { makeExternalStore } from "./ExternalStore.ts";
 import { makeHeldChoice, type HeldChoice } from "./HeldChoice.ts";
 
-export type ExplorerView = "Tree" | "Json";
+/**
+ * The explorer's three views. `Diff` is offered only while `diffAvailable` (ADR-QD-247): a draft is held, or
+ * the shown policy's name has another revision among the sightings.
+ */
+export type ExplorerView = "Tree" | "Json" | "Diff";
 export type DraftOrigin = "Pasted" | "Simplified";
 
 /**
@@ -80,6 +86,12 @@ export type ExplorerSnapshot =
       /** The rail item to highlight: only a listed choice with no draft over it. */
       readonly railIndex: number | undefined;
       readonly view: ExplorerView;
+      /**
+       * Whether there is something to compare: a draft is held, or the shown policy has a name (a declared
+       * one, or a `labeled` root's) and a sighting of that name has another hash. `view` is never `Diff`
+       * while this is false.
+       */
+      readonly diffAvailable: boolean;
       /** What the tree draws: the simplification while previewing, else `policy`. */
       readonly tree: Policy;
       readonly simplification: Simplification;
@@ -94,6 +106,7 @@ export interface ExplorerSession {
   readonly setSightings: (sightings: ReadonlyArray<PolicySighting>) => void;
   /** Shows a policy, held by value. Drops a draft, a preview, an unloaded edit and its refusal. */
   readonly choose: (policy: Policy) => void;
+  /** Switches the view. `Diff` does nothing while `diffAvailable` is false. */
   readonly setView: (view: ExplorerView) => void;
   readonly editJson: (text: string) => void;
   /** Decodes the unloaded edit through `fromJson`: a draft, or a refusal kept beside the text. */
@@ -105,6 +118,8 @@ export interface ExplorerSession {
 
 export interface ExplorerSessionInit {
   readonly sightings?: ReadonlyArray<PolicySighting>;
+  /** The policies the host's catalogue declares, by name: a policy one of them names has that name. */
+  readonly declared?: () => Readonly<Record<string, Policy>> | undefined;
 }
 
 /**
@@ -181,6 +196,8 @@ const memo = <A>(read: (policy: Policy) => A): ((policy: Policy) => A) => {
   };
 };
 
+const hashOf = (policy: Policy): string | undefined => Option.getOrUndefined(policyHashOf(policy));
+
 interface Draft {
   readonly policy: Policy;
   readonly origin: DraftOrigin;
@@ -210,6 +227,18 @@ export const makeExplorerSession = (init?: ExplorerSessionInit): ExplorerSession
     return { depth, bound: DEFAULT_MAX_DEPTH, overBound: depth > DEFAULT_MAX_DEPTH };
   });
 
+  /** Whether a sighting of the shown policy's name has another hash: two revisions of one name to compare. */
+  const hasOtherRevision = (policy: Policy, sightings: ReadonlyArray<PolicySighting>): boolean => {
+    const declared = init?.declared?.();
+    const name = policyNameOf(declared, policy);
+    const hash = hashOf(policy);
+    return (
+      name !== undefined &&
+      hash !== undefined &&
+      sightings.some((one) => policyNameOf(declared, one.policy) === name && hashOf(one.policy) !== hash)
+    );
+  };
+
   const build = (): ExplorerSnapshot => {
     const sightings = choice.list();
     const resolved = choice.resolve();
@@ -223,6 +252,9 @@ export const makeExplorerSession = (init?: ExplorerSessionInit): ExplorerSession
 
     const policy = shown._tag === "Draft" ? shown.policy : shown.value.policy;
     const simple = simplified(policy);
+    const diffAvailable = shown._tag === "Draft" || hasOtherRevision(policy, sightings);
+    // A view of `Diff` ends with what it compares: the draft dropped, or the second revision gone.
+    if (view === "Diff" && !diffAvailable) view = "Tree";
     return {
       _tag: "Showing",
       sightings,
@@ -230,6 +262,7 @@ export const makeExplorerSession = (init?: ExplorerSessionInit): ExplorerSession
       policy,
       railIndex: shown._tag === "Listed" ? shown.index : undefined,
       view,
+      diffAvailable,
       tree: previewing ? simple.simplified : policy,
       simplification: { ...simple, previewing },
       depth: measured(policy),
@@ -279,6 +312,10 @@ export const makeExplorerSession = (init?: ExplorerSessionInit): ExplorerSession
     // `pending` survives a view switch: glancing at the tree is not abandoning an edit.
     setView: (next) => {
       if (next === view) return;
+      if (next === "Diff") {
+        const now = store.getSnapshot();
+        if (now._tag !== "Showing" || !now.diffAvailable) return;
+      }
       view = next;
       commit();
     },

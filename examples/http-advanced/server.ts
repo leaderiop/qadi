@@ -240,7 +240,9 @@ const main = Effect.gen(function* () {
   // already holds, then what it decides next, each frame labelled "Server".
   const log = yield* makeDecisionLog({ environment: "Server", capacity: 1024 });
 
-  // Two guard pairs, so the per-route constructors rather than `devtoolsRoutes`'s one guard.
+  // Two guard pairs, so the per-route constructors rather than `devtoolsRoutes`'s one guard. A host with one
+  // guard calls `devtoolsServer` (`@qadi/devtools/server`) instead, which owns the log, the collector and
+  // the routes; this file is the escape for a host that guards its routes differently.
   const DecisionStream = decisionStreamRoute(readPermission, readPolicy, log, {
     prefix: devtoolsPrefix,
     // Mid-stream re-authorization: every 30s the route re-extracts the

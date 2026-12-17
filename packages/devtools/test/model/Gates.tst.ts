@@ -10,15 +10,15 @@
  * runtime row that it still fails closed through the join.
  */
 import { expect, test } from "tstyche";
+import type { GateInstance } from "@qadi/core";
 import {
   joinQuestions,
   RegistryRead,
   type AskedQuestionLike,
-  type GateInstanceLike,
   type GatesSnapshot,
 } from "../../src/model/Gates.ts";
 
-declare const guards: ReadonlyArray<GateInstanceLike>;
+declare const guards: ReadonlyArray<GateInstance>;
 declare const questions: ReadonlyArray<AskedQuestionLike>;
 declare const feed: GatesSnapshot;
 

@@ -54,7 +54,7 @@ test("the stream's record encoder takes no options, and the same declared hook o
 
 test("DecisionStreamOptions still carries reauth and onRefused", () => {
   expect<DecisionStreamOptions["onRefused"]>().type.toBe<((refusal: SinkRecordNotEncodable) => void) | undefined>();
-  expect<DecisionStreamOptions["reauth"]>().type.toBe<{ readonly interval: Duration.Input } | undefined>();
+  expect<DecisionStreamOptions["reauth"]>().type.toBe<{ readonly interval: Duration.Input } | "off" | undefined>();
 });
 
 test("decisionStreamRoute takes a declared DecisionStreamOptions", () => {

@@ -1,43 +1,43 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.15
+milestone: v1.16
+milestone_name: Devtools Enhancement
 status: Awaiting next milestone
-stopped_at: Milestone v1.15 complete and archived
-last_updated: "2026-12-04T06:01:15.095Z"
-last_activity: 2026-12-04
-last_activity_desc: "Milestone v1.15 shipped as PR #175"
-state_head: 781891db3e739bfc2019b5c28694f2c941e0adb6
+stopped_at: Phase 128 complete — all phases complete
+last_updated: "2026-12-17T01:52:03.889Z"
+last_activity: 2026-12-17
+last_activity_desc: Milestone v1.16 completed and archived
+state_head: 4ffe39d79fc11a7f73ecc034f1588be2ed7b5ff6
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 55
-  completed_plans: 55
+  total_phases: 9
+  completed_phases: 9
+  total_plans: 272
+  completed_plans: 272
   percent: 100
-milestone_name: Effect UI Binding
-current_phase: "119.1"
+current_phase: 128
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-04)
+See: .planning/PROJECT.md (updated 2026-12-17)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning the next milestone (queued: the devtools enhancement, `.planning/MILESTONE-CONTEXT.devtools.md`). v1.15 closed 2026-12-04 as an override closeout (phases 115–119 stale-but-passed; 119.1 passed).
+**Current focus:** Planning the next milestone (`/gsd-new-milestone`); v1.16 Devtools Enhancement completed 2026-12-17
 
 ## Current Position
 
-Phase: Milestone v1.15 complete
+Phase: Milestone v1.16 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
+Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1001
+- Total plans completed: 1273
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -157,6 +157,15 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 | 118 | 19 | - | - |
 | QD-119 | 9 | - | - |
 | QD-119.1 | 11 | - | - |
+| 120 | 18 | - | - |
+| QD-121 | 20 | - | - |
+| QD-122 | 35 | - | - |
+| 123 | 21 | - | - |
+| 124 | 28 | - | - |
+| 125 | 34 | - | - |
+| 126 | 38 | - | - |
+| 127 | 38 | - | - |
+| 128 | 40 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1049,6 +1058,277 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 | Phase QD-119.1 P10 | 20 min | 2 tasks | 3 files |
 | Phase QD-119.1 P03 | 6 min | 2 tasks | 9 files |
 | Phase QD-119.1 P11 | 55min | 3 tasks | 6 files |
+| Phase QD-120 P01 | 3 min | 2 tasks | 2 files |
+| Phase QD-120 P02 | 35 min | 3 tasks | 13 files |
+| Phase QD-120 P03 | 15min | 3 tasks | 9 files |
+| Phase QD-120 P04 | 50 min | 3 tasks | 20 files |
+| Phase QD-120 P05 | 25 min | 3 tasks | 12 files |
+| Phase QD-120 P06 | 25 min | 3 tasks | 17 files |
+| Phase QD-120 P07 | 11 min | 3 tasks | 6 files |
+| Phase QD-120 P08 | 9 min | 3 tasks | 7 files |
+| Phase QD-120 P09 | 30 min | 3 tasks | 11 files |
+| Phase QD-120 P10 | 25min | 3 tasks | 10 files |
+| Phase QD-120 P11 | 25 min | 3 tasks | 7 files |
+| Phase QD-120 P12 | 8 min | 3 tasks | 4 files |
+| Phase QD-120 P13 | 20 min | 3 tasks | 14 files |
+| Phase QD-120 P14 | 25 min | 3 tasks | 7 files |
+| Phase QD-120 P15 | 35 min | 3 tasks | 13 files |
+| Phase QD-120 P16 | 25 min | 3 tasks | 8 files |
+| Phase QD-120 P18 | ~60min | 3 tasks | 48 files |
+| Phase QD-120 P17 | 75min | 3 tasks | 21 files |
+| Phase QD-121 P01 | 35 min | 2 tasks | 12 files |
+| Phase QD-121 P02 | 20 min | 3 tasks | 21 files |
+| Phase QD-121 P03 | 35 min | 3 tasks | 13 files |
+| Phase QD-121 P04 | 14 min | 3 tasks | 29 files |
+| Phase QD-121 P05 | 12 min | 3 tasks | 13 files |
+| Phase QD-121 P06 | 24 min | 2 tasks | 22 files |
+| Phase QD-121 P07 | 38 min | 2 tasks | 8 files |
+| Phase QD-121 P08 | 16 min | 3 tasks | 12 files |
+| Phase QD-121 P09 | 35 min | 3 tasks | 18 files |
+| Phase QD-121 P10 | 14 min | 2 tasks | 4 files |
+| Phase QD-121 P11 | 25 min | 2 tasks | 10 files |
+| Phase QD-121 P12 | 40 min | 2 tasks | 10 files |
+| Phase QD-121 P13 | 28 min | 3 tasks | 13 files |
+| Phase QD-121 P14 | 70 min | 2 tasks | 30 files |
+| Phase QD-121 P15 | 17 min | 3 tasks | 19 files |
+| Phase QD-121 P16 | 17 min | 3 tasks | 15 files |
+| Phase QD-121 P17 | 10 min | 3 tasks | 12 files |
+| Phase QD-121 P18 | 21 min | 3 tasks | 17 files |
+| Phase QD-121 P19 | 24 min | 2 tasks | 5 files |
+| Phase QD-121 P20 | not measured | 3 tasks | 18 files |
+| Phase QD-122 P01 | 54 min | 3 tasks | 17 files |
+| Phase QD-122 P02 | 40 min | 3 tasks | 11 files |
+| Phase QD-122 P03 | 40 min | 2 tasks | 14 files |
+| Phase QD-122 P08 | 55 min | 3 tasks | 30 files |
+| Phase QD-122 P04 | 45 min | 3 tasks | 14 files |
+| Phase QD-122 P09 | 40 min | 3 tasks | 12 files |
+| Phase QD-122 P05 | 25 min | 3 tasks | 17 files |
+| Phase QD-122 P10 | 35 min | 3 tasks | 12 files |
+| Phase QD-122 P11 | 22 min | 3 tasks | 9 files |
+| Phase QD-122 P06 | 15 min | 3 tasks | 1 files |
+| Phase QD-122 P32 | 40 min | 2 tasks | 18 files |
+| Phase QD-122 P07 | 55 min | 3 tasks | 17 files |
+| Phase QD-122 P12 | 35 min | 3 tasks | 10 files |
+| Phase QD-122 P13 | 55 min | 3 tasks | 18 files |
+| Phase QD-122 P14 | multi-session | 3 tasks | 25 files |
+| Phase QD-122 P15 | 1 session | 2 tasks | 11 files |
+| Phase QD-122 P16 | 1h | 3 tasks | 40 files |
+| Phase QD-122 P17 | 1 session | 3 tasks | 22 files |
+| Phase QD-122 P18 | one session | 2 tasks | 14 files |
+| Phase QD-122 P19 | about one session | 2 tasks | 18 files |
+| Phase QD-122 P33 | 25 min | 2 tasks | 11 files |
+| Phase QD-122 P20 | 2 sessions | 3 tasks | 19 files |
+| Phase 122 P21 | about four sessions | 3 tasks | 28 files |
+| Phase QD-122 P22 | about three sessions | 3 tasks | 18 files |
+| Phase QD-122 P23 | about four sessions | 3 tasks | 19 files |
+| Phase QD-122 P24 | 40min | 3 tasks | 3 files |
+| Phase QD-122 P25 | 70min | 3 tasks | 18 files |
+| Phase QD-122 P26 | 20 min | 3 tasks | 14 files |
+| Phase QD-122 P27 | about 2 hours | 3 tasks | 17 files |
+| Phase QD-122 P28 | about 5 hours | 3 tasks | 38 files |
+| Phase QD-122 P29 | 1h | 2 tasks | 45 files |
+| Phase QD-122 P34 | 1h | 3 tasks | 55 files |
+| Phase QD-122 P30 | 2h | 2 tasks | 21 files |
+| Phase 122 P35 | 5h | 2 tasks | 3 files |
+| Phase QD-122 P31 | 25 min | 3 tasks | 18 files |
+| Phase 123 P01 | 1h | 3 tasks | 13 files |
+| Phase QD-123 P02 | 15 min | 2 tasks | 5 files |
+| Phase QD-123 P03 | 25 min | 2 tasks | 2 files |
+| Phase 123 P04 | 25 min | 3 tasks | 10 files |
+| Phase QD-123 P05 | 25 min | 3 tasks | 10 files |
+| Phase 123 P06 | 10 min | 2 tasks | 4 files |
+| Phase 123 P07 | 25 min | 2 tasks | 9 files |
+| Phase 123 P08 | 22 min | 3 tasks | 8 files |
+| Phase 123 P09 | 12 min | 2 tasks | 6 files |
+| Phase 123 P10 | 8 min | 3 tasks | 16 files |
+| Phase QD-123 P11 | 5 min | 2 tasks | 5 files |
+| Phase 123 P12 | 10 min | 3 tasks | 14 files |
+| Phase QD-123 P13 | 30 min | 2 tasks | 4 files |
+| Phase QD-123 P14 | 40 min | 3 tasks | 3 files |
+| Phase 123 P15 | 35 min | 3 tasks | 11 files |
+| Phase 123 P16 | 12 min | 2 tasks | 10 files |
+| Phase 123 P17 | 40 min | 3 tasks | 7 files |
+| Phase 123 P18 | 25 min | 3 tasks | 9 files |
+| Phase QD-123 P19 | not measured | 2 tasks | 12 files |
+| Phase 123 P20 | not measured | 2 tasks | 14 files |
+| Phase QD-123 P21 | 98 min | 3 tasks | 5 files |
+| Phase 124 P01 | 40 min | 3 tasks | 15 files |
+| Phase QD-124 P02 | 10 min | 2 tasks | 6 files |
+| Phase 124 P03 | 6 min | 3 tasks | 8 files |
+| Phase QD-124 P04 | 14 min | 2 tasks | 3 files |
+| Phase QD-124 P05 | 9 min | 3 tasks | 4 files |
+| Phase QD-124 P06 | 10 min | 3 tasks | 4 files |
+| Phase QD-124 P07 | 12 min | 2 tasks | 3 files |
+| Phase 124 P08 | 14 min | 3 tasks | 4 files |
+| Phase 124 P09 | 8 min | 3 tasks | 8 files |
+| Phase QD-124 P10 | 12 min | 3 tasks | 10 files |
+| Phase 124 P11 | 30min | 2 tasks | 10 files |
+| Phase QD-124 P12 | 20 min | 3 tasks | 14 files |
+| Phase QD-124 P15 | 7 min | 3 tasks | 17 files |
+| Phase 124 P13 | 35min | 3 tasks | 20 files |
+| Phase 124 P14 | 30min | 3 tasks | 14 files |
+| Phase 124 P16 | 35min | 3 tasks | 14 files |
+| Phase 124 P17 | 20 min | 3 tasks | 9 files |
+| Phase 124 P18 | 8 min | 2 tasks | 4 files |
+| Phase 124 P19 | 25min | 3 tasks | 18 files |
+| Phase 124 P20 | 40 min | 3 tasks | 22 files |
+| Phase QD-124 P23 | 40 min | 3 tasks | 17 files |
+| Phase 124 P24 | 1h 15m | 2 tasks | 3 files |
+| Phase 124 P25 | long | 2 tasks | 11 files |
+| Phase QD-124 P26 | 12 min | 2 tasks | 12 files |
+| Phase 124 P21 | 12 min | 3 tasks | 20 files |
+| Phase 124 P22 | 22 min | 3 tasks | 18 files |
+| Phase 124 P28 | 62 min | 3 tasks | 13 files |
+| Phase 125 P01 | 20 min | 3 tasks | 7 files |
+| Phase 125 P02 | 35 min | 3 tasks | 13 files |
+| Phase 125 P03 | 9 min | 3 tasks | 3 files |
+| Phase 125 P04 | 10min | 3 tasks | 5 files |
+| Phase 125 P05 | 7 min | 3 tasks | 8 files |
+| Phase 125 P06 | 14 min | 3 tasks | 17 files |
+| Phase QD-125 P07 | 22 min | 3 tasks | 14 files |
+| Phase QD-125 P08 | 80min | 3 tasks | 22 files |
+| Phase 125 P09 | 40 min | 2 tasks | 11 files |
+| Phase 125 P10 | 62 min | 3 tasks | 7 files |
+| Phase 125 P11 | 18 min | 3 tasks | 10 files |
+| Phase 125 P12 | 22 min | 3 tasks | 29 files |
+| Phase 125 P13 | 35 min | 3 tasks | 22 files |
+| Phase 125 P14 | 22 min | 3 tasks | 4 files |
+| Phase QD-125 P15 | 25 min | 3 tasks | 6 files |
+| Phase 125 P16 | 6 min | 3 tasks | 4 files |
+| Phase 125 P17 | 25min | 3 tasks | 6 files |
+| Phase 125 P18 | 14min | 3 tasks | 7 files |
+| Phase 125 P19 | 25 min | 3 tasks | 17 files |
+| Phase 125 P20 | 22 min | 3 tasks | 17 files |
+| Phase 125 P21 | 13 min | 3 tasks | 13 files |
+| Phase 125 P22 | 13 min | 3 tasks | 10 files |
+| Phase 125 P23 | 28 min | 3 tasks | 17 files |
+| Phase QD-125 P24 | 40 min | 3 tasks | 10 files |
+| Phase 125 P25 | 25min | 3 tasks | 12 files |
+| Phase QD-125 P26 | 9 min | 3 tasks | 6 files |
+| Phase 125 P27 | 15 min | 3 tasks | 19 files |
+| Phase QD-125 P28 | 25 min | 3 tasks | 27 files |
+| Phase 125 P29 | 11 min | 3 tasks | 10 files |
+| Phase 125 P30 | 130 min | 3 tasks | 6 files |
+| Phase 125 P31 | 35 min | 3 tasks | 4 files |
+| Phase 125 P32 | 3h | 3 tasks | 13 files |
+| Phase 125 P33 | 25 min | 3 tasks | 4 files |
+| Phase 125 P34 | 3h 23m | 3 tasks | 4 files |
+| Phase 126 P01 | 25min | 3 tasks | 8 files |
+| Phase 126 P02 | 70min | 3 tasks | 9 files |
+| Phase 126 P03 | 25min | 3 tasks | 12 files |
+| Phase 126 P04 | 12 min | 3 tasks | 46 files |
+| Phase 126 P05 | 32 min | 3 tasks | 26 files |
+| Phase 126 P06 | 9 min | 3 tasks | 27 files |
+| Phase 126 P07 | 35min | 3 tasks | 17 files |
+| Phase 126 P08 | 7 min | 3 tasks | 7 files |
+| Phase 126 P09 | 14min | 3 tasks | 10 files |
+| Phase QD-126 P10 | 45min | 3 tasks | 29 files |
+| Phase QD-126 P11 | 20min | 3 tasks | 14 files |
+| Phase QD-126 P12 | about 60 min over two sessions | 3 tasks | 28 files |
+| Phase 126 P13 | 25 min | 3 tasks | 40 files |
+| Phase 126 P14 | 75 min | 3 tasks | 20 files |
+| Phase 126 P15 | about 1h30m | 3 tasks | 17 files |
+| Phase QD-126 P16 | 35min | 3 tasks | 40 files |
+| Phase 126 P17 | 27min | 3 tasks | 28 files |
+| Phase 126 P18 | 2h | 3 tasks | 40 files |
+| Phase 126 P19 | 40min | 3 tasks | 17 files |
+| Phase 126 P20 | 35min | 3 tasks | 31 files |
+| Phase 126 P21 | 17 min | 3 tasks | 14 files |
+| Phase 126 P22 | 22min | 3 tasks | 22 files |
+| Phase QD-126 P23 | 95min | 3 tasks | 19 files |
+| Phase 126 P24 | 80min | 3 tasks | 56 files |
+| Phase 126 P25 | n/a | 3 tasks | 41 files |
+| Phase 126 P26 | 4h | 3 tasks | 28 files |
+| Phase 126 P27 | 90min | 4 tasks | 25 files |
+| Phase 126 P28 | 25min | 3 tasks | 21 files |
+| Phase 126 P29 | 70min | 3 tasks | 19 files |
+| Phase 126 P30 | 4h | 3 tasks | 22 files |
+| Phase 126 P31 | 45 min | 3 tasks | 7 files |
+| Phase 126 P32 | 80 min | 3 tasks | 14 files |
+| Phase 126 P33 | 20 min | 3 tasks | 5 files |
+| Phase 126 P34 | 40min | 3 tasks | 14 files |
+| Phase 126 P35 | 32 min | 3 tasks | 15 files |
+| Phase 126 P36 | 2h 30m | 3 tasks | 4 files |
+| Phase QD-126 P37 | 45 min | 3 tasks | 19 files |
+| Phase 126 P38 | 16 min | 3 tasks | 11 files |
+| Phase 127 P01 | 19 min | 3 tasks | 8 files |
+| Phase 127 P02 | 35 min | 3 tasks | 9 files |
+| Phase 127 P03 | 20 min | 3 tasks | 29 files |
+| Phase QD-127 P04 | 5 min | 2 tasks | 11 files |
+| Phase QD-127 P05 | 11 min | 3 tasks | 15 files |
+| Phase QD-127 P06 | 12 min | 3 tasks | 13 files |
+| Phase QD-127 P07 | 25 min | 3 tasks | 8 files |
+| Phase 127 P08 | 13 min | 3 tasks | 16 files |
+| Phase 127 P09 | 9 min | 3 tasks | 3 files |
+| Phase 127 P10 | 75 min | 3 tasks | 10 files |
+| Phase 127 P11 | 13 min | 3 tasks | 21 files |
+| Phase 127 P12 | 20 min | 3 tasks | 18 files |
+| Phase 127 P13 | 22 min | 3 tasks | 10 files |
+| Phase 127 P14 | 85min | 3 tasks | 22 files |
+| Phase 127 P15 | 26min | 3 tasks | 25 files |
+| Phase 127 P16 | 15min | 3 tasks | 13 files |
+| Phase 127 P17 | 25 min | 3 tasks | 22 files |
+| Phase 127 P18 | 2h | 3 tasks | 22 files |
+| Phase 127 P19 | 21 min | 3 tasks | 16 files |
+| Phase 127 P20 | 6 min | 3 tasks | 15 files |
+| Phase 127 P21 | 70min | 3 tasks | 24 files |
+| Phase 127 P22 | 14 min | 3 tasks | 21 files |
+| Phase 127 P23 | 17 min | 2 tasks | 14 files |
+| Phase 127 P24 | 27min | 3 tasks | 26 files |
+| Phase 127 P25 | 1h30 | 3 tasks | 30 files |
+| Phase QD-127 P26 | 75min | 3 tasks | 19 files |
+| Phase 127 P27 | 2h | 3 tasks | 29 files |
+| Phase 127 P28 | 15 min | 3 tasks | 10 files |
+| Phase 127 P29 | 12min | 3 tasks | 6 files |
+| Phase 127 P30 | 25 min | 3 tasks | 7 files |
+| Phase 127 P31 | 1h | 3 tasks | 20 files |
+| Phase 127 P32 | 2h | 3 tasks | 29 files |
+| Phase 127 P33 | 14 min | 3 tasks | 18 files |
+| Phase 127 P34 | 15 min | 3 tasks | 5 files |
+| Phase 127 P35 | 80 min | 3 tasks | 17 files |
+| Phase 127 P36 | 16 min | 3 tasks | 16 files |
+| Phase 127 P37 | 2h 15m | 3 tasks | 17 files |
+| Phase 127 P38 | 13 min | 3 tasks | 2 files |
+| Phase 128 P01 | 10 min | 3 tasks | 8 files |
+| Phase 128 P02 | 10min | 3 tasks | 7 files |
+| Phase 128 P03 | 17 min | 3 tasks | 11 files |
+| Phase 128 P04 | 5min | 3 tasks | 4 files |
+| Phase 128 P05 | 5min | 3 tasks | 11 files |
+| Phase 128 P06 | 5 min | 3 tasks | 8 files |
+| Phase 128 P07 | 14 min | 3 tasks | 7 files |
+| Phase 128 P08 | 35 min | 3 tasks | 15 files |
+| Phase 128 P09 | 37 min | 3 tasks | 9 files |
+| Phase 128 P10 | 16 min | 3 tasks | 11 files |
+| Phase 128 P11 | 16 min | 3 tasks | 13 files |
+| Phase 128 P12 | 8 min | 3 tasks | 7 files |
+| Phase 128 P13 | 36 min | 3 tasks | 18 files |
+| Phase 128 P14 | 29 min | 3 tasks | 23 files |
+| Phase 128 P15 | 9 min | 3 tasks | 11 files |
+| Phase 128 P16 | 13 min | 3 tasks | 6 files |
+| Phase 128 P17 | 12 min | 3 tasks | 11 files |
+| Phase 128 P18 | 11 min | 3 tasks | 11 files |
+| Phase 128 P19 | 35min | 3 tasks | 13 files |
+| Phase 128 P20 | 52 min | 5 tasks | 16 files |
+| Phase 128 P21 | 47 min | 3 tasks | 19 files |
+| Phase 128 P22 | 13 min | 3 tasks | 6 files |
+| Phase 128 P23 | 8 min | 3 tasks | 4 files |
+| Phase 128 P24 | 29min | 3 tasks | 9 files |
+| Phase 128 P25 | 69min | 3 tasks | 8 files |
+| Phase 128 P26 | 50 min | 3 tasks | 4 files |
+| Phase 128 P27 | 147min | 3 tasks | 104 files |
+| Phase 128 P28 | 6 min | 3 tasks | 4 files |
+| Phase 128 P29 | 7 min | 3 tasks | 5 files |
+| Phase 128 P30 | 17 min | 3 tasks | 9 files |
+| Phase 128 P31 | 19 min | 3 tasks | 4 files |
+| Phase 128 P32 | 75min | 3 tasks | 4 files |
+| Phase 128 P33 | 1h16m | 3 tasks | 5 files |
+| Phase 128 P34 | 17 min | 3 tasks | 5 files |
+| Phase 128 P35 | 18 min | 3 tasks | 12 files |
+| Phase 128 P36 | 24 min | 3 tasks | 9 files |
+| Phase 128 P37 | 40 min | 3 tasks | 10 files |
+| Phase QD-128 P38 | 12 min | 2 tasks | 2 files |
+| Phase QD-128 P39 | 1 min | 2 tasks | 1 files |
+| Phase 128 P40 | 6h | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -1911,6 +2191,419 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - [Phase QD-119.1]: [no-planning-id] scanner tests the whole first-argument expression of a title call (template literals through interpolations, concatenations), and reads .each(table)(title) and .layer(layer)(title); no budget
 - [Phase QD-119.1]: 119.1-03: a body not declared application/json is Malformed (400) before it is read, not a seventh DecisionsRefusal reason; Vary: Cookie stays by design
 - [Phase QD-119.1]: 119.1-11: the port routes' missing content-type check is recorded as an open owner observation in STATE.md, not as a review-ledger row (ledgers stay open: 0)
+- [Phase QD-120]: DVDATA-01 confirmed on branch (ed48882c ancestor, pins green under Debug); no pin added, no PR
+- [Phase QD-120]: Wire version 4 (WIRE_VERSIONS [2, 3, 4]) because erased makes resource and text positions depend on a key a version-3 reader ignores (ADR-QD-234)
+- [Phase QD-120]: A failed redaction projection yields the minimal record with a Withheld outcome, never the original (ADR-QD-235)
+- [Phase QD-120]: Behaviour text states plan-level detail where the implementing plans are more concrete than the ADRs, so tests and spec agree
+- [Phase QD-120]: A cursor-holding reader counts records lost while away as disconnectGap; only a cursorless reader starts at its first record
+- [Phase QD-120]: Whole with Dropped is a non-identity redaction: host-authored text is erased, nothing else
+- [Phase QD-120]: WIRE_VERSION is 4 and WIRE_VERSIONS [2, 3, 4]: ErasedSchema and the new optional keys sit after cache and resourceId, so equal records keep key order
+- [Phase QD-120]: Tests comparing written bytes to a version-3 fixture compare to asV4(fixture); version-2 and version-3 read fixtures are untouched
+- [Phase QD-120]: policyRef is a plain string in SinkRecordFields.ts to avoid a PolicyCatalog import cycle
+- [Phase QD-120]: 120-05: currentSpanIds skips the native tracer; refOf answers by canonical key text and none for two names; policyRef is stamped inside the contained sink call
+- [Phase QD-120]: A withheld baseline is answered with a Baseline NotCompared arm carrying the BaselineWithheld caveat; Withheld.kept is a closed Record table over verdicts and EvaluationError tags
+- [Phase QD-120]: 120-07: a required error resourceId (RelationshipResolveError) keeps a string position carrying [erased]; an optional one is dropped; both count in erased.resourceId
+- [Phase QD-120]: 120-07: a denial's reason and its root trace node's reason are two text positions, each counted in erased.text
+- [Phase QD-120]: 120-07: Whole with Dropped is a redaction other than NO_REDACTION: resource by reference, host text replaced whole
+- [Phase QD-120]: A composite sink's own redaction is applied by the emitter's deliverRecord on the composite's shape, then each member projects again; one projection and one report per record
+- [Phase QD-120]: DecisionLog.ingest projects through projectForSink, sharing the one fixed redaction-failed report with sink delivery
+- [Phase QD-120]: Dropped counts: resume gap computed eagerly from the lowest backlog seq so queue and resume counts never overlap; live tap counts per batch to keep chunking; Unknown absorbs and is never 0
+- [Phase QD-120]: 120-10: default reauth interval is 60 seconds (DEFAULT_REAUTH_INTERVAL); "off" is the only opt-out
+- [Phase QD-120]: 120-10: sentinel judge for HTTP exits delivers through real evaluations, since sink.record alone does not project
+- [Phase QD-120]: sourceFromStream's loop tracks the last record frame id itself for Last-Event-ID (the decoder's cursor does not exist until the prelude arrives)
+- [Phase QD-120]: Each sourceFromStream attempt runs in its own scope under HttpClient.withScope, so ending it aborts the request and releases the body; an SSE retry: directive is not honoured (Disconnected Transport, capped jittered backoff)
+- [Phase QD-120]: Devtools CORS: an origin off the list or absent gets Vary: Origin only and its preflight a 204 from the layer; effect cors is called with a predicate for allowlisted origins only; first-added global CORS layer answers the preflight (both orders pinned)
+- [Phase QD-120]: Ported sourceFromEventSource tests keep inputs and expected values; transport-observing assertions (onDisconnect, listeners) are read through the source's own SourceState/requests — The old transport has no counterpart; behaviour, not the transport double, is what is pinned
+- [Phase QD-120]: The span-key literal budget row for the qadi.reason assertions moved from Source.test.ts to StreamSource.test.ts (AGENTS.md and SPAN_KEY_LITERAL_BUDGET together) — Budget follows the tests that hold the literal; checked in both directions
+- [Phase QD-120]: Plan 14: gate 14's wire-version pins follow ADR-QD-234 (4; 2,3,4); three compiled upgrading.md fences became ts fences, text unchanged
+- [Phase QD-120]: 120-15: PortCallLog.evaluationSpans is an optional public field (a log no collector made vouches for no evaluation and reads NotCollected); a coalesced waiter's compute runs under the claimant's span on both arrival orders
+- [Phase QD-120]: wiringReader is exported from Diagnostics.ts (module-only) and shared by the poll and makeDiagnosticsRead; the wire's Failed has no members, so a host reason cannot cross
+- [Phase QD-120]: The diagnostics wire omits PortCallLog.evaluationSpans as locked by the plan; a remote callsOf reads NotCollected until Phase 123 adds an optional field
+- [Phase QD-120]: ADR-QD-238: the sink wire is version 1, read alone; every other version is UnsupportedVersion with supported [1]; the pre-0.10 form keeps no version name (CCR-QD-531)
+- [Phase QD-120]: Plan 17: gate 14 probes a string-valued export by a mention beyond its import (VALUE_PROBES), because a Proxy cannot wrap a primitive; callables are probed by call
+- [Phase QD-121]: ADR-QD-239 and ADR-QD-240 record the gate registry contract in core (keyed by gateKeyOf) and Effect UI's gate registration and hydration counters; ADR-QD-183 amended for React's payload-producer Exclude of StaticPayload and PayloadWithFailure
+- [Phase QD-121]: Plan 02: B1 (median of per-run minima at N=5000 at most 1.5x N=500) and B2 (5,000-record backlog under 100 ms) are fixed in bench/model.criteria.json and ADR-QD-241 before any model code (commit ddf7e0d8); a miss is recorded, never retuned
+- [Phase QD-121]: gateKeyOf is the policy hash, a colon and the resource's canonical key, with the empty string for an absent resource; core's makeGateRegistry wraps a supplied reporter so a throw is dropped
+- [Phase QD-121]: react builds its atom set's registry with core's makeGateRegistry and leaves a non-speaking reporter out of the options (exactOptionalPropertyTypes), so core's GateRegistryOptions is unchanged
+- [Phase QD-121]: spec:website-examples is red on two fences (devtools.md block 1, reference/upgrading.md block 19) and examples/nextjs-newsroom/src/client/Dock.tsx is red alongside the two planned consumers, all until plan 05 retypes the dock to core's GateRegistry
+- [Phase QD-121]: Plan 05: Data.taggedEnum values compare structurally under Equal.equals, so the dock's grouping and asked-row join compare GatePolicy directly; a group's label Match over GatePolicy lives in gateGroups, not QuestionsPanel
+- [Phase QD-121]: Devtools' registry double keeps update(id, state: string) so property tests can move a guard to a state outside core's union through skewedState, with no cast
+- [Phase QD-121]: Devtools test fixtures keep policy?: Policy at every call site and wrap it in GatePolicy.Body once, so no pinned value changes
+- [Phase QD-121]: Plan 07: QuestionsSnapshot carries groups so the panel can show an unkeyable or collided group; an unkeyable guard joins no asked row and would otherwise be listed nowhere — D-03 says the view flags both; the panel rendered only asked rows
+- [Phase QD-121]: Plan 07: the questions store's key holds the declared policies only while a guard is listed — Labels cannot move with no guard, and DL16 expects a catalogue change to notify no questions listener
+- [Phase QD-121]: Effect UI gates register through a keyed Subscription; the gate Model holds the subject key so the registered state is read through readKeyed (ADR-QD-240 note)
+- [Phase QD-121]: dropReasonOf lives in PageState.ts beside PageStateRefusal: HydrationCounts.ts is imported by PageState.ts, so the other direction is an import cycle
+- [Phase QD-121]: The oracle property compares after every operation (19,224 comparisons over 1000 runs), so a divergence names the record that caused it
+- [Phase QD-121]: Pair index is a persistent HashMap keyed by evaluationId; a merged obligation outcome replaces its decision in place (replaceEntries), so ties on at keep their order
+- [Phase QD-121]: PairedEntry and PairRole are declared in PairIndex.ts and re-exported by Pairing.ts, because madge counts type-only imports
+- [Phase QD-121]: The bulk insert folds a batch in arrival order against a working list (binary-search placement, eviction cursor), not sorted-then-merged: the per-record oracle requires in-batch eviction to be visible to later records of the same batch
+- [Phase QD-121]: Plan 13: with a frame injected each read forks one flusher beside its live stream, so a throwing flush ends the read as Stopped; the batch is the feed's one, reset per read, overflow cumulative
+- [Phase QD-121]: B1 and B2 both pass over 5 runs each (ratio 1.034, 5.852 ms), recorded in ADR-QD-241's Measured addendum; the host was loaded (1-min load 26 to 70) and the addendum says so
+- [Phase QD-121]: Drop ledger: backgrounded and client-ring are read against per-read baselines of the batch overflow and the store lost(); every read start (restart included) resets the ledger; describeDrops omits stages that lost nothing
+- [Phase QD-121]: TimelineStore.lost() is the cumulative client-ring count, because acceptMany cannot answer when a publish listener throws; the feed reads its difference around its own calls
+- [Phase QD-121]: Plan 16: the bounds store's key is plain counts, drops is a parent, the pending batch is stated against the batch's own bound, and configure ends with bounds.refresh() because a restart rebounds the batch without publishing
+- [Phase QD-121]: Plan 16: ModelStoreName is written out in ModelBounds.ts, not derived from DockModel (madge counts the type import as a cycle); the bounds compute's return type is a row for every store member of DockModel, so a store without a row does not compile
+- [Phase QD-121]: Plan 17: the interval check is a throw from each normaliser and keeps held inputs as given; the model's completeDockInputs checks questionsIntervalMillis then diagnostics.intervalMillis; the poll's refusal is a defect of runDiagnostics; the two numeric bounds are read by gate 14's consumer, not hook-probed
+- [Phase QD-121]: Plan 18: every type a DockModel member names is public (29 type names, 6 values), found by walking the members' types; PortCallBase and NotComparedCaveat gained export in their modules
+- [Phase QD-121]: Plan 18: the two-binding BDD scenario runs in the acceptance suite on effect/ui's DOM-free TestHost, so the newsroom-example fallback was not needed
+- [Phase QD-121]: Agreement runners return rows carrying the question each verdict answers, since what-if edits, remedies and replays answer an edited or bare input
+- [Phase QD-121]: Each feature's comparison count over the agreement corpus is pinned (simulation 20, whatIf 59, replay 19, remedies 7) so a runner cannot agree vacuously
+- [Phase QD-121]: ADR-QD-241 is amended by a dated as-built section, not rewritten: the batch is folded in arrival order, the flusher is per read, and the 29 public names are the walk of the model's member types
+- [Phase QD-122]: 122-01: 38 spec ids reserved once (ADR-QD-242 to 244, BEH-QD-933 to 958, INV-QD-476 to 480, CCR-QD-544 to 547); ADR-QD-244 is written only on the Effect UI verdict
+- [Phase QD-122]: 122-01: criteria.json judges exactly 20 measures, with the 4x throttle run and the React bundle as recorded-only records; criteria committed before any spike file (83e36c231)
+- [Phase QD-122]: 122-01: the island reads 26 @qadi/devtools names not public today, plus 10 added names; this is the list plan 31's surface compare must equal
+- [Phase QD-122]: QD-122-02: published 28 model names with no additions to the pre-stated list; noStops and unwiredHydration frozen; eight root refusal pins for now-public names removed
+- [Phase QD-122]: Plan 03: a pending stream read shows Stream Connecting; no source keeps NoSource; the connected hook on runSource stays package-private; owner approved extending row 8 to the DL11 store list and the keyof ModelBounds pin (2026-12-05)
+- [Phase QD-122]: Plan 08: validateMountOptions throws a plain Error naming the field, and the model's refusal of its inputs surfaces from the synchronous mount, leaving no host
+- [Phase QD-122]: Plan 08: the island package joins pnpm check as mutation step 25 (CCR-QD-548); the website, publish-status and self-test steps renumber 26 to 31; the package stays private until plan 12
+- [Phase QD-122]: A stream's SinkAbsent reads the supplied reading only, and a record log in this process reads this page's sampled wiring
+- [Phase QD-122]: The explanation's environment names are the constants browser and server, because neither a wiring report nor a reading carries one; phase 123's diagnostics client should supply the real name
+- [Phase QD-122]: explanationAlert is a total match over the nine DockExplanation cases, so a new case must say whether it alerts
+- [Phase QD-122]: Island styles: closed TokenName dark and light sets, one adopted stylesheet with a nonce-carrying style fallback, system theme follows the page unless data-theme names light or dark
+- [Phase QD-122]: Preferences: an unusable stored value reads as undefined so the shell can tell a stored choice from the host option; only placement, size and theme are written
+- [Phase QD-122]: The toggle key is read once at mount; a later configure validates a new shell but does not rebind the listener
+- [Phase QD-122]: GateHandle.update takes (state, decisionId), both required; a change of either is a registry write (plan 05)
+- [Phase QD-122]: FINDING for owner: effect-ui gates only hold seeds, so decisionIdOf (seed -> undefined) leaves an effect-ui gate's decisionId always undefined; rule left as the ADR states it (plan 05)
+- [Phase QD-122]: Guards relabel is one-way and settled (owner row 5); TAB_LABELS.questions is Guards
+- [Phase QD-122]: Separator step is placement-aware: the arrow toward the page grows the dock, cross-axis arrows are undefined (decided autonomously)
+- [Phase QD-122]: AtLeast zero reads dropped: unknown on the pill, Exact zero omits the clause
+- [Phase QD-122]: isMac read once in Mount.ts from userAgentData.platform or navigator.platform, matched case-insensitively (plan regex missed macOS)
+- [Phase QD-122]: A stored size is clamped into the bounds on open; the resize command still refuses and never clamps
+- [Phase QD-122]: Stored preferences win over host shell options; the shell reacts in the toggle listener callback beside the toggles publish
+- [Phase QD-122]: Plan 11: Ctrl+End answers Follow and moves focus to the last filtered row; plain End moves to the visible list's last row and returns to Following (decided autonomously)
+- [Phase QD-122]: Plan 11: when nothing of the previous list survives an eviction, the newest row takes focus; an anchor whose entry is evicted moves to its nearest surviving neighbour, or to Following on an empty list
+- [Phase QD-122]: Plan 11: the announcer keeps counts in closure variables (effect Ref has no synchronous write), counts only decision records arriving after construction, adds no clause for AtLeast 0 drops, and empties the alert when a stop is left
+- [Phase QD-122]: Plan 06: Effect UI gates stay unlocatable (owner, 2026-12-06): no display: contents marker; DVISL-07 outline of an Effect UI Can is a known gap
+- [Phase QD-122]: Plan 07: decisionIdOf answers a settled seed's evaluationId (owner amendment); the no-id link cases are Pending, Rechecking, Failed and Unreported (Seeded dropped)
+- [Phase QD-122]: Plan 12: gate 14 lists @qadi/devtools-ui in TYPES_ONLY_ROOTS (both directions) until its mount is named; the Entry points table has no root row because gate 13 lists non-root entry points only
+- [Phase QD-122]: Plan 13: the lens popover is driver state (sessions.lens.popover, closePopover) because the session cannot drop an idle pick; Escape closes it first. Unlocatable-gate listing is handed to plan 20. Decided autonomously.
+- [Phase QD-122]: 122-14: the dev-marker set excludes literals other effect modules also spell; the spike's Stories run from the repo-root vitest (the package's own is a second copy at the base lock)
+- [Phase QD-122]: Plan 15: C2 is measured on dedicated size entries (renderer, mountIsland, sourceFromStream, no traffic harness); Effect UI 198.94 KB gzip against the 140 KB bound, React 213.93 KB recorded; React grid positions rows with style top (CSP-checked); no criterion changed
+- [Phase QD-122]: 122-16 verdict react: the Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4 on both routes; the spike is deleted and plans 17 to 24 and 33 strike effect-ui. The last commit holding the winner's candidate is 6fbf91e9f.
+- [Phase QD-122]: Plan 17: each store read with its own useSyncExternalStore; focus follows the shell state change (open focuses the selected tab, collapse the pill); gate 14 mounts the packed island under happy-dom in a child process
+- [Phase QD-122]: Plan 18: the renderer builds the grid session so focus and anchor outlive a tab visit; Jump to latest counts rows newer than the newest at anchoring; the pair cue is read once in the first cell (pair cell aria-hidden); the pair partner button is not kept (one tab stop).
+- [Phase QD-122]: Plan 19: a verdict treatment is a word and a closed tone the stylesheet draws; the stop card shows today's whole text non-live beside the root's one alert region; the log shows the stop card in place of the explanation card and notice; Restart focuses the tabpanel with focusWithRing
+- [Phase QD-122]: 122-33: Services region labelled 'Wired services' with an h2 'Services' (decided autonomously); .qd-card is the panel card and the log's empty-state look moved to .qd-card--empty; unknownParents reaches the renderer as an IslandSessions store
+- [Phase QD-122]: The popover container the lens driver owns is itself the dialog, so the .qd-lens-popover rule applies once and an empty container is hidden
+- [Phase QD-122]: Panel focus after Open in inspector or Show decision is a request counter in IslandSessions served by a layout effect, with no timer
+- [Phase QD-122]: A click on another guard while a popover is open re-anchors it inside the lens driver; a click on no guard is the page's own
+- [Phase QD-122]: Run, what if, highlight and an unavailable source are aria-disabled, not disabled, so the reason stays reachable by keyboard
+- [Phase QD-122]: An Effect UI gate or a gate in a closed shadow root is listed with the lens's own reason and never outlined
+- [Phase 122]: 122-21: the partner key is plain p, decided autonomously (no grid, tab or toggle key uses it; a Ctrl, Alt or Meta chord is never the grid's)
+- [Phase 122]: 122-21: the owner approved Space to select, the Log counts line, the stop card above Inspector, Policies and Simulator, and C4 (1 and 2 subscribes) and C6 (1@50 first read) on 2026-12-06
+- [Phase QD-122]: Plan 22: a hand-written view reaches a panel through mountDock's adapt seam; the what-if table is driven by real sweeps, with a handed report only where no sweep produces the row
+- [Phase QD-122]: Plan 23: a guard reaches the island as the dock's gates registry and a question as its questions thunk; a view the join must not build is handed through mountDock's adapt
+- [Phase QD-122]: Plan 23: @qadi/devtools-ui is a workspace dependency of the features package (a link importer line in the lockfile) so the devtools-screens steps mount the island
+- [Phase QD-122]: Plan 24: renderer sink refusal is its own rule devtools-ui-renderer with its own scan; adr-kit (ADR-QD-244) stays an unused number on the react verdict
+- [Phase QD-122]: 122-25: devtoolsMount is the Mount.Factory issued as devtoolsMount({ options }), options a guarded arg compared by identity; its body is Effect.scoped
+- [Phase QD-122]: 122-25: the named effect/ui import exemption covers devtools-ui; test/react, test/effect-ui and test/host-kinds have their own devtools-ui-imports rows
+- [Phase QD-122]: Plan 26: the newsroom e2e opens the dock by the toggle chord and counts log rows through the grid's aria-rowcount, since the island starts collapsed and the grid renders a window
+- [Phase QD-122]: Plan 26: the leftovers audit has 20 fixed and 16 kept rows, none open; kept rows beyond D-19's two named keeps follow each review's own no-action or not-debt disposition
+- [Phase QD-122]: The owner chose option 1 for plan 27: the e2e wait ignores the dock's open stream, assertions unchanged
+- [Phase QD-122]: The Effect UI example derives the Guards tab's questions from its registered gates
+- [Phase QD-122]: Plan 28 (owner, 2026-12-06): the pill's only text node is qadi, its glyph, counts and chord are generated content, and its name is 'Qadi devtools: {allowed} allowed, {denied} denied, {failed} failed[, dropped]. Open with {chord}.'
+- [Phase QD-122]: Plan 28 (owner, 2026-12-06): the shell host stays position fixed at the maximum z-index and only the lens overlay is a popover; under a host modal the dock is inert until it closes; ADR-QD-242 1.5 supersedes D-16's popover wording
+- [Phase QD-122]: 122-29: the island is the primary noun and the old React dock is removed with no alias (promote, decided autonomously); the dock row's input facts move onto the DockModelInputs row in spec/overview.md
+- [Phase QD-122]: 122-34: VerdictTreatment DOM cases ported to the island (Panels.test.ts, Guards.test.ts) on the owner's choice of 2026-12-06 before the old test and ten view files were deleted; useScoped.ts and useDockModel.ts stay
+- [Phase QD-122]: Plan 30: the island's Effect UI gates are recorded as not locatable (owner choice unlocatable-effect-ui); DVISL-07's on-page outline of an Effect UI Can is a known gap, and a settled seed's evaluationId links
+- [Phase QD-122]: Plan 30: INV-QD-477 and the decides-nothing half of INV-QD-478 are enforced by tests and review, with no house-style scan; the records say so
+- [Phase 122]: AGENTS.md 13b is lettered after 13a so nothing renumbers; it states the two enforcement gaps (no style-string scan, no component-branch scan) the spec records state (decided autonomously)
+- [Phase QD-122]: @qadi/devtools-ui joins the changesets fixed group at 0.12.0 so spec:publish agrees (decided autonomously by the orchestrator; configuration, not a release)
+- [Phase QD-122]: The @qadi/effect-ui changeset states a registered gate renders no marker, following the owner's unlocatable-effect-ui choice (BEH-QD-954)
+- [Phase QD-122]: The phase's surface compare equals the 46 pre-stated lines (ADR-QD-242 section 7 plus SUMMARY-recorded additions)
+- [Phase 122 transition]: The dock island renders with React (ADR-QD-242): the pre-registered spike's Effect UI candidate missed C2 (198.94 KB gzip against 140) and C4; the renderer lives only in `@qadi/devtools-ui`'s `src/dock/`
+- [Phase 122 transition]: `@qadi/devtools-ui` is the dock's package and `DevtoolsDock` is removed with no alias; `@qadi/devtools/react` is hooks only; `@qadi/devtools-ui` joined the changesets fixed group at 0.12.0
+- [Phase 122 transition]: Effect UI gates are listed, linked and flashed but never outlined (owner, unlocatable-effect-ui, ADR-QD-243); re-decided gates are remembered by gate key plus decision id (WR-60)
+- [Phase 122 transition]: The shell host stays `position: fixed` (only the lens overlay is a popover); the pill's text is `qadi`; `ForeignLog` uses a server-time baseline (WR-65, BEH-QD-947)
+- [Phase 123 transition]: `devtoolsServer` returns `{ layer, routes, ingest }`; production mounts only `allowInProduction` routes, each guarded (ADR-QD-245)
+- [Phase 123 transition]: `#mount` resolves Eager under `development` and OnDemand otherwise; OnDemand imports the renderer only after an exact-200 probe; `DevtoolsLoad.Failed.stage` is `probe | chunk | options`
+- [Phase 123 transition]: Mount options are fifteen (owner kept `credentials`); the Next backlog and lens-geometry specs run on `next dev` (owner)
+- [Phase 123]: ADR-QD-245 states the presets: capacity bound is an integer 1 to 10,000, twice Phase 128's 5,000-record backlog (decided autonomously)
+- [Phase 123]: ForeignLog compares the reading's epoch with the baseline's, not the stream's, which names its epoch only on record frames (decided autonomously)
+- [Phase 123]: Expected surface diff is written in the form compare prints: six ADDED lines plus one ENTRY line for @qadi/devtools/server; its four names are # lines (plan 21 expects six ADDED lines)
+- [Phase QD-123]: Plan 02: the diagnostics identity keys are written by one spread of { environment, epoch } so both-or-neither holds in the writer; the schema keeps each optional and plan 04's reader treats an identity as present only when both are
+- [Phase QD-123]: no-global-write also refuses ++/--, destructuring and for-in/of targets and Reflect.deleteProperty beside the plan's forms; document, Object, Reflect and Symbol are not checked for shadowing (decided autonomously)
+- [Phase 123]: 123-04: a log identity is present on a reading only when both wire keys are; ForeignBaseline.Taken.epoch and handOver's epoch are optional so every 122 call and expectation holds unchanged
+- [Phase QD-123]: 05: devtoolsServer merges the four per-route constructors by name (closed DevtoolsRoute table) so production can leave routes out, and validates environment, redact, permission, deployment, allowInProduction and capacity (1 to 10,000) at the call (decided autonomously)
+- [Phase 123]: 123-06: DevtoolsServerOptions is pinned field by field (keyof plus one toBe per property) because it is an intersection and toBe reads a written-out shape as a different type; DevtoolsDeployment is pinned whole (decided autonomously)
+- [Phase 123]: 123-07: a polled diagnostics reading takes the place of the host's reading while served and any other answer clears it; the poll is an interruptible loop the mount owns and restarts only when url, headers or interval change
+- [Phase 123]: 123-08: an explicitly given internal unknownParents wins over the catalogue's resolved roles; open() reuses the shell session's toggle guarded on Collapsed; IslandHandle is configure(IslandOptions), open, unmount
+- [Phase 123]: 123-09: a subjectKey rebuild opens the next run's model first (a refusal still throws from configure) and draws it only after the previous run's scope has closed; each run owns its source, options and poll
+- [Phase 123]: QadiDevtools reads the enclosing QadiProvider through @qadi/react's non-throwing useProvidedDevtoolsFeed; every prop that is not undefined wins, merged shallowly field by field
+- [Phase 123]: devtools-ui-imports counts @qadi/react as React: admitted only in src/react, test/react and test/host-kinds
+- [Phase QD-123]: Plan 11: devtoolsMount's catalog arg is typed by PolicyCatalog's resolve member only, because a catalog typed by its own names does not assign to the wide PolicyCatalog; the questions derivation stays inline in DevtoolsMount.ts
+- [Phase 123]: Plan 12: the on-demand mount's record gives way to the loaded island's own handle (listener and record released before mountOpened, re-armed if it throws), and mountOpened opens the shell before the first render so no pill draws
+- [Phase 123]: Plan 12: onLoad is the fourteenth MountDevtoolsOptions key; the Effect UI wrapper's mapped-type arg check required it and the two exact-keys pins gained it
+- [Phase QD-123]: 123-13: a superseded activation reports nothing to onLoad; a subject change tears the dock down and re-probes by the UI-SPEC rows; lazy-open focus reads shadow roots and waits up to ten frames for the tab
+- [Phase QD-123]: Plan 14: gate 14's sentinel check passes only when exactly one file of the dynamic closure holds qadi-dock-renderer, so it cannot pass vacuously; devtoolsServer is probed by a real round trip through a fourth module-hook scheme, and useProvidedDevtoolsFeed by the packed root exporting it and the consumer using it beyond its import
+- [Phase 123]: 123-15: the preview's empty decision stream sends the synced frame a real empty log sends, so the dock shows its own records at once instead of after the sync timeout
+- [Phase 123]: 123-15: the nonce policy is a preview middleware serving dist/index.html with a fresh nonce on the entry script and the stylesheet links (decided autonomously)
+- [Phase 123]: Plan 16: Next devtools behaviour tests live in test/devtools-routes.test.ts (node env), since happy-dom's Request drops the cookie header the guard reads
+- [Phase 123]: Plan 16: Shell.tsx defaults instrument to NODE_ENV !== production; layer.ts picks deployment production (decisions, diagnostics) from NODE_ENV
+- [Phase 123]: Plan 17: the Next lens specs assert the production state (guards 0, an enabled Lens toggle drawing no box), because the provider hands an empty registry with instrument off; decided autonomously
+- [Phase 123]: Plan 17: specs that open the dock as omar open it as hakim (the production probe refuses omar); the two /__decisions/backlog specs stay red pending the owner (production names only decisions and diagnostics)
+- [Phase 123]: Effect UI example: deployment read from NODE_ENV through Config.String; gate registry only when import.meta.env.DEV; Guards case asserts the no-registry state
+- [Phase QD-123]: Plan 19: AGENTS.md section 16 documents @qadi/http as a regular dependency of @qadi/devtools-ui (as its manifest has it), not an optional peer; decided autonomously
+- [Phase 123]: 123-20: the website's devtools-ui page is regenerated from the README body, so the two cannot disagree; install guidance moves from -D to a regular dependency for a host that serves the dock in production
+- [Phase QD-123]: Plan 21: the devtools-ui mutation break (75.97) was fixed in the two on-demand test files (top-level import of the dock's modules), not by moving a threshold; 93.56 after — A dynamic import inside a test made Stryker's per-test coverage credit module-scope constants to two tests
+- [Phase 124]: Undisclosed is a member of the WhyNot union (a truncated trace), so the truncated-trace state is a value, not a guess (ADR-QD-246)
+- [Phase 124]: WHY_NOT_BRANCH_BOUND 50, TIMELINE_DIFF_BOUND 200, TIME_TRAVEL_LOG_SIZE 1000, decided autonomously with reasons in ADR-QD-246
+- [Phase 124]: devtoolsMount reads the DevtoolsTimeTravel service from its context rather than taking a handle, so its args and type pin do not change (ADR-QD-246)
+- [Phase QD-124]: PortReply.answer, fail and die return PortReplyNow so they feed PortReply.after; PortReplyNow stays out of the core barrel (decided autonomously, plan 02)
+- [Phase 124]: 124-03: a cause holding both a failure and a defect reads as Defect; a dying port reaches its span as the evaluator's typed Error, so Defect arises only when a defect escapes the span
+- [Phase QD-124]: 124-04: POLICY_WALK_BUDGET counts the six walk identifiers per file from the syntax tree (Remedies.ts: 4); names check reads the scan's declared list
+- [Phase QD-124]: 124-05: whyNot dispatches on InspectKind through Record tables walked with an explicit stack (no policy-walk identifier); one Order.combineAll ranks measured branches before unmeasured; whyNotText.omitted is undefined when nothing was left out
+- [Phase QD-124]: 124-06: a resource with no id is keyed by a local canonical text, because core's canonicalKey is not in the @qadi/core barrel
+- [Phase QD-124]: 124-06: a record whose resource lost fields or text and has no id is unkeyable, counted and never matched (T-124-15)
+- [Phase QD-124]: 124-06: unkeyable records are counted from the earlier point to the later point inclusive; a zero lower bound of drops reads as unknown
+- [Phase QD-124]: 124-07: an orphan entry holds one obligation record, so rawRecordJson encodes it alone with no newline join; NotEncodable carries the refusal's tag only
+- [Phase 124]: 124-08: a trace names ports as the model does (AttributeResolver); sequence ties order by time, then call start order, then a call before its own return — The plan's literal call-before-return tie rule contradicts its own expected sequence (Call 0, Return 20, Call 20, Return 25); the stated order satisfies both the sequence and the instant-return case
+- [Phase 124]: 124-08: a withheld record's trace is Decided when it kept Allow or Deny and Failed when it kept an error tag, timed by the collector's evaluation row — DecisionRecord.outcome has a third member the plan did not name; drawing its trace beats refusing it
+- [Phase 124]: 124-09: Evaluate-all takes a PreparedSource and answers Refused with the bare SourceRefusal reason; whyNotText.runRefused adds the UI-SPEC prefix
+- [Phase 124]: 124-09: A leaf a sub-run denied with the undetermined mark joins the branch's undetermined list, never denied, so a guess is not counted as a denial after a run on request
+- [Phase 124]: 124-09: A failed calibration replay reads as the verdict Error and answers NotCalibrated; a failed leaf run answers Failed with the error tag and changes nothing
+- [Phase QD-124]: 124-10: planRemedies takes the TimelineEntry (not the policy) because branch sub-policies need the entry's tree; subPolicyAt's target is { path } — An exact run count needs each branch's sub-policy; mirrors verifyRemedies.
+- [Phase QD-124]: 124-10: no remedy satisfies a DenyRowUndetermined, DenyRowMatched or NegatedHeld blocker: each remedy is a whole-policy run, so it reads DoesNotSuffice Deny, never VerifiedAllow; no special case in code — remedyEdits builds no edit under a deny row or negation; pinned by tests for all three blockers.
+- [Phase QD-124]: 124-10: whyNot agreement member pinned at 15 comparisons; BLOCKER_QUESTIONS kept outside CORPUS so the other four counts (20, 59, 19, 7) hold — Corpus additions would move other features' pinned counts.
+- [Phase 124]: 124-11: DiffVerdict, TimedTrace and dropsBetween added to ADR-QD-246's Surface (42 lines, 39 on deferral); dropsBetween exported rather than folded into timelineDiff
+- [Phase QD-124]: 124-12: the remedies grant is exactly 204; a production server given the remedies option but not naming it does not mount the route, naming it without the option throws at the call
+- [Phase QD-124]: 124-15: an orphan has no policy line in the Inspector header; defaultSubView is the first available sub-view so a denial opens on Why not by placing it first (decided autonomously)
+- [Phase 124]: The Simulator follows the remedies grant through a session command (setRemedies), not a run-time reader, so the stated plan and cost republish when a grant arrives (124-13, decided autonomously)
+- [Phase 124]: A poll restart for another url or headers drops the remedies grant and probes again after its first reading: another server is another grant (124-13, decided autonomously)
+- [Phase 124]: 124-14: Ready.whyNot holds Denied or Undisclosed; a defect ends a run as a stop with no cause text; a command during a run starts nothing; a withdrawn grant drops remedies with no stopped mark (decided autonomously)
+- [Phase 124]: 124-16: Why not shows for every recorded denial (Undisclosed included) and is its default; only the running kind's block draws while a run is in flight; a refused viewer's remedies section is an undefined layout value, not a hidden element
+- [Phase 124]: Trace mode is held per DockModel in a WeakMap-keyed ExternalStore so it lasts the mount and survives the Inspector tab unmounting; the waterfall and sequence are compared as sets of numbers (a return adds its end time)
+- [Phase 124]: 124-18: the popover's closest line spells the count as the UI-SPEC row does (1 requirements away) and is set only for a Denied gate whose decision the log holds
+- [Phase 124]: 124-19: the id column class is qd-col-id; a row that is both points reads A; Compare's reason order is no selection, no point A, selected is A
+- [Phase 124]: Plan 20: the c key and the Compare button share one rule in PointsSession.compare; Compare goes through ChangesSession, which switches to Changes and answers the announcement
+- [Phase 124]: Plan 20: a drop stamp is the ledger total read when the dock first holds an entry; entries held at session start are stamped AtLeast
+- [Phase QD-124]: 124-23: the remedies policy label avoids the word remedies (the Simulator's policy menu shows it to every devtools reader); the Next newsroom's reader-only viewer is Leila; the Next dev spec browses localhost (next dev blocks 127.0.0.1 client resources); the Next denial is a permission check because a relationship policy cannot calibrate
+- [Phase 124]: 124-24: gate 14 probes dropsBetween too (a value in 124-surface-expected.txt, absent from the plan's list); mutation runs were scoped first, then run in full (island 92.41, model 94.98)
+- [Phase 124]: Plan 25: the explaining behaviours are written as built with twelve compiled fences; the time-travel sections stay as decided until plan 28 or the deferral
+- [Phase QD-124]: 124-26: AgreementFeature (a test-corpus union, not a shipped export) and whatIf's onRun parameter (not exported) are not named in the changesets or the upgrade guide; only DevtoolsRoute and TabId are given as widened unions
+- [Phase QD-124]: 124-26: every remedies example guards /__remedies with a policy requiring both the read and the remedies permission (T-124-47), and no record names time travel; plan 28 adds it when it ships
+- [Phase 124]: 124-21: the time-travel canary passed against effect 4.2.0, so the deferral unit ships; recordedAt folds queries by name; a paused root reads only its own session's entries; gate 14 proves #timeTravel's two resolutions in check 3g (decided autonomously)
+- [Phase 124]: The page pause is read once from a mount's first options and never from a later configure; a pause that moves another keeps Paused at the old row until the new one lands; pause and resume run under one Semaphore turn so a resume during a pause runs after it and a closing scope waits for it — ADR-QD-246, 124-22: a paused page never outlives the reviewer's session (T-124-17)
+- [Phase 124]: Plan 28: a dock mounted inside a paused Effect UI root is hidden with that root's container, so the dock must sit in a root the time travel does not register — 124-22 tracer mounts the dock on a page of its own; an element onMount inside the paused page vanishes on the first pause
+- [Phase 124]: 124-28: the Effect UI newsroom's development dock mounts in a root of its own (DevtoolsApart) so a page pause, which hides the paused root's container, never hides the dock; devtoolsTimeTravel is Layer.Layer<never> in the spec
+- [Phase 125]: 125-01: ADR-QD-247 fixes the bounds (PIN_BOUND 200, PIN_TEXT_BOUND 1,000,000 chars, DIFF_QUESTION_BOUND 500, COVERAGE_REVISION_BOUND 50, COVERAGE_NODE_BOUND 2,000, REPLAY_FLIP_BOUND 200, replay chunk at most 100), the stand_in_N placeholder alphabet, and diff and replay as two sessions; spike criteria S1 to S5 committed before any spike code
+- [Phase 125]: ExportedTest left counts two causes (no expectation, unresolved policy), apart
+- [Phase 125]: ReplaySeed is Calibrated or Unreplayable: the replay source includes its calibration run
+- [Phase 125]: 125-03: PinPolicy and PinOrigin are the schema Type with Data.taggedEnum constructors over it; OtherVersion comes from untrustedDecoder's prepare step; makePin takes the held count and refuses (NotJson) a pin that would not read back from its own stored text
+- [Phase 125]: 125-04: PinsSnapshot names the storage state storage and carries mode; the draft base is tracked in the pin session, ExplorerSession unchanged; draftTally is absent while no draft touches a pin
+- [Phase 125]: pinsText counts an asserted list as passed + failed above zero; the strip's presence and tone stay the view's because PinTally cannot tell a pending asserted pin from a pending unasserted one
+- [Phase 125]: 125-06: a pin is named only by a policy name the host's catalogue declares (never a sighting's derived label); pin commands that grow the list refuse past PIN_TEXT_BOUND with TooLong; the pins agreement member makes 18 comparisons
+- [Phase QD-125]: 125-07: mountIsland's pins mode is a required fourth parameter (Browser for mountDevtools, Tab for mountOpened); PinStorage is built once per mount and shared by every run's model; PinStorage.write also refuses to touch a refused or unavailable store (defence in depth beside the pin session's hold)
+- [Phase QD-125]: 125-08: the strip's pins item exists only while a pin has an expectation; pinsText owns the assertion and draft words
+- [Phase 125]: 125-09: Pin question on a decision row follows replay in simulator's presence rule exactly; after Update pin focus moves to Pin question; the popover speaks through an announce field on PopoverInput
+- [Phase 125]: Export writes a pin fixture through core fixture builders (attributeResolverFromRecord and kin) over the pin data, not scriptedPort rows; scriptedPort stays the form for a failing port. BEH-QD-1001 rewritten as built by plan 32.
+- [Phase 125]: Export catalog form resolves with catalog.resolve(catalog.ref(name)): resolve takes a name#hash ref, ref is the live policy ref. A Failed record is exportable only when the fixtures reproduce its error tag, else FailedWithoutTrace.
+- [Phase 125]: 125-11: every Decision export carries a stand-in for each of the seven unseeded replay fields; an erased resource field (the record's erased.paths) is a string stand-in; both are named stand_in_N in file order
+- [Phase 125]: 125-11: the parse property reads exported text through typescript 7's unstable/sync API over a virtual file system (no createSourceFile exists); a record-path comment is a // line, never a block comment
+- [Phase 125]: 125-12: a failing-port export is derived from the record's own port error tag (scriptedPort, fixed cause string), not a new ExportTestOptions field; NotExportableReason stays a plain string union; exportTestText verdict words are allow, deny, failure
+- [Phase 125]: 125-13: the export session is the run's and the host's testExport option is the mount's; a held export is compared with a panel's source by identity
+- [Phase 125]: 125-14: a widening row groups by the way in (the branch the draft allows through), not the root; DiffQuestion is a union on from so a Weakening carries its known origin and a Synthesised its grants; DiffRow is a nominal type built only in PolicyDiff.ts
+- [Phase QD-125]: 125-15: a DiffRow is one change class and one branch; rows order by numeric path, class, then origin; structural lists an added or removed node only at the root of its subtree
+- [Phase 125]: 125-16: diffQuestions builds the strengthened questions only through a builder typed on the Granted member of RemediesGrant; a synthesised question is each single remedy plus one combined fix per sweep, from the draft's and the loaded policy's remedies
+- [Phase 125]: 125-18: PolicyDiffState is Unavailable|Identical|Planned|Running|Cancelled|Done|RunFailed; Cancelled.partial is read again, chunked, from the finished prefix and is absent until it lands
+- [Phase 125]: 125-19: the explorer owns Diff availability (draft held, or the shown policy's name has a sighting with another hash); StructuralChange is a type only and the surface is 71 lines (59 if replay stops); the policyDiff bounds row counts the plan's candidates, or a held reading's evaluated count
+- [Phase 125]: 125-20: the Diff view reads each side's own policy through PolicyDiffSession.policies(); a viewer without the remedies grant is shown no synthesised subject or clause (filtered in diffView as well as never built); a run the panel started owns its focus and announcement
+- [Phase 125]: Coverage is counted before the timeline folds a batch and is not a parent of bounds, so a batch stays one publish of bounds; reset refreshes bounds itself
+- [Phase 125]: NodeCoverage.requirement is set only on a leaf some decision reached; Coverage reads NoDecision | Counted with windowStart absent for the Pins source
+- [Phase 125]: PinRow carries lastPolicy beside lastTrace, set only by a decided run of the pin's own question; the Pins coverage is computed from the asserted pins' rows
+- [Phase 125]: 125-22: neverAsked reads only each reached leaf's kept requirement (kind and key); a role is asked by a HasRole leaf or any asked flattened permission; coverage wording says this session and may still be used elsewhere, never unused
+- [Phase 125]: 125-23: a node past the coverage bound carries no mark; Reset coverage is offered only while the recorded window has counted something; the Pins source is put back to Recorded when the toggle goes off or the explorer unmounts
+- [Phase QD-125]: 125-24: remediesByPath shares the one requirement fold (policy-walk budget for Remedies.ts stays 4); the spike's judged readings are the stricter ones (three seeds pooled, weaker allowed/denied variant, corpus-shaped single-leaf questions); calibration is also checked by an evaluate-based oracle
+- [Phase 125]: 125-25: replay-source verdict is stops (HasRelationship, HasActed, HasNotActed calibrated_share 0 against >= 0.9); STOP file written, plans 26 to 29 skipped, owner decides
+- [Phase QD-125]: 125-26: the replay source moved unchanged from the measured candidate; impactReplayPlan takes (base, entries) and carries the Y entries; replaySeed takes a TimelineDecision; REPLAY_CHUNK is 25; an allowed HasRelationship or HasActed record that carries its resource calibrates (rules unchanged)
+- [Phase 125]: 125-27: the replay session's scope (drops total, timeline capacity) is read when a run starts and kept with its result; Cancelled.partial comes from progress; the report states a window per environment (byEnvironment)
+- [Phase QD-125]: A pin from a log row is pinned at once with replayInput's input and upgraded by the seed under the same id when replaySeed calibrates; an edited or removed pin is left alone
+- [Phase QD-125]: An export from an entry keeps the record's wire-encoded resource under the seeded input and keeps erased paths as stand-ins
+- [Phase QD-125]: A Recorded DiffQuestion carries its record and policyDiff seeds it before the two evaluations; weakenings stay on replayInput's input
+- [Phase QD-125]: The ten replay types public signatures carry are exported; the surface compare is 81 ADDED lines (the stopped file stays 59)
+- [Phase 125]: 125-29: the replay section stands on the replay session's own state, rendered last in the Diff view; its scope block shows for Empty, Cancelled, RunFailed and Done; the failed line is its own disclosure button; impactReplayText gained runFailed
+- [Phase 125]: 125-30: StructuralChange is type-only so gate 14 compiles it by a typed read; the devtools mutation run disables type checks on packages/devtools/src only (the export goldens are compared byte for byte)
+- [Phase 125]: 125-31: the newsroom's dock is handed catalogue: { policies } as well as testExport, so a pinned policy is named and exports in catalog form
+- [Phase 125]: 125-31: the replay and coverage e2e read counts from the dock (the log is every spec's); coverage resets its window first, replay flips with not(editor)
+- [Phase 125]: 125-32: the replay sections state the measured reach the owner shipped (a record that does not reproduce reads Unreplayable); the model has 21 stores and 27 bound rows; the two possible defects (a Named pin's export always skipped, a diff witness reading) are written as built and not fixed
+- [Phase 125]: 125-33: replay documented as shipped by the owner override, with its measured reach stated in both READMEs and both changesets; changesets carry no release number in their lead
+- [Phase 125]: 125-34: the phase gate runs stepwise (never check:pr or pnpm example) with the Next e2e on 3299/3298 and mutation per configuration at --concurrency 6; the surface compare reads stdout and stderr together (81 ADDED, 0 REMOVED, 0 CHANGED); a load-induced property-test timeout is fixed with an explicit 60_000, an unrelated predicate-sql timeout under load 245 was rerun not edited
+- [Phase 126]: ADR-QD-248 bounds: CANDIDATE_BOUND 200, MATRIX_CELL_BOUND 2,000, lane ring 500, chunk 50, fault set fixed at five — Planner choices with reasons in ADR-QD-248 section k.
+- [Phase 126]: Who-can calls decideSubjects once per chunk; the D-25 words scan is the house rule dock-panel-words — The chunk is the frame boundary and cancellation point; a syntax-tree scan plants its own violations
+- [Phase 126]: Effect UI reach is sandboxSeamOf(gates) with @qadi/effect-ui an optional peer of @qadi/devtools-ui — Owner accepted in round 2; a core slot or a DOM channel was rejected as settable in production
+- [Phase 126]: Holds run through the sealed environment as a latch and port faults through scriptedPort, because a question that reads no port cannot be held by a port reply (BEH-QD-1036)
+- [Phase 126]: The sealed arm provides its registry with Layer.sync, switches tracing off and sets the log level to None inside the environment only, never replacing the host's loggers — TracerEnabled, MinimumLogLevel and a fresh MetricRegistry each proved necessary by removing it from the five-way test; replacing loggers would silence the host's own lines (T-126-37)
+- [Phase 126]: Plan 04: evaluations are counted at simulate (test/evaluationRuns.ts), not read from answers, so 'no evaluation ran' assertions can fail under the seal
+- [Phase 126]: 126-05: whoCan mounts exactly as remedies does, its default policy is allOf([read, who-can]), and the route list is read from PermissionRegistry so a route outside the closed six fails
+- [Phase 126]: 126-06: one closed Grant per DevtoolsCapability; sessions read grants.remedies so a whoCan-only change moves nothing; configure keeps unchanged rows by identity
+- [Phase 126]: 126-07: one probe fiber iterates every DevtoolsCapability per poll; the write is guarded by the poll's own target
+- [Phase 126]: DirectoryState's failure member is DirectoryFailed { cause }, as BEH-QD-1021 and ADR-QD-248 state it, not the plan's Failed
+- [Phase 126]: candidatesOf takes the whole DirectoryState and reads only Loaded, so the directory read's omitted count joins the candidate set's; NoRole is a candidate only when a role is declared
+- [Phase 126]: catalogueHashOf hashes each role by value, so a role whose permissions changed marks a result stale
+- [Phase 126]: Matrix policy is a Policy body not a PinPolicy: matrixPlan is pure and a pin name is resolved before the question is asked
+- [Phase 126]: A snapshot miss is NotCaptured only when the port error tag and the unseenReply words both match, so a captured outage stays Failed
+- [Phase 126]: Matrix candidates are the chunk unit with one sealed environment each; progress counts cells
+- [Phase 126]: fieldsBySubjects columns come from the allows of the chosen action and resource; an unrestricted allow adds the policy's declared fields
+- [Phase 126]: subjectsByActions and fieldsBySubjects take the question's own Resource by identity so no ResourceKey joins the surface
+- [Phase QD-126]: 126-10: MeasuredSource and MatrixOptions are public, with a surface line and a CCR-QD-568 row each; a grant's withdrawal clears the directory and the held matrix result; ADR-QD-241 carries a dated note for the matrix store
+- [Phase QD-126]: 126-11: whoCan runs decideSubjects once per chunk of 50 in the sealed environment and answers allowed, denied and failed lists; wayIn and whyNotOf are the shared readings; CustomAnsweredByDefault is stated only under fixtures; WhoCanOptions stays unpublished until the publishing plan states it in the expected surface list
+- [Phase QD-126]: Plan 12: who-can borrows the matrix's question through MatrixLoan; a stopped run keeps its finished rows (WhoCanOptions.onRows) and states the planned count as partial; remedies reuse why-not's verified path; WhoCanOptions is public (CCR-QD-568)
+- [Phase 126]: Plan 13 (autonomous): the Access panel's one decision, whether there is a policy to ask about, is state/AccessView.ts's accessLayout over MatrixSnapshot.policy, so the renderer decides nothing
+- [Phase 126]: Plan 13 (autonomous): dock-panel-words also reads a string behind a conditional or logical JSX child, a template with substitutions and an attribute written as an expression; a subjects that is no record with a list function is refused by name
+- [Phase 126]: Plan 14: the Matrix view's form lists and plan context live in the matrix snapshot (form, about) so the island adds no public name; Who can, directory and faults are left to plans 16 and 19; decided autonomously
+- [Phase 126]: Plan 15: seedFrom takes the cell's policy and candidate (resolved by the model's subjectOf) and drops any run, so Open in Simulator holds no result; the pane reuses the Simulator's resultBody and resultGrant; a Fields grid with no column says noFields or allFields (autonomous)
+- [Phase QD-126]: 126-16 (autonomous): the typed-subject card reuses the Simulator's SubjectCard and FieldEditor through add/remove callbacks, edits go through MatrixSession.addSubjectChip and removeSubjectChip; observed resources are a call-time MatrixSession.observed() reading (bound 50), not a store; a who-can row's disclosure reuses the matrix detail pane and the Why not remedy controls
+- [Phase 126]: Plan 17: a fault is a scriptedPort double applied in portsOf inside the sealed run; Slow settles the sealed base and delays it; a source that cannot take the armed faults is a Refused plan, never a dropped fault
+- [Phase 126]: Plan 18: one faults store (DockModel.faults) read by the Simulator, matrix and who-can; MeasuredUnder.faults and StaleReason faults compared after source; evidence entry points take no faults
+- [Phase 126]: Plan 19: dockText.faults is a top-level group; the reset is announced from the strip button through the mount's announcer; focus returns to the tabpanel only when the dock held it (rule F1)
+- [Phase 126]: Plan 20: Hold, Holds and SandboxOrigin live in leaf modules, not Sandbox.ts, because madge counts type imports and one module would be a cycle; sandboxLayer takes no catalogue since a Ref key equals its body's key
+- [Phase 126]: Plan 20: holds are latches owned by the caller so a rebuilt sandbox layer keeps an unreleased latch; the sandboxLane store is a ring of 500, so the model holds 25 stores and 32 bounds rows
+- [Phase 126]: Plan 21: the #sandbox sentinel literal lives only in SandboxLive.ts; the development twin builds Sandbox.ts as a library under explicit conditions until plan 24 puts a reach in the mount
+- [Phase 126]: Plan 22: the React sandbox override's change signal is an external store on the slot (not an atom in the host registry); useDecisionSuspense keeps reading the host while an override is set
+- [Phase 126]: Plan 22: listHolds(holds, registered) is published from @qadi/devtools (decided autonomously) so the Sandbox tab lists holds in registration order without ordering them itself
+- [Phase QD-126]: Plan 23: the Effect UI override is a second atom read before the real subject inside the read-only projection, so no SetSubject and no Gates.ts change; its key is HMAC-minted per activation so no seed covers it
+- [Phase 126]: The sandbox seam is the neutral union (enter, leave, active, yourself, subscribe, reask); controller commands are Effects; a Rechecking hold reads Pending on a gate because a sandbox answer is a seed without a covering key (INV-QD-463); @qadi/effect-ui is an optional peer reached from src/effect-ui and test/effect-ui only, held by gate 14 check 3k
+- [Phase 126]: Plan 25: the sandbox controller owns its state and events, so every surface reads one source and each moment is announced once from the mount (decided autonomously)
+- [Phase 126]: Plan 25: a replaced run's active sandbox is announced as ended by the new run after its first frame, via IslandSessions.sandboxEnded (decided autonomously)
+- [Phase 126]: Plan 26: the banner host is opened by SandboxLive alone from a renderer-filled slot; the right dock yields through an additive .qd-dock.qd-dock--right rule because a pre-phase pin states top: 0 (owner to approve folding it in)
+- [Phase 126]: Plan 27: a sandbox lane entry is selected through the dock's one selection (Evicted resolves through model.sandboxLane); the lane keeps the page grid's order (oldest first) rather than newest first, decided autonomously
+- [Phase 126]: Plan 27: a guard linked into the lane has no Pin question and a lane entry has no replay, pin, pause, Why not or Test (lane stays out of evidence consumers)
+- [Phase 126]: Plan 28: a directory subject is refused with DirectoryNotGranted without the who-can grant and its withdrawal ends the sandbox through the one end as the Withdrawn event, said once (decided autonomously)
+- [Phase 126]: Plan 28: a pin's label rides on Sandbox.pin (a Typed candidate), not a new CandidateSubject member; every evaluation id carries its layer's build number so no two lane entries share an id across a switch (decided autonomously)
+- [Phase 126]: Plan 28: the route-list case extends packages/devtools/test/server/DevtoolsRouteList.test.ts because @qadi/http cannot import devtoolsServer; Show sandbox lane now sets the Log's lane source
+- [Phase 126]: 126-29: the Sandbox subject select's typed subjects are the Access draft's, edited through the shared SubjectCard; the directory group needs the who-can grant and a Loaded directory (decided autonomously)
+- [Phase 126]: Plan 30: extra modules (ObservedResources, SandboxHolds, Coverage, Verdict, SandboxAnnouncements, TimeTravelLive, Stylesheet, SandboxRead) held at 80 per file; adding four check-mutation-files steps to pnpm mutation leaves the DoD table to plan 34
+- [Phase 126]: Plan 31: the plain page's who-can route grants on an exact 204 under qadi-who-can=allow, refuses with 403 under =deny and is unanswered with no cookie, so no spec that pins a quiet console sees a network error; the catalogue lists the page's own policy first so the Policies tab keeps opening on it (decided autonomously)
+- [Phase 126]: 126-32: the Effect UI newsroom keys the dock on the cookie's real subject key, not the shared value a sandbox overrides; a key-only host refuses Yourself, so its sandbox proofs run as a declared role, and holds are pressed on the Sandbox tab (Effect UI gates have no element for the lens). Decided autonomously.
+- [Phase 126]: 126-33: the Next newsroom's dock gets its catalogue through Shell directly (roles and policies cross the Server Component boundary); the editor-only control on /newsroom is the draft body, since the source line's binding obligation makes Can render its fallback for every subject
+- [Phase 126]: 126-33: a seeded guard is held on its seed by holding /api/ports/** in the e2e, and one lens popover that stays open reads the decision id before, during and after the sandbox, because the lens ignores a click on the guard it already holds as the pick
+- [Phase 126]: 126-35: the doc-example scratch tsconfig emits no declarations; TS2883 fired on every effect-ui example once devtools-ui linked @qadi/effect-ui as an optional peer
+- [Phase 126]: 126-35: one 0.13 upgrade-guide section per breaking changeset paragraph; TabId gaining sandbox is breaking in the devtools and devtools-ui changesets
+- [Phase 126]: 126-36: the final gate ran stepwise (pnpm example replaced by the three example checks, Next e2e from the throwaway 3299/3298 copy); every step, the surface compare (74 = expected lines) and the orchestrator's mutation run passed
+- [Phase QD-126]: Plan 37: port-fault arming is a closed FaultArming member of the #sandbox-resolved controller (Armable from the live module, Refused NotDevelopment from the off module); the headless @qadi/devtools FaultsSession has no build condition and refuses nothing
+- [Phase 126]: 126-38: port faults are development-only, proven in a browser in each example and recorded in the spec as CCR-QD-571 (autonomous decision, not an owner approval)
+- [Phase 127]: ADR-QD-249 and ADR-QD-250 written; Config.Redacted (capital R) is the installed spelling; ADR-QD-250 amends ADR-QD-049 and reads ADR-QD-099
+- [Phase 127]: CCR ledger: ccr-adrs 572, ccr-behaviors 573, ccr-server 574, ccr-surface 575, ccr-claims 576, ccr-joins 577; only 572 is registered in spec/README.md
+- [Phase 127]: Plan 02: the proxy forwards the upstream's Cache-Control and then sets its own private, no-store, which wins (ADR-QD-249 section d); the surface lists carry simulate and SimulationOptions as a planner addition
+- [Phase 127]: 127-03: the why-not grant is a guarded GET /__why-not behind the read and why-not permissions together; devtoolsRoutes and devtoolsServer both take a whyNot option, and the island and dock are untouched (the dock never reads the grant)
+- [Phase QD-127]: 127-04: Deployment is carried on RemoteDiagnostics.Read beside reading, not inside DiagnosticsReading (a type import from RemoteDiagnostics.ts into Diagnostics.ts would close a madge cycle); an absent deployment key reads Undeclared in deploymentOfWire, never Development
+- [Phase QD-127]: 05: the resource rule is dockText.resourceText (seven island views read it), logLine.verdict is the closed Verdict, and Inspector.tsx is unchanged
+- [Phase QD-127]: 127-06: the decode stage in cliText is core's UntrustedRefusal tag; backlogShown keeps the singular for one record; remediesPlan reuses whyNotText.remediesPlan
+- [Phase QD-127]: 127-07: CATALOGUE_TEXT_BOUND is a constant beside CatalogueWire, not a ModelBounds row; the dock model holds no store of the file's text (deviation from D-15, ADR-QD-249 Rev 1.3, CCR-QD-575)
+- [Phase 127]: 127-08: the cli bin reads its version from a JSON import of its manifest; @effect/vitest is the literal 4.2.0 in packages/cli so the lockfile reuses the workspace entry; the Packages table row for @qadi/cli (private) keeps gate 13 green until plan 10
+- [Phase 127]: cli-imports allows what a row names rather than forbidding what it fears; a node:* reach in the bin stands only where CLI_BIN_BUDGET has a row (an unbudgeted one is cli-imports' refusal, a moved count is cli-bin-budget's)
+- [Phase 127]: A CLI_BIN_BUDGET row also needs a CLI_BIN_BUDGET_NAMES entry (plan 18 adds both), and the CLI policy-walk plants are checked to lie under POLICY_WALK_PREFIXES
+- [Phase 127]: 127-10: a bin-only package is recognised by its manifest's shape through scripts/lib/bin-only.mjs; the cli bin reads its version at run time so tsc emits no lib/package.json
+- [Phase 127]: 127-11: exitTeardown maps success, refusals and usage errors through one closed table; an interrupt and a defect keep the runtime's defaultTeardown (130 or an annotated code, and 1)
+- [Phase 127]: 127-11: a header value outside tab, printable ASCII and Latin-1 is refused by line or position, since fetch quotes a bad value back
+- [Phase 127]: 127-12: UpstreamRead.Granted carries the server's Deployment beside the reading, for plan 27's decideMode
+- [Phase 127]: 127-12: the client leaves redirects manual by overlaying redirect on each request's RequestInit (a layer cannot carry it), keeping the devtools probes' cache no-store
+- [Phase 127]: 127-12: a CLI test may reach the one subpath @qadi/devtools/server (CLI_TEST_QADI_SUBPATHS); src stays on the three roots
+- [Phase 127]: 127-12: a credential header set twice, or QADI_TOKEN beside an Authorization line, is refused at startup as DuplicateCredential naming the header and no value
+- [Phase 127]: 127-13: a capped cell is cap code points plus an ellipsis; an escape counts as its length and is dropped whole at a cut; id formats other than the policy ref tail are stated in mcp/Untrusted.ts
+- [Phase 127]: tail runs source.read itself and folds records into its own timeline; sourceFromStream's onRetry states the wait and resume id; the drop ledger is built in Tail.ts
+- [Phase 127]: explain reads the backlog through the decisions stream's prelude, and verifies remedies only after the remedies grant's exact 204 (plan 15)
+- [Phase 127]: 127-16: the mount's upstream bound is 16 (MAX_UPSTREAMS), the CLI having no bound of its own; recorded in ADR-QD-249
+- [Phase 127]: The island's typecheck is a composite project referenced from the root tsconfig.json, not a third typecheck step, because check-dod-table counts typecheck's steps
+- [Phase 127]: The served page's source holds upstreams 1 to n-1 because the mount merges its own url stream (upstream 0) with source
+- [Phase 127]: build:island ends with the bundle sentinel over island-dist so every build, prepack and gate 14 enforce the production-condition proof
+- [Phase 127]: SESSION_HEADER and the IslandConfig codec live once in src/IslandContract.ts, which the island reaches alone of src/; the request guard is a global router middleware; a listen failure other than EADDRINUSE is a defect
+- [Phase 127]: 127-19: the proxy judges the secret before the index, checks the raw path whole, turns trace propagation off and streams bodies untouched; no withScope (the interruption cases pass without it)
+- [Phase 127]: 127-19: MAX_UPSTREAMS=16 lives in cli Bounds.ts, kept equal to the dock's by a test reading its source; TooManyUpstreams exits 2, ListenFailed exits 4; cliText.startup gained tooManyUpstreams and listenFailed
+- [Phase 127]: Plan 20: an upstream with no log reports a blank environment and collides with none; stderr upstream lines print only once every upstream is admitted; an upstream refusal is wrapped as UpstreamAt (own exit code) rather than indexing the shared refusal classes
+- [Phase 127]: list_decisions redacts then filters, and an upstream refusal is the tool's declared failure (NotGranted read for 401/403, UpstreamUnavailable otherwise)
+- [Phase 127]: 127-22: readAnnotations lives in mcp/Untrusted.ts beside MCP_PREAMBLE (a Server.ts home would be a madge cycle); InputRefused is declared in Inputs.ts and joins ToolRefusal; --redact loosens only the resource form, subject attributes always dropped; fast-check admitted to the CLI test row of cli-imports and AGENTS.md 13c; every tool plan adds a toolArguments row in test/support/SentinelRecords.ts
+- [Phase 127]: 127-23: explain's whyNot and remedies are sections that answer NotGranted in place (toolSections), asked per call and only for a denial; the trace is projected by the MCP's own redaction; an unheld id is ToolRefusal NotRetained
+- [Phase 127]: MCP check and simulate decode the subject and fixtures with the pin codec, look a policy up by catalogue name before an observed ref, and pin the clock with a TestClock around simulate
+- [Phase 127]: cli-imports admits tstyche in a .tst.ts file of packages/cli/test only, so McpSource's closed tags are pinned by a type test
+- [Phase 127]: [Phase 127-25]: makePinSession does not run headlessly, so one headless runPins (and PIN_TEXT_BOUND) is published and the CLI copies no assertion; run_assertions takes no parameter and asks read only; no --pins is the declared NoPinsFile refusal
+- [Phase QD-127]: diff_policy compares the two newest observed revisions of a name over the recorded questions it can seed, asks read alone and runs sealed; the answer always carries its limits
+- [Phase 127]: 27: the MCP mode is decided once from --dev-writes and the upstream's own diagnostics deployment; Production and Undeclared exit 2 and never fall back to read-only
+- [Phase 127]: 27: a draft shadows a same-named catalogue policy only for a call that names it, and the answer states measured.draft; the draft bounds are Bounds.ts constants, not ModelBounds rows
+- [Phase 127]: Plan 28: boundedCall is curried over the bounds, takes a rate token before a permit and puts only the handler under the 10 s deadline; fixed window of 60 a minute, fail closed when the limiter cannot count; deadline, rate and cap are CLI constants in Bounds.ts, not a ModelBounds row
+- [Phase 127]: 127-29: the loopback-only bind is proved by connect refusals on every other host address and by lsof naming 127.0.0.1:<port> as the child's only listening address, since a sandbox that reaches only loopback refuses every other address whatever the bind
+- [Phase 127]: 127-29: the MCP preamble is asserted at the start of the initialize result's instructions on stdout; stderr carries the mode line and the call log (the plan's wording put the preamble on stderr)
+- [Phase 127]: 127-30: the served page calls handle.open() once after mounting, because the on-demand mount is dormant until the chord or open() and a served page has no chord
+- [Phase 127]: 127-30: the browser proofs filter the dock's virtualised log to one subject and compare evaluation ids before and after, never row counts
+- [Phase 127]: Plan 31: the caused-by join reads an exact trace id against a plain-data CommandIndex held at COMMAND_INDEX_BOUND 500; a cut index moves coversFrom out of reach so a dropped Command reads NotRecording; the premise held with no tracer added
+- [Phase 127]: The Command index is one more log in the existing recorder's fanout, kept the recorder a memory log for entries readers, and commands is captured once at the first mount; the dock joins only where the #joins build and the model's index both exist (plan 32)
+- [Phase 127]: 127-33: the trace chip's action row sits below the ids and cause lines, not inside the ids line, so the pinned ids text and plan 32's sibling pin hold; a lane entry has no chip
+- [Phase 127]: 127-33: EffectDevtools.ts is DevTools.layer() under a development deployment and empty under production, read from the exported deploymentOf; only the Effect UI newsroom is wired
+- [Phase 127]: 127-34: the joins' browser proof reads the trace id off the publish request's traceparent header and finds the decision row by it; the newsroom's server binds 127.0.0.1 only via Config.succeed
+- [Phase 127]: 127-35: spec sentences written before the code were corrected to the built code (never the reverse); the qadi mcp description stays read-only as built, left to plan 36 or the phase review
+- [Phase 127]: 127-36: qadi mcp's description is true in both modes (read-only unless --dev-writes adds the in-memory draft tools against a development server); eight breaking paragraphs across the four changesets, each with its own 0.13 guide section
+- [Phase 127]: 127-37: equivalent and unreachable mutants are recorded with reasons in the SUMMARY, never suppressed; no source changed, no floor or threshold lowered; the measured commit is 0df1dac44 (127-37-mutation.sha)
+- [Phase 127]: Gate 14 calls every value phase 127 published from @qadi/devtools (joins, runPins, PIN_TEXT_BOUND, simulate, remedyRunOf, RemedyRun, CatalogueWire) through the packed root
+- [Phase 128]: 128-01: ADR-QD-251 and feed.criteria.json (F1 to F5, 17 judged measures, 14 records) committed together before any harness; owner flag 2 on the F2 to F5 bounds settled under the standing rule, a bound now changes only by a superseding ADR
+- [Phase 128]: 128-01: plain-page check baseline 29 s at base 7931441 (D-09 budget reference); UI ledger L-01 to L-98 (41 fixed, 42 open, 15 recorded); L-25 (Next lens over an empty registry) left open because 128-UI-SPEC's target reverses the owner's 2026-12-07 acceptance
+- [Phase 128]: BEH-QD-1076 to BEH-QD-1079 and INV-QD-517 to INV-QD-519 written before code; traceability cites only test paths on disk, later plans add theirs (CCR-QD-581)
+- [Phase 128]: ADR-QD-034 amended by a 2026-12-14 addendum: a pre-registered reader may judge a browser harness's measures; pnpm bench stays out of pnpm check
+- [Phase 128]: 128-03: the newsroom's after-goto wait is pageAdopted (hydration.spec.ts's read of window.newsroomE2e, then decideQuiet); Next's is pageHydrated (next-route-announcer attached)
+- [Phase 128]: 128-03: each example's only waitForTimeout is quietFor(page, millis, reason) in e2e/support/Waits.ts; the connected-stream sentence is a literal there (dockText holds none)
+- [Phase 128]: e2e-waits reads every examples/*/e2e tree (prefixes derived) and every examples/*/playwright*.config.ts; it is the one house-style rule that reads examples/*
+- [Phase 128]: E2E_QUIET_BUDGET allows one waitForTimeout per example, inside quietFor in e2e/support/Waits.ts; retries must be the literal 0 in specs and configs, never per project or through describe.configure
+- [Phase 128]: 128-05: the bundle sentinel's --development mode requires qadi-sandbox-live in any chunk and applies neither the lazy-renderer rule nor the absent list (the eager mount loads the renderer statically)
+- [Phase 128]: 128-06: the plain-page fixture's synced frame counts the backlog frames sent (decisions plus obligation records), as encodeDecisionStream counts them; backlog times are 50*i+45 so no record ties the page's 42
+- [Phase 128]: 128-07: the journey judge's ring box is the border box grown by max(0, outline-width + outline-offset), the reach of the outline past the border edge
+- [Phase 128]: 128-07: J-MODAL asserts ADR-QD-242's recorded host-modal behaviour: the chord toggles the dock's state under showModal() but moves no focus, and the dock takes none until the dialog closes
+- [Phase 128]: 128-08: a journey step the island fails today is left out at the finest grain, a LeftOut stop (focus still asserted) or one judge line via Journey.excuse, each naming an open ledger row (L-99 to L-101) for plan 27
+- [Phase 128]: 128-08: the plain page's fixture shapes the records the Inspector and Changes journeys need (decision 0's port calls, a calibrating two-leaf denial at 20, a question re-asked at 30 and 40); the no-cookie answers are unchanged
+- [Phase 128]: 128-09: the plain page hands three revisions of docReview (catalogue newest, records 38 and 39 the earlier two), so the Policies Diff offers Compare with; the row count stays 5,042
+- [Phase 128]: 128-09: a run that must end while the tab is left is the replay (seconds), not the ~0.2 s diff, which races the way out and can pull focus back (ledger L-105)
+- [Phase 128]: 128-09: Compare with moves by ArrowDown, by type-ahead on macOS where Chromium opens the select's menu on an arrow key
+- [Phase 128]: 128-10: the remedy rows are read under the remedies grant, which the plain page's preview grants on a cookie (qadi-remedies=allow, exact 204 on /api/__remedies) that only J-SIM sets
+- [Phase 128]: 128-10: the plain page's catalogue gains docShare (editor, or an empty team list no remedy can be built for), declared before docReview, so the what-if shows its 'no remedy could be built for' footnote
+- [Phase 128]: 128-10: J-PINS reaches Clear stored pins over a seeded unreadable store in its own test, asserting Keep stored pins focused before anything else; three pins make each Remove pin outcome reachable
+- [Phase 128]: 128-10: J-SIM's failed contracts are ledger rows L-108 (run unannounced), L-109 (Why the simulation failed only for a defect), L-110 (Remove chip loses focus), L-111 (.qd-sim cuts a ring)
+- [Phase 128]: 128-11: The plain page's started sandbox cannot be reached: mountDevtools carries no binding seam, so J-SANDBOX-DEV walks the refused tab and the started half is open ledger row L-112, for the owner
+- [Phase 128]: 128-11: The plain page's linked guard, questions and invalidate live behind gate=linked, because two pre-phase specs pin exactly one lens box on the default page; J-LENS loads /?gate=linked
+- [Phase 128]: 128-11: Stop matrix and Stop who can are reached in development under a Slow fault; production cannot hold a run (L-114)
+- [Phase 128]: 128-12: the lens popover's sandbox holds are unreachable on every example host today (plain page refuses a sandbox, L-112; Effect UI gates are not locatable, BEH-QD-954); J-LENS asserts no hold in either build, and the holds are open ledger row L-116 for the owner
+- [Phase 128]: Axe: an undecided colour-contrast result on a node a scrolling area cut or scrolled out is decided in view (scrolled there, scanned, scrolled back), never accepted; a node in a scrolling grid or cut only by the viewport is never scrolled to (128-13)
+- [Phase 128]: Unreached policy nodes are drawn in --qd-muted ink, not at 0.55 opacity; the Raw JSON and exported-test pre blocks carry role=region (128-13)
+- [Phase 128]: 128-14: matrix cell names lead with their visible words, the tag from the one cellTag the cell draws (owner approval 3, CCR-QD-596)
+- [Phase 128]: 128-14: an undecided 'partially overlaps other elements' contrast result is accepted only by measurement (ANCESTOR_EDGE_CUT: wholly in view, on top under every line, stacks differ only by background-less ancestors), never by selector
+- [Phase 128]: 128-14: the plain page's Playwright runs two workers; its check is 188 s with this plan's scans (budget 240 s)
+- [Phase 128]: 128-14: the explanation cards are reached through the fixture cookie's closed mode: field and ?log=, example code only
+- [Phase 128]: 128-15: a line colour counts as forced-colours state when the rule gives the line no width or style; five unlisted colour selectors (.qd-row--header, .qd-button:hover, .qd-button--destructive, .qd-card--empty, .qd-tag--muted) are Table C
+- [Phase 128]: 128-16: J-FC is the arbiter of Table A and found no replaced system colour in Chromium; Stylesheet.ts and ForcedColours.test.ts unchanged
+- [Phase 128]: 128-16: the journey judge's ring check reads the page's (forced-colors: active) media per step and expects the computed Highlight under it
+- [Phase 128]: 128-17: the Log's id and cause cells' description spans are aria-hidden, so Chromium's tree holds the sentence once (as the description, not again in the name); the erased mark's span stays in the resource cell's content
+- [Phase 128]: 128-18: DescriptionCarrier.test.ts reads the whole dock root in every described state; the erased mark's announced carrier goes to plan 27 (pre-phase pin LogColumns.test.ts:48-51)
+- [Phase 128]: 128-19: the tablists' fill stays the background shorthand with the four gradients as longhands, so the pre-phase pin InspectorViews.test.ts:194 holds; BEH-QD-1078 R5 states that form
+- [Phase 128]: 128-19: below a 400 px container a panel's padding is --qd-space-sm, and the Log grid keeps a header and four rows, so the matrix and the Log fit 280 px and 320 px without changing a pinned value
+- [Phase 128]: 128-19: useInputInView scrolls a chip editor's focused input back into view after a chip wraps its row (AGENTS.md section 13's fifth scrollIntoView)
+- [Phase 128]: 128-19: axe accepts tabs and tab counts undecided over R5's gradient (three INCOMPLETE_ACCEPTED rows, one measured reason)
+- [Phase 128]: Focus on open waits for the renderer's first commit: an Effect Deferred on IslandInput (committed) completed from Dock's first layout effect; FOCUS_FRAMES removed (BEH-QD-1079, owner approval 2)
+- [Phase 128]: Axe's undecided contrast over a gradient is decided from a capture with the text hidden (measuredContrast), never by selector (owner approval 4); the three INCOMPLETE_ACCEPTED rows are gone
+- [Phase 128]: The plain page's Silent card is reached by page.clock install before load and fastForward after streamConnected; W-LOG and W-1280 run at backlog 0
+- [Phase 128]: 128-21: the Effect UI newsroom's scan and judge are copies of the plain page's; a row of INCOMPLETE_ACCEPTED is matched against axe's own node.html too, and the dock host is devtools-host or devtools-apart-host
+- [Phase 128]: 128-21: newsroom journeys find Log rows by evaluation id or trace, never by aria-rowindex (the log caps at 500)
+- [Phase 128]: 128-21: L-112 and L-116 resolved (newsroom sandbox-keyboard.spec.ts; one keyboard case in Next's dev/sandbox.spec.ts); L-118 recorded; a label inside a pressed button takes the on-accent ink
+- [Phase 128]: 128-22: the CLI-served dock opens itself on load, so its keyboard pass closes it to the pill and reopens it by the chord; the strip is read, not focused; the newsroom Axe.ts parses axe's element copy without style attributes so a strict style-src page sees no violation of the scan's own
+- [Phase 128]: 128-23: the bench criteria reader has one --measures form beside the vitest form, with a closed MEASURES table; a measure outside it in a criterion, record or run is refused (exit 2), a missing judged measure is a MISS, bounds inclusive
+- [Phase 128]: 128-23: plan 24's harness writes run files { scope: { measure: value } }, each scope in one file, names exactly as feed.criteria.json; focus_kept a boolean
+- [Phase 128]: 128-24: the bench feed's live phase starts on POST /api/__bench-live once the backlog is drawn, so a throttled page is measured under the traffic
+- [Phase 128]: 128-24: the harness names a focused row by its record, not aria-rowindex, and starts presses 200 rows down, because capacity eviction at 500 records/s shifts indexes
+- [Phase 128]: 128-24: measured F3 heap_growth_ratio about 3.9 (bound 1.5) and F4 throttled frame p95 100 ms (bound 66.8) are open misses, never retuned bounds
+- [Phase 128]: 128-25: the sightings rail (policiesSeen) keyed each per-frame walk by its newest record's policy and deep-compared every held policy each frame; a weakly keyed stand-in per matched policy fixed the F1 rate_500 and F4 frame misses and 27.7 MB of F3
+- [Phase 128]: 128-25: F3 heap_growth_ratio is a known gap in ADR-QD-251 (the held log doubles within the page's 10,000 capacity, flat at capacity); the owner decides it before the phase closes
+- [Phase 128]: 128-27: owner approval 7's Log policy track is floored by its header (minmax(auto, 0.6fr), header min-width: max-content) so BEH-QD-1078 R6 holds at 720 px; the owner should know the pinned string differs from the approval's text by that floor
+- [Phase 128]: 128-27: every dock button label is sentence case from dockText, the renderer's literal button words included (owner approval 9)
+- [Phase 128]: 128-27: the per-update walks over held entries are removed (record-identity drop stamps, per-entry search text and entry key built once in const WeakMaps, row-reusing pairing, index-first surviving focus); F4 throttled frame p95 16.8 to 33.3 ms, F6 passes, F3 stays the known gap
+- [Phase 128]: 128-27: visual-only minors the example pages cannot produce (L-19, L-45, L-46, L-47, L-79) are recorded with the tests that hold each rule
+- [Phase 128]: 128-27 part E: the second review pass's findings are ledger rows L-125 to L-139; every WARNING (and L-122 reopened) is fixed with a test; NEW-18 is recorded because one wrapping actions row would change the pre-phase pin InspectorViews.test.ts:225-226 (reported to the owner); the side dock's gutter is 4 px, not the review's 12 px, so W-280 keeps the matrix's whole column
+- [Phase 128]: 128-28: the devtools website pages document the server preset option by option (default and why) with one compiled call carrying every option; ledger L-34 closed, L-96's website half left to 128-29
+- [Phase 128]: 128-29: the CLI website page's flags are checked against packages/cli/src's command tree, since spec/overview.md's Commands table names commands only; website examples set QADI_TOKEN with read -rs and export, never as a command-line assignment
+- [Phase 128]: 128-30: CCR-QD-617 reconciles spec/devtools-spec and BEH 36/37 claim by claim (146 ledger rows, 34 corrected); the draft documents' (draft) revisions are bumped by hand because spec-revise.mjs cannot read them
+- [Phase 128]: 128-31: CCR-QD-618 (ccr-reconcile-b): BEH 28's first half read claim by claim, 101 claims (57 true, 40 corrected, 4 historical), no code defect; plan 32 appends from C-248
+- [Phase 128]: 128-32: CCR-QD-619; BEH 28 second half reconciled (139 rows C-248 to C-386, 74 corrected); BEH-QD-465 and 700 also count the commands store (twenty-six stores, fifteen configure steps, thirty-three bounds rows)
+- [Phase 128]: 128-33: CCR-QD-620 reconciles BEH 38 and BEH 39 (86 claims, 21 corrected); a quote that only abbreviates shipped words is true, one that drops a cue or a counted case is corrected
+- [Phase 128]: CCR-QD-621 (plan 34): BEH-QD-1047's every-refusal-names-a-fix rule is kept; the three shipped refusals that name none are an As built note and a reported gap
+- [Phase 128]: 128-35: CCR-QD-622 reconciles ADR-QD-239 to ADR-QD-246 (C-548 to C-668); a record whose dated notes stop short of the code gets one more dated as-built note
+- [Phase 128]: CCR-QD-623: ADR-QD-247 to ADR-QD-251 reconciled (174 ledger rows C-669 to C-842: 129 true, 30 corrected, 15 historical); the records now state the redis probe, the floor skip and the island sentinel as the code does them
+- [Phase 128]: 128-37: CCR-QD-625 covers the DoD rows 16 and 17, AGENTS.md 13b, traceability and README edits; the @qadi/devtools changeset is minor and states the dockText.diff.unavailable.full removal; no changeset for other packages (only devtools and devtools-ui touched src)
+- [Phase 128]: 128-40: Stryker run at --concurrency 6 to match the six-worker vitest cap; page-pause spec reads the polite region from a MutationObserver history (owner-visible: reading changed, expected sentence did not)
 
 ### Pending Todos
 
@@ -1933,14 +2626,14 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - [Phase 116] The full `pnpm check` (mutation) ran on 2ab4e821, before the five review-fix commits; `check:pr` is green after them. Mutation re-ran green in Phase 117's full gate (b6cccb8f).
 - [Phase 117] `@qadi/http`'s `decisionsRoute(catalog, options?)` at `POST /__decide`: session subject only (`enforceSubject`), `private, no-store` + `Vary: Cookie` on every status, 256 KiB `MaxBodySize` cap → typed `TooLarge` (core's sixth `DecisionsRefusal`). Review: 2 iterations, WR-01..03 fixed (fixed 500 log line, `qadi.key_refusal` annotation, narrowed log wording) plus a `durationMillis` test flake (54e74378); IN-01 (empty body arrives `null`), IN-02 (no Content-Type check, hard-coded `Vary`), IN-03 (500 log names no failing part) open. Full `pnpm check` green on b6cccb8f (mutation 98.68/98.71); security 13/13; validation compliant; verification 4/4. ADR-QD-229, CCR-QD-510, BEH-QD-888.
 - ~~[Phase 117] Owner item open: `packages/http/test/RequestEnforcement.test.ts`'s pinned caller table does not list `decisionsRoute`; adding it changes a pre-existing expectation, so it waits for the owner.~~ closed by `64d2c64f` before the v1.15 audit
-- ~~[Phase 118] Review info open (118-REVIEW.md, none a defect, all fail closed): IN-03 the grouped-resolver key `subject|policy` is ambiguous if either holds `|` and completion compares the reply with the first entry's subject only; IN-05 stale Stryker header in `stryker.effect-ui.mjs` (batcher cites BEH-QD-892, is 891); IN-06 a throwing `onSeedSuperseded` is swallowed with no log line. IN-01/02/04 documented or accepted; AR-118-01 (`RecheckOnAdoption` must be placed) accepted.~~ IN-03, IN-05 and IN-06 fixed by 119.1-04; AR-118-01 stays accepted (D-13a)
+- ~~[Phase 118] Review info open (118-REVIEW.md, a defect, all fail closed): IN-03 the grouped-resolver key `subject|policy` is ambiguous if either holds `|` and completion compares the reply with the first entry's subject only; IN-05 stale Stryker header in `stryker.effect-ui.mjs` (batcher cites BEH-QD-892, is 891); IN-06 a throwing `onSeedSuperseded` is swallowed with no log line. IN-01/02/04 documented or accepted; AR-118-01 (`RecheckOnAdoption` must be placed) accepted.~~ IN-03, IN-05 and IN-06 fixed by 119.1-04; AR-118-01 stays accepted (D-13a)
 - [Phase 102] Port request keys walk host values with no budget: a proxied array claiming length 2^32−1 aborts the process (V8 OOM). Pre-existing; owner decided 2026-11-28 to add it to v1.13 as Phase 108.
 - [Phase 102] The snapshot key's cost was not re-measured after plan 10's encoder restructure; the owner accepted Run 3's measured cost (ADR-QD-216 Rev 1.1).
 - ~~[Phase 104] Pre-existing: a test title outside the phase still carries a planning id, `(D-04)` in `packages/react/test/GateWriter.useGates.test.tsx:146` (added 2026-11-09); for the milestone audit.~~ fixed by 119.1-09 with 76 more titles; gated by `[no-planning-id]` (119.1-10)
 - [Phase 102] Review (102-REVIEW-DISPOSITION.md): 0 critical; WR-01/WR-02 documented (d561c028, 5cc0e8ff); IN-01..04 fixed (0e9f3a8b, 4ecc7b25, f91ca918, c413f992); IN-05 skipped.
 - ~~[CI] The Node 26 matrix leg exceeds the 60-min `timeout-minutes` during mutation on a full `pnpm check` (seen at c807b64 and 127d6fa); release PRs will hit it.~~ stale: `9137a76a` set 240 minutes on 2026-11-13
 - ~~[Phase 119.1] Observation for the owner, not an audit item: the port routes (`/__ports/...`) parse a request body with no content-type check, so they are open to the same cross-site "simple request" that 117 IN-02 closed on the decisions route (seen in 119.1-03; open, not fixed in 119.1).~~ Fixed by 631a15e2 (CCR-QD-517).
-- ~~[Phase 119.1] Code review (119.1-REVIEW-DISPOSITION.md, advisory, all open): WR-01 the `[no-planning-id]` scanner reads no title for `it.for`, `.skipIf/.runIf`, `.fails`, `describe.sequential`, `it.effect.prop`, tagged-template `each`, `bench(`/`suite(` (none used today); WR-02 the example's `build:e2e` writes the same `dist/client` as `build`, so `pnpm start` after `pnpm check` serves the e2e handle (fix: a separate e2e `outDir`); IN-01..04 open. UI review 21/24: publish success has no visible text, disabled-button contrast ~3:1, a Failed gate renders nothing (carried from 119).~~ closed: all six fixed (b4cf0182, 6eb89904, 02c9e78b, bcf41c25, 56e66815; CCR-QD-516)
+- ~~[Phase 119.1] Code review (119.1-REVIEW-DISPOSITION.md, advisory, all open): WR-01 the `[no-planning-id]` scanner reads no title for `it.for`, `.skipIf/.runIf`, `.fails`, `describe.sequential`, `it.effect.prop`, tagged-template `each`, `bench(`/`suite(` (used today); WR-02 the example's `build:e2e` writes the same `dist/client` as `build`, so `pnpm start` after `pnpm check` serves the e2e handle (fix: a separate e2e `outDir`); IN-01..04 open. UI review 21/24: publish success has no visible text, disabled-button contrast ~3:1, a Failed gate renders nothing (carried from 119).~~ closed: all six fixed (b4cf0182, 6eb89904, 02c9e78b, bcf41c25, 56e66815; CCR-QD-516)
 - [Host] `pnpm example` needs sudo on this Fedora host (`playwright install --with-deps`). Route that works: the literal `pnpm check:pr` in a rootless podman Ubuntu Playwright container (`mcr.microsoft.com/playwright:v1.65.0-noble`), or CI.
 - [Host] Run vitest from the repo root with `--project <pkg>`; running inside a package dir fails at collection.
 - `.planning/` is tracked (no `.gitignore` line). `.planning/architecture/` was archived under `.planning/milestones/archive-pre-gsd/` (tracked) by Phase 10 on 2026-11-10.
@@ -1980,12 +2673,12 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - [Phase 52] Characterisation first (sql 47, prisma 21 tests green on the base, byte-identical since); `compilePredicate` RED by import then GREEN; both dialects converted with `.d.ts` hash-identical to the base; gates 935/523. Mutation by D-09a (user): core 0.98148→0.98214, each dialect index.ts fell by exactly its 4 moved shell mutants, all killed in core, survivors unchanged; post-review record identical. Review: 2 iterations, WR-01 (`rules` closed against `identifiers`/`maxInValues`) and 3 info fixed, IN-03 skipped to keep the characterisation evidence byte-identical. D-06a: Prisma counts `compiled` after render.
 - [Phase 62] Review (62-REVIEW.md, 62-REVIEW-FIX.md): 0 critical, 0 warning open; three iterations fixed 4 warnings and 2 info — iteration 1 WR-01 (the in-file directive block never ran), WR-02 (plugin drift ignored other compiler options), WR-03 (the gate walk mirrored tstyche's testFileMatch by hand); iteration 2 WR-01 (pass 2 could not see tsconfig.test.json losing floatingEffect). IN-01..IN-04 open (twin keyed per subject; `pnpm test:tstyche <path>` ignores its path; bare JSON.parse of tstyche.json; CHARACTERISATION path declared twice) plus a wording IN-05; SECURITY 20/20 closed. Orchestrator reverted phase.complete's WX-* ticks twice (cross-cutting, stay Pending until the milestone audit)
 - [Phase 63] Review (63-REVIEW.md, .iter2, .iter3, 63-REVIEW-FIX.md): three iterations, clean at iteration 3. Iteration 1 WR-01 (the DiagnosticsOptions/schedule refusal and the gate Like types were not held by the guard: fixed, 81847868, prose aligned f4398b04), WR-02 (a call written but never run passes the guard: documented as a shortcut limit); iteration 2 WR-01 (that shortcut note wrongly said expect() catches a dead probe: comment fixed, b5310eb7). IN-01..IN-04 open (directive matched by text within the declaration; any type reference counts as a type use; typescript ^7 lets unstable/* move; no timeout on the guard's import or tsgo, run-varying diagnostics label). The 63-05 close scan's set-aside regex missed a multi-line destructured await import: orchestrator approved a scratch-only fix pinned to exactly three loads. Verification 4/4; check:pr green after the fixes. Orchestrator reverted phase.complete's WX-* ticks (cross-cutting, stay Pending until the milestone audit)
-- [Phase 64] `notify` collects what listeners throw and decides by count (none / the value itself / one `AggregateError`, fixed message, nested kept, live Set); RED first on 8f3cb792 (5 store cases + TF25/F30/G48), 9 seam variants as expected; Stryker ExternalStore 29/30→41/42, feeds unchanged. Review (64-REVIEW.md, .iter1, 64-REVIEW-FIX.md): iteration 1 WR-01 (texts missed configure's resized-branch escape: fixed in texts only, 87267447, feed ordering out of scope); iteration 2 0 warnings, IN-01..03 open (DiagnosticsFeed second throw, post-throw feed states unpinned, a capacity-only configure throw leaves the timeline empty). Verification gap (spec/overview.md makeGatesFeed row still said must not throw) closed by the orchestrator in 1a800ebb; check:pr green on 1a800ebb; verification 4/4. LSTN-01..04 Complete; WX-01..07 Pending (phase.complete ticks reverted).
+- [Phase 64] `notify` collects what listeners throw and decides by count (/ the value itself / one `AggregateError`, fixed message, nested kept, live Set); RED first on 8f3cb792 (5 store cases + TF25/F30/G48), 9 seam variants as expected; Stryker ExternalStore 29/30→41/42, feeds unchanged. Review (64-REVIEW.md, .iter1, 64-REVIEW-FIX.md): iteration 1 WR-01 (texts missed configure's resized-branch escape: fixed in texts only, 87267447, feed ordering out of scope); iteration 2 0 warnings, IN-01..03 open (DiagnosticsFeed second throw, post-throw feed states unpinned, a capacity-only configure throw leaves the timeline empty). Verification gap (spec/overview.md makeGatesFeed row still said must not throw) closed by the orchestrator in 1a800ebb; check:pr green on 1a800ebb; verification 4/4. LSTN-01..04 Complete; WX-01..07 Pending (phase.complete ticks reverted).
 - [Phase 65] `Admitted` has a private constructor and a `declare private readonly nominal: never` member; `admit` is its static method, exported as `admit` (call sites unchanged); `SUPPLIED` reads the one MatcherContext `admit` builds, so resource and action are each read once (policy/maxDepth/subject still read more than once, out of scope, flagged). RED first on d1ac1df0 (two pins TS2578, E7–E9); pin form is a reason-bearing @ts-expect-error (one expression cannot carry toRaiseError too), codes TS2673/TS2741 checked by the committed pin-codes.mjs. Stryker Admission 18/18→20/20, Walk/Predicate unchanged; bench 35 workloads 0 slower (worst +1.6%/10%). Review: WR-01 (read-once overclaim) and IN-01 fixed in comments/spec text only (a23dacf1, c0be0db8; token-identical code), IN-02/IN-03 open for the audit. Verification gap (CCR-QD-456 cited pre-fix revisions) closed in b56f32c0; check:pr green on cc7fdc37; verification 5/5. ADMT-01..04 Complete; WX-01..07 Pending (phase.complete ticks reverted).
 - [Phase 66] The `ignore` projection takes `Object.keys`, filters by the declared set and copies each kept value once (`Object.fromEntries`); `envelopeKeysOf` reads `_tag` only for a schema that flattens to more than one member (then twice), a one-member schema reads a declared `_tag` once as a kept value; an undeclared accessor is never invoked under `ignore`. `refuse`/`unwalked` (`walked()`, `exceedsJsonDepth`) still read own getters (owner kept scope); INV-QD-097 and decodeStoredRecord's never-throws scoped to JSON input. RED first on 48921088 (8 of 127: U22–U25, R15, R16, S16, S17); hydration keeps refuse, pinned by UntrustedSeams H1. Stryker UntrustedDecode 41/43→44/46, EnvelopeKeys 58/58→57/57, SinkCodec 123/127 unchanged; static run 46/48 and 66/66. Bench (parameterised Phase 59 copy, fixed 5% band + geomean ≤ +2%, median of per-run minima): 6 workloads 0 slower, geomean −2.13%, worst +3.5%, on a heavily loaded host. Review: WR-01 (INV-QD-097 self-contradiction) + IN-01/04/05/06 fixed (spec text, comments, test-helper rename; code tokens unchanged); IN-02/IN-03 open for the audit. check:pr green on 678fb6d3; verification 8/8. DECL-01..04 Complete; WX-01..07 Pending. Audit notes: 66-04/66-05 each shipped a verify with a sort/regex slip (worked around in scratch); UntrustedDecoderOptions doc says _tag selects the member without the more-than-one-member qualifier.
 - [Phase 67] Eviction is `Chunk.splitAt(insertionOrder, size - capacity)` + `HashMap.removeMany` (no loop, no `Option`, no impossible branch); the claim dispatch is a closed arm table indexed directly by the tag the claim step wrote (`Claim` union, `answerHit`/`answerJoined`/`answerOwned`), claim step's `Effect.sync` byte-identical (I5). Chosen by the owner's fixed rule: Match failed (miss +7.2%, capacity-bound +7.7%, geomean +1.87%, base spreads 6–15%), table passed (geomean −4.15%, load 10→16); one run per candidate, noise stated in house-rules-evidence §2. Bench of record (eviction + table): 5 workloads 0 slower, geomean −2.51%, under the owner's quiet-host rule (2026-11-21). Race test: per budget until both sides + 3, cap 512, 196→104 iterations, RED with hit check split (kWalks 2). Stryker DecisionCache 42/43→38/38, SharedComputation 70/71→71/71, Lifecycle 42/42; both named survivors gone. Review WR-01 (scorer dirty tree) + IN-03/04 fixed; IN-01 (stale capacity-test comments), IN-02 (owner-kept oneSided), iter-2 IN-03 (refuseDirty call sites untested) for the audit. check:pr green on 76332d92; verification 6/6. MUTE-01..04 Complete; WX Pending.
-- [Phase 68] Absorbed every open item (owner 2026-11-21): OI-01..29, 25 fixed + 4 recorded (CCR-QD-459), plus HYGN-01..06. Code: `TimelineFeed.configure` is `try { push() } finally { readSource }` (a capacity change's publish stops no read; residue — a status listener's throw on the read's `Reading` replaces the timeline listener's — stated in every text, pinned by TF29 and rethrow-gate); `admit` reads policy/maxDepth/subject once. Bench of record on the new shared harness (`scripts/bench/`, alternating arm order): 35 workloads 0 slower, geomean +0.01%, worst +4.7% (field-heavy anyOf of 8), run after 68-06..09 by the owner's reorder (host busy 30 min). Stryker: no score fell; DiagnosticsFeed 72/73→73/73, TimelineFeed 49/49→50/50. Gate scripts: spec-revise keeps its first argument, test:tstyche file filters, house-style JSONC + duplicate pin row, packed-install guard reads the run and bounds every execFileSync child. One `@qadi/devtools` patch changeset. Review: 3 warnings fixed (killed-child cause, timeout text narrowed to execFileSync, analyzer label checks), 4 Info carried. Sweep: 62–67 re-verified twice (after the phase, after the review fixes), `redo: none`. check:pr green twice; verification 7/7. HYGN-01..07 Complete; WX Pending.
-- [Phase 68.1] Fixed the audit's six fixable debt items (DEBT-01..05 here; DEBT-06 = Nyquist runs after close). `ab.sh` refuses a round count that is odd or below 4; `analyze.mjs` exits 0 pass / 1 fail / 2 refused and its self-test is `pnpm check` step 26; corrected copies `68.1-stale.mjs` (renames, deletions, dotfile/.changeset/.github/root paths) and `68.1-compare.mjs` (parse-tree walk keeping types, ASI structure, JSX text under the compiler's rule and comment-borne directives), Phase 68's own scripts unedited; gate 14's probe-guard parse runs in `scripts/lib/probe-guard-parse.mjs` under `CHILD_TIMEOUT_MS` (the TS server a killed child started may outlive it, stated). ADR-QD-033 Rev 1.6, CCR-QD-460 (only id used). Ten Phase 68 verdicts re-run four times, none flipped. Review: 3 iterations, 10 warnings fixed, IN-01..06 Info. Phases 62–68 re-verified twice, both staleness scripts `redo: none`. check:pr green twice (final on cd7cd3a1); verification 9/9. No packages/*/src change, no changeset. Commit 0378aad7 lacks the trailer (history, not rewritten).
+- [Phase 68] Absorbed every open item (owner 2026-11-21): OI-01..29, 25 fixed + 4 recorded (CCR-QD-459), plus HYGN-01..06. Code: `TimelineFeed.configure` is `try { push() } finally { readSource }` (a capacity change's publish stops no read; residue — a status listener's throw on the read's `Reading` replaces the timeline listener's — stated in every text, pinned by TF29 and rethrow-gate); `admit` reads policy/maxDepth/subject once. Bench of record on the new shared harness (`scripts/bench/`, alternating arm order): 35 workloads 0 slower, geomean +0.01%, worst +4.7% (field-heavy anyOf of 8), run after 68-06..09 by the owner's reorder (host busy 30 min). Stryker: no score fell; DiagnosticsFeed 72/73→73/73, TimelineFeed 49/49→50/50. Gate scripts: spec-revise keeps its first argument, test:tstyche file filters, house-style JSONC + duplicate pin row, packed-install guard reads the run and bounds every execFileSync child. One `@qadi/devtools` patch changeset. Review: 3 warnings fixed (killed-child cause, timeout text narrowed to execFileSync, analyzer label checks), 4 Info carried. Sweep: 62–67 re-verified twice (after the phase, after the review fixes), `redo: `. check:pr green twice; verification 7/7. HYGN-01..07 Complete; WX Pending.
+- [Phase 68.1] Fixed the audit's six fixable debt items (DEBT-01..05 here; DEBT-06 = Nyquist runs after close). `ab.sh` refuses a round count that is odd or below 4; `analyze.mjs` exits 0 pass / 1 fail / 2 refused and its self-test is `pnpm check` step 26; corrected copies `68.1-stale.mjs` (renames, deletions, dotfile/.changeset/.github/root paths) and `68.1-compare.mjs` (parse-tree walk keeping types, ASI structure, JSX text under the compiler's rule and comment-borne directives), Phase 68's own scripts unedited; gate 14's probe-guard parse runs in `scripts/lib/probe-guard-parse.mjs` under `CHILD_TIMEOUT_MS` (the TS server a killed child started may outlive it, stated). ADR-QD-033 Rev 1.6, CCR-QD-460 (only id used). Ten Phase 68 verdicts re-run four times, flipped. Review: 3 iterations, 10 warnings fixed, IN-01..06 Info. Phases 62–68 re-verified twice, both staleness scripts `redo: `. check:pr green twice (final on cd7cd3a1); verification 9/9. No packages/*/src change, no changeset. Commit 0378aad7 lacks the trailer (history, not rewritten).
 - [v1.2] Phases 21, 22 and 23 report `verification.status: stale` (later phases touched covered files); re-run their verification gates (/gsd-execute-phase 21|22|23 resumes at the gates) after Phase 29, before the milestone audit. **Resolved 2026-11-12:** all three re-verified `passed` at HEAD.
 - [Phase 22] `phase.complete` cannot match REQUIREMENTS.md's grouped traceability table (one row per phase listing several IDs), so v1.2 rows stay `Pending`; update them by hand or reshape the table. **Resolved 2026-11-12:** rows updated by hand (now archived in `milestones/v1.2-REQUIREMENTS.md`).
 
@@ -1993,7 +2686,7 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - [Phase 81] Review (81-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations fixed 13 findings (iteration 1: README record-path claim, vacuous lens row, package-private dock model in the README, nested `AggregateError` wording, three info; iteration 2: spec records restated for DL1..DL20 and TF37, BEH-QD-656 gains the record/sample-throw requirement; iteration 3: direct pins in `TimelineFeed.listeners.test.ts` LF1..LF3, amendment banner). `pnpm check:pr` and `pnpm spec:package` green after the fixes at daf7cd45; mutation compare exit 0 (no src change since the close). Note: `TimelineFeed.configure` re-reads a source a nested `configure` already read (TF37 pins two reads; dedup makes it harmless) — recorded, not changed. The pinned check refused a TF38 addition; the direct pins went into a new file instead. `phase.complete` warnings about `spec/decisions/1xx-...md` are false positives (abbreviated paths; the files exist).
 - [Phase 82] Review (82-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations fixed 7 findings (iteration 1: BEH-QD-749/ADR claim that the reveal's first frame reads a subject changed while hidden corrected to the one-frame read and pinned in LT6, LT16/LT17 pin the committed re-seed, LT12 drives real pressure across the hide, `leaseRef` typed `RegistryLease`, the re-seed moved into a `finally` after `reset()` with LT18, LT14 made to depend on the release; iteration 2: LT18 hears the timer's throw through a cast-free `setTimeout` wrapper instead of swapping process listeners; iteration 3 clean). Mutation re-close: react 148/150 (QuestionBook.ts:109 now killed), lease 28/28, compare exit 0; `pnpm check:pr` and `pnpm spec:package` green at 4ec88995. Validation 12/12, security 29/29 (2 low accepted), verification passed 5/5. `phase.complete` warnings name a scratch test file, a command and $TMPDIR outputs a SUMMARY mentions; not missing artifacts.
 - [Phase 83] Review (83-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations, 7 findings: 5 fixed (WR-01 the four-field pin read the folded reading, now the raw sample; WR-02 nothing pinned that a superseded sample leaves `sampled` false, now SR1 in `DiagnosticsFeed.superseded.test.ts`, seen as the only failure with `sampled = true` above the guard; WR-03 the `DockModel.reading` doc; IN-01 the changeset/upgrade pointer to the questions store; IN-04 wraps), 2 declined (IN-02 the held characterisation header; IN-03 a behaviour change against FC11/MR2). The fixer's request to loosen `83-pinned-check.mjs` was refused by the classifier and not re-done by the orchestrator. Mutation re-taken (59/59, 32/32, 65/65), check:pr and spec:package green at 13763f9f; a missing trailer on the review-report commit fixed by rebuilding 12 local commits with `git commit-tree` and remapping cited hashes. Validate 11/11, secure 27/27 (2 low accepted), verify 4/4.
-- [Phase 84] Review (84-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations, 8 findings, all fixed (WR-01 BEH-QD-756 claimed three pinned refusals with one pinned, now pinned; WR-02/WR-03 the records named a "lens group" of `stryker.devtools.mjs`, now the real mutate glob; IN-01..IN-03 iteration 1 wraps, the `Configurable` doc and a `.ts` generic comma; iteration 2 IN-01 the type-test header and IN-02 the property-not-method choice, now pinned by a fourth refusal seen failing under a method signature). The ledger dropped the two iteration-1 IN ids reused in iteration 2; they are recorded in its "Findings dropped by id reuse" section. `LensSession.ts` unchanged since the close (47/47), check:pr and spec:package green at ce02fbc7 after the fixes. Validate 16/16, secure 31/31 (none accepted), verify 5/5.
+- [Phase 84] Review (84-REVIEW-DISPOSITION.md): 0 critical, 0 open; three iterations, 8 findings, all fixed (WR-01 BEH-QD-756 claimed three pinned refusals with one pinned, now pinned; WR-02/WR-03 the records named a "lens group" of `stryker.devtools.mjs`, now the real mutate glob; IN-01..IN-03 iteration 1 wraps, the `Configurable` doc and a `.ts` generic comma; iteration 2 IN-01 the type-test header and IN-02 the property-not-method choice, now pinned by a fourth refusal seen failing under a method signature). The ledger dropped the two iteration-1 IN ids reused in iteration 2; they are recorded in its "Findings dropped by id reuse" section. `LensSession.ts` unchanged since the close (47/47), check:pr and spec:package green at ce02fbc7 after the fixes. Validate 16/16, secure 31/31 (accepted), verify 5/5.
 - [Phase 85] Review (85-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01 (optional `hydration` prop, fallback reached by tests only) and IN-02 ("1 dehydrated entry have", "All 1 reasons" wording, predates the phase) deferred with reasons. Verification passed 7/7; VALIDATION validated; SECURITY 22/22 closed. `phase.complete` ticks WX-01..07 on every phase close: return them to Pending until the wave ends.
 - [Phase 86] Review (86-REVIEW-DISPOSITION.md): 0 critical, 0 warning; IN-01, IN-03, IN-04, IN-05 fixed in e435ee33 (owner interface doc, provider comment, test defer honours an in-batch cancel, refresh edge scoped in the changeset and owner header); IN-02 (`RegistryLease.ts` header names the provider) deferred, the file held byte for byte. Verification passed 9/9; VALIDATION validated; SECURITY 24/24 closed; `check:pr` green on f51b72b5. `phase.complete` left PREG-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
 - [Phase 92] Review (92-REVIEW-DISPOSITION.md): 0 critical, 0 open; one fix round, 4 findings fixed (WR-01 the records said the fold decides supplied-wins, now `joinQuestions`' own branch, bec99a42; WR-02 "cannot be written" restated as a fresh-literal refusal plus a runtime row pinning a forged `Failed`, 9acde650; IN-01 two titles renamed with a `renamed` fate in `92-check.mjs rows`, 82380447; IN-02 the `JoinSources` comment, 301bfc16); re-review clean. `phase.complete` marked the cross-cutting WX-01..07 complete with the first phase; reset to Pending by hand (79bffcd7), and a plan-14 executor's premature marks were reverted (25541118). v1.11's squash merge means earlier phases' history-reading checks cannot run from this branch (92-04); keep the local `arch-wave-16` branch, which the pinned rows read.
@@ -2001,6 +2694,16 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - [Phase 94] Review (94-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 13 findings, 12 fixed, 1 skipped by design (every commit held to its explanation). WR-01 moved the codec record's one-writer/one-reader rule into the merge gate as `AUDIT_ROW_RECORD_BUDGET`, later read from the syntax tree (35136fa7, 631c252a); WR-02 pinned the `qadi.audit.encodeAuditEntry` span name (027b5d31). Regression at 70fd1459: `pnpm check:pr` 18/19 green (7029 tests), `94-check.mjs close` 53; verification passed 5/5; security 31/31 closed; validation nyquist-compliant.
 - [Phase 96] Review (96-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds, the last clean; 7 findings, 6 fixed, 1 skipped (an `it.each` table would rename ledgered titles). WR-01 gave the `react-free-write-side` rule a standing self-test, a backtick specifier and an empty-list refusal (7413bc20); f7f99757 pinned its `raw` flag and file list and read a comment before the specifier; f1e9f853 rewrapped two doc comments and dropped two implied type assertions. After the loop the records judge reads the deciding field, not the section (1e1918c3, plant 7 seen failing), the review fix's madge line came from a clone of its own sha (b5acb56b), and mutation and coverage re-taken equal the close (f5aec1b1). Verification passed 7/7; security 39/39 closed; validation compliant.
 - [Phase 97] Review (97-REVIEW-DISPOSITION.md): 0 critical, 0 open; three rounds (the --auto cap), 12 findings, 9 fixed, 1 partial, 2 skipped (a locked agreement-test header; an `AGENTS.md` paragraph split that would add a second line). WR-01 made the `signature-row-leaf` rule read the whole file (38682429), then the syntax tree through `scripts/lib/signature-leaf-scan.mjs` (429ec612) and triple-slash references (9e7b607c); 32715840 pinned the verdict table's type exactly. After the loop two phase judges were corrected through a table row (776474cb: a bare root file in the commit table, and D-09's one barrel type line), the review fixes' madge lines came from clones of their own shas (d6b291ba), and mutation and coverage re-taken equal the close (6efda868). Regression at 06852de3: `pnpm check:pr` exit 0 (7074 + 568 + 43 tests, 946 exports), `97-check.mjs close` 59, earlier checks 121; verification passed 5/5; security 26/26 closed; validation compliant. `phase.complete` left SROW-05 unticked (ticked by hand) and ticked WX-01..07 (returned to Pending).
+- [Phase 122] Five Chromium-only items await human verification (122-VERIFICATION.md): plan 18's eviction focus and id ellipsis; plan 13's flash, reduced-motion and forced-colours rendering; the lens halo over varied host colours; a real screen-reader pass; WR-65's server-time baseline edge cases (a call in the baseline's millisecond reads as already there; calls between connect and the first reading fall into the baseline).
+- [Phase 122] `vitest run` from inside a package directory fails at collection (IN-40: 46 of 78 `@qadi/devtools-ui` files, `Cannot read properties of undefined (reading 'config')`); ten other packages share the script. Use the root `--project <pkg>` route.
+- [Phase 122] UI polish follow-ups (IN-09): forced-colours rules for the selected row, `aria-pressed` fill, tab underline, verdict tag fills and strip dots; the decorative `.qd-strip-dot--absent` colour; hover states for `.qd-tab` and `.qd-row--body`.
+- [Phase 122] `scripts/check-dod-table.mjs` cannot catch a paragraph that names both the right and the wrong step, nor a step range.
+- [Phase 123] Review closed: 0 critical, 4 warnings and 10 info all fixed over two iterations (18 commits); regression at 7b092ec05: every `pnpm check` step exit 0, nine mutation runs 92.02–98.97; verification passed 5/5; security 52/52 closed; validation compliant; UI review 20/24 (raw `16px` pill inset, 10-frame focus cap, for Phase 128).
+- [Phase 123] IN-10 has no dedicated test; the plain-page example builds its gate registry in every build mode (its production globals check passes).
+- [Phase 124 transition]: Why not, verified remedies behind a guarded `/__remedies` route (default read AND remedies, ADR-QD-246 rev 1.5), the Trace and Sequence views, Changes between two log points, Effect UI time travel per recorded root, and `dockText` in `@qadi/devtools`
+- [Phase 124] Review closed: 1 critical, 23 warnings, 22 info; 45 fixed in three fixer passes, IN-03 no change (necessity); owner rounds H to M approved six pre-phase expectation changes; regression at 8e2517aeb's parent d6d991181: every `pnpm check` step exit 0, nine mutation runs 92.19–98.97; verification 7/7, owner validation passed (Sequence view with port calls, 280 px lens popover and calibration-refusal title not checked by eye); security 50/50 closed; validation compliant; UI review 17/24, its nine fixes applied.
+- [Phase 124] Commit 7627a54e5 does not compile on its own (the helper lands in the next commit); the Next e2e in `pnpm check` runs on the committed ports 3211/3212, so run the gate only while the owner's tunnel is down.
+- 128-13: Access matrix states unscanned until the owner approves new matrix cell names (MT14): gridcell names omit the visible DENY/ERROR word (WCAG 2.5.3)
 
 ### Roadmap Evolution
 
@@ -2014,6 +2717,7 @@ Last activity: 2026-12-04 -- Milestone v1.15 shipped as PR #175
 - v1.13 roadmap created 2026-11-27: Phases 100-107, one per audit finding (F4, F1, F2, F3, F7, F5, F6, F8), serial in that order; 43 of 43 requirements mapped (35 phase-specific, 8 cross-cutting AX-01 to AX-08 on every phase); runs in parallel with v1.12 in the `audit-fixes` worktree
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
 - Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
+- v1.16 roadmap created 2026-12-04: Phases 120-128 (owner-approved, one milestone, numeric order); 63 of 63 requirements mapped (DVDATA-07 to Phase 121, not 120: two of its four loss stages need 121's batching and bounded stores); spike flags on 122 (renderer, pre-registered criteria, React-island fallback) and 125 (replay source); threat models before planning 120, 126 and 127; DVDATA-01's reason-leak fix ships first as its own PR off `main`, Phase 120 verifies it and keeps its pins; 123's server half needs only 120 and 121
 
 ## Deferred Items
 
@@ -2031,13 +2735,27 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 | stale_verification (resolved) | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digests went stale through later v1.13 phases; all seven re-verified at `f45e938a`, passed | v1.13, 2026-11-29 |
 | closed: holds by design | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221); no runtime-neutral fix, claim tightened (CCR-QD-520) | v1.13, 2026-11-29; closed 2026-12-04 |
 
+Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_type: override_closeout; each item already resolved, the final regression at `d9b1c5339` green):
+
+| Category | Phase | Item | Acknowledged |
+|----------|-------|------|--------------|
+| deferred_items | 123 | ADR-QD-245 named gates 13 and 14 without their scripts (resolved in 102f410a2) | v1.16, 2026-12-17 |
+| deferred_items | 126 | `spec/traceability.md` named the deleted `RemediesGrant.test.ts` (resolved; `spec:verify:strict` 21/0) | v1.16, 2026-12-17 |
+| deferred_items | 126 | `surface.tst.ts` pins of `MatrixSession`/`WhoCanSession` members (resolved; `test:tstyche` green) | v1.16, 2026-12-17 |
+| deferred_items | 126 | Plain-page production axe (Simulator) and 320 px Access overflow (resolved in d80b52037 and the axe-by-position decision) | v1.16, 2026-12-17 |
+| deferred_items | 126 | Follow-up record of the same two fixes | v1.16, 2026-12-17 |
+| deferred_items | 127 | Gate 11 drift in ADR-QD-249/250 (resolved in 5d307b95f) | v1.16, 2026-12-17 |
+| deferred_items | 127 | `Source.tst.ts` pin missing `onRetry` (resolved under standing approval 8) | v1.16, 2026-12-17 |
+| deferred_items | 127 | Gate 14 check 3l refused effect's own `./Redis.js` (resolved: the check judges package names) | v1.16, 2026-12-17 |
+
 ## Session Continuity
 
-Last session: 2026-12-04T05:18:27.000Z
-Stopped at: Phase QD-119.1 complete — milestone v1.15 ready to audit and complete
+Last session: 2026-12-16T14:57:00.640Z
+Stopped at: Phase 128 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps
+
 
 
 

@@ -25,12 +25,28 @@ import * as TestClock from "effect/testing/TestClock";
 import { currentSubjectLayer, Decided, evaluate, evaluationEnvironment, Failed } from "@qadi/core";
 import type { EvaluationOutcome, EvaluationClock, EvaluationServices, Policy } from "@qadi/core";
 import { evaluationOptionsOf, subjectOf, type SimulationInput } from "./SimulationInput.ts";
-import { portsOf, type SimulationSource } from "./SimulationSource.ts";
+import type { FaultSet, PortFault } from "./PortFaults.ts";
+import { portsOf } from "./SimulationSource.ts";
+import type { FixtureSource, LiveSource, SimulationSource, SnapshotSource } from "./SimulationSource.ts";
 
-export interface SimulationOptions {
-  readonly source?: SimulationSource;
+/**
+ * What a run is told besides the policy and the input.
+ *
+ * `faults` is one of three members chosen by the source, so a fault that cannot apply is a compile error: `Slow` replays an
+ * answer the dock holds, and a `Live` source holds none (ADR-QD-248, BEH-QD-1031). A caller that holds a source of the
+ * wide `SimulationSource` type can pass none, and one that wants faults under it checks `applyFaults` first, as the matrix
+ * and who-can do.
+ */
+export type SimulationOptions = {
   readonly clock?: EvaluationClock;
-}
+} & (
+  | { readonly source?: FixtureSource | SnapshotSource; readonly faults?: FaultSet }
+  | {
+      readonly source: LiveSource;
+      readonly faults?: FaultSet<Exclude<PortFault, { readonly _tag: "Slow" }>>;
+    }
+  | { readonly source?: SimulationSource; readonly faults?: undefined }
+);
 
 /**
  * Runs one policy against one imagined subject.
@@ -60,7 +76,7 @@ export const simulate = (
  *
  * Exported so a test can prove the seal rather than trust it, and so a caller
  * running several simulations under one scope can see exactly what they get.
- * It asks core's environment for `shadow: "sinkAndCache"`, because a simulated
+ * It asks core's environment for `shadow: "sealed"`, because a simulated
  * decision must never reach a real sink or cache (INV-QD-042, ADR-QD-146).
  */
 export const simulationLayer = (
@@ -72,10 +88,10 @@ export const simulationLayer = (
     // being simulated, so taking it from anywhere else would defeat the screen.
     currentSubjectLayer(subjectOf(input.subject)),
     evaluationEnvironment({
-      ports: portsOf(options?.source, input),
+      ports: portsOf(options?.source, input, options?.faults),
       idPrefix: "sim",
       clock: clockLayer(options?.clock ?? "live"),
-      shadow: "sinkAndCache",
+      shadow: "sealed",
     }),
   );
 
@@ -85,7 +101,8 @@ export const simulationLayer = (
  * `Layer.empty` under `live`: the runtime's own `Clock` is already correct, and
  * providing a second one would only be a way to get it wrong. Annotated with what
  * the evaluation environment asks of a clock, which provides nothing the
- * evaluation requires by type.
+ * evaluation requires by type. Exported for the matrix, which builds the same
+ * environment (ADR-QD-248); out of the barrel, so package-private.
  */
-const clockLayer = (clock: EvaluationClock): Layer.Layer<never> =>
+export const clockLayer = (clock: EvaluationClock): Layer.Layer<never> =>
   clock === "deterministic" ? TestClock.layer() : Layer.empty;

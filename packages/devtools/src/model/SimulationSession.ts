@@ -42,11 +42,15 @@
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
+import * as HashMap from "effect/HashMap";
+import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
-import type { EvaluationOutcome, EvaluationClock, Policy } from "@qadi/core";
+import type { EvaluationOutcome, EvaluationClock, Policy, Resource } from "@qadi/core";
 import { makeExternalStore } from "./ExternalStore.ts";
 import type { CapturedAnswers } from "./Capture.ts";
+import { subjectOf as candidateSubject } from "./Candidates.ts";
+import type { CandidateSubject } from "./Candidates.ts";
 import type { PolicySighting } from "./Catalogue.ts";
 import { readOutcome, type RecordOutcome } from "./Inspect.ts";
 import { baselineDiff, type Baseline } from "./Replay.ts";
@@ -63,7 +67,10 @@ import {
   withSightings,
 } from "./SeededChoice.ts";
 import type { PolicyChoice, PolicyMenu, SeededChoice } from "./SeededChoice.ts";
+import { NO_FAULTS } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import { simulate } from "./Simulation.ts";
+import type { SimulationOptions } from "./Simulation.ts";
 import { makeStatedRun } from "./StatedRun.ts";
 import type { RunLive } from "./StatedRun.ts";
 import type { ChipAdded, FieldView, SimulationField } from "./SimulationFields.ts";
@@ -72,12 +79,17 @@ import { actionOf, decodeResource, encodeResource, withAction, withResource } fr
 import type { EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts";
 import {
   describeSource,
+  faultRefusalOf,
   prepareSource,
+  type PreparedSource,
   type ReadySource,
   type SourceChoice,
+  type SourceDescription,
+  type SimulationSource,
   type SourceOption,
   type SourceRefusal,
 } from "./SimulationSource.ts";
+import { entryKey } from "./Timeline.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 import { sweepPlan, whatIf, type SweepPlan, type WhatIfReport } from "./WhatIf.ts";
 
@@ -88,6 +100,8 @@ export interface SimulationQuestion {
   /** The replayed row the policy came from, when it came from one. */
   readonly seed: TimelineEntry | undefined;
   readonly source: SourceChoice;
+  /** The port faults the run was asked under, so a faulted answer is never read as a real one (BEH-QD-1032). */
+  readonly faults: FaultSet;
 }
 
 export type RunState =
@@ -147,6 +161,8 @@ export interface SimulationSnapshot {
   readonly resourceText: ResourceText;
   readonly policyMenu: PolicyMenu;
   readonly sourceChoice: SourceChoice;
+  /** The port faults armed now, which the next run is asked under. */
+  readonly faults: FaultSet;
   readonly options: ReadonlyArray<SourceOption>;
   /** Why the chosen source cannot be honoured, when it cannot. */
   readonly refusal: SourceRefusal | undefined;
@@ -158,7 +174,7 @@ export interface SimulationSnapshot {
   readonly cost: SweepCost;
   readonly run: RunState;
   /**
-   * True when the form, the policy or the seed moved since the shown result ran.
+   * True when the form, the policy, the seed or the armed faults moved since the shown result ran.
    *
    * The policy and seed checks (no policy, another policy, another seed) state
    * BEH-QD-322's rule where it is read, not because one can hold while a run is
@@ -207,8 +223,43 @@ export interface SimulationSession {
    * apart by which command is called, never by comparing entries (ARCH-63).
    */
   readonly replay: (entry: TimelineEntry) => void;
+  /**
+   * Fills the form with the question of one matrix or who-can cell: its policy and source are chosen, the subject is the
+   * candidate's (a role's candidate holds that role and what it flattens to, a typed or directory subject its own) and the
+   * action and resource are its own, in one update.
+   *
+   * Nothing runs: a run held before is dropped, and the Simulator's own `run` is the only command that evaluates
+   * (BEH-QD-1025). Every part of the form but those four starts empty, because the cell never said what the ports held.
+   * A cell measured on a snapshot hands over that snapshot's answers (`capture`).
+   */
+  readonly seedFrom: (seed: {
+    readonly policy: Policy;
+    readonly candidate: CandidateSubject;
+    readonly action: string;
+    readonly resource: Resource;
+    readonly source: SourceChoice;
+    /**
+     * The answers the cell was measured on, when its source was `Snapshot`: the Simulator adopts them as its own capture, so a
+     * re-run under `Snapshot` answers from the snapshot the cell read and never from another (WR-A-04). Absent, the Simulator
+     * keeps its own capture, which for a source other than `Snapshot` is the right thing to keep.
+     */
+    readonly capture?: CapturedAnswers | undefined;
+  }) => void;
   /** The host's resolvers. A different layer drops the capture taken from the old one. */
   readonly setPorts: (ports: EvaluationPortsLayer | undefined) => void;
+  /**
+   * Whether a sweep derives remedies (ADR-QD-246): the model sets it from its `grants` store, so while the
+   * server has not granted remedies a sweep builds none, and the plan and cost state the sweep without them.
+   * A standalone session derives them, as a host's own does. Granting moves the stated plan and nothing else.
+   * Withdrawing also clears a sweep, shown or in flight, because its rows hold remedies the viewer may no longer
+   * see (INV-QD-485); a single run has none and stays, like the choice of a source.
+   */
+  readonly setRemedies: (granted: boolean) => void;
+  /**
+   * The port faults the model holds, which every later run is asked under and records. A change marks a shown result stale
+   * (`stale`) and drops nothing; the same fault set changes nothing.
+   */
+  readonly setFaults: (faults: FaultSet) => void;
   readonly chooseSource: (choice: SourceChoice) => void;
   readonly setClock: (clock: EvaluationClock) => void;
   readonly setPairs: (pairs: boolean) => void;
@@ -243,12 +294,34 @@ export interface SimulationSession {
    * scope. Read the answer from the snapshot.
    */
   readonly run: (kind: RunKind) => void;
+
+  /**
+   * The `entryKey` of the row the form was last seeded from, or nothing while it was seeded from none.
+   *
+   * A read, not a command: the why-not session takes the form's input only for the row the form was
+   * replayed from (ADR-QD-246). It names the row whether or not its policy is still the running one.
+   */
+  readonly seededFrom: () => string | undefined;
+  /**
+   * The source a run would use now, or the reason it cannot be had: what `run` prepares, read without running.
+   *
+   * Each call prepares afresh, so a `Live` source gets a recorder of its own and a run never reuses one.
+   */
+  readonly prepared: () => PreparedSource;
+  /**
+   * The source the Simulator would run against now, as `describeSource` states it: enough to say what a run
+   * would cost (`causesIO`) and why it cannot be had, and building no recorder. A plan reads this on every
+   * keystroke; only a run needs `prepared`.
+   */
+  readonly described: () => SourceDescription;
 }
 
 export interface SimulationSessionInit {
   readonly sightings?: ReadonlyArray<PolicySighting>;
   readonly seed?: TimelineEntry;
   readonly ports?: EvaluationPortsLayer;
+  /** Whether a sweep derives remedies; absent derives them. The dock model starts without them (`setRemedies`). */
+  readonly remedies?: boolean;
 }
 
 const blank: SimulationInput = { subject: { id: "someone" } };
@@ -258,6 +331,27 @@ const resourceTextOf = (input: SimulationInput): ResourceText => {
   return text._tag === "Ok"
     ? { text: text.value, error: undefined }
     : { text: "", error: text.reason };
+};
+
+/**
+ * What `simulate` is told for a prepared source and the armed faults, or why the source cannot take them.
+ *
+ * `faultRefusalOf` words the refusal, so a fault is never dropped to make a run go through. `simulate`'s options refuse `Slow`
+ * under `Live` by type, and what remains of a set that has passed the refusal is read through `filterMap`, which holds the
+ * set unchanged and is what gives it that narrower type.
+ */
+const optionsUnder = (
+  source: SimulationSource,
+  clock: EvaluationClock,
+  armed: FaultSet,
+): Result.Result<SimulationOptions, SourceRefusal> => {
+  const refusal = faultRefusalOf(source, armed);
+  if (refusal !== undefined) return Result.fail(refusal);
+  return Result.succeed(
+    source._tag === "Live"
+      ? { clock, source, faults: HashMap.filterMap(armed, (fault) => (fault._tag === "Slow" ? Result.failVoid : Result.succeed(fault))) }
+      : { clock, source, faults: armed },
+  );
 };
 
 /**
@@ -300,9 +394,13 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
   let sourceChoice: SourceChoice = "Fixtures";
   let clock: EvaluationClock = "live";
   let pairs = false;
+  let remedies = init?.remedies ?? true;
   let ports: EvaluationPortsLayer | undefined = init?.ports;
+  let faults: FaultSet = NO_FAULTS;
   let capture: CapturedAnswers | undefined;
   let run: RunState = { _tag: "Idle" };
+  /** Whether the latest run started was a sweep, which `RunState.Running` does not say. */
+  let sweeping = false;
 
   const build = (): SimulationSnapshot => {
     const policy = policyChoice(choice);
@@ -314,6 +412,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
         ? undefined
         : sweepPlan(policyNow, draft, {
             pairs,
+            ...(remedies ? {} : { remedies: false }),
             ...(source === undefined ? {} : { source }),
           });
 
@@ -323,6 +422,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       (question.input !== draft ||
         policyNow === undefined ||
         !Equal.equals(question.policy, policyNow) ||
+        !Equal.equals(question.faults, faults) ||
         question.seed !== seed);
 
     const baseline =
@@ -338,6 +438,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       resourceText,
       policyMenu: menuOf(choice),
       sourceChoice,
+      faults,
       options,
       refusal,
       clock,
@@ -390,14 +491,18 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     question: SimulationQuestion,
     kind: RunKind,
     ready: ReadySource,
-    runClock: EvaluationClock,
     runPairs: boolean,
+    runRemedies: boolean,
+    options: SimulationOptions,
   ) =>
     Effect.gen(function* () {
-      const options = { clock: runClock, source: ready.source };
       const report =
         kind === "Sweep"
-          ? yield* whatIf(question.policy, question.input, { ...options, pairs: runPairs })
+          ? yield* whatIf(question.policy, question.input, {
+              ...options,
+              pairs: runPairs,
+              ...(runRemedies ? {} : { remedies: false }),
+            })
           : undefined;
       const outcome = report?.baseline ?? (yield* simulate(question.policy, question.input, options));
       const answers = ready.captured === undefined ? undefined : yield* ready.captured;
@@ -413,8 +518,10 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     ready: ReadySource,
     runClock: EvaluationClock,
     runPairs: boolean,
+    runRemedies: boolean,
+    options: SimulationOptions,
   ) {
-    const exit = yield* Effect.exit(program(question, kind, ready, runClock, runPairs));
+    const exit = yield* Effect.exit(program(question, kind, ready, runPairs, runRemedies, options));
     // Superseded, or its scope closed: there is nothing to report to.
     if (!live.current()) return;
 
@@ -447,6 +554,7 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       input: draft,
       seed: seedOf(choice),
       source: sourceChoice,
+      faults,
     };
 
     const prepared = prepareSource(sourceChoice, { ports, capture });
@@ -458,13 +566,23 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
       return;
     }
 
+    // A source that cannot take an armed fault is declined, as a source that cannot be had is: nothing is evaluated.
+    const optioned = optionsUnder(prepared.source, clock, faults);
+    if (Result.isFailure(optioned)) {
+      supersede();
+      run = { _tag: "Refused", question, refusal: optioned.failure };
+      commit();
+      return;
+    }
+
     const runClock = clock;
+    sweeping = kind === "Sweep";
     runs.start({
       starting: () => {
         run = { _tag: "Running", question };
         commit();
       },
-      engine: (live) => land(live, question, kind, prepared, runClock, pairs),
+      engine: (live) => land(live, question, kind, prepared, runClock, pairs, remedies, optioned.success),
     });
   };
 
@@ -537,12 +655,36 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
 
     replay: reseed,
 
+    seedFrom: ({ policy, candidate, action, resource, source, capture: measuredOn }) => {
+      choice = choose(choice, policy);
+      sourceChoice = source;
+      if (measuredOn !== undefined) capture = measuredOn;
+      const { id, roles, permissions, attributes } = candidateSubject(candidate);
+      const next: SimulationInput = { subject: { id, roles: [...roles], permissions: [...permissions], attributes }, action, resource };
+      writeDraft(next, resourceTextOf(next));
+      clearRun();
+      commit();
+    },
+
     setPorts: (next) => {
       if (next === ports) return;
       ports = next;
       // A capture is the answers of the environment it came from.
       capture = undefined;
       if (run._tag === "Running") clearRun();
+      commit();
+    },
+
+    setRemedies: (granted) => {
+      if (granted === remedies) return;
+      remedies = granted;
+      if (!granted && (run._tag === "Ran" ? run.report !== undefined : run._tag === "Running" && sweeping)) clearRun();
+      commit();
+    },
+
+    setFaults: (next) => {
+      if (Equal.equals(next, faults)) return;
+      faults = next;
       commit();
     },
 
@@ -605,6 +747,15 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     },
 
     run: start,
+
+    seededFrom: () => {
+      const entry = seededFrom(choice);
+      return entry === undefined ? undefined : entryKey(entry);
+    },
+
+    prepared: () => prepareSource(sourceChoice, { ports, capture }),
+
+    described: () => describeSource(sourceChoice, { ports, capture }),
   };
 
   return session;

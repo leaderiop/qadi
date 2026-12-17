@@ -3,8 +3,8 @@
  * register through, and whether each of the two instrumentation signals is told.
  * `QadiProvider.signals.test.tsx` keeps the rendered check of the same three.
  */
+import { gateWriterFor, makeGateRegistry } from "@qadi/core";
 import { describe, expect, it } from "vitest";
-import { gateWriterFor, makeGateRegistry } from "../src/GateWriter.ts";
 import {
   instrumentedWriter,
   tellsInstrumentedInProduction,

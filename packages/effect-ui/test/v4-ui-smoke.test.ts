@@ -11,6 +11,7 @@ import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
 import effectPackage from "effect/package.json";
 import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -23,11 +24,12 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as SemVer from "effect/SemVer";
 import * as SemVerRange from "effect/SemVerRange";
+import * as Stream from "effect/Stream";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as TestClock from "effect/testing/TestClock";
-import { Command, Component, Query, Renderer, Route, Router, UiAtom, UiSchema } from "effect/ui";
+import { Command, Component, Query, Renderer, Route, Router, Subscription, UiAtom, UiSchema } from "effect/ui";
 import { Story, TestHost, TestQuery } from "effect/ui/testing";
 
 describe("the effect/ui drift canary", () => {
@@ -497,6 +499,72 @@ describe("a query entry's restore: false", () => {
         assert.include(saved, "counted-kept-");
         assert.notInclude(saved, "counted-left-");
       }).pipe(Effect.scoped, Effect.provide(layer));
+    }),
+  );
+});
+
+/** What a gate's registration relies on: a keyed Subscription's build is bound to its key's Scope. */
+const subscriptionLog: Array<string> = [];
+
+/** A service a Subscription's build reads with `Effect.serviceOption`, present or absent in the host. */
+class Witness extends Context.Service<Witness, { readonly name: string }>()("smoke/Witness") {}
+
+/**
+ * A page whose one Subscription is keyed on the Model, and whose build acquires a resource it
+ * releases when its key's Scope closes, logging each step with the optional service's name.
+ */
+const KeyedPage = Component.define({
+  name: "KeyedPage",
+  model: Schema.Number,
+  message: Pressed,
+}).make({
+  init: () => 0,
+  update: { Bumped: ($) => $.set($.model + 1), Quieted: ($) => $.model, Next: ($) => $.model },
+  view: (h, model) => h.el("span").children(String(model)),
+  subscriptions: ($) => [
+    Subscription.make("smoke/keyed", $.model, (key) =>
+      Stream.unwrap(
+        Effect.gen(function* () {
+          const witness = yield* Effect.serviceOption(Witness);
+          const name = Option.match(witness, { onNone: () => "none", onSome: (found) => found.name });
+          yield* Effect.acquireRelease(
+            Effect.sync(() => subscriptionLog.push(`start ${key} ${name}`)),
+            () => Effect.sync(() => subscriptionLog.push(`stop ${key}`)),
+          );
+          return Stream.never;
+        }),
+      ),
+    ),
+  ],
+});
+
+describe("a keyed Subscription", () => {
+  it.effect("starts on mount, closes the old key before the new one starts, and closes with the component's Scope", () =>
+    Effect.gen(function* () {
+      subscriptionLog.length = 0;
+      yield* Effect.gen(function* () {
+        const root = yield* TestHost.mount(KeyedPage, {});
+        yield* TestHost.settle;
+        assert.deepStrictEqual(subscriptionLog, ["start 0 none"]);
+        root.send(Pressed.Bumped());
+        yield* TestHost.settle;
+        assert.deepStrictEqual(subscriptionLog, ["start 0 none", "stop 0", "start 1 none"]);
+      }).pipe(Effect.scoped, Effect.provide(TestHost.layer()));
+      assert.deepStrictEqual(subscriptionLog, ["start 0 none", "stop 0", "start 1 none", "stop 1"]);
+    }),
+  );
+
+  it.effect("its build reads an optional service from the host with Effect.serviceOption", () =>
+    Effect.gen(function* () {
+      subscriptionLog.length = 0;
+      yield* Effect.gen(function* () {
+        yield* TestHost.mount(KeyedPage, {});
+        yield* TestHost.settle;
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(Layer.provideMerge(Layer.succeed(Witness, { name: "present" }), TestHost.layer())),
+      );
+      assert.deepStrictEqual(subscriptionLog.slice(0, 1), ["start 0 present"]);
     }),
   );
 });

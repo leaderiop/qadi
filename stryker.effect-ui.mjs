@@ -1,7 +1,18 @@
 /**
+ * Files held at the per-file mutation floor, each also named by `mutate` below. `scripts/check-mutation-files.mjs`
+ * reads this list and the report path from `jsonReporter` (DVEXR-01 to DVEXR-04, ADR-QD-248). Stryker reads only the
+ * default export, so a named export beside it is invisible to a run.
+ *
+ * @type {readonly string[]}
+ */
+export const perFileFloor = [
+  "packages/effect-ui/src/SandboxSeamLive.ts",
+];
+
+/**
  * Mutation testing for `@qadi/effect-ui`'s **readers** (`Reading.ts`), its **page-state
- * parse** (`PageState.ts`) and its **request batcher** (`DecisionBatcher.ts`), and
- * nothing else in that package.
+ * parse** (`PageState.ts`), its **request batcher** (`DecisionBatcher.ts`) and its **sandbox
+ * slot**, and nothing else in that package.
  *
  * The rest of the package is wiring over `effect/ui`; these three files decide. The readers
  * are the one place a decision's state is read into something a guard renders, so a
@@ -10,7 +21,9 @@
  * binding owns: it reads what a server page embedded, and a surviving mutant is a payload
  * accepted that should be refused (BEH-QD-896). The batcher completes every entry on its
  * own, whatever happens to the rest of the batch, so a surviving mutant is an asker left
- * waiting or answered with another's decision (BEH-QD-891).
+ * waiting or answered with another's decision (BEH-QD-891). The sandbox slot is the one place the binding's
+ * decisions are answered in a layer the dock supplied, and ended: a surviving mutant is a sandbox that answers from
+ * the host's layer, a key that does not bind the subject, or an end the dock is never told of (ADR-QD-248, INV-QD-501).
  *
  * A separate configuration for the `vitest.dir` reason every per-package config here gives:
  * `stryker.config.mjs` pins `vitest.dir` to `packages/core`, so a mutant in this package
@@ -48,6 +61,7 @@ export default {
     "packages/effect-ui/src/Reading.ts",
     "packages/effect-ui/src/PageState.ts",
     "packages/effect-ui/src/DecisionBatcher.ts",
+    "packages/effect-ui/src/SandboxSeamLive.ts",
   ],
 
   thresholds: { high: 90, low: 80, break: 80 },

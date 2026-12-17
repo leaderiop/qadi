@@ -1,0 +1,244 @@
+{
+  "host": "macOS dev host; Chromium from Playwright 1.65.0, headless; Vite 8.1.5 `vite build --lib`, production mode, minified; the repository's pinned versions only, no bump",
+  "judged_on": "effect-ui",
+  "criteria": [
+    {
+      "id": "C1",
+      "title": "Interactive at 50 and 500 records/s",
+      "inputs": {
+        "backlog": 5000,
+        "rates": [
+          50,
+          500
+        ],
+        "run_seconds": 10,
+        "scroll_steps": 60,
+        "scroll_px": 2000,
+        "arrow_down_presses": 60
+      },
+      "measures": [
+        {
+          "name": "frame_p95_ms",
+          "op": "<=",
+          "bound": 33.4,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "keypress_to_paint_p95_ms",
+          "op": "<=",
+          "bound": 100,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "long_task_max_ms",
+          "op": "<=",
+          "bound": 200,
+          "unit": "ms",
+          "scope": "rate_50"
+        },
+        {
+          "name": "row_elements_max",
+          "op": "<=",
+          "bound": 100,
+          "unit": "elements",
+          "scope": "rate_50"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "rate_50"
+        },
+        {
+          "name": "frame_p95_ms",
+          "op": "<=",
+          "bound": 33.4,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "keypress_to_paint_p95_ms",
+          "op": "<=",
+          "bound": 100,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "long_task_max_ms",
+          "op": "<=",
+          "bound": 200,
+          "unit": "ms",
+          "scope": "rate_500"
+        },
+        {
+          "name": "row_elements_max",
+          "op": "<=",
+          "bound": 100,
+          "unit": "elements",
+          "scope": "rate_500"
+        },
+        {
+          "name": "focus_kept",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "rate_500"
+        }
+      ],
+      "records": [
+        {
+          "name": "cpu_throttle_4x",
+          "scope": "cpu_4x",
+          "recorded_not_judged": true,
+          "note": "a 4x CPU throttle run of the same scenario is recorded and not judged"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "title": "Gzip budget against the measured floor",
+      "measures": [
+        {
+          "name": "effect_ui_gzip_kb",
+          "op": "<=",
+          "bound": 140,
+          "unit": "KB gzip",
+          "scope": "bundle",
+          "floor_kb": 104,
+          "note": "1.35 times the measured 104 KB floor; the spike scope plus the model and sourceFromStream"
+        }
+      ],
+      "records": [
+        {
+          "name": "react_gzip_kb",
+          "scope": "bundle",
+          "candidate": "react",
+          "floor_kb": 89,
+          "recorded_not_judged": true,
+          "note": "the React candidate's bundle against its 89 KB floor"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "title": "Story and Play coverage of the shell",
+      "measures": [
+        {
+          "name": "stories_missing",
+          "op": "==",
+          "bound": 0,
+          "unit": "stories",
+          "scope": "story_play"
+        },
+        {
+          "name": "plays_failing",
+          "op": "==",
+          "bound": 0,
+          "unit": "plays",
+          "scope": "story_play"
+        }
+      ],
+      "required_stories": [
+        "pill",
+        "open_bottom",
+        "open_right",
+        "resized",
+        "tab_log",
+        "tab_inspector",
+        "tab_policies",
+        "tab_roles",
+        "tab_services",
+        "tab_simulator",
+        "tab_guards",
+        "empty_state",
+        "lens_on"
+      ],
+      "required_plays": [
+        "toggle_key_code_pill_open_back",
+        "tablist_arrows_home_end",
+        "grid_keys_focus_by_entry_key",
+        "enter_inspects"
+      ],
+      "records": []
+    },
+    {
+      "id": "C4",
+      "title": "Keyboard and axe inside the shadow root",
+      "measures": [
+        {
+          "name": "keyboard_path_ok",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "mountEffect_in_shadow_root"
+        },
+        {
+          "name": "axe_violations",
+          "op": "==",
+          "bound": 0,
+          "unit": "violations",
+          "scope": "mountEffect_in_shadow_root"
+        },
+        {
+          "name": "keyboard_path_ok",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "defineElement_shadow"
+        },
+        {
+          "name": "axe_violations",
+          "op": "==",
+          "bound": 0,
+          "unit": "violations",
+          "scope": "defineElement_shadow"
+        }
+      ],
+      "axe_tags": [
+        "wcag2a",
+        "wcag2aa",
+        "wcag21a",
+        "wcag21aa"
+      ],
+      "records": []
+    },
+    {
+      "id": "C5",
+      "title": "Development against production on one scenario",
+      "measures": [
+        {
+          "name": "dev_build_has_dev_marker",
+          "op": "==",
+          "bound": true,
+          "unit": "boolean",
+          "scope": "dev_vs_prod",
+          "note": "the development bundle carries code only effect/dist/ui/internal/devOn.js holds"
+        },
+        {
+          "name": "prod_build_has_dev_marker",
+          "op": "==",
+          "bound": false,
+          "unit": "boolean",
+          "scope": "dev_vs_prod",
+          "note": "the production bundle (#ui/dev off, resolving devOff.js) carries none of it"
+        },
+        {
+          "name": "behaviour_changing_diffs",
+          "op": "==",
+          "bound": 0,
+          "unit": "diffs",
+          "scope": "dev_vs_prod",
+          "note": "every diff is listed with its explanation in the results"
+        }
+      ],
+      "records": []
+    }
+  ],
+  "missing": "a measure with no value is a miss",
+  "bounds": "inclusive",
+  "records_rule": "a records entry is printed and never judged; a non-judged candidate's values are never judged",
+  "rule": "effect-ui iff every measure of C1..C5 passes on the effect-ui candidate; otherwise react"
+}

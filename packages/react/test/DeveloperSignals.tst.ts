@@ -70,9 +70,7 @@ test("ReporterName is every option an entry point reports under, written out", (
   expect<ReporterName>().type.toBe<
     | "onHydrationMismatch"
     | "onGateIdCollision"
-    | "onIdCollision"
     | "onGateListenerThrew"
-    | "onListenerThrew"
     | "onDropped"
     | "onDeveloperSignal"
   >();
@@ -84,9 +82,6 @@ test("a row refuses an entry point it does not name", () => {
   // @ts-expect-error is not assignable to
   reporterFor(SIGNALS.GateIdCollision, "dehydrateDecisions", onIdCollision);
   // The entry points the row does name are accepted, and hand back the reporter's own type.
-  expect(reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", onIdCollision)).type.toBe<
-    ((id: string) => void) | undefined
-  >();
   expect(reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", onIdCollision)).type.toBe<
     ((id: string) => void) | undefined
   >();

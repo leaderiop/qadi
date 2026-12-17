@@ -622,6 +622,45 @@
 - Sessions: several interactive sessions over three days.
 - Notable: 370 commits (2026-12-02 → 2026-12-04). Outside `.planning`, 345 files changed (+23,894 / −1,402). One new package; 18 changesets.
 
+## Milestone: v1.16 — Devtools Enhancement
+
+**Shipped:** 2026-12-17 (completed; not merged, not released; branch `devtools`)
+**Phases:** 9 (120–128) | **Plans:** 272 | **Sessions:** one `/gsd-autonomous` run across many context windows
+
+### What Was Built
+- 120 (data plane): record ids and policy ref, per-sink redaction through one delivery path, default re-authorization, a dropped count by stage, a fetch-based stream source, CORS and diagnostics routes.
+- 121 (model): incremental pairing, per-frame batches, bounded stores, a public dock model, the gate registry contract in core.
+- 122–123: `@qadi/devtools-ui`, a React island in an open shadow root chosen by a pre-registered spike, with server and client presets and an on-demand production mount.
+- 124–126: why not with verified remedies, trace and sequence views, Changes, time travel; pins, exported tests, semantic diff, impact replay, coverage; the matrix, who-can and a development-only sandbox.
+- 127: `@qadi/cli` (`tail`, `explain`, `devtools`, `mcp`) and the caused-by joins.
+- 128: browser journeys and axe on every tab in three hosts and two builds, a pre-registered benchmark, two UI review passes, every dock word in `dockText`, website docs.
+
+### What Worked
+- Pre-registration held: the spike's five criteria (Effect UI vs React) and the benchmark's F1–F7 were committed before any run, and the misses (C2/C4, F3/F6) were recorded rather than redefined.
+- Owner approvals were asked once each and numbered (1–13 in phase 128), so later agents could cite them instead of re-asking.
+- The model split (Opus plans, reviews and verifies; Sonnet executes and fixes) kept reviews independent of the code they read.
+- The integration check found a real latent defect a green `pnpm check` could not: the newsroom's server build took its import conditions from `NODE_ENV`, not the build mode.
+
+### What Was Inefficient
+- Late fixes kept making earlier phases' verifications stale (phases 120–127 re-verified at 413f37554, five again at 8a0f27852, 127 at 5bb648689, five more at the audit): every shared file a close-out fix touched cost a verifier round.
+- A browser regression (the Log toolbar wrapping beside the sandbox banner) slipped past the close-out because approval 13's rename was not re-run against the newsroom; only the audit's fixer run found it.
+- Mutation runs of `@qadi/devtools` and `@qadi/devtools-ui` take over an hour each under load, which dominates the final gate.
+
+### Patterns Established
+- A build-only import condition (`#mount`, `#sandbox`, `#joins`, `#timeTravel`) keeps development code out of production bundles, held by a house-style rule, gate 14 and the bundle sentinel (now including server output).
+- An axe undecided result is judged by measured pixel contrast, and only the judging is held byte-identical across example copies.
+- A planning record is never read by a package's unit suite, because phase directories are archived at the close.
+
+### Key Lessons
+1. After any owner-approved wording or layout change, re-run every host's browser suite, not only the one the change was made for.
+2. Batch late fixes before re-verifying: one re-verification round after the last fix is cheaper than one per fix.
+3. Scan server bundles too: "a production bundle holds no X" must name every bundle a build emits.
+
+### Cost Observations
+- Model mix: Opus for the orchestrator, planners, checkers, reviewers, verifiers and auditors; Sonnet for executors, fixers, Nyquist and regression runs (Opus executors for one day while Sonnet was limited, owner-approved).
+- Sessions: one autonomous run, resumed across many context windows and a few network and API-limit interruptions.
+- Notable: 1,889 commits (2026-12-04 → 2026-12-17); outside `.planning`, 1,296 files changed (+203,276 / −19,698). Two new packages (`@qadi/devtools-ui`, `@qadi/cli`).
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -643,6 +682,7 @@
 | v1.13 | 1 (autonomous) | 10 | Audit findings, each RED on base; review capped at 3 with a mutation re-close each round; differential equivalence runs; an override for a guarantee the runtime-agnostic rule forbids |
 | v1.14 | 1 (autonomous) | 6 | Speculative phases open with a probe or ledger at the phase base and may close as a recorded decision; the audit fixes its own small findings |
 | v1.15 | several (interactive) | 6 | A feature milestone from an owner-settled design; prototypes as committed tests before the binding; a tech-debt phase inserted after the audit; closed as an override |
+| v1.16 | 1 (autonomous, many windows) | 9 | Pre-registered spike and benchmark criteria; numbered owner approvals; Opus/Sonnet split by role; every phase re-verified after the audit fixes; an integration check that found a latent build-condition defect |
 
 ### Cumulative Quality
 
@@ -662,10 +702,11 @@
 | v1.12 | vitest core 3246, react 739, devtools 2150, http 312, audit 751 (at audit); tstyche 1098 | core 99.89 / react 99.5 / devtools 99.83 lines; no touched file's mutation score fell after review | 0 |
 | v1.13 | vitest 314 files / 8,056 tests, BDD 570 (`check:pr` at `b1a9272c`) | 99.71% statements / 98.86% branches; no touched file's mutation score fell, 108's six files at 100 | 0 |
 | v1.14 | vitest 337 files / 8,694 tests (post-merge gate after Phase 114) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell, every added-line mutant killed | 0 |
+| v1.16 | vitest 697 files / 14,075 tests, BDD 608, tstyche 648, e2e plain page 146 (×3), Effect UI newsroom 79, Next 50 | 98.7% statements / 95.83% branches; mutation devtools-ui 91.27, devtools 92.38, per-file floors pass | 0 |
 | v1.15 | vitest plus 18 Chromium newsroom specs and `@qadi/effect-ui`'s suite (`check:pr` green on the final tree) | core ≥95%, others ≥90% (enforced), `@qadi/effect-ui` at 90%; full `pnpm check` with mutation green in Phases 115–119 | 0 |
 
 ### Top Lessons (Verified Across Milestones)
 
-1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break. v1.12: six of eight went stale (92, 93, 95, 96, 97, 98); re-verified in parallel at the audit, no break. v1.15: five of six went stale (115–119), all through the inserted tech-debt phase 119.1's edits; not re-verified, closed as an owner-chosen override.
+1. Re-verify at close: a later phase that touches shared files makes earlier verification stale (v1.0: 4 phases; v1.2: 3 phases; v1.3: 6 phases; v1.4: 3 phases; v1.5: 5 phases). v1.6 relied on each phase's own verifier plus the milestone integration check (2649 core and 1647 devtools tests at the audit head) instead of per-phase re-verification. v1.7 made it mechanical: a staleness script names the stale phases and a driver re-verifies them (63, 67, 68 and 68.1 after the final fixes). v1.8: six of eight phases went stale at the close (69–72, 74, 75), and re-verification found one real break, a phase's record check failing because a later phase edited a shared test helper. v1.9: two of four went stale (78, 79), only through line moves; no break, because each phase close re-ran the earlier phases' record scripts. v1.10: two of four went stale (81, 83), through later phases' real edits to shared files; no break, and every earlier-script report traced to a later phase's record. v1.11: four of seven went stale (86, 87, 89, 90); re-verified in parallel at the audit, no break. v1.12: six of eight went stale (92, 93, 95, 96, 97, 98); re-verified in parallel at the audit, no break. v1.15: five of six went stale (115–119), all through the inserted tech-debt phase 119.1's edits; not re-verified, closed as an owner-chosen override. v1.16: every earlier phase went stale at least once through phase 128's close-out and the audit fixes; all re-verified (in parallel, by fingerprint) before the close, no break.
 2. Run review → fix after verification passes: it found warnings verification missed in every milestone.
 3. Shape tooling inputs so tools can read them: v1.0's requirement ranges and v1.2's grouped traceability rows both forced hand edits.

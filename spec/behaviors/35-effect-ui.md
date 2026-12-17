@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-35                                    |
-> | Revision       | 1.31                                            |
+> | Revision       | 1.36                                            |
 > | Effective Date | 2026-12-03                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.31 (2026-12-04): BEH-QD-895: every gate issues the start-up re-check, once per layer build, and a late re-check is warned of (AR-118-01, CCR-QD-524)<br>1.30 (2026-12-04): BEH-QD-891: the batch key is the pair; a throwing onSeedSuperseded logs one warning (code review IN-03, IN-06, CCR-QD-515)<br>1.29 (2026-12-04): BEH-QD-895, BEH-QD-896 and BEH-QD-897: end-to-end evidence lines naming the Effect UI example's tests (CCR-QD-514)<br>1.28 (2026-12-03): BEH-QD-893: an allow carrying a binding obligation is not visible to visibleOf and isVisible (owner decision D-13b); BEH-QD-892: a projection that cannot narrow keeps the whole resource (W-1)<br>1.27 (2026-12-03): BEH-QD-896: the server marker must sit under the args key {} the client peeks; a decoy key is refused (review WR-01 iter 2)<br>1.26 (2026-12-03): BEH-QD-892: a projection's policy name is an invariant phantom field, so the brand is made by a generic Brand.nominal with no overload (CCR-QD-511)<br>1.25 (2026-12-03): BEH-QD-891, BEH-QD-895: a throwing onSeedSuperseded is contained and the entry keeps its decision (CCR-QD-511)<br>1.24 (2026-12-03): BEH-QD-896: decision entries are adopted only beside a server marker, so a payload cannot turn off the re-check of its own seeds (CCR-QD-511)<br>1.23 (2026-12-03): BEH-QD-891: a batch's request is bounded to 10 seconds and a hung request completes every entry with Evaluation (CCR-QD-511)<br>1.22 (2026-12-03): BEH-QD-894: a gate's resource prop is a ResourceWire, not a ProjectedResource brand the props cannot check (CCR-QD-511)<br>1.21 (2026-12-03): BEH-QD-897 as built: the places the canary searches, and the test that pins them (CCR-QD-511)<br>1.20 (2026-12-03): BEH-QD-896 as built: the entries rule, the non-qadi rule, the app's one-line branch, pinned by (CCR-QD-511)<br>1.19 (2026-12-03): BEH-QD-891: SeedSuperseded as built and the re-check counted by the fetcher; BEH-QD-895: the startup re-check is RecheckOnAdoption, a component the app places, hydrated-only through a marker query, pinned by StartupRecheck.test.ts and Recheck.test.ts (CCR-QD-511)<br>1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
+> | Change History | 1.36 (2026-12-10): BEH-QD-892: an entry's args are built from reads.qadiAsking, and QadiSubject stays the page's real subject while a sandbox is set (CR-C-01, CCR-QD-568)<br>1.35 (2026-12-06): BEH-QD-921: a registered gate also carries decisionId, and no marker was built, so an Effect UI gate is not locatable (CCR-QD-547)<br>1.34 (2026-12-05): BEH-QD-921: a changed state ends the registration and starts the next, so the gate is not said to register once<br>1.33 (2026-12-05): BEH-QD-921 and BEH-QD-922 new: gate registration and hydration counts (ADR-QD-240, CCR-QD-539)<br>1.32 (2026-12-05): BEH-QD-896: readPageState counts a refusal as a hydration drop and an adoption as seeded entries through HydrationCounts (ADR-QD-240, CCR-QD-536)<br>1.31 (2026-12-04): BEH-QD-895: every gate issues the start-up re-check, once per layer build, and a late re-check is warned of (AR-118-01, CCR-QD-524)<br>1.30 (2026-12-04): BEH-QD-891: the batch key is the pair; a throwing onSeedSuperseded logs one warning (code review IN-03, IN-06, CCR-QD-515)<br>1.29 (2026-12-04): BEH-QD-895, BEH-QD-896 and BEH-QD-897: end-to-end evidence lines naming the Effect UI example's tests (CCR-QD-514)<br>1.28 (2026-12-03): BEH-QD-893: an allow carrying a binding obligation is not visible to visibleOf and isVisible (owner decision D-13b); BEH-QD-892: a projection that cannot narrow keeps the whole resource (W-1)<br>1.27 (2026-12-03): BEH-QD-896: the server marker must sit under the args key {} the client peeks; a decoy key is refused (review WR-01 iter 2)<br>1.26 (2026-12-03): BEH-QD-892: a projection's policy name is an invariant phantom field, so the brand is made by a generic Brand.nominal with no overload (CCR-QD-511)<br>1.25 (2026-12-03): BEH-QD-891, BEH-QD-895: a throwing onSeedSuperseded is contained and the entry keeps its decision (CCR-QD-511)<br>1.24 (2026-12-03): BEH-QD-896: decision entries are adopted only beside a server marker, so a payload cannot turn off the re-check of its own seeds (CCR-QD-511)<br>1.23 (2026-12-03): BEH-QD-891: a batch's request is bounded to 10 seconds and a hung request completes every entry with Evaluation (CCR-QD-511)<br>1.22 (2026-12-03): BEH-QD-894: a gate's resource prop is a ResourceWire, not a ProjectedResource brand the props cannot check (CCR-QD-511)<br>1.21 (2026-12-03): BEH-QD-897 as built: the places the canary searches, and the test that pins them (CCR-QD-511)<br>1.20 (2026-12-03): BEH-QD-896 as built: the entries rule, the non-qadi rule, the app's one-line branch, pinned by (CCR-QD-511)<br>1.19 (2026-12-03): BEH-QD-891: SeedSuperseded as built and the re-check counted by the fetcher; BEH-QD-895: the startup re-check is RecheckOnAdoption, a component the app places, hydrated-only through a marker query, pinned by StartupRecheck.test.ts and Recheck.test.ts (CCR-QD-511)<br>1.18 (2026-12-03): BEH-QD-894: Can and Cannot as built and pinned by Gates.test.ts and Gates.tst.ts (CCR-QD-511)<br>1.17 (2026-12-03): BEH-QD-893: decisionAt as built and pinned by DecisionAt.test.ts; the raw-read self-test; the queryMany prototype retired (CCR-QD-511)<br>1.16 (2026-12-03): BEH-QD-893: the readers as built, the denied arm's payload, the unknown-subject rule, pinned by<br>1.15 (2026-12-03): BEH-QD-882: a ref's type names its policy (PolicyRefOf); BEH-QD-892: the constructors as built, the projection rule and the export enumeration (CCR-QD-511)<br>1.14 (2026-12-03): BEH-QD-891: the remote evaluation as built, its per-entry completion table and tests; the listing corrected to localEvaluation's as-built signature; the resolver-window prototype's evidence names the batcher's tests (CCR-QD-511)<br>1.13 (2026-12-03): BEH-QD-891: the query, its layer and the fetcher's guards as built, and the tests that pin them (CCR-QD-511)<br>1.12 (2026-12-03): BEH-QD-890: the subject as built, its tests and type pins (CCR-QD-511)<br>1.11 (2026-12-03): the Prototype outcomes table records the headless invocation prototype: parts read their own queries and reads<br>1.10 (2026-12-03): the Prototype outcomes table records the hydrate-decode strictness prototype: undecodable entries are skipped, a malformed tuple ignores the whole ~query<br>1.9 (2026-12-03): the Prototype outcomes table records the Redacted prototype: a reader of a Redacted shared value is not deferred<br>1.8 (2026-12-03): BEH-QD-895 states the re-check mechanism the late-gate prototype chose<br>1.7 (2026-12-03): the Prototype outcomes table records the late-mounted gate prototype: a public edge after adoption, by-query invalidation reaches a late watcher, the entry reads a waiting seed<br>1.6 (2026-12-03): the Prototype outcomes table records the queryMany switch prototype: as read, restore false accepted<br>1.5 (2026-12-03): row one of the Prototype outcomes table records the resolver-window prototype: 152 fetches in one render pass, two batches of 100 and 52, branch yes<br>1.4 (2026-12-03): BEH-QD-889's pinned-by text names the one named-import exemption of the namespace-import rule and its self-test plants<br>1.3 (2026-12-03): BEH-QD-889 and BEH-QD-890 name the scaffold's tests: surface.test.ts, Subject.test.ts and the package-install consumer (CCR-QD-511)<br>1.2 (2026-12-03): BEH-QD-889 names the house-style rules that pin it (CCR-QD-511)<br>1.1 (2026-12-03): ADR-QD-230 and ADR-QD-231 linked; the Pending rule's prototype row leads with a word (CCR-QD-511)<br>1.0 (2026-12-03): the Effect UI binding specified before it is built (ADR-QD-230, ADR-QD-231, CCR-QD-511) |
 
 _Previous: [34 — Remote Ports](./34-remote-ports.md)_
 
@@ -105,7 +105,10 @@ export const SubjectState: Schema.Codec<SubjectState, …>;       // UndefinedOr
 export const QadiSubject: UiAtom.Shared<SubjectState>;          // shared, kept alive, read-only: no `set`
 export const SetSubject: Command.Service<…>;                    // "qadi/SetSubject", the only write
 export const subjectInitialValue: (state: SubjectState) => readonly [Atom.Atom<SubjectState>, SubjectState];
-export const qadiReads: { readonly qadiSubject: typeof QadiSubject };
+export const qadiReads: {
+  readonly qadiSubject: typeof QadiSubject;   // the page's subject, for host code
+  readonly qadiAsking: UiAtom.Shared<SubjectState>;   // the subject the binding's entries are asked for (private to the binding; equals qadiSubject outside a development sandbox)
+};
 ```
 
 ```
@@ -318,11 +321,11 @@ export const decisions: <Ref extends PolicyRefWire, Props = unknown, Model = unk
   options: { readonly resources: ($: Asker<Props, Model>) => ReadonlyArray<ProjectedResource<NoInfer<Ref>>> },
 ) => DecisionsEntry<Props, Model>;    // { queryMany: QadiDecision, args, restore: false }
 
-// What an entry's args are built from: the props, the Model and `reads.qadiSubject`.
+// What an entry's args are built from: the props, the Model and `reads.qadiAsking`.
 export interface Asker<Props, Model> {
   readonly props: Props;
   readonly model: Model;
-  readonly reads: { readonly qadiSubject: SubjectState };
+  readonly reads: { readonly qadiAsking: SubjectState };
 }
 ```
 
@@ -332,10 +335,13 @@ REQUIREMENT: `decision` and `decisions` MUST be the only exports of the package 
              `dropPrevious: true`; a `decisions` entry MUST set `restore: false` and MUST NOT accept
              `dropPrevious`. An entry written by hand is not covered by the binding's guarantees.
 
-REQUIREMENT: An entry's arguments MUST be built inside the constructor from `reads.qadiSubject` and
+REQUIREMENT: An entry's arguments MUST be built inside the constructor from `reads.qadiAsking` and
              nothing else (the policy reference, and the resource when given). A component whose `reads`
-             lacks `qadiSubject` MUST NOT compile, and an `undefined` subject state MUST disable the
-             entry.
+             lacks `qadiAsking` MUST NOT compile, and an `undefined` subject state MUST disable the
+             entry. `qadiAsking` MUST equal `qadiSubject` except while a development sandbox is set
+             (BEH-QD-1034), when only `qadiAsking` is the sandbox's key; `QadiSubject` MUST stay the
+             page's real subject throughout, so a host query keyed on it is never asked again because a
+             sandbox started, switched or ended.
 
 REQUIREMENT: A resource MUST reach an entry only as a `ProjectedResource`: core's
              `projectResource(resourceKeyProjection(policy), resource)` then `encodeResourceWire`, so
@@ -682,8 +688,12 @@ union already has, so no arm is added and the metric's series are unchanged. Eve
 as they are. The check exists because a forged seed would otherwise ship with a `"client"` marker, and the re-check,
 which is the only thing that corrects a seed's verdict, would not run; a forced `"server"` marker only causes a re-check.
 
-`readPageState` counts a `Fresh` reading itself, on `pageStateRefusalsTotal` (`BindingMetrics.ts`, a row of the
-inspection metric table) under the refusal's tag, before it returns. The app's one-line branch hands the adopted
+`readPageState` counts a `Fresh` reading itself, as one drop on `qadi_hydration_dropped_total` under the reason its
+refusal maps to (`NotJson` and `Malformed` to `MalformedPayload`, `TooDeep` to `PayloadTooDeep`, `ForeignSubject` to
+`PayloadSubjectMismatch`, `Static` to `StaticPayload`, `Failure` to `PayloadWithFailure`), and an `Adopt` reading as the
+decision entries it adopts on `qadi_hydration_seeded_total`, before it returns. Both are written to the default
+registry by `HydrationCounts.ts`, the only effect-ui module that names core's five hydration counters
+([ADR-QD-240](../decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)). The app's one-line branch hands the adopted
 state to the hydrator or renders fresh. `HtmlHydrate.hydrateEffect` takes a state, and `BrowserHost.mountEffect`
 appends to its container and adopts nothing there, so the fresh branch empties the container first:
 
@@ -751,6 +761,168 @@ subject switch and a navigation leave the sentinel out of the log, history and e
 is in page state.
 
 Also pinned end to end by `examples/effect-ui-newsroom/test/Canary.test.ts` (a denied draft's sentinel reaches no HTML, page state, content result, `/__decide` reply or message log, and an allowed reader receives it) and `examples/effect-ui-newsroom/e2e/hydration.spec.ts` (the canary reaches nothing the browser receives for a reader, and does for the author).
+
+## BEH-QD-921: A mounted `Can` or `Cannot` registers in a core gate registry, opt-in and on the client only
+
+> **Decision:** [ADR-QD-240](../decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)
+> **See:** [BEH-QD-918](./28-devtools-screens.md#beh-qd-918-the-gate-registry-contract-is-cores-and-two-bindings-write-it),
+> [BEH-QD-919](./28-devtools-screens.md#beh-qd-919-a-guard-joins-its-question-by-one-key-gatekeyof),
+> [INV-QD-474](../invariants.md#inv-qd-474-one-key-gatekeyof-joins-every-guard-to-its-question)
+>
+> **Amended 2026-12-06 (ADR-QD-243, CCR-QD-547).** A registered gate also carries `decisionId`, read from the same
+> `readKeyed` outcome through core's `decisionIdOf`, and a settled seed answers its own `evaluationId`, so an Effect UI
+> gate links to its decision in the dock's log and flashes on a re-decision
+> ([BEH-QD-952](./36-devtools-island.md#beh-qd-952-a-gate-instance-carries-the-id-of-the-decision-it-renders-and-the-dock-joins-it-to-the-log-by-that-id)).
+> **No marker element was built**: ADR-QD-243 first specified a `display: contents` marker a registered gate hands to the
+> registry as `element`, through an `effect/ui` `Mount`, and the phase recorded `marker-unsafe` (a headless gate has no
+> element of its own, its view and parts get no services to learn they are registered, and the workarounds break the pinned
+> `Gates.tst.ts` types or the dehydrated output). The owner chose `unlocatable-effect-ui` on 2026-12-06: `element` stays
+> `undefined`, the unregistered render is unchanged, and the dock lists the gate as `not locatable: headless, it has no
+> node of its own` ([BEH-QD-954](./36-devtools-island.md#beh-qd-954-an-effect-ui-gate-renders-no-marker-so-the-lens-lists-it-as-not-locatable)).
+> The dock itself mounts under an Effect UI app through `devtoolsMount` from `@qadi/devtools-ui/effect-ui`
+> ([BEH-QD-956](./36-devtools-island.md#beh-qd-956-devtoolsmount-is-a-thin-effect-ui-mount-over-mountdevtools)), whose
+> notes for a host author (wait for `POST /__decide` to go quiet and never for `networkidle`, derive the Guards tab's
+> `questions` from the registered gates because no `@qadi/effect-ui` helper does, a subject switch needs a reload) are stated there.
+
+```ts
+// @qadi/effect-ui
+export interface DecisionLayerOptions {
+  // … the existing options …
+  /** A core registry the gates write to. Absent: no gate registers. Used only under `role: "client"`. */
+  readonly gates?: GateRegistry | undefined;
+}
+// package-private (packages/effect-ui/src/GateRegistration.ts)
+export interface GateRegistrationShape {
+  readonly writer: GateWriter;
+  readonly nextId: () => string;
+}
+```
+
+```
+REQUIREMENT: `decisionLayer` MUST accept an optional `gates: GateRegistry`. Under `role: "client"` with a registry
+             `gateWriterFor` can write to, it MUST provide the package-private registration service, holding that
+             writer and an id counter. With no `gates`, with a registry that has no writer (a hand-built
+             `{ instances, subscribe }`), and under `role: "server"`, the service MUST be absent, no gate MUST
+             register and a gate MUST render exactly as it does without the option. The layer's type MUST NOT
+             require the service.
+
+REQUIREMENT: Each mounted `Can` and `Cannot` MUST be listed in that registry as one instance at a time, with
+             `binding: "effect-ui"`, `kind: "Can"` or `"Cannot"`, `policy: GatePolicy.Ref({ ref })` for the
+             `PolicyRefWire` its `policy` prop names, `resource` the `ResourceWire` its prop carries (or
+             `undefined`), `element: undefined`, `state` the `GateState` read from the one `outcomeOf(result,
+             subjectKey)` its render reads (`readKeyed`, `Reading.ts`), and `decisionId` the `decisionIdOf` of that same outcome. It MUST unregister when the component
+             unmounts, is interrupted or its scope closes, and a page's scope closing MUST unregister every gate it
+             mounted. An unchanged state MUST write nothing. A changed state MUST end the registration and start the
+             next, so the instance takes a fresh id and moves to the end of the registry's order (the mechanism below).
+
+REQUIREMENT: A gate's registration MUST be the only write an `@qadi/effect-ui` module makes to a registry, from
+             `GateRegistration.ts` alone (the third file of `react-free-write-side`); it MUST import nothing from
+             React, and a registry MUST hold who is asking and never a verdict beyond the state the gate renders.
+
+REQUIREMENT: An id MUST come from a counter held in the layer's construction closure, under the prefix
+             `qadi-effect-ui-gate-`, so it cannot equal a React `useId` form and no module-scope state is added.
+```
+
+**The mechanism.** A keyed `Subscription` (`Subscription.make(name, deps, build)`), listed in each gate's `subscriptions`.
+The runtime closes a key's `Scope` when the key leaves the list and starts the new key in a child `Scope`, and the build
+never runs on the server, so unmounting, interruption and a changed state each end one registration and a changed state
+starts the next. The build reads the service with `Effect.serviceOption`, registers inside `Effect.acquireRelease`
+(`handle.unregister` is the release) and holds with `Stream.never`. A `Mount` was rejected (it needs a host element, and a
+headless gate has none) and so was a query entry (it has no `Scope` of its own).
+
+**Three consequences a reader will meet.**
+
+1. **A state change is a close and a start, not an in-place `update`.** The deps carry the state, so the instance takes a
+   fresh id and moves to the end of the registry's order. The registry's `update` is not used by Effect UI.
+2. **A `Subscription` sees the model, the props and the query results, never `reads`.** So the gate's Model, which was
+   `{}`, is now `{ subject: NullOr(SubjectKey) }` and the gate's message is `Checked` or `SubjectChanged`: the subject
+   key the gate last saw is set on the start-up re-check's `Checked` and on `SubjectChanged`, which the
+   `reads.qadiAsking` entry's `onChange` sends. The key was already in the query's arguments and so in page state; no
+   verdict and no subject reaches the Model.
+3. **One read.** `read` (behind `gate`, `isAllowed`, …) and the registration both read through `readKeyed(result, key)`, so
+   the registry cannot state what the gate did not render. The outcome tags are core's `GateState` words
+   ([BEH-QD-581](./28-devtools-screens.md#beh-qd-581-a-guards-render-states-are-stated-once-in-core)).
+
+A gate's `element` is `undefined` this release: it is enumerable and not locatable, and the lens's marker element is a later
+phase's. Subject keys are not in the instance or the join key (BEH-QD-919).
+
+Pinned by `packages/effect-ui/test/GateRegistration.test.ts` (a mounted `Can` registers once with the fields it
+renders and leaves when unmounted, a `Cannot` registers with its kind, a gate moving from `Pending` to `Allowed` updates
+its registered state, an unchanged state writes nothing, a subject switch moves the state with what the gate renders,
+no option and a writer-less registry and the server role leave the registry empty, a page's scope closing unregisters its
+gates, two layers over one registry mint distinct ids none of them a React form),
+`packages/effect-ui/test/v4-ui-smoke.test.ts` (a keyed `Subscription`'s lifetime, `Effect.serviceOption` in a build),
+`scripts/check-house-style.mjs` (`react-free-write-side` lists exactly `GateRegistry.ts`, `GateWriter.ts` and
+`GateRegistration.ts`), and `features/features/gate-instances/gate-instances.feature` ("A react guard and an Effect UI
+gate on one question are one question in the dock's model": one registry, a React `Can` and an Effect UI `Can`, one
+question row read from a `makeDockModel`'s `questions` store, one instance per binding).
+
+> **Amends BEH-QD-894.** A gate's Model is no longer `{}`: it holds the subject key last seen, as above. Everything else
+> BEH-QD-894 states stands, including "nothing `Redacted`".
+
+## BEH-QD-922: Effect UI writes core's five hydration counters through one module, and a refused page state is a hydration drop
+
+> **Decision:** [ADR-QD-240](../decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md),
+> [ADR-QD-052](../decisions/052-hydration-is-counted-where-both-ends-can-see-it.md),
+> [ADR-QD-152](../decisions/152-each-hydration-drop-reason-is-stated-once-with-its-kind.md)
+> **See:** [BEH-QD-896](#beh-qd-896-page-state-is-read-once-whole-or-not-at-all),
+> [BEH-QD-761](./28-devtools-screens.md)
+
+```ts
+// @qadi/core — HYDRATION_DROP_TABLE gains two rows of kind "payload" (eleven reasons in all)
+//   StaticPayload: a page state that carries a static payload instead of the dehydrated tuple list
+//   PayloadWithFailure: a page state that carries a failed decision
+// @qadi/effect-ui (package-private, HydrationCounts.ts)
+export const countDehydrated: () => void;
+export const countSeeded: (count: number) => void;
+export const countDropped: (reason: HydrationDropReason) => void;
+export const countRecheck: () => void;
+export const countMismatch: () => void;
+```
+
+```
+REQUIREMENT: `HydrationCounts.ts` MUST be the only module in `packages/effect-ui/src` that names
+             `hydrationDehydratedTotal`, `hydrationSeededTotal`, `hydrationDroppedTotal`,
+             `hydrationRechecksTotal` or `hydrationMismatchesTotal`, and every write MUST be an off-fiber
+             `updateUnsafe` with `Context.empty()`, so it lands in the default registry the dock reads and a host's
+             own `MetricRegistry` on the fiber MUST NOT detach the reader.
+
+REQUIREMENT: The server role MUST count one dehydrated entry for each decision it answers for a page; `readPageState`
+             MUST count an `Adopt` reading as the decision entries it adopts on `seeded`, and a `Fresh` reading as
+             one drop on `dropped` under the core reason its refusal maps to; a re-check and a mismatch MUST count on
+             `rechecks` and `mismatches` as before.
+
+REQUIREMENT: The refusal-to-reason mapping MUST be one closed table, `PageState.ts`'s `dropReasonOf`, written with
+             `Match.tagsExhaustive`: `NotJson` and `Malformed` to `MalformedPayload`, `TooDeep` to `PayloadTooDeep`,
+             `ForeignSubject` to `PayloadSubjectMismatch`, `Static` to `StaticPayload`, `Failure` to
+             `PayloadWithFailure`. A refusal added without a row MUST NOT compile.
+
+REQUIREMENT: `pageStateRefusalsTotal` and its metric-table row MUST NOT exist: a refused page state is counted once, as a
+             hydration drop.
+```
+
+One event, one counter. `qadi_effect_ui_page_state_refusals_total` counted the same refusal as `hydrationDroppedTotal`
+would have, in a second place no reader looked at, so it is deleted and `[metric-table]` follows. `dropReasonOf` lives in
+`PageState.ts` beside `PageStateRefusal`, not in `HydrationCounts.ts`: `PageState.ts` imports the counters, and the table
+importing the refusal type back would be a cycle `pnpm circular` refuses. React's `PayloadRefusalReason` is
+`Exclude<HydrationDropReasonOf<"payload">, "StaticPayload" | "PayloadWithFailure">`, stated once in `HydrationEvent.ts`,
+because a React payload cannot receive those two (ADR-QD-183, amended by ADR-QD-240). The dock's hydration block watches
+all eleven reasons ([BEH-QD-761](./28-devtools-screens.md)); a page state refused for any of the six refusals appears in
+it.
+
+The rule that holds the single writer is `effect-ui-hydration-counts` in `scripts/check-house-style.mjs`, with planted
+self-tests in both directions.
+
+Pinned by `packages/effect-ui/test/HydrationCounts.test.ts` (a page state that is not JSON counts one `MalformedPayload`
+drop; each refusal is counted under its reason by one table and the table covers all six; a server-role seed counts one
+dehydrated entry and a client-role one none; a re-check and a mismatch each move their own counter by one; a refusal read
+under a host `MetricRegistry` still counts in the default one), `packages/effect-ui/test/PageState.test.ts` (each `Fresh`
+reading counts one under its refusal's mapped reason and an adopted one counts none),
+`packages/core/test/HydrationMetrics.test.ts` and `packages/core/test/HydrationMetrics.tst.ts` (the eleven reasons),
+`packages/react/test/HydrationBuckets.test.ts` and `packages/react/test/HydrationConformance.test.ts` (React receives
+every reason core states but those two), `packages/devtools/test/model/Hydration.test.ts` (eleven reasons are watched), and
+`features/features/effect-ui-page-state/effect-ui-page-state.feature` ("Every page-state refusal is counted as a hydration
+drop the dock reads": six refusals and one adoption read through `hydrationActivity`).
 
 ## Prototype outcomes
 

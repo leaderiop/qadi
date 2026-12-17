@@ -22,7 +22,7 @@
  * ([INV-QD-043](../../../../spec/invariants.md) is the neighbouring property
  * for captures).
  */
-import type { EvaluationOutcome, Policy } from "@qadi/core";
+import type { DecisionRecord, EvaluationOutcome, Policy } from "@qadi/core";
 import { describeTracePath, inspect, isTruncated } from "./Inspect.ts";
 import type { SimulationField } from "./SimulationFields.ts";
 import { FIELD_ORDER, SIMULATION_FIELDS, unseededReason } from "./SimulationFields.ts";
@@ -101,7 +101,32 @@ export const replayInput = (entry: TimelineEntry): Replay => {
 /** Why a comparison against a logged row cannot be taken at face value. */
 export type BaselineCaveat =
   | { readonly _tag: "TraceUndisclosed"; readonly reason: string }
-  | { readonly _tag: "BaselineFailed"; readonly reason: string };
+  | { readonly _tag: "BaselineFailed"; readonly reason: string }
+  | { readonly _tag: "BaselineWithheld"; readonly reason: string }
+  | { readonly _tag: "BaselineErased"; readonly reason: string };
+
+/** The caveats that stop a comparison from running at all. */
+export type NotComparedCaveat = Extract<BaselineCaveat, { readonly _tag: "BaselineWithheld" | "BaselineErased" }>;
+
+/**
+ * What a logged record's redaction took out of its input, in words, or `undefined` when it took out
+ * nothing a replay seeds from.
+ *
+ * Counts only the classes that change what a replay runs on: resource fields, the resource id, and
+ * the whole record. Text is rewritten in place and a path name is a disclosure the policy already
+ * makes, so neither changes the input (ADR-QD-235, BEH-QD-907).
+ */
+export const erasedInputOf = (erased: DecisionRecord["erased"]): string | undefined => {
+  if (erased === undefined) return undefined;
+  const parts = [
+    ...(erased.total === true ? ["the whole record"] : []),
+    ...(erased.resourceFields === undefined || erased.resourceFields === 0
+      ? []
+      : [`${String(erased.resourceFields)} resource field${erased.resourceFields === 1 ? "" : "s"}`]),
+    ...(erased.resourceId === undefined || erased.resourceId === 0 ? [] : ["the resource id"]),
+  ];
+  return parts.length === 0 ? undefined : parts.join(" and ");
+};
 
 /** A baseline in one line, with the one bit a view colours it by. */
 export interface BaselineReading {
@@ -111,6 +136,15 @@ export interface BaselineReading {
 
 export type Baseline =
   | { readonly _tag: "Unavailable"; readonly reason: string }
+  | {
+      /**
+       * No comparison was run: a withheld record has no trace (BEH-QD-909), and a record whose resource
+       * was reduced is not the input it was decided on (BEH-QD-907).
+       */
+      readonly _tag: "NotCompared";
+      readonly evaluationId: string;
+      readonly caveat: NotComparedCaveat;
+    }
   | {
       readonly _tag: "Checked";
       readonly evaluationId: string;
@@ -140,9 +174,37 @@ export const baselineDiff = (entry: TimelineEntry, simulated: EvaluationOutcome)
   }
 
   const decision = entry.decision;
+  const logged = decision.outcome;
+  // A withheld baseline kept only a verdict or a failure tag, so comparing it would
+  // report differences that are the redaction's, not the evaluator's.
+  if (logged._tag === "Withheld") {
+    return {
+      _tag: "NotCompared",
+      evaluationId: entry.evaluationId,
+      caveat: {
+        _tag: "BaselineWithheld",
+        reason:
+          "the logged record was withheld by its sink's redaction, so there is no trace to compare against",
+      },
+    };
+  }
+  // A reduced resource is not what the policy was decided on: a field the redaction took out reads as
+  // missing in the replay and turns an allow into a deny that is the redaction's doing, and a policy that
+  // reads only what was kept would show a match for an input that is not the original.
+  const erasedInput = erasedInputOf(decision.erased);
+  if (erasedInput !== undefined) {
+    return {
+      _tag: "NotCompared",
+      evaluationId: entry.evaluationId,
+      caveat: {
+        _tag: "BaselineErased",
+        reason: `the logged record had ${erasedInput} erased by its sink's redaction, so the replay's input is not the one it was decided on and nothing was compared`,
+      },
+    };
+  }
   const compared: Compared = {
-    comparison: compareOutcomes(decision.outcome, simulated),
-    caveat: caveatOf(decision.policy, decision.outcome),
+    comparison: compareOutcomes(logged, simulated),
+    caveat: caveatOf(decision.policy, logged),
   };
   return { _tag: "Checked", evaluationId: entry.evaluationId, ...compared, reading: readBaseline(compared) };
 };

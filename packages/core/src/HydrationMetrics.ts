@@ -201,6 +201,34 @@ const HYDRATION_DROP_TABLE = {
       "dehydrateDecisions never writes, so something between the server and the client changed it. " +
       "Check any proxy, cache or script that touches the page's JSON",
   },
+  /**
+   * A server page rendered `static`, which hydrates with no window and an unknown age, so its
+   * state is not adopted. Effect UI's page-state refusal `Static`; `@qadi/react`'s payload has no
+   * such flag and never raises it (ADR-QD-240).
+   */
+  StaticPayload: {
+    kind: "payload",
+    summary:
+      "the server rendered a static page whose state no client may adopt — its entries were " +
+      "discarded and asked fresh",
+    remedy:
+      "the page was rendered static, so it hydrates with no window and an unknown age, and nothing " +
+      "was seeded: every gate asks for itself. Render the page without static, or accept that " +
+      "every gate asks for itself",
+  },
+  /**
+   * A page state whose decision entry holds a failure, which the server role never ships because
+   * it turns every failure into an interrupt. Effect UI's page-state refusal `Failure`;
+   * `@qadi/react`'s payload has no failure entry and never raises it (ADR-QD-240).
+   */
+  PayloadWithFailure: {
+    kind: "payload",
+    summary: "the page state carried a decision that failed, and a failed decision is never adopted",
+    remedy:
+      "a decision entry in the page state holds a failure, which the server never ships, so nothing was " +
+      "seeded. A hand-built or tampered page state is the usual cause, and a deployment that " +
+      "mixes server and client builds is the other",
+  },
 } as const satisfies { readonly [reason: string]: HydrationDropRow };
 
 /**

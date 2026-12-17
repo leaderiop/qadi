@@ -14,7 +14,8 @@
  * (ADR-QD-048: "a label is a display string, never an identity"). An evicted
  * value is still a value in hand, so nothing is lost by keeping it.
  *
- * Package-private: it is not in the barrel (ADR-QD-099). The simulator's seeded
+ * Package-private but for the types the model's `roles` member names (`HeldChoice`, `HeldChoiceStore`,
+ * `HeldChoiceSnapshot`, ADR-QD-241); the rules are not in the barrel (ADR-QD-099). The simulator's seeded
  * choice (`SeededChoice.ts`), the policy explorer and the role viewer each supply
  * their list and their equality; none of them clamps an index.
  *

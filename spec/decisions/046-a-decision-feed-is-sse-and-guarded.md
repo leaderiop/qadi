@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-046                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.6                                            |
 > | Effective Date | 2026-10-07                                     |
-> | Status         | Accepted                                       |
+> | Status         | Accepted; amended 2026-12-04 (ADR-QD-236)      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-11): Prose names `addGuardedRoute`, the one bare-route seam, where it named the removed `guardRoute` (ARCH-75, CCR-QD-417; phase 27 review WR-03)<br>1.4 (2026-10-07): the recheck is `authorizeRequest`, the same step the connect path runs, and its failure is classified through `@qadi/http`'s class table: a broken credential store on recheck is an `outage`, not a fifth `"extraction-failed"` label; `reauthCheck` leaves the public surface (ADR-QD-036 Rev 1.5, CCR-QD-197)<br>1.3 (2026-10-05): the stream serves a decision log: a backlog prelude, a `synced` marker, an environment-carrying envelope and an optional `Last-Event-ID` resume (ADR-QD-097) (CCR-QD-181)<br>1.2 (2026-10-05): one record can never end the feed; a refused record is reported (ADR-QD-095) (CCR-QD-179)<br>1.1 (2026-09-07): `decisionStreamRoute` gains an optional `reauth` — periodic re-extraction of the subject and re-evaluation of the policy against an open connection, closing the window a connect-time-only check leaves for a principal revoked after connecting; documented here and in BEH-QD-202, having shipped in code (`DecisionStreamOptions`, `reauthCheck`) without either being updated (CCR-QD-110)<br>1.0 (2026-08-24): Initial release (CCR-QD-065) |
+> | Change History | 1.6 (2026-12-04): amendment: reauth is on by default with a named "off" opt-out, the devtools routes gain an exact-origin CORS allowlist and a guarded diagnostics route (ADR-QD-236, CCR-QD-528)<br>1.5 (2026-11-11): Prose names `addGuardedRoute`, the one bare-route seam, where it named the removed `guardRoute` (ARCH-75, CCR-QD-417; phase 27 review WR-03)<br>1.4 (2026-10-07): the recheck is `authorizeRequest`, the same step the connect path runs, and its failure is classified through `@qadi/http`'s class table: a broken credential store on recheck is an `outage`, not a fifth `"extraction-failed"` label; `reauthCheck` leaves the public surface (ADR-QD-036 Rev 1.5, CCR-QD-197)<br>1.3 (2026-10-05): the stream serves a decision log: a backlog prelude, a `synced` marker, an environment-carrying envelope and an optional `Last-Event-ID` resume (ADR-QD-097) (CCR-QD-181)<br>1.2 (2026-10-05): one record can never end the feed; a refused record is reported (ADR-QD-095) (CCR-QD-179)<br>1.1 (2026-09-07): `decisionStreamRoute` gains an optional `reauth` — periodic re-extraction of the subject and re-evaluation of the policy against an open connection, closing the window a connect-time-only check leaves for a principal revoked after connecting; documented here and in BEH-QD-202, having shipped in code (`DecisionStreamOptions`, `reauthCheck`) without either being updated (CCR-QD-110)<br>1.0 (2026-08-24): Initial release (CCR-QD-065) |
 
 ---
 
@@ -126,3 +126,7 @@ backlog as JSON at `/__decisions/backlog`, guarded the same way. SSE, the guard,
 the absence of an environment-variable gate and `reauth` are unchanged
 ([ADR-QD-097](./097-a-decision-log-is-a-sink-and-its-own-history.md),
 [BEH-QD-314](../behaviors/26-decision-stream.md#beh-qd-314-the-backlog-travels-on-the-stream-and-every-frame-names-its-producer)–[BEH-QD-316](../behaviors/26-decision-stream.md#beh-qd-316-a-reconnect-resumes-where-it-left-off)).
+
+## Amendment (2026-12-04, ADR-QD-236, CCR-QD-528)
+
+`reauth` is on by default: absent means a 60-second interval (`DEFAULT_REAUTH_INTERVAL`), and `"off"` is the named opt-out, so `undefined` no longer means off. A refusal on recheck ends the stream with no terminal frame, so a client's reconnect meets the guard's 403. The devtools routes also gain an exact-origin CORS allowlist answered by middleware ahead of the guard, and a guarded `__diagnostics` route. See [ADR-QD-236](./236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md). The original text above stands as written.

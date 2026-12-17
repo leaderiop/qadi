@@ -2,7 +2,8 @@
  * The mechanics every store in this package shares: a current value, a listener
  * set, and the `subscribe` / `getSnapshot` pair `useSyncExternalStore` wants.
  *
- * Internal scaffolding, kept out of the barrel (AGENTS.md §9). `TimelineStore` and
+ * `makeExternalStore` and the two store types, `ExternalStore` and `ReadableStore`, are public
+ * (ADR-QD-242); the helpers below are internal scaffolding, kept out of the barrel (AGENTS.md §9). `TimelineStore` and
  * `SimulationSession` each wrote the same ten lines, and the diagnostics feed's snapshot is
  * built on the same mechanics; three copies of a contract is where one of them drifts. What
  * stays in each is its *policy*: the timeline's `ingest` identity, the session's
@@ -170,7 +171,12 @@ export const makePairWriter = <
   };
 };
 
-/** A store computed from a key; it can also be told to read that key again. */
+/**
+ * A store computed from a key; it can also be told to read that key again.
+ *
+ * A `lazy` one computes only while something listens, or when its snapshot is read: a trigger with no
+ * listener marks it moved and computes nothing, and the next `getSnapshot` computes then.
+ */
 export interface DerivedStore<A> extends ReadableStore<A> {
   /**
    * Reads the key again and recomputes when it moved: the trigger for a key input
@@ -244,18 +250,34 @@ export const makeDerivedStore = Effect.fn("qadi.devtools.makeDerivedStore")(func
   readonly parents: readonly [Parent, ...Array<Parent>];
   readonly key: () => K;
   readonly compute: (key: K) => A;
+  /**
+   * Computes nothing while no listener is subscribed: a trigger only marks the store moved, and `getSnapshot`
+   * computes then. The first value is computed when the store is built, whatever this says.
+   */
+  readonly lazy?: boolean;
 }): Effect.fn.Return<DerivedStore<A>, never, Scope.Scope> {
   let held = options.key();
   const store = makeExternalStore(options.compute(held));
   let stopped = false;
+  let listening = 0;
+  let moved = false;
 
-  const refresh = () => {
-    if (stopped) return;
+  const recompute = () => {
+    moved = false;
     const next = options.key();
     if (sameFields(held, next)) return;
     const value = options.compute(next);
     held = next;
     store.set(value);
+  };
+
+  const refresh = () => {
+    if (stopped) return;
+    if (options.lazy === true && listening === 0) {
+      moved = true;
+      return;
+    }
+    recompute();
   };
 
   const releases: Array<() => void> = [];
@@ -267,5 +289,22 @@ export const makeDerivedStore = Effect.fn("qadi.devtools.makeDerivedStore")(func
   );
   for (const parent of options.parents) releases.push(parent.subscribe(refresh));
 
-  return { subscribe: store.subscribe, getSnapshot: store.getSnapshot, refresh };
+  return {
+    subscribe: (listener) => {
+      listening += 1;
+      const release = store.subscribe(listener);
+      let released = false;
+      return () => {
+        release();
+        if (released) return;
+        released = true;
+        listening -= 1;
+      };
+    },
+    getSnapshot: () => {
+      if (moved && !stopped) recompute();
+      return store.getSnapshot();
+    },
+    refresh,
+  };
 });

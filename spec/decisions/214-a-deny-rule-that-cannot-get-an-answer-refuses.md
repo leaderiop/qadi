@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-214                                   |
-> | Revision       | 1.4                                            |
+> | Revision       | 1.5                                            |
 > | Effective Date | 2026-11-27                                     |
-> | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096; amended 2026-12-02 (ADR-QD-224: the bit is the judgement's tag) |
+> | Status         | Accepted — amends ADR-QD-023, ADR-QD-020 and ADR-QD-096; amended 2026-12-02 (ADR-QD-224: the bit is the judgement's tag); amended 2026-12-05 (ADR-QD-238: the wire is version 1) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.4 (2026-12-02): amended: LEAF_UNDETERMINED became LEAF_JUDGEMENTS and no arm chooses the mark (ADR-QD-224, CCR-QD-504)<br>1.3 (2026-11-27): its (a) closing sentence, (c) and (g) Not lines and the three Consequences on the old reading, on monotonicity under Not and on composites are amended to name ADR-QD-215 (CCR-QD-494)<br>1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
+> | Change History | 1.5 (2026-12-05): amendment: the wire is renumbered to version 1 and read alone, every other version refused (ADR-QD-238, CCR-QD-531)<br>1.4 (2026-12-02): amended: LEAF_UNDETERMINED became LEAF_JUDGEMENTS and no arm chooses the mark (ADR-QD-224, CCR-QD-504)<br>1.3 (2026-11-27): its (a) closing sentence, (c) and (g) Not lines and the three Consequences on the old reading, on monotonicity under Not and on composites are amended to name ADR-QD-215 (CCR-QD-494)<br>1.2 (2026-11-27): a composite matcher's inner open answer is recorded as unchanged, the NullOnNonNullableColumn refusal names both renderers, and TraceSchema refuses a marked allowing node (CCR-QD-493)<br>1.1 (2026-11-27): the AccessDenied response body is AccessDeniedPublic and carries no mark; INV-QD-446 and BEH-QD-837 to BEH-QD-839 linked (CCR-QD-493)<br>1.0 (2026-11-27): born (CCR-QD-493)            |
 
 ---
 
@@ -135,11 +135,16 @@ those last two cases the reason text is unchanged and only the mark is added.
 names the cause, and [ADR-QD-096](./096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)'s
 rule for the future says a change to the trace needs a new version, so:
 
-- `WIRE_VERSION` becomes 3 and `WIRE_VERSIONS` becomes `[2, 3]`. The sink writes version 3 and reads
-  both. A version-2 trace has no mark and decodes as established, and a retained audit row of
-  version 2 is not stranded.
+- > Amended in CCR-QD-531. `WIRE_VERSION` becomes 3 and `WIRE_VERSIONS` becomes `[2, 3]`. The sink
+  > writes version 3 and reads both. A version-2 trace has no mark and decodes as established, and a
+  > retained audit row of version 2 is not stranded.
+
+  Amended in CCR-QD-531 (ADR-QD-238): the version this decision named 3 is version 1, the one version
+  written and read, and `WIRE_VERSIONS` is `[1]`. The trace's optional `undetermined` mark is part of it,
+  and a trace with no mark still reads as established.
 - The decode schema reads `version` as `Schema.Literals(WIRE_VERSIONS)` and the encoder writes
-  `WIRE_VERSION`, so a version-2 record decodes and re-encodes as version 3 without the field.
+  `WIRE_VERSION`. The text before CCR-QD-531 added "so a version-2 record decodes and re-encodes as
+  version 3 without the field"; no version-2 record is read now.
 - The hydration payload's own version becomes 3 with its own compatibility statement
   ([ADR-QD-078](./078-a-seed-is-its-own-type-and-the-payload-is-versioned.md)): a payload carries a
   trace only when the disclosure allows it.

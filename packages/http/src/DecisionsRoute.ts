@@ -43,7 +43,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import type * as HttpServerError from "effect/http/HttpServerError";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { answerDecisions, DECISIONS_ROUTE_PATH, thrownName } from "@qadi/core";
+import { answerDecisions, DECISIONS_ROUTE_PATH, declaredPolicies, thrownName } from "@qadi/core";
 import type {
   AnswerDecisionsOptions,
   DecisionsAnswer,
@@ -185,7 +185,14 @@ export function decisionsRoute<R extends Readonly<Record<string, Policy>>>(
   const each: AnswerDecisionsOptions =
     options?.resourceConcurrency === undefined ? {} : { resourceConcurrency: options.resourceConcurrency };
   const key = options?.key;
+  // Declared once, here. The route's evaluations decide only this catalog's policies, so its ref is the
+  // one every host sink should read; a host's own `DeclaredPolicies` is overridden for them alone.
+  const declared = declaredPolicies(catalog);
+  const within =
+    <R>(answer: (body: unknown) => Effect.Effect<Reply, never, R>) =>
+    (body: unknown) =>
+      Effect.provide(answer(body), declared);
   return key === undefined
-    ? mount(path, limit, answerDecisions(catalog, each))
-    : mount(path, limit, answerDecisions(catalog, { ...each, key }));
+    ? mount(path, limit, within(answerDecisions(catalog, each)))
+    : mount(path, limit, within(answerDecisions(catalog, { ...each, key })));
 }

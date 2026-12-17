@@ -133,7 +133,7 @@ the `gates`, the provider's effective registry (its `gates` prop, else
 a component that wants the list itself), `questions`, which is `atoms.asked`, an
 `onInvalidate` that is `useInvalidate`, and `diagnostics` (your `extra` plus a
 `layer` that is the provider's own built services). Spread it
-onto `<DevtoolsDock />`. Hold `extra` at module scope. It reads no decision and
+onto `<QadiDevtools />`. Hold `extra` at module scope. It reads no decision and
 registers no gate, and `@qadi/devtools` takes it structurally with no dependency
 on this package. See [Devtools](/docs/packages/devtools/) for the wiring.
 

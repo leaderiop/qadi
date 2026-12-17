@@ -13,7 +13,9 @@
  * other wired services (`EvaluationId`, `CurrentSubject`, `DecisionCache`,
  * `DecisionSink`) are not ports, and `isPortName` is what tells the join so.
  *
- * Package-private (ADR-QD-099): the dock model holds the result and nothing exports it.
+ * The view's type is public through the model's `services` member (ADR-QD-241), and so are `CallsView`,
+ * `CallRow`, `CardTone` and `PortCardRow`; the rule, `portCards`, is package-private (ADR-QD-099): the
+ * dock model holds the result and nothing else exports it.
  */
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
@@ -227,9 +229,10 @@ const stateOf = (port: PortReport): string => {
   return port.name ?? "wired, unnamed";
 };
 
-const activityOf = (entry: PortActivity | undefined, noReading: boolean): string => {
-  // Distinct from absent: this port is wired, and nothing has reached it.
-  if (entry === undefined) return noReading ? NO_ACTIVITY_READING : "never called";
+const activityOf = (entry: PortActivity | undefined, noReading: boolean, isPort: boolean): string => {
+  // Distinct from absent: this port is wired, and nothing has reached it. A service that is not
+  // a port is never called, so it says what it is instead (DVISL-05).
+  if (entry === undefined) return noReading ? NO_ACTIVITY_READING : isPort ? "never called" : "not a port";
   return `${entry.calls} call${entry.calls === 1 ? "" : "s"}${
     entry.translationCalls === 0 ? "" : ` · ${entry.translationCalls} from translation`
   }${entry.retries === 0 ? "" : ` · ${entry.retries} retried`}${
@@ -247,7 +250,7 @@ const rowOf = (
   port: port.port,
   defaulted: port.defaulted === undefined ? undefined : port.defaulted ? "true" : "false",
   state: stateOf(port),
-  activity: activityOf(isPortName(port.port) ? byPort[port.port] : undefined, noReading),
+  activity: activityOf(isPortName(port.port) ? byPort[port.port] : undefined, noReading, isPortName(port.port)),
   // Said for every card, but in its own voice: a defaulted port is paying
   // this cost now, and a wired one is only exposed to it.
   consequence: port.defaulted === false ? `if defaulted: ${port.consequence}` : port.consequence,

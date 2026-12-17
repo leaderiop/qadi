@@ -36,6 +36,7 @@ export const sighting = (policy: Policy): PolicySighting => ({
   denies: 0,
   errors: 0,
   lastAt: 100,
+  firstAt: 100,
 });
 
 export const entryOf = (
@@ -158,6 +159,7 @@ export const zero = (policy: Policy): PolicySighting => ({
   denies: 0,
   errors: 0,
   lastAt: undefined,
+  firstAt: undefined,
 });
 
 export const menu = (

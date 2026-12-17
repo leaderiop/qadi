@@ -18,6 +18,7 @@
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 - ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
 - ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
+- ✅ **v1.16 Devtools Enhancement** — Phases 120-128 (completed 2026-12-17; branch `devtools`; not merged, not released) — [archive](milestones/v1.16-ROADMAP.md)
 
 ## Phases
 
@@ -524,5 +525,24 @@ Full details: [milestones/v1.14-ROADMAP.md](milestones/v1.14-ROADMAP.md) · requ
 Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requirements:
 [milestones/v1.15-REQUIREMENTS.md](milestones/v1.15-REQUIREMENTS.md) · audit:
 [milestones/v1.15-MILESTONE-AUDIT.md](milestones/v1.15-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
+<summary>✅ v1.16 Devtools Enhancement (Phases 120-128) — COMPLETED 2026-12-17 (not released)</summary>
+
+- [x] Phase 120: Data plane (18/18 plans) — completed 2026-12-05
+- [x] Phase 121: Model (20/20 plans) — completed 2026-12-05
+- [x] Phase 122: Dock island (35/35 plans) — completed 2026-12-06
+- [x] Phase 123: Presets and production (21/21 plans) — completed 2026-12-07
+- [x] Phase 124: Explaining (28/28 plans) — completed 2026-12-08
+- [x] Phase 125: Policy work (34/34 plans) — completed 2026-12-09
+- [x] Phase 126: Exploring (38/38 plans) — completed 2026-12-11
+- [x] Phase 127: Beyond the browser (38/38 plans) — completed 2026-12-14
+- [x] Phase 128: Verification (40/40 plans) — completed 2026-12-16
+
+Full details: [milestones/v1.16-ROADMAP.md](milestones/v1.16-ROADMAP.md) · requirements:
+[milestones/v1.16-REQUIREMENTS.md](milestones/v1.16-REQUIREMENTS.md) · audit:
+[milestones/v1.16-MILESTONE-AUDIT.md](milestones/v1.16-MILESTONE-AUDIT.md)
 
 </details>

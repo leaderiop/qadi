@@ -1,0 +1,15 @@
+{
+  "version": "4.14.1",
+  "dist.integrity": "sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==",
+  "repository.url": "git+https://github.com/dequelabs/axe-core-npm.git",
+  "maintainers": [
+    "dqlabs <labs@deque.com>",
+    "wilcofiers <wilcofiers@gmail.com>",
+    "dylanb <dylan@barrell.com>",
+    "npmdeque <axe@deque.com>",
+    "stephendeque <stephen.mathieson@deque.com>"
+  ],
+  "dependencies": {
+    "axe-core": "~4.14.1"
+  }
+}

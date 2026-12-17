@@ -20,8 +20,12 @@ import { completeDockInputs, feedInputsOf } from "../../src/model/DockModel.ts";
 import type { DockModelInputs } from "../../src/model/DockModel.ts";
 import type { EvaluationPortsLayer } from "../../src/model/SimulationInput.ts";
 import type { PortCallCollector } from "../../src/model/PortCalls.ts";
+import type { SubjectDirectory } from "../../src/model/Candidates.ts";
+import type { CommandIndex } from "../../src/model/CommandIndex.ts";
+import type { Grants } from "../../src/model/Grants.ts";
 import type { Source } from "../../src/model/Source.ts";
-import type { AskedQuestionLike, GateRegistryLike } from "../../src/model/Gates.ts";
+import type { GateRegistry } from "@qadi/core";
+import type { AskedQuestionLike } from "../../src/model/Gates.ts";
 import { completeDiagnosticsOptions } from "../../src/model/DiagnosticsFeed.ts";
 import { completeGatesInputs } from "../../src/model/GatesFeed.ts";
 import type { GatesFeedInputs } from "../../src/model/GatesFeed.ts";
@@ -40,7 +44,7 @@ type DiagnosticsRecord = {
 };
 
 type GatesRecord = {
-  readonly gates: GateRegistryLike | undefined;
+  readonly gates: GateRegistry | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   readonly supplied: ReadonlyArray<AskedQuestionLike> | undefined;
   readonly intervalMillis: number | undefined;
@@ -91,15 +95,18 @@ type DockRecord = {
   readonly capacity: number | undefined;
   readonly catalogue: Catalogue | undefined;
   readonly diagnostics: DiagnosticsOptions | undefined;
-  readonly gates: GateRegistryLike | undefined;
+  readonly gates: GateRegistry | undefined;
   readonly questions: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   readonly questionsIntervalMillis: number | undefined;
   readonly reading: DiagnosticsReading | undefined;
   readonly ports: EvaluationPortsLayer | undefined;
   readonly source: Source | undefined;
+  readonly grants: Grants | undefined;
+  readonly subjects: SubjectDirectory | undefined;
+  readonly commands: (() => CommandIndex) | undefined;
 };
 
-test("a dock model compares nine inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
+test("a dock model compares twelve inputs, each present and possibly undefined, and maps them onto its three feeds", () => {
   expect<Required<DockModelInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof completeDockInputs>>().type.toBe<DockRecord>();
   expect<ReturnType<typeof feedInputsOf>>().type.toBe<{
@@ -118,6 +125,9 @@ test("a dock model compares nine inputs, each present and possibly undefined, an
     reading: undefined,
     ports: undefined,
     source: undefined,
+    grants: undefined,
+    subjects: undefined,
+    commands: undefined,
   };
   expect(whole).type.toBe<Required<DockModelInputs>>();
 
@@ -131,6 +141,9 @@ test("a dock model compares nine inputs, each present and possibly undefined, an
     questionsIntervalMillis: undefined,
     reading: undefined,
     ports: undefined,
+    grants: undefined,
+    subjects: undefined,
+    commands: undefined,
   };
   expect(missing).type.toBe<Required<DockModelInputs>>();
 });

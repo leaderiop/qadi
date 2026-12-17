@@ -61,6 +61,8 @@ export const runTypescriptChild = (script, args, { cwd, timeoutMs }) => {
       encoding: "utf8",
       stdio: "pipe",
       timeout: timeoutMs,
+      // A scan's JSON can pass `execFileSync`'s 1 MiB default (the named-barrel scan did, with the planted violations): the child is then SIGTERMed with a complete answer already printed.
+      maxBuffer: 64 * 1024 * 1024,
     });
   } catch (error) {
     const killed = typeof error.signal === "string";

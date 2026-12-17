@@ -1,5 +1,8 @@
 node_modules/
 packages/*/lib/
+# The CLI's served page, built by `build:island` and shipped through `files`.
+packages/cli/island-dist/
+packages/cli/.island-types/
 features/lib/
 lib-test/
 dist/

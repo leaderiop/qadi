@@ -1,0 +1,1 @@
+No external API integration: the phase's upstream is Qadi's own devtools routes (`@qadi/http`'s `devtoolsServer`), the MCP server is one this phase serves rather than consumes, and Effect DevTools is fed through effect's own `DevTools` layer; the detector's two signals are the plans' mention of the detector itself and the `RateLimiter` module's own `consume` method.

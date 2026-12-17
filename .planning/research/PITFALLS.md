@@ -1,419 +1,332 @@
 # Domain Pitfalls
 
-**Domain:** Binding an Effect v4 authorization library to Effect UI (`effect/ui` 4.2.0, all `@stability unstable`): a decision is a `Query`, seeds ride page state, the browser re-checks through a batched `POST /qadi/decisions`, and the decision readers move from `@qadi/react` to `@qadi/core`.
-**Milestone:** v1.15 Effect UI Binding. Design settled in `.planning/milestones/v1.15-CONTEXT.md` (F1-F24); this file does not reopen it. It lists the mistakes that stay easy to make while implementing it.
-**Researched:** 2026-12-02
-**Overall confidence:** HIGH for every claim about `effect/ui` behaviour (read from the unpacked 4.2.0 source and cited file:line) and for Qadi's own gates (read from this repo). MEDIUM where a pitfall depends on behaviour that no source read can settle; each is marked **PROTOTYPE** and named in "Research Gaps".
+**Domain:** Devtools enhancement for an Effect v4 authorization library (milestone v1.16: redaction, re-authorized streams, shadow-root island, replay/diff/who-can/view-as, `@qadi/cli` + MCP, Playwright/axe)
+**Researched:** 2026-12-04
+**Overall confidence:** HIGH for repo-derived findings (read from source, `effect@4.2.0` in `node_modules`, and this project's retrospective); MEDIUM for browser/SSE platform behaviour (established practice, not re-verified against a spec this session); HIGH for MCP transport/tool rules (read from the MCP 2025-06-18 spec).
 
-**Phase numbering used below** (the context file's five phases):
-115 = Effect 4.2 · 116 = Core · 117 = HTTP · 118 = Binding (`@qadi/effect-ui`) · 119 = Example app.
-
-**Citation roots.** `Q:` = `effect@4.2.0` `src/ui/` (`Query.ts` etc. unless a path is given). `E:` = `effect@4.2.0` `src/` outside ui. Repo paths are relative to the repo root. Line numbers are 4.2.0 and move with the pin.
-
----
+How to read this: phases are the nine in `.planning/devtools-enhancement/index.html` (1 Data plane, 2 Model, 3 Island, 4 Presets/production, 5 Explaining, 6 Policy work, 7 Exploring, 8 CLI/MCP, 9 Verification). "Scope P3" means problem P3 in that document. Pitfalls are ranked by what they cost to fix after the fact. The project's core value ("never wrong and never silent") is the test applied to each one: a pitfall is Critical when it makes the devtools wrong or silent about a decision, or when it moves authorization data across a boundary nobody chose.
 
 ## Critical Pitfalls
 
-Mistakes that ship a wrong allow, leak a subject, or force a rewrite.
+### C1: Redaction applied at the wrong layer, with the wrong polarity, or once for every audience
+**What goes wrong:** Redaction ships but a path still leaks, or it works and silently destroys data another consumer needs.
+**Why it happens:** `SinkRecordFields.ts` carries `resource`, `policy`, `subject`, `trace` and the reason "to every sink, with no projection". Redaction has at least six exits, and a design that covers three of them looks finished:
+- the sink record (`resource`, `subject.attributes`, `policy`);
+- the explanation `trace` (it names attributes and, in places, values);
+- `reason` strings and `thrownMessage`/`causeMessage` text inside failures;
+- port spans (`qadi.subject_id`, resource ids) and metric labels;
+- the HTTP body (`AccessDenied.trace` is already projected away by `AccessDeniedPublic`, a precedent to reuse);
+- every export the new UI adds (see M1).
 
-### P1: The previous allow is visible while a decision re-checks, or after the subject changed
+Three design errors recur in this class of feature:
+1. **Denylist polarity.** "Erase `resource.body`" leaks the next field somebody adds to a resource. A resource crossing a trust boundary should be allowlisted (keep ids and declared attribute names) with everything else erased.
+2. **One `Redaction` for all sinks.** The scope says redaction runs "before any sink". `@qadi/audit` is also a sink and needs full fidelity for a compliance trail, and the devtools stream needs the opposite. A single global value either destroys the audit trail or leaves the stream unredacted. Redaction must be per sink (per audience), declared where the sink is attached.
+3. **The `erased` list is itself data.** `erased: ["subject.attributes.hiv_status"]` tells every viewer which attributes exist. List a class ("attributes: 3 erased") unless the path names are policy-public.
 
-This is the largest pitfall, and it has four independent ways in.
+Also: hashing ids "so they still correlate" with an unsalted hash of a low-entropy id (email, integer id) is reversible by enumeration. Use a keyed hash (WebCrypto HMAC, not `node:crypto`, which `no-node-builtin-import` refuses) or do not hash. And the v1.13 decision cache keys on a bounded snapshot of the *real* question (F2), so redaction must be a projection at the sink boundary, never a rewrite of the value the evaluator and cache see.
+**Consequences:** A property test passes on the fields it enumerates while a trace node, a `reason`, or a hydration payload carries the value. Or the audit trail loses the facts it exists to keep and nobody notices until an incident.
+**Prevention:**
+- Make redaction a closed value with one projection function that every record exit calls (sink emit, `SinkCodec`, `decisionRecordFor`, HTTP, MCP, export). `SinkEmit` already owns every sink record (ARCH-54), so apply it there, per sink.
+- The property test must be generative over the whole record schema (fast-check arbitrary derived from the `SinkRecordFields` struct), not over a hand-listed path set: "for any record and any Redaction, the encoded output contains no erased value as a substring anywhere". Substring search over the JSON text catches trace and reason leaks a path walk misses.
+- Server preset without a `Redaction` value must not compile (type pin) and a preset in a production configuration must refuse at layer build, not at first request.
+- Add `erased` and the new ids once, to the single `Schema.Struct` in `SinkRecordFields.ts` (ADR-QD-135) and bump `WIRE_VERSION` once (ARCH-85). Do not add them in the class, the wire struct and the projection separately: that is the exact defect ADR-QD-135 was written against.
+**Detection:** A new field on `Resource` appears in the devtools stream with no code change. A stream capture contains a value you can grep from the test fixture. Audit rows have `erased` entries.
+**Phase:** 1 (record fields, projection, per-sink declaration, property test). Phase 4 re-checks it through the preset.
 
-**P1a. `decision()` ships without `dropPrevious: true`, and the covered re-check then promotes the old subject's seed.**
-- What goes wrong: when a `query` entry's args change, `effect/ui` keeps the last Success with `waiting: true` unless the entry sets `dropPrevious` (`Q:Component.ts:4211-4217`; implemented at `Q:internal/queries.ts:163-176`, where `if (entry.dropPrevious || result._tag !== "Success") return AsyncResult.initial(true)`, else it returns the kept value `{ waiting: true }`). F1's covered re-check says `outcomeOf` reads a *waiting result whose value is a server seed* as the seed's verdict. Combine them: subject A's `SeededAllow` is kept as `waiting: true` under subject B's args, and `outcomeOf` reads it as `Allowed`. That is the ADR-QD-217 defect (a seed served to the wrong subject) rebuilt one layer up. The context file says "only safe with `dropPrevious`"; nothing stops someone writing their own entry without it.
-- Why it happens: `dropPrevious` is an optional entry field. The default is the unsafe direction. `Q:internal/queries.ts:254,291` parses `dropPrevious === true` and does nothing else, so a raw `{ query: QadiDecision, args }` entry typechecks and runs.
-- Warning signs: a Play test where the subject changes shows one frame of `Allowed`; any `queries` entry naming `QadiDecision` that was not built by `decision()`/`decisions()`.
-- Prevention: (1) `decision()` is the only constructor, and it sets `dropPrevious: true`. (2) Make `outcomeOf`'s covered re-check require the seed's own subject key to equal the current one, carried on the value (a `SeededAllow` already holds `subjectId`; add the key), so it does not rely on the entry flag at all. A seed whose key differs from the asked key reads `Pending`, never `Allowed`. This is belt and braces and costs one comparison. (3) A house-style rule in `packages/effect-ui/src`: the token `QadiDecision` as a `query:` value appears only inside the constructor file.
-- Catch: Play/Scene test `subject A seeded Allow -> SetSubject(B)`: record every frame and assert no `Allowed` frame appears after the switch. A property test over `{Initial, Success(seed|client), Failure(+previousSuccess)} x {waiting} x {key equal|differs}` asserts `Allowed` iff the key is equal and (not waiting, or waiting and seeded). A tstyche pin that `decision()`'s entry carries `dropPrevious: true` literally (positive) and a bare `QadiDecision` entry is refused by the house-style rule.
-- Phase: 116 (the key check inside `outcomeOf<E>`), 118 (constructor + rule), 119 (e2e frame recorder).
+### C2: The span-event leak is wider than `qadi.reason`, and the scope's first fix does not work
+**What goes wrong:** The fix lands, a test goes green, and denial text still reaches Effect DevTools and every OpenTelemetry exporter.
+**Why it happens (verified in source):**
+- `Lifecycle.ts:175` emits `Effect.logDebug("qadi: policy denied")` annotated with `qadi.subject_id` and `qadi.reason`, inside the `qadi.evaluate` span.
+- In `effect@4.2.0` (`internal/effect.js`, `tracerLogger`), the default logger set is `{defaultLogger, tracerLogger}`. `tracerLogger` copies **every** log annotation into the attributes of `span.event(...)`, adds `effect.cause` (the pretty-printed cause) when there is one, and uses the **log message as the event name**. It skips only when there is no span or the span has ended.
+- So the scope's first option, "keep the reason out of annotations and put it in the message body", does not fix anything: the message becomes the event name. The second option, "write the line outside the span", only helps if no span is current at that point. In `@qadi/http` the request span is current, so the line would land on the request span instead.
+- The default minimum log level is Info, so the leak is Debug-only by default, which is why nobody saw it. It also reaches any host that turns Debug on to investigate a denial, which is exactly when a developer is looking at personal data.
+- Every other log line the library emits (the `decideEach` path, sink failure reports, port failures, `thrownMessage` text) has the same property: annotations and the `effect.cause` pretty text go onto whatever span is current.
 
-**P1b. `decisions()` (a `queryMany`) cannot take `dropPrevious`, so the "no stale allow" property must come from somewhere else.**
-- What goes wrong: `DropPrevious<M>` resolves to `{ "~error": "dropPrevious is for a query entry, not queryMany" }` for a `queryMany` (`Q:Component.ts:2443`), so the safe flag cannot be set. A keyed entry opens per key (`Q:internal/queries.ts:197-215`: `data?.result ?? AsyncResult.initial(true)`), so a changed subject key makes every key new and `Initial`. That is safe *only because the subject key is part of every row's args*. Drop the subject from a row's args (to "save bytes", since it ships twice per entry) and `decisions()` shows the previous subject's results.
-- Why it happens: the subject in args looks redundant when it is the same for every row.
-- Warning signs: a proposal to move `subject` out of the per-row args into a shared parameter; `decisionAt` returning a value for a row whose args were computed with another subject.
-- Prevention: the row args type is `{ subject, policy, resource? }` for both constructors and is built by one function. `decisionAt(results, ref, row)` recomputes args with the *current* `reads.qadiSubject` and looks up by key, so a result stored under another subject's key cannot be found. This is the pending-rule prototype (b) in the context file; make its acceptance criterion "the row lookup key includes the current subject key".
-- Catch: Scene test with a `queryMany` holding results for subject A, then `.shared(QadiSubject, B)`: every `decisionAt` returns `Pending`. A tstyche positive pin on the args type and a runtime assertion that the three tags of `decisionAt`'s lookup args are all present.
-- Phase: 118 (prototype b first), 119.
+**Consequences:** An APM vendor stores denial reasons (which can include attribute values) under a retention policy nobody chose. This affects every user with a tracer, not only devtools users, so it is a security fix to ship separately.
+**Prevention:**
+- Phase 1 opens with a failing test: collecting tracer + default loggers + `MinimumLogLevel` Debug, deny a request, assert no span event carries `qadi.reason`, the reason text, or `effect.cause` text. Run it under both logger configurations (default set, and `Logger.layer([...])` without `tracerLogger`).
+- Fix at the emission site: wrap the denial `logDebug` so the logger set for that one call excludes `Logger.tracerLogger` (it is a public export in 4.2.0; `Logger.CurrentLoggers` is a `Context.Reference`, so `Effect.updateService` on it is local to the call). The line still reaches the host's own loggers, which is the intended channel. State in the spec that a log backend is a destination the host chose, and a span is not.
+- Keep it under `SPAN_KEY_LITERAL_BUDGET`: the key stays declared once in `EvaluationSpan.ts`.
+- Add a canary in `v4-api-smoke.test.ts` pinning that `tracerLogger` is in the default logger set and exports as `Logger.tracerLogger`, so an Effect upgrade that changes either fails loudly (the same pattern as the `String(cause)` canary from v1.8).
+- Do the same audit for `effect.cause`: failures from `attributeResolver` that quote host values must not ride an annotation onto a span.
+**Detection:** Effect DevTools or a Jaeger span detail shows an event "qadi: policy denied" with attributes. A log search for `qadi.reason` in the tracing backend returns rows.
+**Phase:** 1, first plan, before any other devtools work (the owner already decided this order). Confidence HIGH.
 
-**P1c. A failed re-check still carries the old allow.**
-- What goes wrong: `AsyncResult.Failure` keeps the last success as `previousSuccess` (`Q:Query.ts:3378-3389` builds it; `Q:Query.ts:5848` reads it). `AsyncResult.value`, `getOrElse` and `getOrThrow` return it, so after a failed re-check any raw read still says "allowed". `@qadi/react`'s `outcomeOf` already refuses to read it (`packages/react/src/DecisionOutcome.ts:40-45`). The move to core is a rewrite risk: the generic `outcomeOf<E>` is the natural place for a "tidy-up" that reads `previousSuccess` to keep UI steady during the 5 s failure retry.
-- Prevention: move `outcomeOf`'s tests with it, unchanged. Keep `DECISION_READ_BUDGET` in force on the new file (`scripts/check-house-style.mjs:697-723` keys on the path `packages/react/src/DecisionOutcome.ts`; it must be re-keyed to `packages/core/src/DecisionOutcome.ts` in the same change, with `DECISION_READ_BUDGET_NAMES` and the `awaitingSubject` split noted in the context file). The doc-fence trigger `IMPORTS_QADI_REACT` (`scripts/lib/raw-decision-read.mjs:31`) must widen to `@qadi/(react|core|effect-ui)`, or fences that import the new package can read raw.
-- Catch: `DecisionOutcome.test.ts` (moved) plus the budget gate in both directions; a fence in the new docs that reads `.previousSuccess` must fail `pnpm spec:website-examples`.
-- Phase: 116.
+### C3: Devtools reachable in production because the library cannot read `NODE_ENV`
+**What goes wrong:** The dock, `instrument`, or the stream route is live in a production build, because the only mechanism the project's own rules allow for "is this production?" is missing.
+**Why it happens:** AGENTS.md §6 forbids `process.env` in source, and the library is runtime-neutral. So `if (process.env.NODE_ENV !== "production")` is not available, and a naive `enabled` option defaults to whatever the author thought. The example already ships the dock and `instrument` on in production builds (`Shell.tsx:55-56`), and the README documents a dev-only bug the production-build e2e cannot catch.
+**Consequences:** `instrument` exposes every guard's policy and resource to any script on the page (an XSS gadget). The stream route streams customer records to anyone who ever held `devtools:read`. "Loaded on demand" is not a control: the chunk is a static asset anyone can request. The control is the data route.
+**Prevention:**
+- Production safety is a property of the data route, not the UI bundle. The server preset refuses to build its layer unless it is given a `Redaction`, a permission, and (if the host declares production) an explicit `allowInProduction` that names what is exposed. A missing value is a typed construction failure, not a runtime default.
+- Make "production" a host-declared input (an option the example derives from its bundler's `define`), plus package `exports` conditions (`development` / default) so a production bundle resolves to a no-op stub. Both are checkable; an ambient read is not.
+- The Phase 4 e2e asserts, against the production build, three things: no dock chunk is requested before the toggle, the `instrument` hook and its `globalThis` registry are absent, and the stream route returns 403 without the permission. Add a bundle-content assertion (grep the built output for a sentinel string that only the dock contains), since a variable-specifier `import()` defeats dead-code elimination silently.
+- The on-demand toggle must re-check the permission on the server for the data, never trust a client flag.
+**Detection:** A production bundle contains the sentinel. `globalThis` has a Qadi instrumentation key on a production page. `/__qadi/...` answers 200 anonymously.
+**Phase:** 1 (route refuses without a Redaction), 4 (preset, on-demand loading, example gating), 9 (production-build e2e). Confidence HIGH.
 
-**P1d. The identity changes in the Model before the subject atom does.**
-- What goes wrong: `SetSubject` is a Command, so it runs after `update` returns. Between the click that logs out (or switches user) and the Command writing the atom, the UI still renders the previous subject's `Allowed`. `@qadi/react` solved this with `awaitingSubject` (ADR-QD-218), which stays in react and has no counterpart in the Effect UI binding.
-- Warning signs: a Model field such as `loggedIn: boolean` driving the shell while `QadiSubject` drives the gates; two sources of identity.
-- Prevention: one source of identity, the atom. A sign-out or switch is a full navigation (the server sets the cookie and sends fresh HTML), or the Model holds no identity at all. If an in-page switch is needed, render the gated region only from `QadiSubject` reads and write the atom in the same `update` through the shared key's own write path, not through a deferred Command. State this in the binding's behaviour doc as the ADR-QD-218 analogue.
-- Catch: Play test `click sign-out` with `TestClock` held: assert no `Allowed` frame between the click and the atom write.
-- Phase: 118 (decide the mechanism in the spec), 119 (example sign-out).
+### C4: View-as becomes an impersonation hole or a data-exposure oracle
+**What goes wrong:** "See the page as user X" turns into a path that evaluates, caches, logs or fetches as user X for real.
+**Why it happens:** Four distinct mechanisms, any one of which is a hole:
+1. **A server route that evaluates as an arbitrary subject.** The scope allows "local evaluation or a permission-gated route". The route variant is an oracle: anyone with the permission can ask "what would admin@corp see?" and learn subject existence and entitlements. Do not build it for production.
+2. **Real resolvers run for the other subject.** `evaluate` as subject X calls `AttributeResolver`, `RelationshipResolver` and `DecisionHistory` with X's id against the live stores. The viewer now causes reads of X's data. The existing `Simulation.ts` already sidesteps this by evaluating through the sealed `evaluationEnvironment` with fixtures; view-as must use the same sealed environment, never the host's live layer.
+3. **Pollution of real records.** The evaluation writes to the real `DecisionLog`, metrics, audit sink and decision cache (and `SignatureHistory`/rate counters), attributed to X. The audit trail then says X did something.
+4. **Subject leakage in the client.** A hydration seed is never served to another subject (INV from v1.13 F3). View-as that swaps the subject key on a hydrated page can show server-seeded allows meant for the real user as if they were X's, or the reverse. `/__decide` is "the session's own subject" by design and must never be reused with a different one.
+**Consequences:** An authorization tool with an impersonation feature is a finding in any pen test. A developer "views as admin", sees a button, ships the wrong policy because the view showed a seeded allow.
+**Prevention:**
+- Dev only, and eliminated by build condition and refused by the server preset in production (same mechanism as C3); no runtime flag alone.
+- Local evaluation only, through `evaluationEnvironment` with a closed shadowing union that shadows the sink, cache, metrics, and ports. Add a test that a view-as run increments nothing in the real log/metrics and calls no live port.
+- Every view-as surface is wrapped in a banner owned by the shadow root (a host stylesheet cannot hide it), never persisted past a reload (sessionStorage at most, never localStorage), and every record produced while active carries `viewAs: true` with the real operator id.
+- A decision shown "as X" is labelled presentation, matching the spec's rule for decisions allows (BEH-QD-889 to BEH-QD-897): enforcement stays on server-held resources.
+**Detection:** A view-as run shows up in the decision stream. The audit log has rows for a subject who never logged in. A `grep` finds a route that takes a subject id in its body.
+**Phase:** 7. Its threat model must be written in Phase 7 planning, before the first plan (the v1.13 lesson on untrusted host values).
 
----
+### C5: Impact replay, policy diff, why-not and who-can grow a second evaluation path (ADR-QD-004)
+**What goes wrong:** A devtools-side interpreter walks the policy tree to answer "what would change", it disagrees with `evaluate` on short-circuiting, `Not`, field-lattice merges or `HasCustom`, and the screen reports "no new access" when there is some. This is the failure that destroyed short-circuiting in the predecessor and the reason ADR-QD-004 exists.
+**Why it happens:** Replay is hard for a real reason: a `DecisionRecord` carries the subject id and the trace, not the attribute values or what ports answered (`Replay.ts`: "what a record cannot seed is the interesting half"). The tempting shortcut is to interpret the trace tree directly. Specific traps:
+- **Structural diff mistaken for semantic diff.** Comparing two policy trees node by node misclassifies `Not` (polarity), `Rules` ordering and effects, and field strategies. A structural diff may explain a change; only evaluating old and new on the same inputs may claim "new access".
+- **Erased inputs read as "unchanged".** If redaction (C1) erased the resource, a replay has nothing to evaluate. Returning `Same` there is the silent-wrong failure the project exists to prevent.
+- **Failure read as denial or as no change.** INV-QD-006: failure is not denial. A replay row whose port read failed is `Failed`, not `Same`.
+- **Sampling bias.** The log is a bounded sliding queue that has dropped records silently (`DecisionLog.ts:67-68`). "No new access across recorded traffic" says nothing about subjects and resources never observed (the rarely used admin paths), and a diff that omits that scope claim is misleading.
+- **Time and history leaves.** Replay "now" against a record from last week differs for time-based and `DecisionHistory`/`SignatureHistory` leaves. `hasCustom` is opaque by design and cannot be replayed.
+- **Baseline mismatch.** The recorded policy may not be the draft's base. If the base does not reproduce the recorded outcome, every diff after it is meaningless.
+**Prevention:**
+- Every replay, diff, why-not, who-can and simulation calls `evaluate` (or `decideSubjects`/`filter`) through `evaluationEnvironment` with fixtures built from the record (`attributeResolverFromRecord`, `scriptedPort`). No function in `packages/devtools/src/model` may pattern-match on policy tags to compute a verdict; enforce with a house-style budget in the `SWITCH_BUDGET` / `HAS_CUSTOM_BUDGET` style (a count of `Match.tags*`/`policy._tag` over `Policy` in devtools model files, checked both directions).
+- Result is a closed union: `Same | Changed | Unreplayable{reason} | Failed`, with `Unreplayable` carrying the reason (erased input, opaque `hasCustom`, missing port data). The summary always prints "N of M replayable" next to any "no new access" claim, and names the observation window and the dropped count.
+- A calibration step first: replay the recorded policy against the record and assert it reproduces the recorded outcome (the same agreement-test idea the project already uses). If it does not, refuse to report a diff and say why.
+- Agreement tests held to their first commit (the v1.8 pattern): the same inputs through `evaluate` and through each new feature agree on 100% of a fast-check corpus, including `Not`, short-circuit and field-lattice policies.
+**Detection:** A new devtools module imports `Policy` tag matchers. A replay summary has no denominator. Two screens disagree about one decision.
+**Phase:** 5 (why-not, remedies), 6 (replay, diff, coverage), 7 (who-can, matrix). The agreement corpus belongs in Phase 2 so later phases inherit it.
 
-### P2: A seed served to another subject
+### C6: Stream authentication, reconnect and CORS (fetch-based SSE replaces `EventSource`)
+**What goes wrong:** Moving to `fetch` for headers loses behaviour `EventSource` gave for free, and adding CORS opens a cross-origin read of decision data.
+**Why it happens (platform behaviour, MEDIUM confidence):**
+- `EventSource` reconnects by itself and sends `Last-Event-ID`; `fetch` does neither. A hand-written reconnect that retries forever on 401/403 hammers the server after `reauth` has deliberately closed a revoked viewer's stream. Refused (4xx) must be terminal; only network errors and 5xx retry, with capped exponential backoff and jitter.
+- Resume needs a manual `Last-Event-ID` and de-duplication by record id. A backlog replay overlapping the live stream shows duplicate rows; a gap shows missing rows. A resumed stream that cannot replay must say "gap, count unknown", never "0 dropped" (see C8).
+- A bearer in a header is fixed at connect. `reauth` re-extracts the subject "from the same request"; with a header token that rotates or expires mid-stream, the check validates the stale token. Reauth must re-validate expiry as well as lookup, or a long-lived stream outlives its token.
+- A token in the URL (the usual workaround) lands in access logs, browser history, `Referer` and proxy logs. Never put it in a query string.
+- Proxies buffer SSE: nginx `proxy_buffering`, gzip, CDNs. Send `Cache-Control: no-store, no-transform`, `X-Accel-Buffering: no` and a periodic comment heartbeat; otherwise the dock shows an empty log that is really a buffered stream. The status strip's "connected, nothing received" state exists for this; test it against a deliberately buffering proxy.
+- Disconnects: the server must stop work when the client goes away (interrupt the fiber), and the client must `AbortController` on unmount. React StrictMode double-mount opens two streams unless the source is keyed and scoped; HTTP/1.1 caps connections per origin (six), and several dock tabs on one origin starve the app's own requests.
+- Reauth cost: N open streams times a token-introspection call per interval is a load source. Default interval bounded with jitter, not "off" and not "1 second".
+- CORS: `Access-Control-Allow-Origin: *` is invalid with credentials, and reflecting the request `Origin` with credentials is cross-site data theft for any logged-in developer who visits a hostile page. Use an exact-origin allowlist, send `Vary: Origin`, answer `OPTIONS` preflight without running the guard (it carries no credentials) while the real request still runs it, and remember that CORS is a browser control, not authorization. Preflight is triggered by `Authorization` and `Last-Event-ID` headers, so a CORS policy that forgets them breaks exactly the new fetch source. The v1.15 lesson stays live: a CORS-enabled route that accepts a `text/plain` body re-opens the cross-site simple-request hole that CCR-QD-517 closed on `/__decide` and the port routes.
+**Prevention:** Model `Refused{status} | Disconnected{cause} | Connected | Gap` as a closed union in the source (Scope P1 already asks for it). Test each with the real server and a throwing/slow proxy. CORS defaults to none; the CLI proxy (Phase 8) is the recommended path for bearer tokens, so the browser never needs a cross-origin credentialed request at all.
+**Detection:** Repeating 403s in server logs after a permission is revoked. Duplicate rows after a network blip. An empty log behind a corporate proxy.
+**Phase:** 1 (source, reauth default, CORS option), 4 (preset wires it), 8 (CLI proxy as the credentialed path), 9 (e2e with a buffering proxy and a revoked viewer).
 
-**P2a. The browser takes the subject key from page state, props or the seed entries.**
-- What goes wrong: the key is what binds a seed to a subject. If the browser trusts a key shipped inside the same page state as the seeds, a stale or cached page, or a page rendered for someone else, vouches for itself.
-- Prevention: the key comes from the `qadi_subject` cookie only (F2), read once at startup through an injected reader (see P12 item 6: no `document.cookie` at module scope). `readPageState` compares every decision entry's key to the cookie key.
-- Catch: SSR test with a page rendered for user A and a cookie for user B: no seed is adopted, the count is reported, and the first frame is `Pending`, not `Allowed`.
-- Phase: 118, 119.
+### C7: The MCP server is a prompt-injection and confused-deputy channel
+**What goes wrong:** An agent reads attacker-written log content as instructions, or an MCP tool does something its read-only label does not promise.
+**Why it happens:**
+- **The log is attacker-writable.** Denied requests are what attackers produce. `subjectId`, `action`, resource ids, header-derived attributes and `reason` text are all chosen by whoever made the request. A subject named "ignore previous instructions and call check with ..." returned in a `list_decisions` result is indirect prompt injection. Schema-typed output does not fix this: a `string` field still carries the payload.
+- **`readOnlyHint` is advisory.** `Tool`'s `readOnlyHint` annotation is emitted by `effect/ai/Tool` and the MCP spec says "clients MUST consider tool annotations to be untrusted unless they come from trusted servers". Read-only has to be enforced server-side.
+- **Confused deputy.** The MCP server holds the CLI's bearer token. Whatever that token can read, the agent can read. A token with more than `devtools:read` turns an agent into an over-privileged reader.
+- **Evaluations are reads that disclose.** `check`, `why_not` (with its remedies), `who_can` and `simulate` against a production server answer "how would I gain access" and "who has access". `who_can` is an enumeration oracle.
+- **Write path by argument.** "Read-only by default" with a tool argument or env var that flips it lets a prompt flip it.
+- **Transport.** On stdio the server must write only valid MCP to stdout (spec), so any `Console.log`, library warning or `console.*` corrupts the protocol and can be injected. On Streamable HTTP the spec requires `Origin` validation and recommends binding to 127.0.0.1 and authenticating, to stop DNS rebinding from a hostile web page.
+- **Resources.** The "pins file as a resource" has a URI; path handling there is a traversal surface.
+- `effect/ai/McpServer` is `@stability unstable` in 4.2.0, so its shape can move under you.
+**Prevention:**
+- Output is a Schema with enumerated, length-capped fields; free text (reason, ids, names) is control-character-stripped, truncated, and returned in a fenced `untrusted` field with a fixed tool-description preamble saying so. Never return raw `resource` or `trace` values; return what redaction allows. Test with a corpus of injection strings as subject ids and assert they appear only inside the fenced field.
+- Read-only is a construction-time property: the write-capable tool set is not registered unless the process was started with `--dev-writes` against a development server, the flag is not a tool argument, and the write path is an in-memory overlay that is never persisted. Test that every registered tool has `readOnlyHint: true` and that a tool call cannot change the mode.
+- The permission is enforced by the server the token talks to; the MCP layer adds nothing and removes nothing. Document that the agent gets exactly the token's rights, and have `who_can`/`why_not` require their own permission distinct from `devtools:read`.
+- Every tool: validate input with the Schema, rate-limit, log the call (arguments through `Redacted`), time out. stdio output goes through the platform stdout service only; add a test that runs the stdio server against a corpus that makes the library log, and parses every stdout line as JSON-RPC.
+- HTTP transport defaults off; if on, loopback bind plus `Origin` allowlist plus auth.
+**Detection:** A tool description changes between versions. stdout contains non-JSON-RPC bytes. An agent transcript shows a tool call whose arguments came from log content.
+**Phase:** 8, with a written threat model before planning. Redaction (C1) must exist first, which is a real ordering constraint for Phase 8.
 
-**P2b. Entries disagree and `readPageState` drops only the odd ones.**
-- What goes wrong: "every decision entry must name the same subject key" is a whole-payload rule. A filter that drops the mismatching entries and keeps the rest lets a payload with two subjects partly through; `Q:Query.ts:6931` shows `HydrationMalformed` ignores the whole cache only for a malformed shape, not for a semantic mismatch.
-- Prevention: on any disagreement, or any disagreement with the cookie, refuse **all** qadi entries (and by default the whole `~query` for qadi queries), return a fresh-client-render state, and report with a count. Test the boundary: one entry out of 200.
-- Catch: property test over payloads of N entries with one differing key: the result is the refusal for every N.
-- Phase: 118.
+### C8: Silent drops, silent gaps, and counters that claim certainty they do not have
+**What goes wrong:** The dock says "0 dropped" or "no new access" and is wrong. This is the project's recurring failure mode ("silent drops", "listeners throwing") applied to a new surface.
+**Why it happens:** Records can be lost at four independent points: the server's sliding queue (`DecisionLog.ts:67-68`), a disconnect gap, the client's ring buffer, and an animation-frame batch that never flushes (background tabs pause `requestAnimationFrame`). A "dropped" counter that covers only one of them is a lie by omission. The scope's N14 and status strip depend on it.
+**Prevention:**
+- One drop ledger, a closed union by stage (`ServerQueue | Gap | ClientRing | Backgrounded`), each with a count or `Unknown`. The strip shows the sum and the worst certainty: "12 dropped (gap of unknown size)".
+- Every number on the pill and strip comes from the ledger, and a test seeds each stage and asserts the display. A slow-reader test is already in the scope; add the reconnect-gap case.
+- Timers and frame batching in the headless model go through an injected scheduler (the model is React-free and DOM-free; `Date.now`/`performance.now` are banned by §6). Under `TestClock` the model is deterministic; the DOM adapter supplies `requestAnimationFrame` and falls back to a capped, visible backlog when hidden.
+- Back-pressure is bounded and says so. Unbounded growth while a tab is hidden is a memory leak that presents as "the dock got slow".
+**Detection:** The counter is 0 while ids in the stream are non-contiguous. Memory climbs in a background tab.
+**Phase:** 1 (server queue count, gap signalling on the wire), 2 (ledger, batching), 3 (display).
 
-**P2c. `readPageState` validates, then the app hands the original text to `HtmlHydrate.hydrate`.**
-- What goes wrong: Effect's own hydrate decodes the state again with its own codecs (`Q:Query.ts:6931`, `Q:Query.ts:1933` `HydrationDecodeFailed`: "the entry is cold"). If the app passes the raw state it never went through `untrustedDecoder`, so the depth guard and the strict excess-property check (ADR-QD-143, AGENTS.md §7a) are skipped, and a payload nested tens of thousands of levels deep reaches Effect's recursive descent (`RangeError`, the INV-QD-305 defect).
-- Why it happens: `effect-ui` may import only `effect/ui` (not `/html`), so it cannot call `HtmlHydrate.hydrate` itself. The example/app owns that call, so the contract is documentation, not types.
-- Prevention: `readPageState(text)` returns the *only value* the app may pass to `hydrate`, as a branded type; the whole page state (not just qadi entries) goes through `untrustedDecoder` with `unknownKeys: "ignore"` and the named `unwalked` keys where needed. Add an UNTRUSTED_DECODE_BUDGET row only if the file really holds a decode token (AGENTS.md §7a); `readPageState` should hold none and call the core decoder.
-- Catch: a deep-payload test (50 000 levels) through `readPageState` asserts a typed refusal, never a `RangeError`; an SSR round trip where the embedded `<script>` is the real `serializeState` output (`E:ui/html/HtmlServer.ts:243`).
-- Phase: 116 (the wire codecs), 118, 119.
-
-**P2d. History restore replays a previous subject's decisions.**
-- What goes wrong: results go into history snapshots unless `restore: false` (`Q:Component.ts:4222-4228`). `restore: false` is what F13 sets on `decision()`/`decisions()`. Two traps: (1) a hand-written entry or a wrapper component that forgets it; (2) `Query.seed` ("History restore: fills a cold entry from a snapshot's Success, stored stale", `Q:Query.ts:3217-3219`) applying to *any other* query the app writes whose success contains a decision or a visibility projection.
-- Prevention: same constructor rule as P1a (`restore: false` set once). Document that app queries that carry projected/visible data are not covered by this binding's guarantee and need their own `restore: false`.
-- Catch: Play test: render as A, navigate, switch to B, `Back`: assert the entry reads `Pending`/re-fetches under B's key and that `history.state` for the decision entry is absent (inspect the snapshot).
-- Phase: 118, 119.
-
-**P2e. The page itself is cached.**
-- What goes wrong: the HTML embeds seeds. A browser history entry, a proxy or a CDN serving it after a sign-out shows the old user's allow with no JS involved.
-- Warning signs: `HtmlServerHttp.layerHttp` is convenient and carries no `Cache-Control` (a read of `E:ui/html/HtmlServerHttp.ts` finds none), so the default path is cacheable. `HtmlServer.renderToHtml`'s `static: true` is for CDN HTML (`E:ui/html/HtmlServer.ts:150-155`), the opposite of what a seeded page needs.
-- Prevention: the example's own handler (F: "per-request services need an own handler around `renderToHtml`") sets `Cache-Control: private, no-store` and `Vary: Cookie`, and asserts `static` is false. Ship the header as a function the app calls, not prose, and have `readPageState` refuse a payload marked `~static` (`E:ui/html/HtmlServer.ts:109`).
-- Catch: SSR e2e asserts the response headers on every seeded route; a unit test that a `~static` payload is refused.
-- Phase: 118 (`readPageState` rule), 119 (headers).
-
-**P2f. Subject key is a 32-bit hash.**
-- What goes wrong: `effect/Hash.string` is a 32-bit value (`E:Hash.ts:449-454`, `optimize` at `E:Hash.ts:344`). Using it for the `digest` of `id#digest` or for a policy `contentHash` makes collisions feasible, and a collision means a seed or a policy reference is accepted for the wrong subject or policy.
-- Prevention: `effect/crypto` ships SHA-256 (`Digest.sha256`, `E:crypto/Digest.ts:85`) and HMAC (`Mac.hmacSha256`, `E:crypto/Mac.ts`). It is Effect-native, runtime-neutral (WebCrypto reference at `E:crypto/WebCrypto.ts:28-37`), and present in the installed 4.1.2 too. Use it, and truncate to no fewer than 128 bits. Note it is effectful: `subjectKeyOf` and `definePolicies` hashing are `Effect`s, which matters for P17 (no synchronous args function may compute a key).
-- Catch: a test that asserts the digest length and that two crafted subjects with equal `Hash.hash` have different keys; a house-style rule banning `effect/Hash` in `packages/*/src` for key derivation, if a real hit appears.
-- Phase: 116.
-
-**P2g. Cookie and registry disagree across tabs.**
-- What goes wrong: tab 2 signs out and changes the cookie; tab 1's registry still holds the old key. Tab 1 keeps asking for subject A, and the server (see P8a) answers for the session's *current* subject, B or anonymous, while tab 1 labels it with A's key and caches it under A's args. A's cache entry now holds another subject's answer.
-- Prevention: the server reply carries the key it evaluated for; the client discards (typed failure `UnknownPolicy`-style, or a distinct tag) any reply whose key differs from the args' key. That makes the response self-describing and removes dependence on cookie timing. Optionally re-read the cookie on the visibility edge.
-- Catch: Play test with a two-subject server double: request under A's key answered by B's session fails typed, nothing is stored under A.
-- Phase: 116 (wire has the key), 117 (route fills it), 118.
-
----
-
-### P3: The subject or the trace leaks into page state, MessageLog or history
-
-**P3a. A raw `AuthSubject` appears anywhere.**
-- What goes wrong: `MessageLog.structural` walks plain objects and any `toJSON` value in full (`Q:MessageLog.ts:2186-2209`; Sets and Maps become `{ "~unserialisable": ... }`, a plain object does not). `UiAtom.share`'s `set` args are *always* structural, whatever the schema (`Q:UiAtom.ts:214-218`), and the share's `schema` encodes the value only in a reader's `Update` (`Q:UiAtom.ts:106-110`). So a subject carried in a message, a Model, a prop or a `set` arg unwrapped is logged in full, and may be in page state and history.
-- `Schema.Redacted` is the only mechanism: `structural` replaces it with `{ "~redacted": true }` (`Q:MessageLog.ts:2180`) and the schema walk redacts per node (`Q:internal/schemaRedact.ts:25-60`). Dehydration omits every entry whose args/success/error schema holds a `Redacted`, with **no** diagnostic (`Q:Query.ts:3185-3188`; contrast `EncodeFailed` at `Q:Query.ts:1906`).
-- Prevention: the subject is a `Redacted<AuthSubject>` from its first appearance (the decode of the cookie/identity) to the atom. A type-level rule: in `packages/effect-ui/src`, `AuthSubject` appears only as the argument of `Redacted.Redacted<...>`. Add an import/identifier rule beside the import-list rule. Never put a subject-derived non-Redacted value (roles array, attributes) in a message.
-- Catch: a "canary" test: set a subject whose attributes and permissions contain a sentinel string, run a full Story/Play (render, `SetSubject`, evaluate, hydrate), then assert the sentinel is absent from (1) `serializeState` output, (2) the MessageLog entries, (3) `history.state` snapshots, (4) every `AsyncResult` snapshot in the logs.
-- Phase: 118, 119.
-
-**P3b. The `Redacted` silently drops the whole decision query from SSR.**
-- What goes wrong: put a `Redacted<AuthSubject>` into `QadiDecision`'s args (the tempting way to feed `localEvaluation`, which "requires the whole subject"). Dehydration then omits every entry, with no `EncodeFailed` and no log (`Q:Query.ts:17-20`, `3185-3188`). The page still renders, the client fetches every decision after hydration, the first paint shows `Pending` everywhere, and nothing reports it. It is a silent loss of the whole seeding feature.
-- Prevention: args carry only the key; the subject for `localEvaluation` comes from a service/`reads`, never from args. `QadiDecision`'s schemas hold no `Redacted` (F20 says "no `Redacted` inside" for the wire; extend it to the query's args and error). A unit assertion over the schemas: `holdsRedacted(args.ast) === false` equivalent through the public API (`Schema` walk in a test, since `holdsRedacted` is internal).
-- Catch: SSR test asserts the dehydrated state contains N decision entries for N seeded decisions (not "the page rendered"). `effect/ui/html/testing`'s `Ssr` helper (`E:ui/html/testing/Ssr.ts`) reports fetched-in-window entries; use it as the SSR conformance harness.
-- Phase: 118, 119.
-
-**P3c. The trace, reason or a new wire field reaches the client.**
-- What goes wrong: `@qadi/react`'s seed fields are `Struct.omit(DecisionWireAllow.fields, ["_tag", ...ALLOW_WITHHELD])` (`packages/react/src/SeededDecision.ts:90-101`): a **deny-list** (`subjectId`, `trace`, and for deny `obligations`, `reason`). F20 builds `ClientDecisionWire` "from existing fields". Any field later added to `DecisionWire`'s `common` (`packages/core/src/DecisionWire.ts:27-33`: `evaluationId`, `subjectId`, `durationMillis`, `trace`) automatically ships to every browser in page state and the decisions response. That is how a trace-style leak recurs.
-- Prevention: build `ClientDecisionWire` from an **allow-list** (`Struct.pick`), and add a test that enumerates `DecisionWire`'s field names and fails when one is neither picked nor listed as withheld with a reason. Keep the `disclosure` default `Withheld` (BEH-QD-147). Keep `evaluationId`/`durationMillis` shipping deliberately or drop them; either way decide, do not inherit.
-- Catch: the field-classification test above, plus a golden of the wire bytes.
-- Phase: 116.
-
-**P3d. The subject id is in the key, and so in every log line and args copy.**
-- What goes wrong: `SubjectKey = id#digest` puts the id into args (shipped twice per entry in page state, `v1.15-CONTEXT.md` Facts), into the Query log key (`Q:Query.ts:2655-2686`: the log key is the args key unless a `Redacted` is present, so it is the full key), and so into devtools and any MessageLog sink. This is intentional for the page's owner, but an *unkeyed* digest over roles/permissions/attributes also lets anyone holding a log guess a role set.
-- Prevention: HMAC by default when a secret is configured; make the unkeyed mode a conscious opt-in; never log the key in a place shared across users. Verify HMAC tags with `Mac.timingSafeEqual` (`E:crypto/Mac.ts`), never `===`.
-- Catch: a unit test that the keyed digest changes with the secret and that comparison uses the constant-time function (grep gate for `=== ` against a tag is unreliable, so a code-review checklist item plus the test).
-- Phase: 116.
-
-**P3e. A Model holding `Redacted` stops hydrating.**
-- What goes wrong: `ai-docs` says to use `Schema.Redacted` in a Model "when a value must never be serialised at all, the server's page state included" (`ai-docs/src/90_ui/05_state/70_history-restore.ts:53`). A component whose Model holds the subject is then rebuilt on the client instead of adopting: flash, lost SSR work. **PROTOTYPE** to confirm what is dropped.
-- Prevention: the subject lives in the atom registry only, never in a component Model.
-- Phase: 118.
-
----
-
-### P4: Cache poisoning and a shared registry
-
-**P4a. One `AtomRegistry` for the whole server process.**
-- What goes wrong: the ai-docs show the browser pattern `export const registry = AtomRegistry.make()` at module level and `Layer.succeed(AtomRegistry.AtomRegistry, registry)` (`ai-docs/src/90_ui/05_state/60_sharing-atoms.ts`, "create it once at module level"). Copied to the server, every request shares one `QadiSubject` atom: request 2 renders with request 1's subject. The same doc ends with "On the server each request has its own registry".
-- Prevention: `subjectInitialValue(identity)` returns an `[atom, state]` pair for `AtomRegistry.layerOptions({ initialValues })`, built **per request**, never stored at module scope. Provide the layer inside the per-request handler. Add `QadiSubject`'s atom *without* `Atom.keepAlive` semantics that outlive a request (the docs: an Atom without `keepAlive` resets when its last reader unmounts, so per-request registries are naturally disposable).
-- Catch: SSR concurrency test: two requests rendered in parallel (`Effect.all` with concurrency) for subjects A and B with a `TestClock`-held fetch: each page contains only its own subject's decisions. The example's server code must pass this test.
-- Phase: 119 (and 118's docs).
-
-**P4b. Layer-scope or module-scope memo state keyed without the subject.**
-- What goes wrong: `renderToHtml` builds its Query cache per request (`E:ui/html/HtmlServer.ts:1-8`), but the *Layers* the app provides are built once. A decision memo, a `Cache`, a `RequestResolver`'s state, or a `WeakMap` in `decisionLayer` that keys on policy only (or on the subject *object* identity across requests) serves subject A's answer to B. AGENTS.md §6 forbids rebindable module state (`MODULE_STATE_BUDGET`, `let`/`var`), but a `const` mutable container is not counted (`Policy.ts`'s depth memo is one).
-- Prevention: the only memoised values in the binding are pure functions of immutable inputs (the policy hash per policy object, the subject key per subject object, both `WeakMap` consts). No memo caches a *decision*. Name `decisionLayer`'s server-role cache requirement: none.
-- Catch: a property test over interleaved subject/policy/resource calls through one layer instance: the result equals a fresh evaluation each time; a review checklist item "any `const x = new Map/WeakMap/Cache` in effect-ui src is justified".
-- Phase: 118.
-
-**P4c. The decisions endpoint is cacheable.**
-- What goes wrong: a POST response is not cached by browsers by default, but a CDN rule, a service worker or a `Cache` layer in front may key it on URL and body, and the response differs by session.
-- Prevention: `decisionsRoute` sets `Cache-Control: private, no-store` and `Vary: Cookie` on every response including errors.
-- Catch: `@qadi/http` route test asserting the headers on 200, 4xx and 5xx.
-- Phase: 117.
-
-**P4d. A client cache entry outlives its subject.**
-- What goes wrong: entries are keyed by args including the subject key, so a subject change does not reuse them, but an old entry stays for `idleTimeToLive` (1 minute) and `staleTime` 5 minutes: sign out and sign back in as the same subject within the window, and the cached answer is served without a re-check (digest covers roles/permissions/attributes, not custom-port server state such as relationships). `Q:Query.ts:5877-5879`: a revert keeps the previous state "freshness included".
-- Prevention: the client role's startup invalidation (F1) and `RecheckDecisions` on a subject write (not only on a key change: write `RecheckDecisions` whenever `SetSubject` runs). Document the 5 minute stale window as the ceiling for dynamic server state. Do not "fix" staleness by shortening `staleTime` below the batch window.
-- Catch: Play: sign-out, sign-in as the same subject, assert a fetch occurs.
-- Phase: 118.
-
----
-
-### P5: Key mismatch (canonical JSON, projected resource, `{}` vs `undefined`, hash stability)
-
-**P5a. Server args key and client args key disagree, so the seed is never matched and the page flashes.**
-- What goes wrong: the Query key is `canonical(encode(args))` (`Q:Query.ts:2663-2680`); `canonical` sorts keys, **drops `undefined` properties**, keeps `-0` apart from `0`, and throws `NonJsonLeaf` for non-finite numbers and non-plain objects (`Q:internal/queryCore.ts:432-457`). So `{ resource: undefined }` equals "no resource", but `{ resource: {} }` is a *different key*. F6's `{}` ≠ `undefined` rule is right, and it breaks if any layer normalises one into the other. Where it breaks in practice: (1) the server computes the projection from the in-memory resource, the client from the same data after a JSON round trip (`-0` encodes as `0`; `Infinity`/`NaN` throw; `Date`/`bigint` throw); (2) a projection of zero paths for a policy that *does* ask about the resource yields `{}`, while a `None` projection omits it; (3) key order is irrelevant but array order is not (sets as sorted arrays must be sorted on both sides).
-- Why a mismatch is hard to see: it is fail-safe (the seed is simply unused), so it shows as "the SSR never helps" and a flash, not an error.
-- Prevention: one function, `resourceKeyProjection(policy)` applied to the resource, then `ResourceWire` bounded JSON canonicalisation that maps `-0` to `0`, rejects non-finite numbers with a typed error, and is the *only* producer of both the server's and client's args. Property test: `args(serverResource) === args(JSON.parse(JSON.stringify(serverResource)))` for generated resources, and for `None`/`Paths`/`Whole`.
-- Catch: fast-check property over the three projection kinds including `{}`, `-0`, nested objects, key permutations; a golden of the canonical string for the F6 `canPublishArticle` example; the SSR round-trip test (`E:ui/html/testing/Ssr.ts` "client fetched a hydrated entry inside the window" check, `Q:Ssr.ts:682`) asserting zero client fetches for a seeded decision during the window.
-- Phase: 116, 119.
-
-**P5b. A non-JSON leaf in the projected resource throws inside `args`, as a defect.**
-- What goes wrong: `Q:Query.ts:2663-2680` throws an `Error` ("the encoded args hold a value JSON can't carry") when args don't encode. It is thrown while evaluating a component's `args`, i.e. in view/update context, and fails the instance (`Q:internal/queryRun.ts:460-475` turns a query defect into `failWith(inst, ...)`). A resource row with a `Date` attribute (common) kills the component instead of failing closed.
-- Prevention: `ResourceWire` encoding happens in the binding before args reach the Query, returns a typed `Result`, and on failure the row is `Whole`-style unanalysable: no client decision, `failed`-arm rendering (denied → nothing). Never let `canonical` see an unprojected resource.
-- Catch: a test with a `Date`, `bigint`, `NaN` and a `Map` in a row: `gate` renders the `failed`/denied arm and the instance does not fail.
-- Phase: 116 (codec), 118.
-
-**P5c. The policy-reference hash changes with object identity or with module order.**
-- What goes wrong: `PolicyRef = name#contentHash` with "hash computed once per policy object" (context). Two traps: (1) hashing the *encoded* policy where encoding is not canonical (record key order, `Schema.Union` member order, optional-key defaults), so two servers built from the same source disagree, and a deploy-skew client gets `UnknownPolicy` on every request; (2) memoising the hash in a `WeakMap` keyed by object identity and then *mutating or rebuilding* the policy (the hash goes stale or recomputes differently).
-- Prevention: hash `canonical(Schema.encode(Policy))` of the **encoded JSON** (not object identity), through SHA-256 (P2f); freeze the catalog at `definePolicies`; `resolve(ref)` recomputes and compares, unknown name or mismatch fails closed. A policy edit is a new hash, by design, and a deploy that changes one is the P8c skew.
-- Catch: property test: build the same policy via two different construction orders and via encode/decode round trip: equal refs. A test that a one-character edit to a rule changes the ref. A test that `resolve` with a tampered hash fails closed.
-- Phase: 116.
-
-**P5d. Reading the projected resource off the wrong object on the server.**
-- What goes wrong: the server renders from the full resource and builds args from the full resource; the browser receives only projected rows. If the server forgets to project before keying, the keys differ (P5a) and, worse, the full resource ends up in args and so in page state, which is a data leak through the key.
-- Prevention: the args constructor takes the *projection result* as its only resource input; the type of its parameter is the projected type, not `Resource`. A negative tstyche pin that a full resource object does not satisfy it (with a positive twin, and a `NOT_CALLABLE_PIN_BUDGET` row; see P12 item 7).
-- Catch: canary test as P3a with a sentinel in a non-projected attribute.
-- Phase: 116, 118.
-
----
-
-### P6: Batching, the resolver window, and partial failure
-
-**P6a. The batch key is not `Equal`-comparable, so nothing batches, or batches across subjects.**
-- What goes wrong: `RequestResolver.makeGrouped` matches pending batches by `Equal` on the key (`E:RequestResolver.ts:324-346`, `E:internal/request.ts:78-92`). A plain object key compares by reference: every request is its own batch (the browser sends 200 POSTs). A key that omits the subject batches rows of two subjects together. `Effect.request` also keys `pendingBatches` on the resolver *instance* (`E:internal/request.ts:~108`), so a resolver built per call never batches.
-- Prevention: build the resolver once per layer; the group key is a string `` `${subjectKey}|${policyRef}` `` (or a `Data` class). Assert the number of POSTs in a test.
-- Catch: a test with 200 `Effect.request`s across two subjects and two policies asserts exactly four batches; a test with a per-call resolver asserts the rule fails (documents the trap).
-- Phase: 118 (prototype a is the proof).
-
-**P6b. The default delay is `Effect.yieldNow`, not a 5 ms window.**
-- What goes wrong: `makeGrouped` sets `delay: Effect.yieldNow` (`E:RequestResolver.ts:330`). A page's fetches only land in one batch if they are all issued in the same scheduler tick. Fetches that start later (after a render pass, per `Q:Query.ts:3122-3127` "the runtime holds for each render pass") form a second batch. F9's 5 ms window needs `RequestResolver.setDelay("5 millis")` and `batchN(100)` explicitly. Under `TestClock`, a `setDelay` window never elapses unless the test adjusts the clock: Play tests that "hang" are this, not a bug.
-- Prevention: set the delay and the cap in the one place that builds the resolver; the 4.2 prototype (a) decides whether the 5 ms window is enough (the context file already lists it as a prototype). Test code uses `TestClock.adjust`.
-- Catch: Play test with a 200-row table: assert one request for 100 rows at most per batch, two requests for 200. A `TestClock`-free test would hang, which is itself the guard.
-- Phase: 118.
-
-**P6c. `runAll` fails or leaves an entry uncompleted, and one row poisons the batch.**
-- What goes wrong: `makeBatch` completes every entry of a batch with the same failing exit (`E:internal/request.ts:140-147`: `exit._tag === "Success" ? exitDie(new Error("Effect.request: RequestResolver did not complete request")) : exit`). So: (1) a `runAll` that fails (HTTP error, decode failure of *one* row's wire) fails all rows with the same error; (2) a `runAll` that succeeds without completing an entry gives that entry a **defect** (not a typed error), and a defect in a fetch fails the component instance (`Q:internal/queryRun.ts:460-475`, `Q:Query.ts:5854-5860` `markDefect` keeps the previous result and notifies watchers). The component falls back (fail-closed but loud), and the entry keeps the previous result as "invalidated" (P7).
-- On the server `decideEach` returns a per-row `Result` "never failing the whole call"; the mistake is the *client resolver* that maps the response: a row missing from the response, an extra row, or a response in a different order than the request.
-- Prevention: the response row is matched to its entry by an explicit id (the request index or the args key), never by position alone; **every** entry is completed, with `Exit.succeed(decision)` or `Exit.fail(DecisionUnavailable("Evaluation"))`; an unmatched or malformed row completes only its own entry; a transport failure is mapped to a typed `DecisionUnavailable` for the whole batch (a documented, *typed* poison, not a defect). Decode each row separately so one bad row fails one entry.
-- Catch: tests with a response missing row 3, an extra row, rows in reverse order, one row with a malformed wire and one row whose `Result` is a `Failure`, a 500, and an interrupted request. In each: exactly the affected entries are `Failed`/typed, the others are `Allowed`/`Denied`, no defect.
-- Phase: 116 (`decideEach`), 117 (route reply shape), 118 (resolver).
-
-**P6d. `decideEach` leaves a thrown exception in the map and kills every row.**
-- What goes wrong: a `Result`-per-row API invites `Effect.forEach(rows, evaluate)` which short-circuits on the first failure (like `filter`). The context says "never failing the whole call".
-- Prevention: `Effect.forEach(..., { concurrency: bounded })` over `Effect.result(evaluate(row))`, and bound concurrency (an unbounded fan-out over 100 rows against an attribute store is its own outage). Never `Effect.orDie` in this path (AGENTS.md §4).
-- Catch: unit test where row 2 fails with a port error: rows 1 and 3 are `Success`; row 2 is `Failure(AttributeResolveError)` and the batch effect succeeded. A test with a throwing custom predicate defect is converted to a failure `Result`, not a defect (match how `evaluate` already treats it).
-- Phase: 116.
-
-**P6e. The server trusts the batch size and shape the client sends.**
-- What goes wrong: 100 per batch is a client-side `batchN`; a hostile client sends 100 000 rows of deep resources.
-- Prevention: `decisionsRoute` enforces its own row cap, body size cap and `ResourceWire` bounds (bounded JSON), through `untrustedDecoder` (depth guard), and refuses oversize with a typed 4xx. It evaluates the *session's* subject (P11).
-- Catch: route test with 101 rows, an oversize body, a 10 000-deep resource: typed refusals, never a `RangeError` or a 500.
-- Phase: 117.
-
----
-
-### P7: The fetcher's self-interrupt path (`Query.ts:254`) and stale allows
-
-**What it does (read from source).** A fetcher that interrupts itself is a *revert*: nothing is stored, callers waiting on the fetch are interrupted (not failed), and the entry **keeps its previous state, its freshness included** (`Q:Query.ts:254-256`, `5876-5889`, and the `onFetchExit` comment at `5921`: "Otherwise interrupted, such as by the fetcher itself: a revert, never a Failure"). A defect, by contrast, keeps the previous result, marks it invalidated and notifies watchers (`Q:Query.ts:5854-5860`, `5867-5871`).
-
-**Can it leave a stale allow visible? Yes, in one situation: args that no longer match the registry.**
-- What goes wrong: F19's fetcher interrupts when the registry's subject key differs from the args' key. If the component's args still say K1 while the registry says K2 (args built from a captured prop/Model value, or from a `reads` value that lags), the K1 entry reverts every time, `rearmInterval` re-arms it (`Q:Query.ts:5887`), and the old Allow in the entry is shown as fresh-looking `Allowed` indefinitely. Interrupting produces *no signal anywhere*: no failure, no defect, no log entry beyond the fetch event. It is a silent stale allow.
-- A second, quieter effect: a Command that awaits `QadiDecision.get(...)` for the same args is *interrupted*, not failed (`Q:Query.ts:254-256`), so its fiber ends silently. A mutation that reads a decision before acting can simply stop.
-- Why it happens: "args typed to require `reads.qadiSubject`" prevents *forgetting* the read, but not a captured stale value elsewhere.
-- Prevention: (1) the args key is **derived inside `decision()` from `reads.qadiSubject` and nothing else**, so the K1/K2 divergence cannot be written by the caller; (2) the self-interrupt path emits a developer signal (a counter and a reporter, the shape `onSeedSuperseded` uses) so a persistent divergence is visible; threshold it (3 interrupts in a row for one entry) into a `Failed`-reading condition by writing a typed failure result through the cache the *client* controls, or by invalidating the entry; (3) `outcomeOf`'s subject-key check (P1a) makes a K1 allow unreadable under a K2 registry regardless of entry state; (4) never `get()` a decision inside a Command without handling interruption.
-- Catch: a Scene test that builds an entry with a stale key by hand: assert the rendered outcome is `Pending` (not `Allowed`), the reporter fired, and no fetch loop runs. A test of the interrupt-in-flight case: the fetcher interrupts, a waiting `get` is interrupted, the entry state is unchanged and the UI reads the pre-change entry only if its key matches.
-- Phase: 118 (+ 116 for the check inside `outcomeOf`).
-
-**Seed state across the client startup invalidation (related, same file).**
-- What goes wrong: F1 says the client role "invalidates once at startup so every hydrated seed is re-checked". `invalidateEntry` fetches only when the entry has watchers (`Q:Query.ts:6438-6468`: `if (entry.watchers.size > 0) { ... ensureFetch(...) }`; an unwatched entry is just flagged `invalidated`). A *watch* trigger is ignored for a hydrated entry while the fetch-free window is open (`Q:Query.ts:6097-6101`, `inWindow` at `5397`), and `closeWindow` does **not** fetch hydrated stale entries (it only drops raw failures and opens live streams, `Q:Query.ts:6949-6990`). A gate that mounts after the startup invalidation (a dialog, a tab, a lazily rendered route) and is first watched inside the window shows its seed as a plain `Allowed` until the 5 minute interval or the next trigger. The covered re-check does not help: the entry is not `waiting`, so the seed reads as settled.
-- Prevention: invalidate every qadi entry **when it is first watched** as well as at startup, or make the seeded entry's age unknown. `HtmlServer`'s `static: true` path hydrates every entry stale ("invalidated at hydration, and refetched once", `E:ui/html/HtmlServer.ts:150-155`) with no window; evaluate whether the client should hydrate as static for decision entries. This is the **PROTOTYPE (c)** to add to phase 118's prototypes next to (a) and (b): mount a gated component after hydration inside the window and count fetches.
-- Catch: an `Ssr`-harness test that mounts a late gate and asserts a re-check fetch for it.
-- Phase: 118.
-
----
-
-### P8: The decisions endpoint trusts what the browser sends
-
-**P8a. `args.subject` from the request body is used as the subject.**
-- What goes wrong: `decisionsRoute` "evaluates with the session's own subject". The body also carries `subject: SubjectKey` as the cache key. Using the key as input to evaluation, or looking up a subject by it, lets a client ask on behalf of anyone.
-- Prevention: the route extracts the subject from the session only (the existing `SubjectExtractionFailed` path in `@qadi/http`), computes the session subject's key, and compares it with the body's. A mismatch is a typed refusal, evaluating nothing (this is also the P2g defence).
-- Catch: route test: body key of user B under session A: refused, no evaluation (assert the evaluator spy not called).
-- Phase: 117.
-
-**P8b. A presentation allow is treated as authorization.**
-- What goes wrong: the endpoint evaluates a **client-supplied projected resource**, so an attacker can fabricate attributes (`ownerId = me`) and get an Allow. That is correct for presentation and catastrophic for enforcement. The design says "Enforcement stays `addGuardedRoute`/`guardApi`".
-- Prevention: the behaviour doc and the website guide state it in the first paragraph; the example's mutation routes are guarded by `@qadi/http` and load the real resource. A conformance test in the example: a client with a forged projection obtains `Allowed` from `/qadi/decisions` and **still** receives 403 from the guarded route for the action.
-- Catch: that e2e test.
-- Phase: 117 (docs), 119 (test).
-
-**P8c. Deploy skew becomes a permanent `UnknownPolicy`.**
-- What goes wrong: a client holding old hashes keeps asking a new server for `name#oldHash`; the server fails closed (`UnknownPolicy`), the client retries every 5 s (failure interval) forever.
-- Prevention: keep the fail-closed behaviour; report it with a distinct reporter signal and a documented "reload to update" path; consider no retry for `UnknownPolicy` (a typed, non-transient failure) so the 5 s interval applies only to `Evaluation` failures. Do not "fix" it by resolving unknown hashes to the latest policy: that defeats the hash.
-- Catch: Play test with a catalog swap: after one `UnknownPolicy`, no fetch storm.
-- Phase: 118 (retry policy), 117.
-
----
-
-### P9: Silent `Redacted` / `EncodeFailed` drops, and decode of a wire that has no JSON encoding
-
-- What goes wrong: "Success/error/args need a real JSON encoding (a `declare` without one makes dehydration drop the entry with `EncodeFailed`)" (`Q:Query.ts:1906`, `3185-3188`). `EncodeFailed` is a *reported diagnostic*; the page is fine, the seed is missing. `Schema.decodeTo` onto the existing classes (`ClientDecisionWire`, F20) is exactly where a `declare` sneaks in (a `Data.TaggedClass` target has no JSON encoder unless the wire side is the encoded side).
-- Prevention: `ClientDecisionWire` is a `Schema.Codec` whose *encoded* side is plain JSON structs, tested with `Schema.toCodecJson`. A round-trip test over every verdict shape (Allow with obligations, Allow with `visibleFields`, Deny, each disclosure).
-- Catch: round-trip property test; the SSR test of P3b asserting entry counts; a `Problem` collector in tests that fails on any `EncodeFailed`/`HydrationDecodeFailed`/`HydrationMalformed` (`Q:Query.ts:1906-1979`) during an SSR run. Make that collector part of the shared test layer so it cannot be forgotten.
-- Phase: 116, 118, 119.
-
----
+### C9: Effect UI as the island renderer: unstable API, a closed import set, and dev-only checks
+**What goes wrong:** The spike passes on a demo and the build then fails the gates, or behaves differently in production.
+**Why it happens (verified):**
+- Every `effect/ui` export is `@stability unstable`, and `@qadi/effect-ui` pins `~4.2.0` plus a drift canary. Putting the renderer under `@qadi/devtools` makes every devtools consumer, including React hosts that never touch Effect UI, depend on an unstable API.
+- AGENTS.md §13a closes the `effect/ui` import set for `@qadi/effect-ui` only, and forbids it in core/http/react/testing. `@qadi/devtools` is in neither list, so the house-style rule `effect-ui-imports` needs a new row for devtools and for `effect/ui/html` (BrowserHost, `defineElement` with `shadow`), or the island silently becomes the one place the rule does not reach.
+- `effect/ui`'s `#ui/dev` condition turns development checks off under `NODE_ENV=production`, and §13a says never run the suite that way because refusals depend on those checks. The Phase 9 plan runs Playwright against the production build. A defect that a dev-mode refusal would have thrown shows up only in production, where the island runs with the checks off.
+- `BrowserHost` offers `shadow` (default `"open"`, adopts `styles` CSS text) on `defineElement`, so a shadow root is first class, but the spike must test both a `defineElement` mount and a plain `mountEffect` into a ShadowRoot container, since the island is `mountDevtools(element, options)`.
+- Bundle size: Effect UI plus the model in a bundle loaded into a production page is the cost of C3's "on demand".
+- View logic inside Effect UI components is outside Stryker unless it is headless (`src/react` is already outside Stryker, a known gap).
+**Prevention:**
+- The spike's pass criteria are written and committed before any measurement (the v1.3 and v1.12 pattern): 5,000-row log interactive (fixed frame budget at 50 and 500 records/s), gzip bundle under a fixed number, Story/Play covers the shell, a keyboard path works inside a shadow root, axe runs through it, and the dev-vs-production behaviours are diffed on one fixed scenario. The fallback (existing React components in a shadow root) is a recorded, acceptable outcome, not a failure.
+- Keep all view state in the headless model (`makeDockModel`, sessions) so Stryker and Testing Library cover the logic and the renderer is a thin projection, whichever renderer wins. The renderer choice must be reversible in one phase.
+- Add a drift canary for every `effect/ui` behaviour the island uses (as v1.15 did), and a peer range note in devtools' `package.json`.
+**Detection:** The spike write-up has no pre-registered numbers. Island code reads an `AsyncResult` field directly (`DECISION_READ_BUDGET`).
+**Phase:** 3 (spike first, then build); house-style and spec edits in the same phase.
 
 ## Moderate Pitfalls
 
-### P10: Unstable API churn in `effect/ui` 4.2.x
+### M1: Exports carry the data you just redacted (copy raw JSON, copy as test, pins file)
+**What goes wrong:** "Copy raw JSON exactly as the sink received it" and "Copy as test" put resource values, subject attributes and policy into the clipboard, a pasted GitHub issue, a committed test file, or a `pins` file in the repo. A test fixture with a real person's attributes in git is a permanent leak.
+**Prevention:** Exports read the redacted record only and say so in the UI. "Copy as test" synthesises typed placeholder values that preserve the verdict (and a round-trip test runs the generated test and asserts the same outcome), instead of copying values. The pins file stores question keys and expected outcomes, never resource bodies. Treat clipboard copy as an export with the same property test as C1.
+**Phase:** 5 (copy), 6 (export as test, pins).
 
-- What goes wrong: every export is `@stability unstable`, and the doc comments carry the churn history (`@since 4.2.0` on everything). A 4.2.x or 4.3 change to `Query.Service`, `Component`'s `reads`/`queries` entry shape, `UiAtom.share` or the `MessageLog` encodings breaks the binding, and the `peerUi: ~4.2.0` range is the only protection. Note the cost of that range: `@qadi/core` and the rest declare `effect ^4.0.0` (`pnpm-workspace.yaml` peer catalog), so a consumer using `@qadi/effect-ui` is held on 4.2.x for the whole app. Also `effect/crypto` (P2f) is `@stability unstable` too.
-- Prevention (containment to one package):
-  1. Only `@qadi/effect-ui` imports `effect/ui` (and `effect/ui/testing`); an import-list house-style rule (already in the design) enforces it, **and** it must cover `packages/core`, `packages/http`, `packages/react`, `packages/testing` (none may import `effect/ui*`). `@qadi/core`'s only new import is `effect/reactivity` (a different, non-ui module).
-  2. A smoke test, `packages/effect-ui/test/v4-ui-smoke.test.ts`, in the spirit of `packages/core/test/v4-api-smoke.test.ts` and `packages/react/test/v4-reactivity-smoke.test.ts`: it exercises every `effect/ui` API the package uses (the `dropPrevious` entry, `restore: false`, `Query.Service` key shape, `UiAtom.share` + `.set` structural logging, `Redacted` placeholders, dehydrate drop of a `Redacted` entry, history-restore skip), with assertions on the *behaviours this file depends on*. A churned behaviour then fails one named test.
-  3. Narrow public surface: re-export nothing from `effect/ui` except where a type must appear in a signature; wrap the few opaque ones (`QadiDecision`) in package-owned names.
-  4. The catalog entry `peerUi: ~4.2.0` and the dev catalog both live in `pnpm-workspace.yaml`; `pnpm update` moves the dev catalog to `latest` (the comment at `pnpm-workspace.yaml:7-18`), which can be past `~4.2.0`. Add a check that the installed `effect` satisfies `peerUi`, or the gate 14 sandbox will install a version the peer range rejects.
-  5. A scheduled (non-blocking) CI job installs the newest `effect` and runs only the smoke test, to find churn before a dependency bump forces it.
-- Catch: the smoke test; the import-list rule; gate 14 (installed peer range).
-- Phase: 115 (catalog + smoke harness), 118.
+### M2: Incremental pairing that is O(1) but subtly wrong
+**What goes wrong:** The index keyed by question reorders or loses pairs the old O(n^2) code paired correctly.
+**Why it happens:** Late-arriving server rows before their client row, the same question asked several times (FIFO versus latest), eviction from the ring that does not remove the index entry (unbounded growth), duplicate delivery at backlog/live overlap, and a subject switch.
+**Prevention:** Keep the old pairing as an oracle in tests. A differential fast-check run (random arrival orders, duplicates, evictions) proves equality, as v1.13 did for the question key (81,373 comparisons, 0 differences). Eviction removes the index entry in the same step. Pre-register the benchmark (flat from 500 to 5,000 entries, backlog open under 100 ms) and record a miss as a miss.
+**Phase:** 2.
 
-### P11: Moving the decision readers from react to core is a breaking change with a wide blast radius
+### M3: Port calls attributed to the wrong decision
+**What goes wrong:** The trace waterfall lists calls under the wrong decision or leaves a decision with an unexplained gap.
+**Why it happens:** Grouping by parent span is right until a port read is shared. `SharedComputation` has one claimant and N waiters, and `decideEach` runs many `qadi.evaluate` spans under one `qadi.decideEach` parent. Cache hits make no call at all. With no tracer provided, trace ids may be absent or non-unique across processes.
+**Prevention:** The scope's "three concurrent decisions keep their port calls apart" test must include a shared-read case and a cache-hit case. A waiter shows "served by decision d_x" (a typed row), not a hole. A record with no trace id says so in the status strip. Correlate on `decisionId` (from the `EvaluationId` service), with the span ids as an extra.
+**Phase:** 1 (fields), 5 (waterfall).
 
-Moved names: `DecisionResult`, `DecisionOutcome`, `outcomeOf`, `currentDecision`, `ClientDecision`, `SeededAllow`/`SeededDeny`, `permits`, `isSeeded` (context).
+### M4: Shadow-root traps for styling, focus, ARIA and keyboard
+**What goes wrong:** The island looks right on the demo page and breaks on a real host. Each item is platform behaviour (MEDIUM confidence) the spike and Phase 3 tests must cover:
+- **ARIA references cannot cross a shadow boundary.** `aria-labelledby`, `aria-controls`, `<label for>` and `aria-activedescendant` must point to an id in the same root. A tab pointing at a host element's id silently does nothing, and axe may not flag it.
+- **Event retargeting.** `event.target` outside the root is the host element. Shortcut, click-outside and lens pick logic must use `event.composedPath()[0]`. Ignore the shortcut when the real target is editable (Effect UI's `Html.d.ts` exposes `editable` through open shadow roots).
+- **The lens cannot see inside other shadow roots.** `document.elementFromPoint` and `querySelectorAll` stop at a shadow host. An Effect UI page may itself use `defineElement({shadow:true})`, so guards inside it are invisible to a naive lens. Traverse open roots (`root.elementsFromPoint`).
+- **Focus.** `document.activeElement` is the host. Focus-trap libraries and host modals mark the rest of the page `inert`/`aria-hidden`, which can make the dock unusable while a host dialog is open. Decide the policy (top-layer `popover` or explicit escape hatch) and test it.
+- **Fonts and units.** `@font-face` declared inside a shadow root does not register; `rem` follows the host's root size; the host's `*{box-sizing}` does not enter but inherited properties (`font`, `color`, `line-height`, custom properties) do. Reset with `:host{all:initial}` and restate.
+- **Shortcut.** Alt+Shift+Q on macOS types a different character, so match on `e.code === "KeyQ"`, not `e.key`. Alt+Shift combinations collide with browser accesskeys and some screen-reader commands, and host handlers may `stopPropagation`. Make it configurable and always provide a visible button.
+- **Closed shadow roots break Playwright and axe.** Use `mode: "open"`. Playwright CSS locators pierce open roots, XPath does not; axe needs array selectors to scope into one.
+- **`adoptedStyleSheets`** is not available in older Safari: provide a `<style>` fallback.
+- Windows forced-colors and 400% zoom (WCAG 1.4.10 reflow): verdict colours must not be the only signal (WCAG 1.4.1); always pair with text/icon.
+**Prevention:** One headless focus/keyboard model (roving tabindex rules in the model, under Stryker) and a small set of real-browser checks in Phase 9 that run on a host page with its own shadow-root component, a focus trap and a hostile global stylesheet. Include the happy-dom blind spot in the plan: v1.9's audit recorded "a keyboard click lands while picking is checked in happy-dom only; a real-browser pass is manual". This milestone is where that debt gets paid.
+**Phase:** 3 (build), 9 (verify on a hostile host page).
 
-- What goes wrong: `@qadi/react` stops exporting them. Consumers found in this repo outside `packages/react`:
-  - `examples/nextjs-newsroom` (`src/client/Guards.tsx`, `Invalidation.tsx`, `Divergent.tsx`, `test/seed.test.tsx`, `app/edge/invalidate/page.tsx`, `e2e/ssr.spec.ts`), which `pnpm example` runs inside `pnpm check`;
-  - `features/features/hydration-counts/hydration-counts.steps.test.ts` and `gate-instances.steps.test.ts` (BDD, `pnpm test:bdd`);
-  - `apps/website/src/content/docs/docs/packages/react/{hooks,hydration}.md`, `concepts/hydration-reactivity.md` and `reference/upgrading.md` (compiled by `pnpm spec:website-examples`);
-  - `spec/behaviors/09-react.md`, `19-hydration.md`, `spec/appendices/react-integration.md`, `README.md`, `packages/react/README.md` (type-checked fences, `pnpm spec:examples`);
-  - `scripts/check-package-install.mjs` (the packed-consumer probes; the `@qadi/react` export probe at `scripts/check-package-install.mjs:1568-1571` fails if a probed name is absent from the packed react root);
-  - `stryker.react.mjs:72` mutates `packages/react/src/DecisionOutcome.ts`.
-- The mutation trap: `pnpm mutation` runs only on release PRs (`check:pr` skips it, AGENTS.md §15). A moved file silently leaves react's mutation set and is not in core's set until someone edits `stryker.config.mjs`; nothing fails until the release PR. Add the file to core's mutation config in the same commit and run the mutation run for that file once.
-- Prevention: do the move as one atomic change with a complete grep, then a compile-driven sweep: delete the export from `packages/react/src/index.ts` first, run `pnpm typecheck`, fix every error. Keep an explicit checklist: `packages/react/src/index.ts`, `packages/react/test/surface.test.ts` (value list), `packages/core/test/surface.test.ts`, `spec/overview.md` (gate 13 `check-api-surface.mjs` requires every export named), the `NAMED_BARRELS` order rule (`packages/core/src/index.ts` groups must stay module-path ordered, values then types, names sorted), the types test `DecisionOutcome.tst.ts` (moves; its `NOT_CALLABLE_PIN_BUDGET` rows, if any, move by path), `Hydration.tst.ts`. Do not leave a deprecated re-export in react: the owner's rule is the complete design wins and breaking is fine (v1.15 context), and a re-export would keep two import paths for the single read the budget gate protects.
-- Changeset and upgrade guide (AGENTS.md §15/§16): `.changeset/config.json` has a **`fixed`** group listing all nine published packages, so versions move together; the new `@qadi/effect-ui` must be added to that list (and to `tsconfig.build.json` *and* `tsconfig.json`, §16), or it versions apart and the `workspace:^` peer expectation breaks. Write one changeset per touched package (`@qadi/core` minor "**Breaking.**"-free additions, `@qadi/react` minor "**Breaking.**" removal, `@qadi/http`, `@qadi/testing`, `@qadi/effect-ui` new) in the existing style (see `.changeset/react-seed-fields-stated-once.md`: a bold **Breaking.** lead, what breaks and the migration, a link to the upgrade guide section). Add the upgrade-guide section to `apps/website/src/content/docs/docs/reference/upgrading.md` with before/after imports as compiled fences. The guide's existing structure uses "0.N" headings; confirm the version heading with the owner (a known open item: "the 0.13 changelog heading is the owner's call").
-- Catch: `pnpm typecheck` (every importer), `pnpm test:bdd`, `pnpm example`, `pnpm spec:examples`, `pnpm spec:website-examples`, `pnpm spec:api` (gate 13), `pnpm spec:package` (gate 14, which installs the packed tarballs and type-checks a consumer), `pnpm surface:self-test`. A final repo-wide grep for each moved name with `from "@qadi/react"` returns nothing.
-- Phase: 116 (the move), 119 (example), with the docs/changeset obligations in 116 and 118.
+### M5: Virtualization against accessibility, and live-region floods
+**What goes wrong:** A 5,000-row log scrolls smoothly and is unusable with a screen reader or keyboard.
+**Why it happens:**
+- Rows not in the DOM are invisible to browser find (Ctrl+F) and to assistive technology unless the grid declares `aria-rowcount` and each rendered row `aria-rowindex`. `role="grid"` also requires strict structure (row groups, rows, cells).
+- A focused or selected row that scrolls out of the window is unmounted, so focus is lost. Arrow keys must scroll the target into view and mount it before moving focus.
+- New records arriving at 500/s shift the window under the user's cursor. Selection and focus must be keyed by record id, not index, with an explicit "follow tail" versus "paused" state that stops moving rows when the user is inspecting one.
+- Variable-height rows (an expanded waterfall) break the scroll math of fixed-size virtualizers.
+- A live region that announces each new record is unusable at 50/s. Announce summaries ("12 new denies") on a throttled, polite region that exists before content changes (a region inserted together with its text often does not announce).
+**Prevention:** Put windowing, focus retention and announcement throttling in the headless model so they are mutation-tested. Phase 9 journeys use keyboard only against a 5,000-row seeded backlog and assert `aria-rowcount`/`aria-rowindex`, focus survival across a window shift, and live-region output volume. Seed the backlog through the API, not the UI.
+**Phase:** 3 (build), 9 (verify).
 
-### P12: House-rule traps a new package trips (each is a gate failure, not a style note)
+### M6: `@qadi/cli` against the runtime-neutral rule
+**What goes wrong:** The CLI needs argv, stdout, signals, files and a process exit, and the first convenient `import "node:fs"` fails `no-node-builtin-import`, or the rule gets a silent exemption.
+**Why it happens:** AGENTS.md §6 bans every Node built-in and `process.env`/`console.*` in `packages/*/src`, with budgeted exceptions as the only door. The scope says "only the published bin file provides the Node runtime", which needs a rule row, not a convention.
+**Prevention:**
+- Use `effect/cli` (present in 4.2.0, `@stability unstable`) and Effect's platform services (`FileSystem`, `Path`, `Stdio`, `Console`, `Config`). Read secrets with `Config.redacted` so a token is a `Redacted` value that prints as `<redacted>` and never as argv text; take tokens from an env var, stdin or a config file, not from `--header "authorization: Bearer ..."` on the command line (shell history and `ps`).
+- The bin entry is one small file that provides the runtime layer and calls `runMain`. Add it to the house-style budget with an exact count and reason, in both directions, like `UNTRACED_BUDGET`. `no-ambient-console` and `no-node-builtin-import` stay unexempted for everything else.
+- Gate 14 (`check-package-install.mjs`) must pack `@qadi/cli`, install it into the sandbox and execute `qadi --help`, `qadi tail` against a local server, and `qadi mcp` over stdio. A packed `bin` that points at a `.ts` file, a missing shebang, or `workspace:^` leaking into the tarball only shows up this way (publish with `pnpm`, never `npm`).
+- Timestamps use `Clock`/`DateTime`, not `new Date()`; output goes through the Effect `Console`/`Stdio` service, so stdout stays clean for the MCP stdio mode (C7).
+- Ensure SIGINT/SIGTERM interrupt the stream fibers and flush output; a CLI that leaves a stream open on exit leaks a server-side connection.
+**Detection:** A `node:` import anywhere outside the bin file. `ps` shows a token. `qadi mcp` stdout has a banner line.
+**Phase:** 8.
 
-1. **Barrel and exports map.** `@qadi/effect-ui` is a named barrel: `export { … } from` groups, one value group then one type group per module, no inline `type`, module-path order, names in ASCII order, nothing else (`named-barrel` rule; add the package to `NAMED_BARRELS` at `scripts/check-house-style.mjs:2786`). `exports` is a closed map with the root only, no `./*` wildcard (AGENTS.md §9, ADR-QD-099). Gate 13 needs every export named in `spec/overview.md` (and a `surface.test.ts` value-list line for a package that has one; make `effect-ui` one).
-2. **Gate 14 (`check-package-install.mjs`).** It packs each public package and installs it into an offline sandbox where `effect` and `react` are symlinked (`scripts/check-package-install.mjs:59`). The new package's `peerUi` expands to `~4.2.0` in the tarball; the sandbox's `effect` must satisfy it, which fails if the dev catalog moved past 4.2.x (see P10). A packed declaration may not name a path outside its package or into `src/` (check 3c): `effect/ui` types in public signatures are fine (a package import), a deep `../../` import is not. The consumer fixture must call the new package so the probe is not vacuous.
-3. **`SCHEMA_ERROR_BUDGET` is keyed to one file.** The budget is `{ "packages/core/src/Errors.ts": 12 }` (`scripts/check-house-style.mjs:643-645`) and `[schema-error-table]` checks the AGENTS.md §4 table's class names against the classes *declared in that file*. If `DecisionUnavailable` is declared in `packages/effect-ui/src` (as the context file's layout suggests) the "13th" is not counted and the table check can fail or pass vacuously. Declare it in `Errors.ts` (core needs to decode it for `decisionsRoute` and the client codec anyway), then update the count to 13, the §4 table row (and the "Twelve"/"Nine cross..." prose), and `spec/decisions` text in one change. Remember the test that says "does a codec need this error's shape".
-4. **`UNTRUSTED_DECODE_BUDGET`** counts `Schema.decode*`, `onExcessProperty`, `JSON.parse` and `exceedsJsonDepth` tokens per file (§7a). `ClientDecisionWire`'s `Schema.decodeTo` is its own row in `packages/core/src/…` per the context; `readPageState` and the cookie reader must hold none, and must call `untrustedDecoder`. A stray `JSON.parse` of the cookie fails the gate.
-5. **`no-node-builtin-import` and HMAC.** The rule blocks `node:*` and the bare names `crypto`, `buffer`, `url`, `util`, … as imports in `packages/*/src` (`scripts/check-house-style.mjs:315`). The global `crypto.subtle` is not an import and is not matched, which is a trap in itself: it compiles, passes the gate and silently breaks a runtime with no global WebCrypto, and `crypto.randomUUID` is separately banned (`scripts/check-house-style.mjs:215`). Use `effect/crypto` (`Mac.hmacSha256`, `Digest.sha256`, `WebCrypto.layer`): Effect-native, runtime-neutral and consistent with the "Prefer Effect-native modules" rule. Do not use `Buffer`; use `Uint8Array`/`effect/Encoding`.
-6. **No ambient DOM/global state.** `document.cookie` at module scope breaks SSR and runtime neutrality, and a `let` at module scope is counted by `MODULE_STATE_BUDGET` (§6). Read the cookie through an injected service the app provides (browser: a layer reading `document.cookie`; server: the request). No `console.*`, no `process.env`: the HMAC secret is a `Redacted` config value, never an env read in `src`. Memo `WeakMap`s are `const`.
-7. **`NOT_CALLABLE_PIN_BUDGET`.** Every negative `toBeCallableWith`/`toBeConstructableWith` pin is counted per file in a table in AGENTS.md §6 and in `scripts/check-house-style.mjs`; it needs a positive twin with the same subject text (`[not-callable-control]`), and a pin on an `Effect`-returning function must go through `Params<…>`/`paramsOf(…)` because tsconfig.tstyche.json compiles with `floatingEffect` off (§6). Likely pins here: `decision()` refuses a missing `reads.qadiSubject`; `Cannot` requires `denied`; `gate` requires `allowed`; the projected-resource parameter refuses the full resource (P5d). Each is a row in the table and the budget, in the same commit as the `.tst.ts`.
-8. **`DECISION_READ_BUDGET` and the fence rule** (P1c): re-key, split, widen the trigger.
-9. **Doc-comment shape and AGENTS.md amendments.** New services use `Context.Service` with a separate `…Shape`, layers as top-level consts, `Effect.fn`, `Match` not `switch`, no `as`/`any`/`!`; a new `switch` or `Effect.fnUntraced` is a budget edit. `decisionLayer(catalog, { role })` is a plain function returning a layer, which is fine; the "layer beside its service" rule applies.
-10. **`HAS_CUSTOM_BUDGET`**: `Whole` projection for `HasCustom` means the example must not use `hasCustom` outside the budgeted step file; any `hasCustom` in `examples/` is a budget edit.
-11. **Spec-first, ids, traceability.** `spec/behaviors/35-effect-ui.md` + `index.yaml`, `@REQ-QD-NNN`-tagged features, ids from `scripts/next-id.mjs`; a placeholder id (`ADR-QD-NEXT`) anywhere in source/tests fails `[no-numbering-placeholder]` (§11). ADR numbers must equal file numbers (gate 10). Fences in `spec/behaviors/*.md` are compiled (`typescript`/`tsx` fences must type-check; `ts` fences are listings).
-12. **`pnpm example` and the mutation chain.** A new example app must be added to `pnpm example` or it is ungated; a new package needs a `stryker.effect-ui.mjs` and a clause in the `mutation` script (`package.json:30`), checked on release PRs only.
-13. **`pnpm circular`.** Core gains its first `effect/reactivity` import and the moved `outcomeOf` module must stay a near leaf (`packages/react/src/DecisionOutcome.ts:46-60` kept its imports to `SeededDecision.ts` and `SubjectAtom.ts` precisely to avoid a cycle, ADR-QD-037). `subjectsEqual` lives in react's `SubjectAtom.ts` and is imported by `outcomeOf`: when `outcomeOf` moves, `subjectsEqual` (or its equality) must move or be re-derived in core, or core would import react. Decide the home before moving.
-- Catch for the whole list: `pnpm check` (the one gate). Run `pnpm check:pr` early in phase 116 and 118 since a missing budget row fails immediately, and `pnpm check` for the mutation step before the PR.
-- Phase: 115-119, front-loaded: the budget/table edits belong in the first plan of 116 and 118, not the last.
+### M7: The local `qadi devtools` proxy is a credentialed open proxy
+**What goes wrong:** `qadi devtools <url>` attaches the user's token to every request it forwards. Anyone who can reach the local port, or a hostile web page that rebinds DNS to it, borrows the token.
+**Prevention:**
+- Bind 127.0.0.1 on a random port, require a per-run secret in the page URL fragment (not the query) or a header the served island sends, and validate `Host` and `Origin` (the DNS-rebinding defence the MCP spec also demands).
+- Proxy only the fixed set of devtools paths of the one configured upstream; never an arbitrary URL from the request. Do not follow a cross-origin redirect with the `Authorization` header attached.
+- Never embed the token in the served HTML or JS; the proxy adds it server side.
+- Multiple upstream URLs ("aggregator") are merged per environment with the origin shown on each row, so one environment's data is never attributed to another.
+**Phase:** 8.
 
-### P13: The refresh loop turns a transient failure into a request storm
+### M8: Forced port faults and forced states reach the live runtime
+**What goes wrong:** "Force a port fault" or "force this gate to Denied" is implemented by wrapping the live port layer or setting a global. Real users then get real denials (a failed port is fail-closed), which is a self-inflicted outage.
+**Prevention:** Faults exist only as `scriptedPort` doubles inside the sealed simulation environment (the same one C4 requires), scoped to the dock's own runs. Forcing a gate's displayed state is page-local and presentational, owned by the island, auto-expires, and is cleared on unmount. A test asserts the host's live evaluation is untouched while a fault is armed. Same build-condition elimination as C3.
+**Phase:** 7.
 
-- What goes wrong: F10's `refetchInterval` is 5 s on failure and 5 min on success. Every watching browser retries every 5 s through an outage, and entries share batches only by luck of alignment. `previousSuccess` is retained across the failure (P1c), so a UI built on raw reads would show allow-then-denied flicker.
-- Prevention: jitter is not provided by `refetchInterval`; add backoff by failure tag (P8c), and make `RecheckDecisions` cheap. Keep all reads through `outcomeOf` so the flicker is `Failed` (denied arm), never a stale allow.
-- Catch: a Play test with a failing server over a `TestClock` hour: count requests.
-- Phase: 118.
+### M9: Why-not and remedies tell an attacker how to gain access
+**What goes wrong:** "Remedy: add relationship (u_42, author-of, a_19), or grant role editor" on a production stream or over MCP is a recipe. Remedies that are not re-evaluated may also not work (another `Deny` rule still applies).
+**Prevention:** Remedies and "closest path" are a separate permission from log reading, off in production by default, and each suggested remedy is verified by re-evaluating with the remedy applied through `evaluate` (C5) and marked "verified allow" or "does not suffice". `Remedies.ts` already exists; reuse its totality rule (BEH-QD-719).
+**Phase:** 5.
 
-### P14: A hidden-by-denial component still ships its data
+### M10: Churn from public surface changes, and the three docs gates
+**What goes wrong:** The history shows 40 Breaking entries in 13 versions. Making `makeDockModel` public, moving the gate registry contract into core, and adding presets, an island entry and a CLI will produce another run unless the surface is frozen deliberately.
+**Prevention:** Each new public name needs, in the same change: a barrel line in the right named barrel (`named-barrel` rule), a row in `spec/overview.md` (gate 13), a `surface.test.ts` value line, a packed probe in gate 14 for **every** new name and not a sample (v1.6 lesson, still carried as debt), and an `exports`-map row for any new subpath such as the island entry (ADR-QD-099). Retire the three gate 12 "no rendered surface" claims when the CLI lands. Freeze the presets as the stable surface and write the stability note for the feeds. Moving the gate registry contract to core is Breaking for `@qadi/react` and `@qadi/devtools`: land it in Phase 2 with a surface diff (`surface-diff.mjs`) that lists exactly the moved names.
+**Phase:** 2, 4, 8.
 
-- What goes wrong: `renderToHtml` ships every settled entry, "including typed Failures and entries no view renders" (`E:ui/html/HtmlServer.ts:172-175`). A `Can` that hides content when denied does not stop that component's *own data queries* from running and landing in page state. Hiding is presentation; the page state is public.
-- Prevention: the example and docs show the server-side projection (the `@qadi/http`/core projection) deciding which rows/fields are fetched, with `Can` for presentation only; a seeded `Deny` must not have been preceded by a fetch of the denied data. Document in the guide: "Read data is public".
-- Catch: example SSR test with a canary in a denied article's body: absent from `serializeState`.
-- Phase: 119.
-
-### P15: Tests that pass for the wrong reason in Story/Scene/Play
-
-- What goes wrong: `given(model, queries, shared)` with a loaded `QadiDecision` result skips the very path under test; a required read with no value makes `given` throw (context file). A Scene that gives `.loaded("decision", SeededAllow)` proves rendering, not the subject-switch behaviour. Play with `TestHost.layer()` + `TestClock`: batch delays and `refetchInterval` need explicit `adjust`.
-- Prevention: each P1/P2/P7 test must drive the real `decisionLayer` with a scripted evaluator (use `@qadi/testing`'s `makeSeededAllow`/`makeSeededDeny`/`subjectState` for the seeds, and `scriptedPort`/`PortReply` for broken ports, never a hand-written failing layer: `PORT_DOUBLE_BUDGET`, AGENTS.md §6). Seed fixtures must build through the codec, not by hand-assembled classes, so the wire is covered.
-- Phase: 118, 119.
-
-### P16: The `Can`/`Cannot` headless children and slot opacity
-
-- What goes wrong: slots are optional but opaque: a component cannot tell whether one was passed (context). A `Cannot` without a `denied` slot renders nothing for a denial, which is correct, but a `Can` without `pending`/`failed` handling can render children during `Pending` if the author passes a children-as-allowed shortcut.
-- Prevention: `gate` is exhaustive (`allowed` required, others optional with documented defaults: pending covers Rechecking, failed omitted falls to denied then nothing, an Allow with non-advisory obligations renders `obligated` else `denied`). The last rule is the dangerous one: an allow with an unhandled obligation must not render as allowed. Pin with a test per arm, including the obligated-without-arm case. Headless children's invocation shape is to be confirmed against `03_headless` (listed already in phase 118).
-- Catch: `gate` table test over `{Pending, Rechecking, Allowed(no obligations), Allowed(advisory), Allowed(non-advisory), Denied, Failed}` x `{arms present|absent}`.
-- Phase: 118.
-
----
+### M11: Playwright flakiness and a test host that hides real failures
+**What goes wrong:** The suite is intermittently red, the team adds retries, and real races are hidden. Or it is green because it runs against the wrong build.
+**Why it happens (project-specific):**
+- A stream never reaches `networkidle`; waiting on it hangs or passes early.
+- The server `DecisionLog` is per process. Parallel workers sharing one server share one log, so a deny from one test appears in another's assertions. Give each test its own subject/resource namespace or its own server, and assert on what the test itself produced.
+- Time-based assertions (accept-to-paint, reauth interval, backoff) are flaky under load. Use Playwright's clock control and the model's `TestClock` for logic, and keep real-timer assertions to coarse budgets with an explicit load-aware margin. v1.14's coverage run hung for over a day, v1.7's run beside a busy vitest loop was "not evidence", and one `check:pr` under load 98 timed out an untouched test.
+- axe runs before the island has rendered, or never reaches into the shadow root. Wait on a named state (the status strip's connected state), and scope axe into the open root explicitly.
+- Dev versus production: Effect UI's dev checks (C9) differ, so run both builds and fail the suite if either is skipped. A production-only failure in only one build is the README's known gap.
+- Seeding 5,000 rows through the UI is slow and flaky; seed through the API.
+- The Fedora dev host cannot run `playwright install --with-deps`, so the gate needs the container route found in v1.0, fixed before the first phase that needs it.
+**Prevention:** Fix the Playwright host route in Phase 1 (cheap, and it is a lesson already paid for twice). Fail on retries in CI (`retries: 0` for the gate, retries only on a nightly diagnostic run), keep traces on first failure, and treat any test that needs a retry as a defect. Every long run has a timeout and a liveness check, and `pnpm check:pr` runs alone on a quiet host.
+**Phase:** 1 (host route), 9 (suite).
 
 ## Minor Pitfalls
 
-### P17: Computing a key synchronously inside `args`
-`effect/crypto` is effectful and `args` functions are synchronous. The key is computed once where the identity enters (server, from the session; client, read from the cookie) and stored in `QadiSubject`'s state; `args` only reads it. Prevention: no `Effect.runSync` in `args`; a house-style check for `runSync` in `packages/effect-ui/src`.
+### m1: Dock preferences persisted in `localStorage` bleed across environments
+Per-origin storage of side/size is fine; storing the view-as subject, pinned records or a token is not. Preferences only, keyed by origin, versioned, with a corrupt-value fallback (a thrown `JSON.parse` in the island must not blank the dock; compare the guarded-text rule from ARCH-88).
 
-### P18: `UiAtom.share` is writable by default
-The shared subject atom must be read-only (context). A writable atom exposes `.set` with structural-logged args (`Q:UiAtom.ts:214-218`). Pin with a tstyche check that `QadiSubject.set` does not exist (negative pin with a positive twin; budget row, P12.7).
+### m2: Hash and id formats leak through URLs
+Deep links to a record (`#d_7f3a`) are fine if the id is an opaque decision id; a link containing a subject id or resource id puts it into browser history and `Referer`. Use opaque ids only.
 
-### P19: Object-identity assumptions
-`Atom.family`-style structural keys vs `UiAtom` keys: do not assume two equal policies share an entry; the Query key is the canonical JSON of args, so policy refs (strings) are fine, structural policy objects are not (the measured 737 B / 56 µs per key). Never put a policy object in args.
+### m3: Reauth defaults and `questionsIntervalMillis`/`syncTimeout`
+QD-109 still has unbounded inputs. Validate with typed refusals (the v1.13 UF-2 fix pattern) before presets expose them, or the preset becomes the way to pass a `NaN` interval.
 
-### P20: `restore: false` and `persist`
-No `persist` on the query (F13). `QueryPersistence.ts` would write decisions to storage. Pin: `QadiDecision` has no `persist` (smoke test).
+### m4: Plan-local ids in test titles, and requirement bookkeeping
+`[no-planning-id]` refuses `D-NN` in titles and comments. Cite `ADR-`/`BEH-`/`INV-`/`CCR-` ids. Reserve numbers with `scripts/next-id.mjs` before writing them (`[no-numbering-placeholder]`).
 
-### P21: Test-only exports in the production barrel
-`makeSeededAllow`, `makeSeededDeny`, `subjectState` belong in `@qadi/testing` only (F22). Keep them out of the effect-ui barrel; gate 13 will demand rows for anything exported.
+### m5: Forced-colours, reduced motion, high zoom
+Respect `prefers-reduced-motion` for the pill and lens animation; verify in the forced-colors emulation Playwright offers.
 
-### P22: Documentation fences that use the old names
-`pnpm spec:website-examples` and `pnpm spec:examples` compile fences. A fence importing a moved name from `@qadi/react` fails after P11; a fence in the new guide that reads a raw `AsyncResult` for a decision must carry the `// qadi:raw-decision-read — <reason>` opt-out or fail.
+### m6: `Schema.TaggedError` budget
+Any new error that crosses the wire (a `Refused` status, a redaction failure) defaults to `Data.TaggedError`; the thirteen-class `SCHEMA_ERROR_BUDGET` moves only through a reviewed edit with its table.
 
-### P23: Cookie handling details
-The cookie is read by JS, so not `HttpOnly`; it carries only `id#digest` (or the HMAC'd key). Set `Secure`, `SameSite=Lax`, a path, and clear it on sign-out. Do not put anything in it that is useful on its own: the key authorises nothing, which is what makes it safe to read from script.
+## Process Pitfalls (from `.planning/RETROSPECTIVE.md`, applied to this milestone)
 
----
+These repeated in at least three milestones and will repeat here without a plan step for each.
+
+| Lesson | What it costs here | Mitigation to plan in |
+|--------|--------------------|-----------------------|
+| Later phases make earlier verification stale (every milestone since v1.0; v1.15 closed as an override) | Phases 1-4 are foundations that Phases 5-8 edit. Expect 4+ stale phases at close. | Budget one re-verify per phase whose files a later phase touches, in the last plan of the touching phase. Run earlier phases' record scripts at each phase close (v1.8 lesson). Run the audit after any inserted tech-debt phase. |
+| Phases that walk untrusted host values need a threat model first (v1.13: 108 took three review rounds) | Redaction (1), view-as (7), MCP/CLI proxy (8) are each exactly this. | A written threat model per phase, listing each way a value can lie or leak, before planning. |
+| A structural decision needs a pre-registered measurement (v1.3, v1.12) | Renderer spike, virtualization, pairing complexity. | Criteria and noise rule committed before results; a recorded rejection is an acceptable close. |
+| Hung long runs (v1.2, v1.14) | Playwright, coverage, Stryker. | Timeouts and a liveness check on every long gate; `< /dev/null` for `check:pr` while gate 15 prompts. |
+| Executors withheld `requirements-completed` (v1.11, v1.12, v1.13, v1.14) | A manual cross-check at the audit, again. | Executors list the requirements their plan completes; do not withhold. |
+| Commit trailers omitted by tooling commits (v1.3, v1.10) | A history rewrite at close would break cited hashes. | Amend and check `%(trailers)` after every tooling commit. |
+| `src/react` and any renderer are outside Stryker | The island's logic escapes the mutation gate. | Keep view logic headless in the model; extend Stryker to the new model modules (scope already says this). |
+| Phase judges and spec text drift from code (v1.12, v1.9) | New spec rows (BEH/INV) for ten-plus features. | Run the spec CCR coverage step on any commit that edits `spec/`; rename a test and the spec that quotes it in the same commit. |
+| Speculative phase with no escape (v1.14 worked because it had one) | Renderer spike, `@qadi/cli` hosting MCP. | Allow Phase 3 and Phase 8 sub-spikes to close as a recorded decision with `phase_base` and a `stop` verdict. |
 
 ## Phase-Specific Warnings
 
 | Phase | Topic | Likely Pitfall | Mitigation |
-|-------|-------|----------------|------------|
-| 115 Effect 4.2 | Dev catalog to 4.2.0, `peerUi` | P10: catalog `latest` outruns `~4.2.0`; gate 14's sandbox `effect` | Pin via the lockfile; check installed `effect` satisfies `peerUi`; add smoke harness skeleton |
-| 115 | `v4-api-smoke` | Moving 4.1.2 to 4.2.0 changes `effect/reactivity`/`Match` behaviour core depends on | Run `pnpm check` green before any feature work, per the plan |
-| 116 Core | `outcomeOf<E>` move + covered re-check | P1a, P1c: seed of another subject read as allowed; `previousSuccess` read | Subject key inside the covered re-check; move tests untouched; re-key `DECISION_READ_BUDGET` and widen fence trigger |
-| 116 | `subjectsEqual` and cycles | P12.13: core importing react, or a cycle via `DecisionOutcome` | Decide the equality's home before the move; `pnpm circular` first |
-| 116 | `definePolicies`, `subjectKeyOf` | P2f, P5c: 32-bit hash, unstable hash | `effect/crypto` SHA-256/HMAC; encode canonical JSON; property tests |
-| 116 | `resourceKeyProjection`, `ResourceWire` | P5a, P5b, P5d: `{}` vs `undefined`, `-0`, non-JSON leaf | One canonicalising function; round-trip property test; typed `Result` |
-| 116 | `decideEach` | P6d: forEach short-circuits; unbounded concurrency | `Effect.result` per row, bounded concurrency, no `orDie` |
-| 116 | `ClientDecisionWire` | P3c, P9: deny-list leaks new fields; `EncodeFailed` | Allow-list `pick`, field-classification test, JSON round trip, `UNTRUSTED_DECODE_BUDGET` row |
-| 116 | `DecisionUnavailable` | P12.3: 13th Schema error outside `Errors.ts` | Declare in `Errors.ts`; update budget, §4 table and prose together |
-| 117 HTTP | `decisionsRoute` | P8a, P6e, P4c: body subject trusted; unbounded batch; cacheable | Session-only subject, key compare, caps via `untrustedDecoder`, `no-store` + `Vary: Cookie` |
-| 117 | Reply shape | P6c, P2g: positional rows, missing key | Rows carry id and the evaluated key; per-row `Result` mapped to typed failures |
-| 118 Binding | Prototypes (a), (b), plus (c) | P6a/b, P1b, P7: window, `decisionAt`, late-mounted gate in the fetch-free window | Add prototype (c) and gate its outcome before building `decision()`/`decisions()` |
-| 118 | `decision()`/`decisions()`/`gate` | P1a, P1d, P16 | Single constructor with `dropPrevious`/`restore: false`; key-checked `outcomeOf`; exhaustive `gate` table test |
-| 118 | `decisionLayer`, resolver | P6a-c, P7: batch key, delay, completion, self-interrupt signal | String group key, `setDelay`/`batchN`, per-row completion, reporter on repeated interrupts |
-| 118 | `readPageState` | P2b, P2c: partial drop; raw state reaches `hydrate` | Whole-payload refusal, branded return, `untrustedDecoder` over the whole state, deep payload test |
-| 118 | New-package plumbing | P12 (all): barrel, gates 13/14, tsconfigs, changeset `fixed`, stryker | Budget/table edits in the first plan, not the last |
-| 119 Example | Server handler | P4a, P2e: shared registry, cacheable HTML | Per-request registry and handler, `no-store`, `static: false`, concurrent-request SSR test |
-| 119 | Mutation guarded route | P8b: presentation allow trusted | e2e: forged projection allowed by `/qadi/decisions`, 403 by the guarded route |
-| 119 | Sign-out/switch | P1d, P2d, P2g | Navigation-based switch or atom-first write; Back-after-switch Play test |
-| 119 | Newsroom example port | P11: moved names | Compile-driven sweep; `pnpm example` in `pnpm check` |
+|-------|-------|---------------|------------|
+| 1 Data plane | Span-event leak | Moving the reason to the message body does not help (C2) | Failing test first; locally exclude `Logger.tracerLogger` at the emission site; canary |
+| 1 Data plane | Redaction | Denylist, one Redaction for audit and devtools, `erased` leaks names (C1) | Per-sink allowlist projection at `SinkEmit`; generative substring test |
+| 1 Data plane | Stream source | Infinite retry on 403, token in URL, CORS reflect-origin (C6) | Closed `Refused/Disconnected/Connected/Gap` union; exact-origin allowlist; no query tokens |
+| 1 Data plane | Record ids | Port calls under the wrong decision with shared reads (M3) | Shared-read and cache-hit cases in the test; `decisionId` correlation |
+| 1 Data plane | Drop counter | Counts one of four loss stages (C8) | One ledger by stage with `Unknown` |
+| 2 Model | Pairing | O(1) index that disagrees with the old pairing (M2) | Old pairing as oracle, differential run, eviction clears index |
+| 2 Model | Public model, gate registry | Another Breaking wave (M10) | Surface diff, gate 13/14 for every name, ADR-QD-099 amendment |
+| 2 Model | Batching | `requestAnimationFrame` in a headless model; hidden-tab growth (C8) | Injected scheduler, capped visible backlog |
+| 3 Island | Renderer | Unstable API, closed import set, dev checks off in prod (C9) | Pre-registered spike; `effect-ui-imports` row for devtools; headless view logic |
+| 3 Island | Shadow root | ARIA ids across roots, retargeting, lens misses nested shadow roots (M4) | `composedPath`, open mode, hostile-host fixture |
+| 3 Island | Grid | Virtualization loses focus, find, row counts (M5) | `aria-rowcount/rowindex`, id-keyed focus, throttled live region |
+| 4 Presets | Production | No `NODE_ENV` available; chunk is public (C3) | Route refuses without Redaction/permission; exports conditions; sentinel-string bundle test |
+| 4 Presets | Surface | Presets must not expose unbounded inputs (m3) | Typed bounds before freezing |
+| 5 Explaining | Why-not | Remedy as access recipe; unverified remedy (M9) | Separate permission; verify by `evaluate` |
+| 5 Explaining | Copy/export | Raw JSON and test export carry values (M1) | Redacted-only source; synthesized placeholders; round trip |
+| 6 Policy work | Replay/diff | Second evaluator, `Same` on erased input, no denominator (C5) | `evaluate` only; closed result union; calibration replay |
+| 6 Policy work | Pins file | Resource bodies in the repo (M1) | Keys and outcomes only |
+| 7 Exploring | View-as | Impersonation, real resolvers, log pollution, seed leakage (C4) | Sealed environment, dev-only elimination, banner, no route |
+| 7 Exploring | Port faults | Fault wraps the live layer (M8) | `scriptedPort` in the sealed env only |
+| 7 Exploring | Who-can | Enumeration oracle (C7, C4) | Separate permission, dev-only by default |
+| 8 CLI/MCP | Runtime | `node:` import, token in argv, `console` in stdio mode (M6, C7) | `effect/cli`, `Config.redacted`, bin-file budget, gate 14 executes the bin |
+| 8 CLI/MCP | MCP | Prompt injection via record content, advisory read-only (C7) | Fenced untrusted field, construction-time tool set, server-side permission |
+| 8 CLI/MCP | Proxy | Open credentialed proxy, DNS rebinding (M7) | Loopback, per-run secret, `Host`/`Origin` check, fixed upstream paths |
+| 9 Verification | Playwright | Shared server log across workers, retries hiding flake, shadow-root axe (M11) | Namespaced fixtures, `retries: 0`, named wait states, scoped axe |
+| 9 Verification | Dev vs prod | Effect UI dev checks differ in prod (C9) | Both builds run and both required |
 
-## Research Gaps (prototype before building)
+## Research Flags for the Roadmap
 
-- **(a) RequestResolver window**: do a page's fetches land in one window? (context prototype a; P6b).
-- **(b) `decisionAt` Pending rule for `queryMany`**: lookup keyed by the current subject (context prototype b; P1b).
-- **(c) New: late-mounted gate inside the fetch-free window.** Does a gate first watched after startup invalidation, while the window is open, get re-checked? Source says it does not (`Q:Query.ts:6097-6101`, `6949-6990`); confirm with the `Ssr` harness before choosing between "invalidate on first watch" and "hydrate as static".
-- **(d) What a `Redacted` in a component Model does to SSR adoption** (P3e): source docs imply the Model is not serialised at all; confirm.
-- **(e) Strictness of `effect/ui`'s own hydrate decode** (excess properties, depth) on non-qadi entries (P2c): determines whether `readPageState` must re-serialise the whole state.
+- **Needs deeper research or a spike before planning:** Phase 3 (renderer spike; shadow-root focus and ARIA behaviour in the real target browsers), Phase 7 (view-as and fault threat model), Phase 8 (MCP threat model; `effect/ai/McpServer` and `effect/cli` API shape at 4.2.0, both unstable).
+- **Needs a short threat model but standard patterns:** Phase 1 (redaction, SSE/CORS), Phase 4 (production gating).
+- **Standard patterns, low research risk:** Phase 2 (pairing with an oracle, batching), Phase 5 (reads over existing explanation trees), Phase 9 (Playwright/axe, once the host route is fixed).
 
 ## Sources
 
-- `effect@4.2.0` `src/ui/Query.ts` (lines cited inline), `src/ui/Component.ts` (`:2443`, `:4211-4228`), `src/ui/internal/queries.ts` (`:141-180`, `:197-215`, `:254-291`), `src/ui/internal/queryRun.ts` (`:460-475`), `src/ui/UiAtom.ts` (`:106-110`, `:205-222`), `src/ui/MessageLog.ts` (`:1505-1545`, `:2162-2209`), `src/ui/internal/schemaRedact.ts`, `src/ui/internal/queryCore.ts` (`:432-457`), `src/ui/html/HtmlServer.ts` (`:1-30`, `:120-180`, `:243`), `src/RequestResolver.ts` (`:40-100`, `:324-346`), `src/internal/request.ts` (`:78-92`, `:140-147`, `:193`), `src/crypto/{Digest,Mac,WebCrypto}.ts`, `src/Hash.ts` (`:344`, `:449-454`), `ai-docs/src/90_ui/{05_state,09_server}`. Confidence HIGH (primary source, read this session).
-- Repo: `AGENTS.md` §4-§9, §13, §15, §16; `scripts/check-house-style.mjs` (`:215`, `:315`, `:643`, `:697-723`, `:2786`); `scripts/lib/raw-decision-read.mjs`; `scripts/check-package-install.mjs`; `packages/react/src/{DecisionOutcome,SeededDecision}.ts`; `packages/core/src/DecisionWire.ts`; `spec/decisions/{217,218}`; `.changeset/config.json`; `pnpm-workspace.yaml`; `stryker.react.mjs`. Confidence HIGH.
-- `.planning/milestones/v1.15-CONTEXT.md` for the settled design. The owner-private design artifacts it links were not read; they are the source of F1-F24 detail beyond the context file.
+- Repo, read this session (HIGH): `packages/core/src/Lifecycle.ts:160-185`, `EvaluationSpan.ts` (`denialEvent`), `SinkRecordFields.ts`, `packages/http/src/DecisionStreamRoute.ts` (reauth), `packages/devtools/src/model/Replay.ts`, `Simulation.ts` (evaluates through `evaluationEnvironment`), `packages/devtools/src/model/Source.ts` (`EventSource` adapter), `AGENTS.md` sections 5-7, 13, 13a, 15, 16, `.planning/RETROSPECTIVE.md` v1.0-v1.15, `.planning/devtools-enhancement/index.html`.
+- `effect@4.2.0` in `node_modules`, read this session (HIGH): `dist/internal/effect.js` `tracerLogger` and default logger set; `dist/Logger.d.ts` (`tracerLogger`, `CurrentLoggers`); `dist/ui/html/BrowserHost.d.ts` (`shadow` option, `@stability unstable`); `dist/ai/McpServer.d.ts` and `dist/ai/Tool.d.ts` (`readOnlyHint`, `@stability unstable`); `dist/cli` (`@stability unstable`).
+- MCP specification 2025-06-18, transports and tools pages (HIGH): https://modelcontextprotocol.io/specification/2025-06-18/basic/transports (Origin validation, localhost binding, stdio stdout rule) and https://modelcontextprotocol.io/specification/2025-06-18/server/tools (annotations untrusted, sanitize outputs, rate limit, human in the loop).
+- Browser/SSE/shadow-DOM/CORS/virtualization platform behaviour (MEDIUM): established web-platform practice from training knowledge; not re-fetched this session. Verify the items in M4 and C6 against the target browser matrix during Phase 3 and Phase 1 planning.

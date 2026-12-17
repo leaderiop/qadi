@@ -1,0 +1,5 @@
+00ebb1037cc2b12579ea87324b824443c44f5a9e
+tree: clean except the owner's uncommitted .planning/config.json (untracked files only otherwise)
+measured on this commit: stryker.devtools.mjs 92.41, stryker.devtools-ui.mjs 91.51, stryker.http.mjs 95.63, stryker.cli.mjs 97.71 (break 80, each exit 0)
+not rerun: stryker.core/react/effect-ui/audit/predicate-sql/predicate-prisma, because no package src or config of theirs changed since 0df1dac44774e2d4c7d620cf08560b9f34fc702d (127-37's measured tree); their reports on disk were read by check-mutation-files
+node scripts/check-mutation-files.mjs: exit 0, 69 files in 6 suites at 80 or more (packages/devtools/src/model/Coverage.ts 92.96)

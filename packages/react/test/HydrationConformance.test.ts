@@ -101,6 +101,8 @@ const REASON_SET: { readonly [R in HydrationDropReason]: true } = {
   UnsupportedPayloadVersion: true,
   MalformedPayload: true,
   PayloadTooDeep: true,
+  StaticPayload: true,
+  PayloadWithFailure: true,
 };
 const REASONS: ReadonlyArray<HydrationDropReason> = Record.keys(REASON_SET);
 

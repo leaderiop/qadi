@@ -6,9 +6,9 @@
  * (ADR-QD-111). A runtime test can show today's value is right; only the compiler can
  * show a field nobody meant to publish cannot be added unnoticed.
  */
+import type { GateRegistry } from "@qadi/core";
 import { expect, test } from "tstyche";
 import type { QadiContextValue } from "../src/QadiProvider.tsx";
-import type { GateRegistry } from "../src/GateWriter.ts";
 
 test("the context value is the atoms, the registry and the gates", () => {
   expect<keyof QadiContextValue>().type.toBe<"atoms" | "registry" | "gates">();

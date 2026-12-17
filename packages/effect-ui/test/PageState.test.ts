@@ -5,7 +5,7 @@
  * server role, edited as text where a test needs a payload the server would never write.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { EvaluationServicesNone, MAX_DECODE_DEPTH, makeSubject } from "@qadi/core";
+import { EvaluationServicesNone, MAX_DECODE_DEPTH, hydrationDroppedTotal, hydrationSeededTotal, makeSubject } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -19,7 +19,6 @@ import { TestHost } from "effect/ui/testing";
 import { decisionLayer } from "../src/DecisionLayer.ts";
 import { localEvaluation } from "../src/Evaluation.ts";
 import { Can } from "../src/Gates.ts";
-import { pageStateRefusalsTotal } from "../src/BindingMetrics.ts";
 import { readPageState } from "../src/PageState.ts";
 import type { PageStateReading } from "../src/PageState.ts";
 import { RecheckOnAdoption } from "../src/Recheck.ts";
@@ -123,7 +122,7 @@ const outcome = (reading: PageStateReading): string =>
 /** `depth` nested arrays, built as text so no recursive `JSON.stringify` ever meets them. */
 const nested = (depth: number): string => "[".repeat(depth) + "]".repeat(depth);
 
-const refusalCounts = Effect.map(Metric.value(pageStateRefusalsTotal), (state) => state.occurrences);
+const refusalCounts = Effect.map(Metric.value(hydrationDroppedTotal), (state) => state.occurrences);
 
 describe("readPageState refuses the payload whole", () => {
   it.effect("empty text is NotJson", () =>
@@ -326,7 +325,7 @@ describe("readPageState refuses the payload whole", () => {
 });
 
 describe("readPageState counts what it refuses", () => {
-  it.effect("each Fresh reading counts one under its refusal's tag, and an adopted one counts none", () =>
+  it.effect("each Fresh reading counts one under its refusal's mapped reason, and an adopted one counts none", () =>
     Effect.gen(function* () {
       const state = yield* serverState;
       const own = entriesOf(state);
@@ -334,20 +333,20 @@ describe("readPageState counts what it refuses", () => {
       const first = own[0];
       if (bobEntry === undefined || first === undefined) return assert.fail("the page shipped no decision");
       const failed: Tuple = [first[0], 1, [], first[3]];
-      const payloads: ReadonlyArray<readonly [tag: string, text: string]> = [
-        ["NotJson", ""],
-        ["TooDeep", nested(50_000)],
-        ["Malformed", "[]"],
-        ["Static", textEdited(state, (e) => ({ ...e, "~static": true }))],
-        ["ForeignSubject", textWith(state, [...own, bobEntry])],
-        ["Failure", textWith(state, [failed, ...own.slice(1)])],
+      const payloads: ReadonlyArray<readonly [tag: string, reason: string, text: string]> = [
+        ["NotJson", "MalformedPayload", ""],
+        ["TooDeep", "PayloadTooDeep", nested(50_000)],
+        ["Malformed", "MalformedPayload", "[]"],
+        ["Static", "StaticPayload", textEdited(state, (e) => ({ ...e, "~static": true }))],
+        ["ForeignSubject", "PayloadSubjectMismatch", textWith(state, [...own, bobEntry])],
+        ["Failure", "PayloadWithFailure", textWith(state, [failed, ...own.slice(1)])],
       ];
-      for (const [tag, text] of payloads) {
+      for (const [tag, reason, text] of payloads) {
         const before = yield* refusalCounts;
         const reading = yield* readPageState(text);
         const after = yield* refusalCounts;
         assert.strictEqual(reading._tag, "Fresh", tag);
-        assert.strictEqual((after.get(tag) ?? 0) - (before.get(tag) ?? 0), 1, tag);
+        assert.strictEqual((after.get(reason) ?? 0) - (before.get(reason) ?? 0), 1, tag);
         assert.strictEqual(
           [...after.values()].reduce((sum, n) => sum + n, 0) - [...before.values()].reduce((sum, n) => sum + n, 0),
           1,
@@ -357,6 +356,18 @@ describe("readPageState counts what it refuses", () => {
       const before = yield* refusalCounts;
       assert.strictEqual(outcome(yield* readPageState(JSON.stringify(state))), "Adopt");
       assert.deepStrictEqual(yield* refusalCounts, before);
+    }),
+  );
+
+  it.effect("an adopted page counts its decision entries as seeded, and refused ones count none", () =>
+    Effect.gen(function* () {
+      const state = yield* serverState;
+      const seeded = Effect.map(Metric.value(hydrationSeededTotal), (value) => value.count);
+      const before = yield* seeded;
+      assert.strictEqual(outcome(yield* readPageState(JSON.stringify(state))), "Adopt");
+      assert.strictEqual((yield* seeded) - before, entriesOf(state).length);
+      assert.strictEqual(outcome(yield* readPageState(textEdited(state, (e) => ({ ...e, "~static": true })))), "Static:2");
+      assert.strictEqual((yield* seeded) - before, entriesOf(state).length);
     }),
   );
 });

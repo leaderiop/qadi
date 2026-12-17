@@ -9,9 +9,11 @@
  * key per process. The page handler and `decisionsRoute` take the same key object, which is what
  * makes the key a page's cookie carries the key the route compares with the session's own.
  */
-import { EvaluationServicesNone } from "@qadi/core";
+import { EvaluationServicesNone, NO_REDACTION } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
 import { PermissionRegistryLive, decisionsRoute } from "@qadi/http";
 import * as Config from "effect/Config";
+import type * as Duration from "effect/Duration";
 import * as Mac from "effect/crypto/Mac";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -21,6 +23,16 @@ import * as HttpStaticServer from "effect/http/HttpStaticServer";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import {
+  canReadDevtools,
+  canReadRemedies,
+  canReadWhoCan,
+  canReadWhyNot,
+  readDevtools,
+  readRemedies,
+  readWhoCan,
+  readWhyNot,
+} from "../domain/devtools.ts";
 import { catalog } from "../domain/policies.ts";
 import { publishArticleRoute, readArticleRoute } from "./api.ts";
 import { pageRoute, withPrivateHeaders } from "./page.ts";
@@ -40,6 +52,12 @@ export interface AppOptions {
    * client build's manifest and mounts `assetsLayer` beside the app.
    */
   readonly assetEntry?: string;
+  /**
+   * The one deadline each page render holds for waiting on its layers and fetches; a render that misses it ships
+   * without the entry it waited for and the client fetches it. Absent, `renderToHtml`'s default of 500 ms, which
+   * a production server keeps. A test that drives many renders at once on a busy machine passes a generous one.
+   */
+  readonly renderBudget?: Duration.Input;
 }
 
 /**
@@ -63,6 +81,21 @@ const makeKey = Effect.gen(function* () {
 });
 
 /**
+ * What `NODE_ENV` makes of the devtools server's deployment: exactly `development` mounts every route; anything else,
+ * including no value, is production and mounts only the decision stream and the diagnostics route, each still guarded by
+ * `devtools:read`. It fails closed, so a server started without `NODE_ENV` exposes no development route and sends no span.
+ * Read through `Config`, so a test's provider answers it and `process.env` is named nowhere. `EffectDevtools.ts` reads the
+ * same answer, so the Effect DevTools layer and the devtools routes agree on what a development deployment is.
+ */
+export const deploymentOf = Config.map(
+  Config.withDefault(Config.String("NODE_ENV"), "production"),
+  (mode) =>
+    mode === "development"
+      ? ({ deployment: "development" } as const)
+      : ({ deployment: "production", allowInProduction: ["decisions", "diagnostics"] } as const),
+);
+
+/**
  * The app: `GET *` renders a page, `POST /__decide` answers decisions, each for the session's own
  * subject, `GET /api/articles/:id` and `POST /api/articles/:id/publish` are the guarded routes over the
  * server-held articles, and `GET /session`, `POST /session` and `POST /session/sign-out` read, make and
@@ -73,7 +106,21 @@ const makeKey = Effect.gen(function* () {
  */
 export const appLayer = (options: AppOptions = {}) =>
   Layer.unwrap(
-    Effect.map(makeKey, (key) => {
+    Effect.gen(function* () {
+      const key = yield* makeKey;
+      // One devtools server per app build: its log is what the evaluations below record into, and its routes
+      // serve that log's backlog and live stream. Fixed capacity, so a long-lived server cannot grow it.
+      const devtools = devtoolsServer({
+        environment: "Server",
+        capacity: 500,
+        redact: NO_REDACTION,
+        permission: readDevtools,
+        policy: canReadDevtools,
+        remedies: { permission: readRemedies, policy: canReadRemedies },
+        whoCan: { permission: readWhoCan, policy: canReadWhoCan },
+        whyNot: { permission: readWhyNot, policy: canReadWhyNot },
+        ...(yield* deploymentOf),
+      });
       const sessions = sessionHandlers(key);
       return Layer.mergeAll(
         HttpRouter.add("GET", "*", pageRoute({
@@ -81,6 +128,7 @@ export const appLayer = (options: AppOptions = {}) =>
             beforeRender: options.beforeRender,
             insideRender: options.insideRender,
             assetEntry: options.assetEntry,
+            renderBudget: options.renderBudget,
           })),
         HttpRouter.add("GET", "/session", (request) => withPrivateHeaders(sessions.read(request))),
         HttpRouter.add("POST", "/session", withPrivateHeaders(sessions.signIn)),
@@ -88,11 +136,12 @@ export const appLayer = (options: AppOptions = {}) =>
         decisionsRoute(catalog, { key }),
         readArticleRoute,
         publishArticleRoute,
+        devtools.routes,
       ).pipe(
         Layer.provideMerge(PermissionRegistryLive),
         Layer.provideMerge(ArticleStoreLive),
         Layer.provideMerge(SubjectExtractorCookie),
-        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto)),
+        Layer.provideMerge(Layer.mergeAll(EvaluationServicesNone, Mac.layerWebCrypto, devtools.layer)),
         Layer.provideMerge(HttpServer.layerServices),
       );
     }),

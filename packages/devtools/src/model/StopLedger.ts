@@ -3,7 +3,8 @@
  *
  * A stop notice announces each stop once, keyed on the identity of the feed's stop value.
  * The rule lives here, React-free, so it is measured and not left to the component that
- * shows the notice (ADR-QD-201). Package-private (ADR-QD-099).
+ * shows the notice (ADR-QD-201). Public through the devtools root, so an island holds the same
+ * ledger (ADR-QD-242).
  */
 
 /**
@@ -20,7 +21,7 @@ export interface StopLedger<S> {
 }
 
 /** A ledger with no stop in it: what a dock starts from. */
-export const noStops: StopLedger<never> = { stop: undefined, count: 0 };
+export const noStops: StopLedger<never> = Object.freeze({ stop: undefined, count: 0 });
 
 /**
  * One key per stop, so a second stop remounts the box and its alert is announced as it arrives.

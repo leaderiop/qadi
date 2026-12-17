@@ -37,42 +37,44 @@ export type SinkRecordTag = typeof DECISION_RECORD_TAG | typeof OBLIGATION_RECOR
 
 /**
  * The record-wire version `encodeSinkRecord` writes, stated once (ADR-QD-096,
- * ADR-QD-151, ADR-QD-214).
+ * ADR-QD-151, ADR-QD-238).
  *
  * The schema literals, the encoder, {@link WIRE_VERSIONS} and {@link WireVersion}
  * derive from it, so retyping the version is one edit. `as const` because a bare
- * `= 3` widens to `number` in the encoder's spread. Exported and declared in this
+ * `= 1` widens to `number` in the encoder's spread. Exported and declared in this
  * leaf because {@link DecodeRefusal}'s `supported` lives here and this leaf cannot
  * import `SinkCodec.ts` (ADR-QD-037); the barrel's `export *` makes it public.
  *
- * Version 3 added one optional trace field, `undetermined` (ADR-QD-214): ADR-QD-096's
- * rule for the future says a change to the trace content needs a new version, so a
- * strict older reader refuses a marked record by its version rather than by an excess key.
+ * Version 1 is the first version of a published wire. Builds before the first
+ * release wrote the versions numbered 2 to 4, and none of them is read (ADR-QD-238).
+ * Version 1 has the shape the last of them had: the trace's optional `undetermined` mark (ADR-QD-214)
+ * and the optional `traceId`, `spanId`, `policyRef` and `erased` keys and the
+ * `Withheld` outcome (ADR-QD-234, ADR-QD-235). ADR-QD-096's rule for the future
+ * stands: a change to the content a record carries needs a new version, so a strict
+ * older reader refuses a changed record by its version rather than by an excess key.
  */
-export const WIRE_VERSION = 3 as const;
+export const WIRE_VERSION = 1 as const;
 
 /**
- * Every wire version `decodeSinkRecord` reads: version 2 and version 3.
+ * Every wire version `decodeSinkRecord` reads: version 1, and only it.
  *
  * The read set, a separate idea from the write version {@link WIRE_VERSION}: a reader
  * that keeps an older version lists it here beside a schema for it (ADR-QD-151).
- * Version 2 stays because a retained audit row of that version must not be stranded
- * (ADR-QD-214); the one struct reads both, since a version-2 trace is a version-3
- * trace with no mark.
+ * None is kept: nothing is stored or released at an earlier version, so there is
+ * nothing for a reader of one to read (ADR-QD-238).
  */
-export const WIRE_VERSIONS = [2, WIRE_VERSION] as const;
+export const WIRE_VERSIONS = [WIRE_VERSION] as const;
 
 /**
- * A version of the record wire that `decodeSinkRecord` reads (ADR-QD-096).
+ * A version of the record wire that `decodeSinkRecord` reads (ADR-QD-096): `1`.
  *
- * Both carry a decision's outcome as one tagged value. Version 3 added the trace's
- * optional `undetermined` mark (ADR-QD-214); a version-2 trace carries none, so it
- * reads as established. Version 1 — spelled by the absence of a `version` key, the
- * outcome as two optional fields `decided`/`failed`, written by every `@qadi/core`
- * before 0.10 — was read until 0.11.0 and is refused as `UnsupportedVersion`
- * (ADR-QD-096's 2026-10-06 amendment, ADR-QD-151). Derived from
- * {@link WIRE_VERSIONS}, so it is `2 | 3`, and kept because {@link DecodeRefusal}'s
- * `UnsupportedVersion.supported` reports it.
+ * Version 1 carries a decision's outcome as one tagged value and the record's
+ * optional span, policy and erasure keys (ADR-QD-234). The pre-0.10 form, spelled
+ * by the absence of a `version` key, the outcome as two optional fields
+ * `decided`/`failed`, written by every `@qadi/core` before 0.10, was read until
+ * 0.11.0 and is refused as `UnsupportedVersion` (ADR-QD-096's 2026-10-06 amendment,
+ * ADR-QD-151). Derived from {@link WIRE_VERSIONS}, and kept because
+ * {@link DecodeRefusal}'s `UnsupportedVersion.supported` reports it.
  *
  * Declared here rather than in `SinkCodec.ts` because {@link DecodeRefusal}
  * names it, and this leaf cannot import `SinkCodec.ts` (ADR-QD-037).
@@ -95,10 +97,11 @@ export type WireVersion = (typeof WIRE_VERSIONS)[number];
  *   this reader reads (`supported`). A different fix from `Malformed`: the
  *   other end runs a release this one does not speak to (ADR-QD-096). `version`
  *   is the value as sent, which may be any JSON value, and is `undefined` when
- *   the input names no version — a pre-0.10 (version-1) record, which 0.11.0
- *   no longer reads: re-encode it with 0.10.x, or upgrade its sender. A newer
- *   `version` means upgrade this reader.
- * - `Inconsistent`: a well-formed version-2 record that contradicts itself: a
+ *   the input names no version — a pre-0.10 record, which carries no `version`
+ *   key and which 0.11.0 no longer reads: re-encode it with 0.10.x, or upgrade its
+ *   sender. Any other `version` was written by a build that reads it: read the
+ *   record with that build, or have its sender write a version this reader reads.
+ * - `Inconsistent`: a well-formed record that contradicts itself: a
  *   decision whose verdict, `visibleFields`, `obligations` or `reason` differ
  *   from its own trace root's, or whose ids or policy tag differ from its
  *   record's (`disagreement` names the first, INV-QD-170). A producer that
@@ -209,6 +212,6 @@ export const describeDecodeRefusal: (self: DecodeRefusal) => string = Match.type
     Inconsistent: ({ disagreement }) =>
       `a record that contradicts itself (${disagreement}): built by hand or tampered with, not version skew`,
     UnsupportedVersion: ({ version, supported }) =>
-      `a record of wire version ${shownVersion(version)}, which this reader does not read (it reads ${supported.join(", ")}): upgrade the reader if the version is newer, or the sender if it has none`,
+      `a record of wire version ${shownVersion(version)}, which this reader does not read (it reads ${supported.join(", ")}): read it with a build that reads that version, or have its sender write a version this reader reads`,
   }),
 );

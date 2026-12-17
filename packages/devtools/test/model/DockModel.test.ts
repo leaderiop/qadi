@@ -30,9 +30,11 @@ import * as TestClock from "effect/testing/TestClock";
 import * as FastCheck from "fast-check";
 import {
   Decided,
+  GapCount,
   gte,
   hasAttribute,
   hasPermission,
+  GatePolicy,
   hasRole,
   PortReply,
   permission,
@@ -41,7 +43,7 @@ import {
   scriptedPort,
   attributeResolverPort,
 } from "@qadi/core";
-import type { Policy, Resource, StoredRecord } from "@qadi/core";
+import type { GateInstance, Policy, Resource, StoredRecord } from "@qadi/core";
 import { makeCollectorDouble } from "../collectorDouble.ts";
 import { dockModelOf } from "../builtFeeds.ts";
 import { catalogueOf, policyLabel } from "../../src/model/Catalogue.ts";
@@ -50,10 +52,11 @@ import { DiagnosticsStatus, diagnosticsOff } from "../../src/model/DiagnosticsFe
 import { WiringRead, noDiagnostics } from "../../src/model/Diagnostics.ts";
 import type { DiagnosticsReading } from "../../src/model/Diagnostics.ts";
 import { makeDockModel } from "../../src/model/DockModel.ts";
+import { describeDrops } from "../../src/model/DropLedger.ts";
 import type { DockModel } from "../../src/model/DockModel.ts";
 import type { TabId } from "../../src/model/DockSession.ts";
 import { noFilters } from "../../src/model/Filters.ts";
-import type { AskedQuestionLike, GateInstanceLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
+import type { AskedQuestionLike, QuestionsSnapshot } from "../../src/model/Gates.ts";
 import { isPicking, pickedOf } from "../../src/model/LensSession.ts";
 import type { Source } from "../../src/model/Source.ts";
 import type { TimelineEntry } from "../../src/model/Timeline.ts";
@@ -69,6 +72,7 @@ import {
   read,
   readPolicy,
   settleTurns,
+  skewedState,
   thrownBy,
   tick,
 } from "../helpers.ts";
@@ -233,6 +237,16 @@ describe("a timeline reaches every screen (M1, M2, M3)", () => {
       }
     }));
 
+  it.effect("the declared policies are the held catalogue's, as of the call, and none without one", () =>
+    Effect.gen(function* () {
+      const model = yield* makeDockModel();
+      assert.isUndefined(model.declared());
+      model.configure({ catalogue: { policies: { canRead: readPolicy } } });
+      assert.deepStrictEqual(model.declared(), { canRead: readPolicy });
+      model.configure({ catalogue: undefined });
+      assert.isUndefined(model.declared());
+    }));
+
   it.effect("M3: roles come only from the catalogue, never from records", () =>
     Effect.gen(function* () {
       const model = yield* makeDockModel();
@@ -352,6 +366,7 @@ describe("a tab change touches nothing else (M9)", () => {
         "roles",
         "services",
         "simulator",
+        "pins",
         "questions",
         "log",
       ];
@@ -1349,11 +1364,11 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
         // Independent of `joinQuestions`: `Equal.equals` over policy and resource, in registry order.
         const oracle = (
           questions: ReadonlyArray<AskedQuestionLike>,
-          guards: ReadonlyArray<GateInstanceLike>,
+          guards: ReadonlyArray<GateInstance>,
         ): ReadonlyArray<ReadonlyArray<string>> =>
           questions.map((question) =>
             guards
-              .filter((one) => Equal.equals(one.policy, question.policy) && Equal.equals(one.resource, question.resource))
+              .filter((one) => Equal.equals(one.policy, GatePolicy.Body({ policy: question.policy })) && Equal.equals(one.resource, question.resource))
               .map((one) => one.id),
           );
 
@@ -1386,10 +1401,10 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
           const before = model.questions.getSnapshot();
           if (command.kind === "add") {
             double.add(
-              guard(`g${command.id}`, nth(policies, command.policy), {
-                state: nth(states, command.state),
-                resource: resourceOf(command.resource),
-              }),
+              skewedState(
+                guard(`g${command.id}`, nth(policies, command.policy), { resource: resourceOf(command.resource) }),
+                nth(states, command.state),
+              ),
             );
             yield* settleTurns;
           } else if (command.kind === "remove") {
@@ -1540,7 +1555,7 @@ describe("the questions store (M32, M32 b, M34, M36, M47, P2)", () => {
 
 describe("the join of the three feeds (J1..J8)", () => {
   /** What each row claims about who is asking; `undefined` is no claim at all. */
-  const claims = (snapshot: QuestionsSnapshot): ReadonlyArray<ReadonlyArray<GateInstanceLike> | undefined> =>
+  const claims = (snapshot: QuestionsSnapshot): ReadonlyArray<ReadonlyArray<GateInstance> | undefined> =>
     snapshot.questions._tag === "Rows" ? snapshot.questions.rows.map((row) => row.asking) : [];
 
   /** The reason a `Failed` questions view carries, or `undefined` when the view is any other. */
@@ -1963,12 +1978,50 @@ describe("the stores of the model", () => {
           "simulation",
           "diagnostics",
           "timelineStatus",
+          "drops",
+          "connection",
+          "explanation",
           "questions",
           "services",
           "hydration",
+          "grants",
+          "whyNot",
+          "pins",
+          "policyDiff",
+          "impactReplay",
+          "matrix",
+          "whoCan",
+          "faults",
+          "sandboxLane",
+          "coverage",
           "lens",
+          "bounds",
+          // Owner-approved expectation change (2026-12-13, WR-C-01): the command index is a store member.
+          "commands",
         ]);
       }),
+  );
+
+  it.effect("a model's drops are its timeline feed's: a source's unknown gap reads at least, and clearing the view keeps it", () =>
+    Effect.gen(function* () {
+      const model = yield* dockModelOf({
+        capacity: 5,
+        source: {
+          read: Effect.succeed({
+            backlog: [],
+            live: Stream.empty,
+            dropped: Effect.succeed({ serverQueue: 3, disconnectGap: GapCount.Unknown() }),
+          }),
+        },
+      });
+      yield* Effect.yieldNow;
+
+      const before = model.drops.getSnapshot();
+      assert.strictEqual(describeDrops(before), "at least 3 records lost, and a gap of unknown size (server queue 3, disconnect gap unknown)");
+
+      model.timeline.clear();
+      assert.strictEqual(model.drops.getSnapshot(), before);
+    }),
   );
 
   it.effect("a bare model holds the lens idle, with nothing drawn and nothing picked", () =>

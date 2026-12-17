@@ -1,5 +1,5 @@
 /**
- * Pins a gate's render state to core's `GateState`, at the type level.
+ * Pins core's `GateState` to the outcome's tags, at the type level.
  *
  * The outcome's tags are `@qadi/core`'s `DecisionOutcome`, and what a gate
  * reports to the registry is core's `GateState`; the two must name the same
@@ -9,10 +9,8 @@
  */
 import type { DecisionOutcome, GateState } from "@qadi/core";
 import { expect, test } from "tstyche";
-import type { GateRenderState } from "../src/GateWriter.ts";
 
-test("a gate's render state is core's GateState, and core's states are the outcome's tags, both ways", () => {
-  expect<GateRenderState>().type.toBe<GateState>();
+test("core's GateState is the outcome's tags, both ways", () => {
   expect<GateState>().type.toBe<DecisionOutcome["_tag"]>();
   expect<Exclude<GateState, DecisionOutcome["_tag"]>>().type.toBe<never>();
   expect<Exclude<DecisionOutcome["_tag"], GateState>>().type.toBe<never>();

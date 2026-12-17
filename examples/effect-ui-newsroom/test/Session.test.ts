@@ -65,7 +65,7 @@ describe("the session cookies", () => {
   it.effect("a render sets qadi_subject to the key it rendered for", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness();
-      const personas: ReadonlyArray<Persona | undefined> = ["editor", "reporter", "reader", undefined];
+      const personas: ReadonlyArray<Persona | undefined> = ["editor", "reporter", "reader", "auditor", undefined];
       const keys: Array<string> = [];
       for (const persona of personas) {
         const served = yield* harness.serveAs(ARTICLE, persona);
@@ -80,7 +80,7 @@ describe("the session cookies", () => {
         assert.isUndefined(valueOf(served.setCookies, "qadi_session"));
         keys.push(expected);
       }
-      assert.strictEqual(new Set(keys).size, 4);
+      assert.strictEqual(new Set(keys).size, 5);
     }),
   );
 

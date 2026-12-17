@@ -1,29 +1,33 @@
 /**
  * A gate registry that counts its listeners, for the tests of the dock model's questions store.
  *
- * It keeps `@qadi/react`'s registry contract: `instances()` is one array rebuilt on
+ * It keeps core's gate registry contract (`GateRegistry`): `instances()` is one array rebuilt on
  * the first read after a change, and every listener is called synchronously by the
  * change that moved it. It counts `subscribe` calls and live listeners so a test can
  * see a subscription's lifetime, which a plain registry cannot show.
  *
- * It is written here and not imported because `@qadi/devtools` does not depend on
- * `@qadi/react` (ADR-QD-053). One difference from react's registry is the default:
+ * It is written here and not built with core's `makeGateRegistry` because it counts
+ * subscriptions and can fail on demand. One difference from core's registry is the default:
  * a listener that throws is not swallowed, so an assertion made inside a
  * subscriber fails the command that triggered it. `swallowListenerErrors` turns that
- * off and gives react's `makeGateRegistry.changed()` behaviour, where each listener
+ * off and gives core's `makeGateRegistry.changed()` behaviour, where each listener
  * runs in a try/catch, for the tests that must see what production does.
  *
  * It can also be made to fail like a host's registry: `failReads` makes `instances()`
  * throw, `mendReads` stops it (`mendReadsQuietly` stops it without announcing), `failSubscribe` makes the next `subscribe` calls throw and
  * `failRelease` makes the unsubscribe functions it hands out throw, leaving the listener live.
  */
-import type { GateInstanceLike, GateRegistryLike } from "../src/model/Gates.ts";
+import type { GateInstance, GateRegistry } from "@qadi/core";
+import { skewedState } from "./helpers.ts";
 
 export interface GateRegistryDouble {
-  readonly registry: GateRegistryLike;
-  readonly add: (instance: GateInstanceLike) => void;
+  readonly registry: GateRegistry;
+  readonly add: (instance: GateInstance) => void;
   readonly remove: (id: string) => void;
-  /** Moves one guard to another render state; nothing when it already is there. */
+  /**
+   * Moves one guard to another render state; nothing when it already is there. The state is a string
+   * because a property test moves a guard to one core does not know, as a skewed core would.
+   */
   readonly update: (id: string, state: string) => void;
   /** Listeners subscribed right now. */
   readonly listeners: () => number;
@@ -48,18 +52,18 @@ export interface GateRegistryDouble {
 }
 
 export interface GateRegistryDoubleOptions {
-  /** Isolate each listener in a try/catch, as `@qadi/react`'s registry does. */
+  /** Isolate each listener in a try/catch, the way core's `makeGateRegistry` does. */
   readonly swallowListenerErrors?: boolean;
 }
 
 export const makeGateRegistryDouble = (
-  initial: ReadonlyArray<GateInstanceLike> = [],
+  initial: ReadonlyArray<GateInstance> = [],
   options?: GateRegistryDoubleOptions,
 ): GateRegistryDouble => {
-  const entries = new Map<string, GateInstanceLike>(initial.map((instance) => [instance.id, instance]));
+  const entries = new Map<string, GateInstance>(initial.map((instance) => [instance.id, instance]));
   const live = new Set<() => void>();
   let subscribed = 0;
-  let snapshot: ReadonlyArray<GateInstanceLike> = [...entries.values()];
+  let snapshot: ReadonlyArray<GateInstance> = [...entries.values()];
   let stale = false;
   let released = 0;
   let read = 0;
@@ -114,7 +118,7 @@ export const makeGateRegistryDouble = (
     update: (id, state) => {
       const existing = entries.get(id);
       if (existing === undefined || existing.state === state) return;
-      entries.set(id, { ...existing, state });
+      entries.set(id, skewedState(existing, state));
       changed();
     },
     listeners: () => live.size,

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-152                                   |
-> | Revision       | 1.3                                            |
+> | Revision       | 1.4                                            |
 > | Effective Date | 2026-11-14                                     |
-> | Status         | Accepted — amends ADR-QD-123 and ADR-QD-037    |
+> | Status         | Accepted — amends ADR-QD-123 and ADR-QD-037; amended 2026-12-05 (ADR-QD-240: two payload rows) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.3 (2026-11-22): the Consequences bullet superseded by the amendment is marked amended, its old text kept (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.2 (2026-11-22): amendment corrected: an entry or dehydration row is a compile error until it has a bucket, a payload row until its producer is named (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.1 (2026-11-22): amendment — every drop reason is a compile error until it is produced and reported (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.0 (2026-11-14): Initial (ARCH-86, CCR-QD-430) |
+> | Change History | 1.4 (2026-12-05): Amendment note: Effect UI registers its gates and writes its hydration counters to the default registry, with two payload drop rows (ADR-QD-240, CCR-QD-536)<br>1.3 (2026-11-22): the Consequences bullet superseded by the amendment is marked amended, its old text kept (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.2 (2026-11-22): amendment corrected: an entry or dehydration row is a compile error until it has a bucket, a payload row until its producer is named (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.1 (2026-11-22): amendment — every drop reason is a compile error until it is produced and reported (ARCH-117, ADR-QD-183, CCR-QD-462)<br>1.0 (2026-11-14): Initial (ARCH-86, CCR-QD-430) |
 
 ---
 
@@ -127,3 +127,9 @@ Every other decision here is unchanged.
 [INV-QD-323](../invariants.md#inv-qd-323-each-hydration-drop-reason-has-exactly-one-kind-and-the-kinds-partition-the-reasons),
 [BEH-QD-230](../behaviors/19-hydration.md#beh-qd-230-a-payload-that-seeds-nothing-says-why),
 [BEH-QD-231](../behaviors/19-hydration.md#beh-qd-231-what-crossed-the-network-is-counted-at-both-ends).
+
+> **Note (2026-12-05, ADR-QD-240, CCR-QD-536).** The closed table gains two rows of kind `payload`, appended after `PayloadTooDeep`:
+> `StaticPayload` (a payload from a `static: true` render, which hydrates with no window and of unknown age) and `PayloadWithFailure` (a
+> payload whose decision entry holds a failure, which the server role never ships). They are the drop reasons of Effect UI's `Static` and
+> `Failure` page-state refusals. The three kinds still partition the reasons, and the table's rules are unchanged
+> ([ADR-QD-240](./240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)).

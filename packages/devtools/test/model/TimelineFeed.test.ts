@@ -231,7 +231,9 @@ describe("the timeline feed", () => {
       feed.configure({ source: delayed([record("a1", 100), record("a2", 200), record("a3", 300)]) });
       yield* flush;
 
-      assert.deepStrictEqual(idsOf(feed), ["a1", "b"]);
+      // The backlog is one bulk insert and one publish, so the swap the listener makes on that
+      // publish finds all three held, and the replaced read writes nothing after it (DVMOD-02).
+      assert.deepStrictEqual(idsOf(feed), ["a1", "a2", "a3", "b"]);
     }));
 
   it.effect("TF10 a read that dies is Stopped with its reason, at once", () =>

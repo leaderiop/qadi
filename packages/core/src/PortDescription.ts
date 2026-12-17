@@ -25,6 +25,7 @@
 import type * as Cause from "effect/Cause";
 import type * as Context from "effect/Context";
 import * as Data from "effect/Data";
+import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
@@ -374,20 +375,37 @@ export interface PortDescription<
  * port's own error, built by the description's `failure` from `cause`; `Die`
  * dies with `defect`; `Throw` throws `error` synchronously from the method
  * body, the way a careless adapter does — `PortAccess.ts` turns both of the
- * last two into the port's typed error.
+ * last two into the port's typed error; `After` is `reply` once `duration` has
+ * passed, through `Effect.sleep`, so `TestClock` drives it (ADR-QD-246).
  */
 export type PortReply<A> =
+  | PortReplyNow<A>
+  | { readonly _tag: "Throw"; readonly error: unknown }
+  | { readonly _tag: "After"; readonly duration: Duration.Duration; readonly reply: PortReplyNow<A> };
+
+/**
+ * The three replies that carry no wait: the only ones `After` may delay.
+ *
+ * Written out, not derived with `Exclude`, so the two it refuses stay visible
+ * here. A `Throw` is synchronous, so it has no time to be delayed by, and an
+ * `After` inside an `After` would only be one longer wait stated twice.
+ */
+export type PortReplyNow<A> =
   | { readonly _tag: "Answer"; readonly value: A }
   | { readonly _tag: "Fail"; readonly cause: unknown }
-  | { readonly _tag: "Die"; readonly defect: unknown }
-  | { readonly _tag: "Throw"; readonly error: unknown };
+  | { readonly _tag: "Die"; readonly defect: unknown };
 
 /** Constructors for {@link PortReply}. */
 export const PortReply = {
-  answer: <A>(value: A): PortReply<A> => ({ _tag: "Answer", value }),
-  fail: (cause: unknown): PortReply<never> => ({ _tag: "Fail", cause }),
-  die: (defect: unknown): PortReply<never> => ({ _tag: "Die", defect }),
+  answer: <A>(value: A): PortReplyNow<A> => ({ _tag: "Answer", value }),
+  fail: (cause: unknown): PortReplyNow<never> => ({ _tag: "Fail", cause }),
+  die: (defect: unknown): PortReplyNow<never> => ({ _tag: "Die", defect }),
   throw: (error: unknown): PortReply<never> => ({ _tag: "Throw", error }),
+  after: <A>(duration: Duration.Duration, reply: PortReplyNow<A>): PortReply<A> => ({
+    _tag: "After",
+    duration,
+    reply,
+  }),
 };
 
 /**

@@ -13,7 +13,7 @@
   "description": "Effect-native authorization: permission tokens, role DAG, schema-derived policy ADT, Effect evaluator",
   "scripts": {
     "prepare": "effect-tsgo patch && pnpm --filter @qadi/predicate-prisma run generate",
-    "build": "tsc -b tsconfig.build.json",
+    "build": "tsc -b tsconfig.build.json && pnpm --filter @qadi/cli build:island",
     "changeset": "changeset",
     "changeset-version": "changeset version",
     "changeset-publish": "changeset publish",
@@ -24,10 +24,11 @@
     "test:watch": "vitest",
     "test:tstyche": "node scripts/run-tstyche.mjs",
     "coverage": "vitest run --coverage",
-    "bench": "vitest bench --run",
+    "bench": "vitest bench --run --maxWorkers=6 && pnpm --filter @qadi/example-plain-page bench",
     "bench:self-test": "node scripts/bench/analyze.mjs --self-test",
+    "bench:criteria:self-test": "node scripts/bench/criteria.mjs --self-test",
     "surface:self-test": "node scripts/surface-diff.mjs --self-test",
-    "mutation": "stryker run && stryker run stryker.devtools.mjs && stryker run stryker.predicate-sql.mjs && stryker run stryker.predicate-prisma.mjs && stryker run stryker.audit.mjs && stryker run stryker.http.mjs && stryker run stryker.react.mjs && stryker run stryker.effect-ui.mjs",
+    "mutation": "stryker run && stryker run stryker.devtools.mjs && stryker run stryker.predicate-sql.mjs && stryker run stryker.predicate-prisma.mjs && stryker run stryker.audit.mjs && stryker run stryker.http.mjs && stryker run stryker.react.mjs && stryker run stryker.effect-ui.mjs && stryker run stryker.devtools-ui.mjs && stryker run stryker.cli.mjs && node scripts/check-mutation-files.mjs",
     "test:bdd": "pnpm --filter @qadi/features test",
     "circular": "madge --circular --extensions ts,tsx packages/*/src",
     "lint": "oxlint && node scripts/check-house-style.mjs",
@@ -40,7 +41,7 @@
     "spec:next-id": "node scripts/next-id.mjs",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "spec:verify:strict": "bash spec/scripts/verify-traceability.sh --strict",
-    "check": "pnpm typecheck && pnpm lint && pnpm circular && pnpm test:tstyche && pnpm coverage && pnpm test:bdd && pnpm spec:examples && pnpm spec:verify:strict && pnpm spec:gates && pnpm spec:claims && pnpm spec:api && pnpm spec:package && pnpm example && pnpm mutation && pnpm spec:website-examples && pnpm website && pnpm spec:publish && pnpm bench:self-test && pnpm surface:self-test",
+    "check": "pnpm typecheck && pnpm lint && pnpm circular && pnpm test:tstyche && pnpm coverage && pnpm test:bdd && pnpm spec:examples && pnpm spec:verify:strict && pnpm spec:gates && pnpm spec:claims && pnpm spec:api && pnpm spec:package && pnpm example && pnpm mutation && pnpm spec:website-examples && pnpm website && pnpm spec:publish && pnpm bench:self-test && pnpm surface:self-test && pnpm bench:criteria:self-test",
     "check:pr": "node scripts/run-check.mjs --skip-mutation",
     "check:fast": "node scripts/run-check.mjs --tier fast",
     "spec:examples": "node scripts/check-doc-examples.mjs",
@@ -51,7 +52,7 @@
     "spec:gates": "node scripts/check-dod-table.mjs",
     "spec:claims": "node scripts/check-devtools-claims.mjs",
     "spec:publish": "node scripts/check-publish-status.mjs",
-    "example": "pnpm --filter @qadi/example-nextjs check && pnpm --filter @qadi/example-effect-ui check"
+    "example": "pnpm --filter @qadi/example-nextjs check && pnpm --filter @qadi/example-effect-ui check && pnpm --filter @qadi/example-plain-page check"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

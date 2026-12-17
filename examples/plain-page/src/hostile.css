@@ -1,0 +1,29 @@
+/*
+ * A rude host: every element reset, every colour forced, a content-box model, a 30 px root and a custom
+ * property named like one of the dock's tokens. The dock draws in an open shadow root and must read none of it.
+ */
+* {
+  all: unset;
+  color: red !important;
+  box-sizing: content-box;
+}
+
+:root {
+  --qd-surface: #ff00ff;
+  --qd-text: #ff0000;
+  --qd-accent: #00ff00;
+}
+
+html {
+  font-size: 30px;
+}
+
+/* The reset keeps the field's intrinsic width, which follows the platform's default font and is wider than 320 px under a 30 px root on Linux. */
+input {
+  max-width: 100%;
+}
+
+/* A closed dialog stays closed; the reset above would otherwise print it inline. */
+dialog:not([open]) {
+  display: none;
+}

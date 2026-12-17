@@ -10,14 +10,14 @@
  * The predecessor collapsed the two, which is why `Failed` exists as its own
  * variant of `EvaluationOutcome` rather than as a `Deny` with a reason.
  *
- * A leaf/vocabulary module without its own `Verdict.test.ts` — `verdictOf` and
- * `countsOf` are exercised across `Filters.test.ts`, `Pairing.test.ts`,
- * `Replay.test.ts` and `WhatIfTable.test.tsx`, wherever a caller needs the
- * classification rather than owns it.
+ * A leaf/vocabulary module: `Verdict.test.ts` pins `verdictOfOutcome` and the withheld
+ * sentence, and `verdictOf` and `countsOf` are exercised across `Filters.test.ts`,
+ * `Pairing.test.ts`, `Replay.test.ts` and `WhatIfTable.test.tsx`, wherever a caller needs
+ * the classification rather than owns it.
  */
 import * as Match from "effect/Match";
 import { isAllowed } from "@qadi/core";
-import type { EvaluationOutcome } from "@qadi/core";
+import type { DecisionRecordOutcome, WithheldKept } from "@qadi/core";
 import type { NodeStatus } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
@@ -30,6 +30,17 @@ import type { TimelineEntry } from "./Timeline.ts";
  */
 export const FAILURE_IS_NOT_A_DENIAL =
   "A lookup this evaluation depended on failed, so nothing was decided. This is not a denial.";
+
+/**
+ * What a panel says where a record's outcome was withheld by its sink's redaction.
+ *
+ * A withheld record is not a decision with an empty trace and an empty reason: it is a
+ * record that kept only `kept` and nothing else (ADR-QD-235, BEH-QD-909), and a screen
+ * that rendered it as an empty tree would read as "no requirements", which reads as
+ * "allowed". The wording lives here so the log, the inspector and a replay say it once.
+ */
+export const withheldSentence = (kept: WithheldKept): string =>
+  `withheld — this record's redaction kept only ${kept}, so there is no trace or reason to show`;
 
 /**
  * `Unknown` is not a fourth verdict so much as the absence of one: an
@@ -79,12 +90,19 @@ export const displayOfNodeStatus = (status: NodeStatus): DisplayState => NODE_DI
  * rather than the arm that widened. The same shape `SinkCodec`'s `encodeError`
  * uses.
  */
-export const verdictOfOutcome: (outcome: EvaluationOutcome) => Verdict = Match.type<
-  EvaluationOutcome
+export const verdictOfOutcome: (outcome: DecisionRecordOutcome) => Verdict = Match.type<
+  DecisionRecordOutcome
 >().pipe(
   Match.tagsExhaustive({
     Decided: (o) => (isAllowed(o.decision) ? ("Allow" as const) : ("Deny" as const)),
     Failed: () => "Error" as const,
+    // `kept` is a verdict or the tag of the error the evaluation failed with.
+    Withheld: ({ kept }) =>
+      Match.value(kept).pipe(
+        Match.when("Allow", () => "Allow" as const),
+        Match.when("Deny", () => "Deny" as const),
+        Match.orElse(() => "Error" as const),
+      ),
   }),
 );
 

@@ -1,5 +1,5 @@
 /**
- * Where the devtools gets its records, and the three ways one is wired.
+ * Where the devtools gets its records, and the ways one is wired.
  *
  * Everything downstream of this module reads a `Source` and never a transport,
  * so the timeline, the pairing and the screens are all testable against arrays
@@ -13,24 +13,26 @@
  * `read`, not two fields a consumer runs one after the other, so a source that
  * can answer both — a `DecisionLog` — hands them over atomically: nothing made
  * between the two is lost, and nothing is handed over twice. A `DecisionLog` is
- * a `Source` as it is, with no adapter; the SSE source is the second
- * implementation of the same seam, reading the same `read` over HTTP.
+ * a `Source` as it is, with no adapter; `sourceFromStream` (`StreamSource.ts`) is the HTTP
+ * source, the second implementation of the same seam, fetching the decision stream through the
+ * host's `HttpClient`.
  */
+import * as Data from "effect/Data";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import type * as Filter from "effect/Filter";
 import * as Option from "effect/Option";
-import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
-import type { DecodeRefusal, ReceivedFrame, StoredRecord } from "@qadi/core";
+import type { DecodeRefusal, DroppedRecords, StoredRecord } from "@qadi/core";
 import {
-  decodeDecisionStream,
+  addDropped,
   DEFAULT_LOG_CAPACITY,
   decodeRefusalAnnotations,
-  DecisionStreamEvent,
   decodeStoredRecordString,
+  GapCount,
+  NO_DROPS,
   storedRecordOrder,
   thrownName,
 } from "@qadi/core";
@@ -50,6 +52,62 @@ export interface SourceRead {
   readonly backlog?: ReadonlyArray<StoredRecord>;
   /** Records made after the backlog was taken. Ends when the read's scope closes. */
   readonly live: Stream.Stream<StoredRecord>;
+  /**
+   * What this read has lost so far, as `@qadi/core` counted it from cursor `seq` gaps (BEH-QD-911).
+   *
+   * Absent means a host-built source that counts nothing, which a reader takes as unknown and
+   * never as nothing lost; every source this package builds sets it. Carried and combined here,
+   * never computed (ADR-QD-237).
+   */
+  readonly dropped?: Effect.Effect<DroppedRecords> | undefined;
+  /**
+   * The state of each HTTP connection this read holds, in the order its parts were read (ADR-QD-237).
+   *
+   * Absent means an in-process source, which has no connection to be in a state of; a merge
+   * concatenates its parts' and leaves it absent when no part has one.
+   */
+  readonly connections?: ReadonlyArray<SourceConnection> | undefined;
+}
+
+/**
+ * Why a connection that was open is not: the server's non-success status, a transport failure, or a
+ * body that ended.
+ *
+ * Closed, and carrying no error or response text (a status is a number, the rest are tags), so a
+ * state can be shown and logged without leaking what a server or a transport said.
+ */
+export type DisconnectCause = Data.TaggedEnum<{
+  Status: { readonly status: number };
+  Transport: {};
+  Ended: {};
+}>;
+
+/** Constructors and guards for {@link DisconnectCause}. */
+export const DisconnectCause = Data.taggedEnum<DisconnectCause>();
+
+/**
+ * Where one HTTP connection of a source stands. A closed union, so a status strip and an empty
+ * state can be a total match over it.
+ *
+ * `Refused` is terminal: the server answered 401, 403 or another 4xx that is not 408 or 429, or a 2xx
+ * whose media type is not `text/event-stream` (a login page a redirect led to), and the source makes
+ * no further request. `Disconnected` is retried, after a backoff that
+ * `Connecting` follows.
+ */
+export type SourceState = Data.TaggedEnum<{
+  Connecting: {};
+  Connected: {};
+  Refused: { readonly status: number };
+  Disconnected: { readonly cause: DisconnectCause };
+}>;
+
+/** Constructors and guards for {@link SourceState}. */
+export const SourceState = Data.taggedEnum<SourceState>();
+
+/** One connection's state: the current one, and every change from now on. */
+export interface SourceConnection {
+  readonly current: Effect.Effect<SourceState>;
+  readonly changes: Stream.Stream<SourceState>;
 }
 
 /**
@@ -74,100 +132,31 @@ export interface Source {
  * somebody exported. The whole timeline is exercisable without a transport.
  */
 export const sourceFromRecords = (records: ReadonlyArray<StoredRecord>): Source => ({
-  read: Effect.succeed({ backlog: records, live: Stream.empty }),
+  read: Effect.succeed({ backlog: records, live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
 });
 
 /**
- * The part of `EventSource` this module uses.
+ * The two bounds every source passes to `decodeDecisionStream`, checked at construction.
  *
- * A structural subset rather than the DOM type, so the SSE adapter can be
- * driven by a fake in a test that renders nothing — the same reason
- * `@qadi/react`'s atom tests do not mount components. It also keeps the model
- * free of a hard dependency on a browser global, which matters because the
- * backlog-and-merge path is exactly what a *server-side* aggregator would run.
+ * Checked here, at construction, rather than when the stream is first pulled, for the same
+ * reason `makeDecisionLog` validates its capacity: a panel that mounts cleanly and then raises a
+ * defect from inside a stream the moment someone opens it is the worst place to learn this.
+ * `who` names the constructor in the message.
  */
-export interface DecisionEventSource {
-  readonly onEvent: (event: DecisionStreamEvent, handler: (data: string) => void) => void;
-  readonly onError: (handler: () => void) => void;
-  readonly close: () => void;
-}
-
-/**
- * `/__decisions` as a source: one connection, whose prelude is the backlog and
- * whose remainder is the live stream.
- *
- * This is the `EventSource` adapter and nothing more: `read` opens the
- * connection in its scope, queues every frame its listeners receive, and hands
- * them to `@qadi/core`'s `decodeDecisionStream`, which owns the stream's order in
- * this direction as `encodeDecisionStream` does in the other (ARCH-60). The
- * prelude, the `syncTimeout` wait (two seconds unless given), a `message` before
- * `synced`, a reconnect's repeated `synced`, and the order the backlog is
- * presented in are all its rules, tested there; ADR-QD-047 still holds,
- * because the shared vocabulary is core's and the transport is this package's.
- *
- * **The environment comes off the wire.** Every frame is a stored-record
- * envelope decoded by `@qadi/core`'s `decodeStoredRecordString`, which places
- * the producer's own label beside the record; this reader states none. A bare
- * record — what a server older than 0.10 sends — is reported as a `Malformed`
- * refusal, never given a label this reader would have to make up.
- *
- * **Every failure here degrades a row, never the stream.** A frame that is not
- * JSON, a frame that does not decode, a server that goes away — none of them may
- * take down a devtools panel, because the panel is the thing you are looking at
- * when something is already wrong. Each is reported rather than swallowed, on
- * the precedent of `onDropped`, `onUnknownParent` and `onFailure`: silently
- * dropping every frame while looking healthy is the defect, not the drop.
- *
- * `EventSource` reconnects by itself, sending the last id it saw, and the server
- * resumes after it. A connection dropped after its prelude can still deliver a
- * record twice — its `backlog` frames then arrive on the live half — and
- * deduplication is the timeline's job, not this module's.
- *
- * **A reader's lag is bounded by `capacity`** (default `DEFAULT_LOG_CAPACITY`): a
- * reader more than `capacity` live records behind loses the oldest it has not
- * pulled, silently, as the server does; the prelude is never truncated.
- */
-export const sourceFromEventSource = (options: {
-  readonly url: string;
-  readonly withCredentials?: boolean;
-  /** How long to wait for the prelude. Defaults to two seconds. */
-  readonly syncTimeout?: Duration.Input;
-  /**
-   * Live records a reader may fall behind by before the oldest is dropped; never
-   * bounds the backlog. Defaults to `DEFAULT_LOG_CAPACITY`.
-   */
-  readonly capacity?: number;
-  /** Replaces the browser `EventSource`. Supply one to test without a network. */
-  readonly open?: (url: string, withCredentials: boolean) => DecisionEventSource;
-  /**
-   * A frame arrived that is not a record, with `@qadi/core`'s refusal as decoded
-   * (`describeDecodeRefusal` words it). Replaces the default log.
-   */
-  readonly onMalformed?: (frame: string, refusal: DecodeRefusal) => void;
-  /** The connection dropped. `EventSource` will retry on its own. */
-  readonly onDisconnect?: () => void;
-}): Source => {
-  // Checked here, at construction, rather than when the stream is first pulled:
-  // a devtools panel that mounts cleanly and then produces a defect from inside
-  // a stream the moment someone opens it is the worst place to learn this. The
-  // same reasoning `makeDecisionLog` validates its capacity by.
-  if (options.open === undefined && typeof EventSource === "undefined") {
-    throw new Error(
-      "sourceFromEventSource: this runtime has no global EventSource. " +
-        "Supply `open` with an implementation, or pass a `DecisionLog` in-process.",
-    );
-  }
-  // Checked here for the same reason as the `EventSource` above.
+export const checkedReadBounds = (
+  who: string,
+  options: { readonly capacity?: number | undefined; readonly syncTimeout?: Duration.Input | undefined },
+): { readonly capacity: number; readonly syncTimeout: Duration.Input | undefined } => {
   const capacity = options.capacity ?? DEFAULT_LOG_CAPACITY;
   if (!(Number.isInteger(capacity) && capacity > 0)) {
     throw new Error(
-      `sourceFromEventSource: capacity must be a positive integer, got ${capacity} — ` +
+      `${who}: capacity must be a positive integer, got ${capacity} — ` +
         "zero is refused because a sliding queue of zero keeps nothing, and a reader of zero " +
         "would silently stream nothing",
     );
   }
-  // Checked here for the same reason; `NaN` decodes to a zero duration, so the raw number is
-  // tested too, and zero stays valid. Absent is core's default.
+  // `NaN` decodes to a zero duration, so the raw number is tested too, and zero stays valid.
+  // Absent is core's default.
   const syncTimeout = options.syncTimeout;
   if (syncTimeout !== undefined) {
     const wait = Duration.fromInput(syncTimeout);
@@ -178,48 +167,25 @@ export const sourceFromEventSource = (options: {
       (typeof syncTimeout === "number" && !Number.isFinite(syncTimeout))
     ) {
       throw new Error(
-        `sourceFromEventSource: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
+        `${who}: syncTimeout must be a finite, non-negative duration, got ${String(syncTimeout)} — ` +
           "an infinite wait holds every backlog frame unbounded while a server never sends synced",
       );
     }
   }
-  const open = options.open ?? openEventSource;
-  const withCredentials = options.withCredentials ?? false;
-  const decode = decodeFrame(options.onMalformed);
-  const decodeRecord = (data: string) => Effect.map(decode(data), Result.getSuccess);
-
-  return {
-    read: Effect.gen(function* () {
-      // Unbounded, and kept small by core's reader, whose one collector fiber drains it
-      // while waiting for the prelude and after, so it holds only what arrived since
-      // that fiber last ran; a count bound here would truncate the prelude (ADR-QD-220).
-      const frames = yield* Queue.unbounded<ReceivedFrame>();
-      // The connection lives exactly as long as the read's scope, so closing
-      // the panel closes it rather than leaving a browser retrying a stream
-      // nobody reads.
-      yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          const source = open(options.url, withCredentials);
-          for (const event of DecisionStreamEvent.literals) {
-            source.onEvent(event, (data) => {
-              Queue.offerUnsafe(frames, { event, data });
-            });
-          }
-          source.onError(() => {
-            options.onDisconnect?.();
-          });
-          return source;
-        }),
-        (source) => Effect.sync(() => source.close()),
-      );
-      return yield* decodeDecisionStream(Stream.fromQueue(frames), {
-        syncTimeout,
-        capacity,
-        decodeRecord,
-      });
-    }),
-  };
+  return { capacity, syncTimeout };
 };
+
+/**
+ * One record frame's data as a record, or `None` after reporting why not: `decodeFrame`'s answer in the
+ * shape `decodeDecisionStream`'s `decodeRecord` takes.
+ */
+export const recordDecoder =
+  (onMalformed: ((frame: string, refusal: DecodeRefusal) => void) | undefined) =>
+  (data: string): Effect.Effect<Option.Option<StoredRecord>> =>
+    Effect.map(decodeFrame(onMalformed)(data), Result.getSuccess);
+
+/** What a source that counts nothing contributes to a merge: no queue drops, an unknown gap. */
+const UNCOUNTED: DroppedRecords = { serverQueue: 0, disconnectGap: GapCount.Unknown() };
 
 /**
  * Several sources as one.
@@ -242,11 +208,13 @@ export const sourceFromEventSource = (options: {
  *
  * Ordered by `at`, because the reader is one chronological table and two
  * processes interleave — by core's `storedRecordOrder`, the one order a stored
-record is read in (INV-QD-039), so a merged backlog and the timeline cannot
-disagree about where an unknown (`NaN`) time goes; `sort` is stable, so two
-unknowns keep their arrival order. **Not** deduplicated: `EventSource` reconnects
- * and re-reads, and the timeline already folds by
- * evaluation id — doing it here as well would be two places to be wrong.
+ * record is read in (INV-QD-039), so a merged backlog and the timeline cannot
+ * disagree about where an unknown (`NaN`) time goes; `sort` is stable, so two
+ * unknowns keep their arrival order. **`dropped` is the parts' counts added** with core's
+ * `addDropped`, a part that has none counting as an unknown gap, and **`connections` are the
+ * parts' concatenated**, absent when no part has one. **Not** deduplicated: a reconnect
+ * re-reads, and the timeline already folds by evaluation id — doing it here as well would be
+ * two places to be wrong.
  */
 export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
   read: Effect.map(Effect.forEach(sources, (source) => source.read), (parts) => {
@@ -255,9 +223,19 @@ export const mergeSources = (sources: ReadonlyArray<Source>): Source => ({
       parts.map((part) => part.live),
       { concurrency: "unbounded" },
     );
-    return backlogs.length === 0
-      ? { live }
-      : { backlog: backlogs.flat().sort(storedRecordOrder), live };
+    // A part that counts nothing is a part whose losses are unknown, not nil (INV-QD-470).
+    const dropped = Effect.map(
+      Effect.forEach(parts, (part) => part.dropped ?? Effect.succeed(UNCOUNTED)),
+      (counts) => counts.reduce(addDropped, NO_DROPS),
+    );
+    // Concatenated in part order; absent, not empty, when no part has a connection to state.
+    const connections = parts.flatMap((part) => part.connections ?? []);
+    return {
+      ...(backlogs.length === 0 ? {} : { backlog: backlogs.flat().sort(storedRecordOrder) }),
+      live,
+      dropped,
+      ...(connections.length === 0 ? {} : { connections }),
+    };
   }),
 });
 
@@ -309,20 +287,3 @@ const malformed = (
       ),
     Result.fail(frame),
   );
-
-/**
- * The browser's `EventSource`, wrapped down to the three members this uses:
- * one listener per decision event, the error listener, and `close`.
- *
- * Read off the global inside the function rather than at module scope, because
- * `@qadi/devtools`'s root entry point is the headless model and a server-side
- * aggregator importing it must not touch a DOM global at load time.
- */
-const openEventSource = (url: string, withCredentials: boolean): DecisionEventSource => {
-  const source = new EventSource(url, { withCredentials });
-  return {
-    onEvent: (event, handler) => source.addEventListener(event, (message) => handler(message.data)),
-    onError: (handler) => source.addEventListener("error", () => handler()),
-    close: () => source.close(),
-  };
-};

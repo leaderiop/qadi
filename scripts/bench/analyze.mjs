@@ -26,7 +26,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const MIN_ROUNDS = 3;
 const MAX_SLOWDOWN = 0.05;
@@ -74,7 +74,7 @@ export const readMeta = (text, where, refLabel, candLabel) => {
 };
 
 /** A run is a Map: workload key -> { min, p50, mean } in ns. */
-const readRun = (file) => {
+export const readRun = (file) => {
   if (!existsSync(file)) throw new Refused(`missing run file ${file}`);
   const j = JSON.parse(readFileSync(file, "utf8"));
   if (j.success !== true) throw new Refused(`run ${file} has success !== true`);
@@ -297,12 +297,15 @@ const main = () => {
   return result.gate;
 };
 
-if (process.argv[2] === "--self-test") selfTest();
-else
-  try {
-    process.exitCode = main() === "pass" ? 0 : 1;
-  } catch (e) {
-    // A refusal says why; anything else is shown whole, since its stack is all there is to read.
-    console.error(e instanceof Refused ? `analyze.mjs: ${e.message}` : e);
-    process.exitCode = 2;
-  }
+// Importing this file (`criteria.mjs` reads its workloads and runs) runs nothing: only the entry point dispatches.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2] === "--self-test") selfTest();
+  else
+    try {
+      process.exitCode = main() === "pass" ? 0 : 1;
+    } catch (e) {
+      // A refusal says why; anything else is shown whole, since its stack is all there is to read.
+      console.error(e instanceof Refused ? `analyze.mjs: ${e.message}` : e);
+      process.exitCode = 2;
+    }
+}

@@ -1,7 +1,7 @@
 /**
  * A decision record whose copies disagree is refused (ARCH-32, INV-QD-170).
  *
- * Every case is a valid version-2 envelope around a hand-written decision, so
+ * Every case is a valid version-1 envelope around a hand-written decision, so
  * the schema accepts it and only the agreement rule can refuse it.
  */
 import { assert, describe, it } from "@effect/vitest";
@@ -30,7 +30,7 @@ const audit = { id: "audit", attributes: {}, advisory: false };
 const common = { evaluationId: "e1", subjectId: "u1", durationMillis: 0 };
 const recordWith = (decision: object) => ({
   _tag: "Decision",
-  version: 2,
+  version: 1,
   evaluationId: "e1",
   at: 0,
   subjectId: "u1",

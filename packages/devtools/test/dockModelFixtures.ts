@@ -53,6 +53,8 @@ export const logOf = (...attributes: ReadonlyArray<string>): PortCallLog => ({
   calls: attributes.map((attribute, index) => ({
     _tag: "AttributeResolver",
     span: "qadi.attribute",
+    traceId: "trace-1",
+    spanId: "span-1",
     interpreter: undefined,
     at: index + 1,
     durationMillis: 1,

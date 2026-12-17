@@ -87,12 +87,18 @@ describe("devtoolsPath", () => {
     assert.strictEqual(devtoolsPath("decisions"), "/__decisions");
     assert.strictEqual(devtoolsPath("backlog"), "/__decisions/backlog");
     assert.strictEqual(devtoolsPath("permissions"), "/__permissions");
+    assert.strictEqual(devtoolsPath("remedies"), "/__remedies");
+    assert.strictEqual(devtoolsPath("whoCan"), "/__who-can");
+    assert.strictEqual(devtoolsPath("whyNot"), "/__why-not");
   });
 
   it("a prefix goes in front of every route", () => {
     assert.strictEqual(devtoolsPath("decisions", PREFIX), "/x/devtools/__decisions");
     assert.strictEqual(devtoolsPath("backlog", PREFIX), "/x/devtools/__decisions/backlog");
     assert.strictEqual(devtoolsPath("permissions", PREFIX), "/x/devtools/__permissions");
+    assert.strictEqual(devtoolsPath("remedies", PREFIX), "/x/devtools/__remedies");
+    assert.strictEqual(devtoolsPath("whoCan", PREFIX), "/x/devtools/__who-can");
+    assert.strictEqual(devtoolsPath("whyNot", PREFIX), "/x/devtools/__why-not");
   });
 
   it("trailing slashes on the prefix are dropped, so no path holds //", () => {

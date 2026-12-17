@@ -28,15 +28,16 @@ import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import type * as Scope from "effect/Scope";
 import { causeMessage } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
 import { makeExternalStore, makePairWriter, sameFields } from "./ExternalStore.ts";
 import {
   AskedRead,
   RegistryRead,
   type AskedQuestionLike,
-  type GateRegistryLike,
   type GatesSnapshot,
 } from "./Gates.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import { makeSupersedingRun } from "./SupersedingRun.ts";
 
 /**
@@ -54,7 +55,7 @@ export const DEFAULT_QUESTIONS_INTERVAL_MILLIS = 2_000;
  * (ADR-QD-192): a list or thunk rebuilt each render is a move each render.
  */
 export interface GatesFeedInputs {
-  readonly gates?: GateRegistryLike | undefined;
+  readonly gates?: GateRegistry | undefined;
   readonly questions?: (() => ReadonlyArray<AskedQuestionLike>) | undefined;
   /**
    * Questions asked elsewhere, usually a reading's.
@@ -64,7 +65,10 @@ export interface GatesFeedInputs {
    * what the join shows.
    */
   readonly supplied?: ReadonlyArray<AskedQuestionLike> | undefined;
-  /** The thunk's cadence. Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`. */
+  /**
+   * The thunk's cadence, an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]` that `configure`
+   * refuses outside it. Defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`.
+   */
   readonly intervalMillis?: number | undefined;
 }
 
@@ -73,14 +77,18 @@ export interface GatesFeedInputs {
  *
  * An omitted field and one holding `undefined` become one field, so the feed holds a complete
  * record and compares it field by field. The declared return type makes a new input a compile
- * error until it is listed here (ADR-QD-192).
+ * error until it is listed here (ADR-QD-192). An interval outside `IntervalBound.ts`'s range throws
+ * here, before anything moves (DVMOD-07).
  */
-export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => ({
-  gates: inputs.gates,
-  questions: inputs.questions,
-  supplied: inputs.supplied,
-  intervalMillis: inputs.intervalMillis,
-});
+export const completeGatesInputs = (inputs: GatesFeedInputs): Required<GatesFeedInputs> => {
+  checkedIntervalMillis("makeGatesFeed", "intervalMillis", inputs.intervalMillis, DEFAULT_QUESTIONS_INTERVAL_MILLIS);
+  return {
+    gates: inputs.gates,
+    questions: inputs.questions,
+    supplied: inputs.supplied,
+    intervalMillis: inputs.intervalMillis,
+  };
+};
 
 export interface GatesFeed {
   /**
@@ -168,7 +176,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   never,
   Scope.Scope
 > {
-  let registryNow: GateRegistryLike | undefined;
+  let registryNow: GateRegistry | undefined;
   let release = () => {};
   // Why `subscribe` threw, if it did: the registry's changes then may not reach the feed, until `configure` watches again.
   let watchFailure: Stated | undefined;
@@ -261,7 +269,7 @@ export const makeGatesFeed = Effect.fn("qadi.devtools.makeGatesFeed")(function* 
   // The handle leaves the feed's state before it is called, so a release that throws neither skips the
   // new subscription nor runs again on the next `configure` or in the finalizer. A release that throws
   // is not stated: it belongs to a registry the feed no longer reads, and has nowhere honest to be shown.
-  const watch = (registry: GateRegistryLike | undefined) => {
+  const watch = (registry: GateRegistry | undefined) => {
     const held = release;
     release = () => {};
     watchFailure = undefined;

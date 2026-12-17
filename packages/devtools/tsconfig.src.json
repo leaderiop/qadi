@@ -18,6 +18,9 @@
   "references": [
     {
       "path": "../core/tsconfig.src.json"
+    },
+    {
+      "path": "../http/tsconfig.src.json"
     }
   ]
 }

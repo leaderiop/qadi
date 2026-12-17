@@ -12,6 +12,7 @@ import { assert, describe, it } from "@effect/vitest";
 import {
   DEFAULT_TIMELINE_CAPACITY,
   emptyTimeline,
+  entryKey,
   ingest,
   ingestAll,
   type Timeline,
@@ -525,5 +526,23 @@ describe("every record shape, folded every way", () => {
       (e) => e._tag === "TimelineDecision" && e.decision.outcome._tag === "Failed",
     );
     assert.strictEqual(failures.length, domain.filter((s) => s.outcome === "failed").length);
+  });
+});
+
+describe("entryKey is built once per entry (128-25 profile)", () => {
+  it("answers a held entry's key again without reading its fields, so a grid of thousands builds no key per update", () => {
+    const [entry] = ingestAll(emptyTimeline(), [decisionRecord({ evaluationId: "ev-1", at: 1 })]).entries;
+    if (entry === undefined) throw new Error("no entry");
+    const first = entryKey(entry);
+    let reads = 0;
+    const id = entry.evaluationId;
+    Object.defineProperty(entry, "evaluationId", {
+      get: () => {
+        reads += 1;
+        return id;
+      },
+    });
+    assert.strictEqual(entryKey(entry), first);
+    assert.strictEqual(reads, 0);
   });
 });

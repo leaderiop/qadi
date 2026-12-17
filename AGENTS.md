@@ -45,8 +45,11 @@ import * as Schema from "effect/Schema";
 | `import { Policy } from "./Policy.ts"` (type-only) | `import type { Policy } from "./Policy.ts"` |
 
 `effect/ui` and `effect/ui/testing` are the exception, imported by name: `import { Query, Command, Component, UiAtom } from "effect/ui"`,
-the form the installed guide uses throughout. Every other `effect/*` import stays a namespace import, and §13a states which
-`effect/ui` paths `@qadi/effect-ui` may reach at all.
+the form the installed guide uses throughout. The exemption covers exactly those two specifiers and exactly two packages,
+`packages/effect-ui/` and `packages/devtools-ui/` (whose Effect UI wrapper and its tests are the other `effect/ui` caller): in any
+other package either specifier is refused, and in those two every other `effect/*` import stays a namespace import
+(`no-named-effect-submodule-import`). §13a states which `effect/ui` paths `@qadi/effect-ui` may reach at all, and §13b which
+`@qadi/devtools-ui` may.
 
 The namespace rule is for `effect` submodules specifically, not for imports in
 general. Crossing a package boundary inside this monorepo is a named import
@@ -54,8 +57,8 @@ from the dependency's root: `import { guard, CurrentSubject } from "@qadi/core"`
 (`packages/http/src/GuardRoute.ts`), `import { DecisionSink } from "@qadi/core"`
 (`packages/audit/src/AuditDecisionSinkLive.ts`). No package does
 `import * as Core from "@qadi/core"`. The one exception is a package that
-publishes a distinct entry point on purpose — `@qadi/devtools`'s React panel is
-`import { DevtoolsDock } from "@qadi/devtools/react"`, a named import from a
+publishes a distinct entry point on purpose — `@qadi/devtools-ui`'s React wrapper is
+`import { QadiDevtools } from "@qadi/devtools-ui/react"`, a named import from a
 named subpath, not a namespace import either.
 
 Relative imports carry the **`.ts` extension** (`allowImportingTsExtensions` +
@@ -404,9 +407,11 @@ justification someone had written down; nothing checked the count (CCR-QD-039).
 | `performance.now()` | `Effect.timed` |
 | `crypto.randomUUID()` | the `EvaluationId` service |
 | `console.*`, `process.env` | a signal in `@qadi/react`'s `DeveloperSignals.ts` — the one exempt file, enforced by `no-ambient-console` (ADR-QD-041) |
+| a write to a property of `globalThis`, `window`, `self`, `global` or `document.defaultView`, or a `Symbol.for` key, in `packages/*/src` | closure state, or a module-scope `const` `WeakMap`; the rule `no-global-write` reads each file's syntax tree, has no budget and plants its own violations on every run (ADR-QD-245) |
 | `Effect.either` / `effect/Either` | `Effect.result` + `Result.isSuccess/isFailure` |
 | `switch (x._tag)` | `Match.tagsExhaustive` — see §5a |
 | `as`, `as any`, `!`, `any` | fix the type |
+| an export (a copy, a file, a generated test, an MCP answer) built from a `Question` or from a record no sink projected | `redactRecord(redaction, record)`: an export reads only projected records (ADR-QD-235) |
 
 Sync CPU-only calls still get wrapped: `yield* Effect.sync(() => …)`.
 
@@ -513,7 +518,7 @@ and a new row is a reviewed edit to both together.
 | `packages/core/test/PortSpan.test.ts` | 9 | The port-span golden for the span struct: the shared subject id key |
 | `packages/core/test/Predicate.test.ts` | 3 | The port-span golden for a translation: the shared subject id key |
 | `packages/devtools/test/model/PortCalls.test.ts` | 1 | It pins the shared subject id key on a port call |
-| `packages/devtools/test/model/Source.test.ts` | 2 | It pins that devtools' own log line carries no reason key |
+| `packages/devtools/test/model/StreamSource.test.ts` | 2 | It pins that devtools' own log line carries no reason key |
 | `packages/testing/test/CollectingTracer.test.ts` | 2 | An arbitrary attribute in a tracer test |
 
 **A negative type pin can fail, and each one is counted: `NOT_CALLABLE_PIN_BUDGET`**
@@ -581,7 +586,10 @@ an API.
 | `packages/core/test/UntrustedDecode.tst.ts` | 9 | 0 | `untrustedDecoder`: plain return |
 | `packages/core/test/WalkEnvironment.tst.ts` | 2 | 0 | `admit`: plain return |
 | `packages/devtools/test/model/Diagnostics.tst.ts` | 3 | 0 | `runDiagnostics` returns an `Effect`: refused through `Params<…>` |
+| `packages/devtools/test/model/ExportTest.tst.ts` | 2 | 0 | `exportTest` returns an `Effect`: refused through `Params<…>`, a `Question` and a `SimulationQuestion` |
 | `packages/devtools/test/model/Gates.tst.ts` | 2 | 0 | `RegistryRead.Failed`, `joinQuestions`: plain return |
+| `packages/devtools/test/server/DevtoolsServer.tst.ts` | 7 | 0 | `devtoolsServer`: plain return |
+| `packages/devtools/test/surface.tst.ts` | 1 | 0 | `rawRecordJson` refuses a `Question`: plain return (INV-QD-487) |
 | `packages/effect-ui/test/Asking.tst.ts` | 4 | 0 | `decision`, `decisions`, `Component.define` with their entries: plain return |
 | `packages/effect-ui/test/Gates.tst.ts` | 2 | 0 | `Can` requires `allowed`, `Cannot` requires `denied`: plain return |
 | `packages/effect-ui/test/Reading.tst.ts` | 1 | 0 | `gate` requires `allowed`: plain return |
@@ -646,6 +654,60 @@ reviewed edit to the budget and this table together.
 | ------------------ | ----- | --- |
 | `packages/react/src/DeveloperSignals.ts` | 1 | `warnedInstrumentedInProduction`: the production-instrumentation line is printed once per process however many providers mount, and an atom set or a provider is narrower than a process (ADR-QD-184). |
 
+**A policy or trace walk in the devtools packages is counted: `POLICY_WALK_BUDGET`**
+(ADR-QD-246). Devtools explains and simulates, and a verdict comes only from core's
+`evaluate` through `simulate`, so a module of `@qadi/devtools`, `@qadi/devtools-ui` or `@qadi/cli` that
+walks policy tags or trace tags could become a second evaluator (ADR-QD-004). In
+`packages/devtools/src`, `packages/devtools-ui/src` and `packages/cli/src` (which has no row, §13c), every identifier `foldPolicyCases`,
+`PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` and `childrenOf` is counted per
+file, and so is a string-literal element index that spells one (`core["childrenOf"]`), read from
+the syntax tree (`scripts/lib/policy-walk-scan.mjs`, through `typescript`'s own parse), so a
+comment, a doc comment or any other string names nothing, and allowed only in the
+files below, checked in both directions (`[policy-walk]`): a name in any other file fails,
+and so does a count silently moving. The declarations each count belongs to are checked to
+exist (`[policy-walk-names]`), this table is checked against the budget
+(`[policy-walk-table]`), and every run plants one violation per name, one in a `.tsx`
+file under the dock and one under `packages/cli/src`, into a scratch copy and requires the reading to count each
+(`[policy-walk-self-check]`). Not read: a `Match.tags*` over a policy-typed value, and a
+comparison of a `_tag` with a policy tag written as a string (`policy._tag === "AllOf"` with
+`policy.policies`), which both need type information the scan does not have, because a trace or
+an inspected node shares some of those words; the `whyNot` agreement member checks the results
+of a walk instead. A new row is a reviewed edit to the budget and this table together.
+
+| Policy walk | Count | Why |
+| ----------- | ----- | --- |
+| `packages/devtools/src/model/Remedies.ts` | 4 | Enumerating the candidate requirements of a policy: `requirementCases` (the `PolicyCases` annotation) and `requirementsOf` (the `foldPolicyCases` call), each with its import. Every verdict comes from `simulate`. |
+| `packages/devtools/src/model/WhyNot.ts` | 2 | Addressing the sub-policy at a branch's path: `subPolicyAt` (the `childrenOf` call, with its import), so evaluate-all runs exactly that part through `simulate`. Every verdict comes from `simulate`. |
+
+**An example's e2e waits on named states, and its one absence window is counted:
+`E2E_QUIET_BUDGET`** (ADR-QD-251). `networkidle` never settles while the dock holds its decision
+stream open, a fixed sleep passes or fails by the host's load, and a retry turns a flaky claim into a
+passing one. So a spec under an `examples/*/e2e/` directory waits only on the named states its
+example's `e2e/support/Waits.ts` exports, or on a web-first `expect`, and an absence ("nothing is
+fetched after a refusal") is that file's one `quietFor(page, millis, reason)`, which records its
+reason on the test. The rule `e2e-waits` in `scripts/check-house-style.mjs` reads every e2e file and
+every `examples/*/playwright*.config.ts` from its syntax tree (`scripts/lib/e2e-waits-scan.mjs`,
+through `typescript`'s own parse), so a comment names nothing: it refuses `networkidle` in any string
+or template part, a `waitForTimeout` outside a function bound to `quietFor`, a `setTimeout` or
+`setInterval` there too (an identifier, an import of one, or a member of `globalThis`, `window`, `self`
+or `global`, as a page script's sleep is; Playwright's `test.setTimeout` sets a test's deadline and
+`page.clock` moves the page's time, so neither is read, and a deadline that ends a wait early is
+`AbortSignal.timeout`), a `retries` whose value
+is not the numeric literal `0`, and any `retries` set per project or through
+`test.describe.configure` (`[e2e-waits]`). The `waitForTimeout`s and timers inside `quietFor` are counted per
+file and allowed only in the files below, checked in both directions; each row's `quietFor` is
+checked to be declared (`[e2e-waits-names]`), this table is checked against the budget
+(`[e2e-waits-table]`), and every run plants one violation of each form, and five controls, into a
+scratch copy and requires each answered (`[e2e-waits-self-check]`). There is no allowance by page or
+by spec. It is the one house-style rule that reads `examples/*`. A new row is a reviewed edit to the
+budget and this table together.
+
+| E2E quiet window | Count | Why |
+| ---------------- | ----- | --- |
+| `examples/plain-page/e2e/support/Waits.ts` | 1 | `quietFor`: the windows in which the plain page may fetch or draw nothing. |
+| `examples/effect-ui-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the newsroom's absence windows, and the window `decideQuiet` waits through after the last `/__decide` request ends. |
+| `examples/nextjs-newsroom/e2e/support/Waits.ts` | 1 | `quietFor`: the windows after a refusal in which the Next.js newsroom fetches nothing. |
+
 **The audit codec's record of the rows it made has one writer and one reader:
 `AUDIT_ROW_RECORD_BUDGET`** (ADR-QD-207). A row is a value only its codec makes
 (ADR-QD-190), and a store client returns rows as `any`, so the codec records each row it
@@ -697,6 +759,21 @@ tests build it directly. A new row is a reviewed edit to the budget and this tab
 | ------------------ | ----- | --- |
 | `packages/audit/src/CircuitBreaker.ts` | 1 | The constructor's declaration, `makeCircuitBreaker`. |
 | `packages/audit/src/GuardedStoreCall.ts` | 3 | The constructor's import and its one call, and the one `Effect.timeoutOrElse` that bounds a store call by the deadline the breaker's probe bound is made of. |
+
+**A record reaches a sink through one function: `SINK_DELIVER_BUDGET`**
+(ADR-QD-235, INV-QD-467). A sink declares the `Redaction` its audience may see, and
+`deliverRecord` (`SinkEmit.ts`) is the one place that projects a record by it before it hands the
+record to the sink's `record`; `sinkEmitter` and `decisionSinkAll`, per member, both go through it.
+A second `.record(` call is a second delivery path that skips the projection, so a sink would see
+what its audience may not. In `packages/*/src`, every `.record(` token (a call of a method named
+`record`, on any value) is counted per file and allowed only in the files below, checked in both
+directions (`[sink-deliver-once]`): a call anywhere else fails, and so does a count silently
+moving. Test scope is exempt, because a test calls a sink's `record` on purpose to pin what it does
+with a record. A new row is a reviewed edit to the budget and this table together.
+
+| Delivery call | Count | Why |
+| ------------- | ----- | --- |
+| `packages/core/src/SinkEmit.ts` | 1 | `deliverRecord`'s one `shape.record(projected)`, the only call that hands a sink a record. |
 
 ## 7. Schema
 
@@ -810,8 +887,8 @@ type { … } from`): at most one value group and then at most one type group per
 module, no inline `type` inside a value group, the groups in module-path order and
 the names inside each group in name order, both case-sensitive ASCII, and nothing
 else in the file. `@qadi/core`, `@qadi/react`, `@qadi/audit`, `@qadi/effect-ui` and
-`@qadi/devtools` (its two barrels) are those (ARCH-40, ADR-QD-047, ADR-QD-204,
-ADR-QD-230). The `named-barrel`
+`@qadi/devtools` (its three barrels: the root, `./react` and `./server`) and `@qadi/devtools-ui` (its root and its two subpath barrels) are those
+(ARCH-40, ADR-QD-047, ADR-QD-204, ADR-QD-230, ADR-QD-242). The `named-barrel`
 house-style rule reads each through TypeScript's parse and refuses there an `export
 *`, any statement that is not such a group (a declaration, an import, an `export { …
 }` with no `from`), a group whose module is outside the package's own `src/`, a
@@ -825,11 +902,11 @@ of `@qadi/promise` and the two predicate packages are their implementation, not 
 barrel. Adding a public name is a line in the package root (a barrel line, or the
 export itself where the root is the implementation) and a row in `spec/overview.md`,
 which gate 13 (`check-api-surface.mjs`) reads. A value name is a third edit in the
-five packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
-`@qadi/devtools`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
+six packages that have a `test/surface.test.ts` (`@qadi/audit`, `@qadi/core`,
+`@qadi/devtools`, `@qadi/devtools-ui`, `@qadi/effect-ui`, `@qadi/react`): a line in its value list, which catches a value
 turned type-only. A type name has no line there, because a type is not a runtime
 key; it gets a line in a type pin only where one names the package's types
-(`@qadi/devtools`' `test/surface.tst.ts`). Shared scaffolding stays **out** of
+(`@qadi/devtools`' and `@qadi/devtools-ui`'s `test/surface.tst.ts`). Shared scaffolding stays **out** of
 the barrel — exporting internal helpers leaks generic names into the flat
 namespace. Re-export internal types explicitly where `.d.ts` emission needs to
 name them (TS2883).
@@ -840,10 +917,13 @@ points" table names, each with a reason. There is no `./*` wildcard, so a module
 kept out of the barrel is package-private and free to change, and so is a
 part-public module's every other name, by the same rule. Gate 13
 (`check-api-surface.mjs`, `ENTRY`) checks the manifest and gate 14
-(`check-package-install.mjs`, check 3b) checks the packed artifact. The only
-non-root entry point is `@qadi/devtools/react`; adding one is an edit to that
-table. A module another package needs is exported from the barrel instead.
+(`check-package-install.mjs`, check 3b) checks the packed artifact. The non-root entry
+points are `@qadi/devtools/react`, the server preset's `@qadi/devtools/server` (ADR-QD-245) and the island's two wrapper subpaths, `@qadi/devtools-ui/react` and
+`@qadi/devtools-ui/effect-ui`, each separate so a host that renders with the other framework, or with neither, never
+loads the one it does not use (ADR-QD-242); adding one is an edit to that table. A module another package needs is exported from the barrel instead.
 `packages/core/src/SignatureMatch.ts` is a leaf that imports only types from `Policy.ts` and `Signature.ts`, because the verdict row it holds is read by the signature span and by `LEAF_VERDICTS` and a port module may not be a dependency of it; the `signature-row-leaf` rule in `scripts/check-house-style.mjs` holds the import list, which `pnpm circular` alone does not (ADR-QD-210).
+
+`packages/core/src/GateRegistry.ts` is a leaf too, the gate registry contract every binding registers into (ADR-QD-239): it imports only `effect/*` namespaces, `GateState.ts`, `PolicyCatalog.ts`, `PortKey.ts` and the types of `Policy.ts` and `Resource.ts`, each as a single-line import, and no core module but the barrel imports it; the `gate-registry-leaf` rule in `scripts/check-house-style.mjs` holds both, which `pnpm circular` alone does not.
 
 ## 10. Tests
 
@@ -952,6 +1032,9 @@ state-management layer of its own. The rules that keep it that way:
 | `packages/react/src/HydrationEvent.ts` | 3 | The three emitters' declarations, one per side. |
 | `packages/react/src/SeededQuestion.ts` | 2 | The re-check's import of its emitter and its one call. |
 
+- **The provider's feed has a non-throwing read.** `useProvidedDevtoolsFeed` answers the enclosing provider's feed (with its subject key) or
+  `undefined` outside one, so a component that may render with or without a provider (`QadiDevtools`) reads it without a try block, and
+  `useDevtoolsFeed` stays the one that requires the provider (ADR-QD-245).
 - **Atoms are keyed structurally.** The atom set's question book
   (`QuestionBook.ts`, a `MutableHashMap`, which compares with `Equal.equals` as
   `Atom.family` does) holds each question's handle strongly while it is tracked,
@@ -964,10 +1047,14 @@ state-management layer of its own. The rules that keep it that way:
   nothing — caching, sharing and invalidation are properties of the atoms, and
   proving them through components only makes the test slower and vaguer.
 - **A guard may record that it exists, what it renders now, and where — never
-  a retained verdict** (ADR-QD-053). Each atom set's `gates` registry
-  (`makeGateRegistry`, ADR-QD-080) is what a guard writes to from an effect,
-  through a handle only `@qadi/react` can reach — carrying its policy, its
-  resource, its current render state, and a ref React filled in. One rebindable
+  a retained verdict** (ADR-QD-053). Each atom set's `gates` registry is what a
+  guard writes to from an effect. The registry contract, its store and its writer
+  slot are `@qadi/core`'s (`makeGateRegistry`, `gateWriterFor`, ADR-QD-239, which
+  reverses ADR-QD-080's package-private writer): a guard reaches the writer
+  through `gateWriterFor(registry)` alone, carrying its policy as a
+  `GatePolicy.Body`, its resource, its current render state, and a ref React
+  filled in, and `@qadi/effect-ui` writes the same registry with a
+  `GatePolicy.Ref`. The dock joins both by `gateKeyOf`. One rebindable
   module-scope name is left in this package, and it is counted: the latch in
   `DeveloperSignals.ts` that prints the production-instrumentation line once per
   process however many providers mount (ADR-QD-184, `MODULE_STATE_BUDGET` in §6).
@@ -982,15 +1069,25 @@ state-management layer of its own. The rules that keep it that way:
   This section previously read as forbidding it, and `@qadi/devtools`'s React
   panel said so on screen: *"an instance registry would breach AGENTS.md §13
   twice over."* It would not, and the two rules it was said to breach are both
-  still intact. Decisions are still not in React state, and the React glue in
-  `QadiProvider.tsx` is `@effect/atom-react`'s `useAtomValue` (CCR-QD-150), not
-  a hand-rolled subscription of its own — `makeGateRegistry` exposes its own,
-  separate `subscribe`/`instances` pair for exactly the instance-registry
-  purpose this bullet describes.
+  still intact. Decisions are still not in React state, and the React glue that
+  reads a decision is `@effect/atom-react`'s `useAtomValue` (CCR-QD-150). The package
+  does subscribe to external stores with `useSyncExternalStore`, and says so plainly:
+  `QadiProvider.tsx` reads the sandbox slot (the override it holds), `useGate.ts`'s
+  `useRegistryValue` reads one atom of the override's own registry (which `useAtomValue`
+  cannot, because it reads the context's), and `useGateInstances` reads core's gate
+  registry, whose `makeGateRegistry` exposes its own separate `subscribe`/`instances`
+  pair for exactly the instance-registry purpose this bullet describes. Each is a read
+  of a store that holds no verdict of its own; a decision stays in an atom.
 
   The wording this bullet once had, and two corrections to it: `spec/process/house-rules-evidence.md` §5.
   The sentence it once had about module-scope state, and why it changed:
   `spec/process/house-rules-evidence.md` §7.
+- **The sandbox seam is development-only, and it is not React state for decisions.** `QadiProvider` resolves `#sandbox` (the package
+  `imports` condition, `SandboxSeam.ts`) to a live slot under `development` and to an empty one under every other condition, and under
+  `development` hands the island `ProvidedDevtoolsFeed.sandbox`, a seam `{ enter, leave, active, yourself, subscribe, reask }` over an
+  override atom set in its **own** `AtomRegistry`: the sandbox's verdicts are held there, so no seed of the real user can be read for
+  the sandbox subject and nothing is written to the host's subject atom or registry (ADR-QD-248, INV-QD-502, INV-QD-503). The seam
+  carries no `owns`, because the override keys nothing. The `sandbox-dev-only` house-style rule holds every reach of the live module.
 - **Instrumentation is opt-in, and off means absent.** `QadiProvider`'s
   `instrument` defaults to `false`, and with it off no guard registers and no
   marker element is rendered — not a wrapper that does nothing, no wrapper. A
@@ -998,14 +1095,35 @@ state-management layer of its own. The rules that keep it that way:
   assertion that keeps this honest is that the React suite's existing tests pass
   untouched.
 - **`@qadi/react` calls no DOM API.** It renders a `display: contents` span and
-  holds the ref React fills in; every DOM call lives in `@qadi/devtools`, split
-  three ways rather than one. `react/Lens.ts` is a set of pure DOM operations —
-  measuring, drawing and hit-testing — that a test can drive without
-  rendering. `useLens.ts` wires `document`'s pointer/click/keydown listeners
-  for the pick gesture, each inside an effect so a server-rendered host never
-  reaches them. `QuestionsPanel.tsx` makes one `scrollIntoView` call, from a
-  ref, to bring a picked row into view.
-- **The gate write side imports nothing from React.** `GateWriter.ts` is the React-free leaf below the atom set and imports nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140).
+  holds the ref React fills in; every DOM call lives in `@qadi/devtools-ui`
+  (the dock moved there from `@qadi/devtools`, whose `@qadi/devtools/react`
+  now holds only the hooks over the feeds), split three ways rather than one.
+  `lens/Geometry.ts` is a set of pure DOM operations — measuring and hit-testing
+  through open shadow roots — and `lens/Overlay.ts` draws, each of which a test
+  can drive without rendering and neither of which imports a framework.
+  `lens/Driver.ts` wires `document`'s pointer/click/keydown listeners for the
+  pick gesture, inside the mount's scope so an unmounted island leaves none
+  behind and a server-rendered host never reaches them. `dock/panels/QuestionsPanel.tsx`
+  makes one `scrollIntoView` call, from a ref, to bring a picked row into view, `dock/Shell.tsx`
+  makes the second, on a tab's focus, to bring the focused tab into the tablist's view, and
+  `dock/panels/Inspector.tsx` makes the third, on a sub-tab's focus, to bring the focused sub-tab into the sub-tablist's
+  view, `dock/panels/MatrixGrid.tsx` makes the fourth, from a ref, to bring the roving cell into the grid's own scroll box
+  on a key that moves it, `dock/panels/SubjectCard.tsx`'s `useInputInView` makes the fifth, from a ref, to bring a chip
+  editor's focused input back into its scroller's view after a chip wrapped its row (the Access form's chips and the subject
+  card both use it, BEH-QD-1078), `dock/panels/PolicyExplorer.tsx` makes the sixth, on the `Policy JSON` textbox's focus, to
+  bring the whole box into the explorer's view where Chromium reveals only its caret, and `dock/panels/SandboxPanel.tsx` makes
+  the seventh, from a ref, to bring a pressed `Yourself` or `Another subject` back into view after the press drew a line above it,
+  and the eighth, from a ref, to bring the started sandbox's heading row into view as its heading takes focus, so `Reset sandbox`
+  beside the shorter heading is not left under the panel's edge;
+  all eight are `block: "nearest"` (the last seven with `inline: "nearest"` too), and a test of each tab's call pins it (§13b states what the island's other
+  directories may reach).
+  `dock/panels/RawJsonPanel.tsx` makes one Selection API call, `globalThis.getSelection()?.selectAllChildren(pre)`,
+  so "Select JSON" selects the text it shows where the Clipboard API is refused, and `dock/panels/TestExportPanel.tsx`
+  makes the second, `globalThis.getSelection()?.selectAllChildren(node)`, so "Select test" does the same for an exported
+  test, and `dock/panels/Inspector.tsx` the third, so "Select trace id" does it for the trace id the chip copies (BEH-QD-1073). `src/Clipboard.ts` is the one clipboard write, `navigator.clipboard.writeText` inside `Effect.tryPromise`,
+  answering `Copied`, `Unavailable` or `Refused` and called from a click handler only (BEH-QD-990, ADR-QD-246): the raw
+  record's copy, the export's `copyText` and the trace chip's copy all go through it (BEH-QD-1003, ADR-QD-247, BEH-QD-1073).
+- **The gate write side imports nothing from React.** Core's `GateRegistry.ts`, the contract and store every binding registers into, react's `GateWriter.ts`, the React-free leaf below the atom set, and effect-ui's `GateRegistration.ts`, the one module a mounted `Can` or `Cannot` registers through (§13a), import nothing from `react`, `react-dom` or `@effect/atom-react` (`react-free-write-side`, ADR-QD-140, ADR-QD-239, ADR-QD-240).
 
 ## 13a. Effect UI
 
@@ -1015,7 +1133,7 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
 
 - **Imports are a closed set, enforced.** In `packages/effect-ui/src`: `effect/<Module>` outside `effect/ui`, plus exactly `effect/ui`
   and `effect/ui/testing`, imported by name (§1). Never `effect/ui/html*`, `effect/ui/kit*`, `effect/ui/internal*` or a deep
-  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,http,react,testing}/src` import no `effect/ui*` at all. Tests import
+  `effect/ui/<Module>` path, and never `runSync`. `packages/{core,devtools,http,react,testing}/src` import no `effect/ui*` at all. Tests import
   the same set, with one allowance: tests in `packages/effect-ui/test/hydration/`, and only there, may import `effect/ui/html` and
   `effect/ui/html/testing` (the one public way to drive a server-render adoption) and run under a DOM environment. The house-style
   rule is `effect-ui-imports`.
@@ -1032,8 +1150,234 @@ Enforcement stays `addGuardedRoute` and `guardApi`, which re-evaluate on server-
   recorded in `spec/behaviors/35-effect-ui.md`'s "Prototype outcomes" table.
 - **`Query.Service` and `Command.Service` are Effect UI's own constructors.** §2's `Context.Service` shape does not apply to them,
   and their layers are top-level constants (§3), never `static layer`.
+- **A gate registers only through `decisionLayer({ gates })`, only on the client, and only through `GateRegistration.ts`.** Absent the option, with a registry that has no writer (`gateWriterFor`) or under the server role, the registration service is absent and no gate registers; a gate reads it with `Effect.serviceOption`, and its registered state is read through the same `readKeyed` its render uses (ADR-QD-240).
+- **The sandbox seam is reached only through `sandboxSeamOf(gates)`, and only under `development`.** `SandboxReach.ts` is the one module
+  that names `#sandbox`, which resolves to `SandboxSeamLive.ts` under `development` and to `SandboxSeamOff.ts` (every command refused,
+  no slot) elsewhere; `decisionLayer({ gates })` in a client role registers the seam for its registry in a module-scope `const`
+  `WeakMap` keyed by the registry, so no module holds state of its own (§6's `MODULE_STATE_BUDGET` is untouched). Entering a sandbox
+  mints a per-activation HMAC subject key (`SecureRandom`, `@stability unstable` at effect 4.2.0), puts an override service in front of the
+  fetcher and never calls `SetSubject`, so the host's real subject and its server round trips are untouched: `QadiSubject` stays the page's real subject for the whole sandbox, and only the binding's own entries read the sandbox's key, through `qadiAsking` (`qadiReads` lists both; the readers take `qadiAsking`). The seam is the React one
+  plus `owns(key)`, whether the seam minted that key for any override in its layer's life; `yourself` answers `KeyOnly` for a page that knows its subject by key only,
+  and `enter` fails with `SandboxKeyUnavailable` when no key can be minted, a development page over plain `http` on a LAN address included, since the mint needs Web Crypto's secure context (ADR-QD-248, BEH-QD-1034, BEH-QD-1035, INV-QD-503).
+- **Hydration is counted in one module.** `HydrationCounts.ts` is the only file in `packages/effect-ui/src` that names one of core's five
+  hydration counters, and it writes them off-fiber into the default registry, where `@qadi/devtools`' `hydrationActivity` reads
+  (ADR-QD-052, ADR-QD-240). A refused page state is a hydration drop through `PageState.ts`'s one closed `dropReasonOf` table, so a
+  new refusal is a compile error there and none goes uncounted. The house-style rule is `effect-ui-hydration-counts`, which plants
+  its own violations on every run.
 - **Never run the suite under `NODE_ENV=production`.** `effect/ui`'s `#ui/dev` condition turns its development checks off, and the
   suite's refusals depend on them.
+
+## 13b. Devtools island
+
+**`@qadi/devtools-ui` is the devtools dock as one mount into an open shadow root; it holds the dock's rendering and decides nothing.**
+The headless model stays `@qadi/devtools`, whose `@qadi/devtools/react` holds the hooks only, and the dock is not enforcement: the
+stream it reads is guarded where it is served (ADR-QD-242, BEH-QD-933 to BEH-QD-958, INV-QD-476 to INV-QD-480). The section is lettered
+like §13a, so no later section renumbers.
+
+- **Imports are a closed set, enforced, one row per directory.** In `packages/devtools-ui/src`: `state/` and `lens/` reach neither
+  `react*` nor `effect/ui*`; `banner/`, the sandbox banner's host, and `sandbox/`, the sandbox controller, are held to the same set as `state/` (no `react*`, no `effect/ui*`, and `sandbox/` not `@qadi/effect-ui` either, so what it holds is the same under either binding, ADR-QD-248); `joins/`, the caused-by join and the trace chip's live and off builds, is held to the same set too (no `react*`, no `effect/ui*`), so the join is the same under either binding (ADR-QD-249); `react/` reaches `react` and `@qadi/react` only; `effect-ui/` reaches `effect/ui`, imported by name (§1), and `effect/ui/html`, imported as a namespace (the time-travel layer's one reach, ADR-QD-246; `effect/ui/html/testing` and every other `effect/ui/*` path stay refused there), the `@qadi/effect-ui` root and nothing else of that package (an optional peer, ADR-QD-248), and no React; and
+  every other file reaches neither. `dock/`, the renderer, is the one other row: `react` and `react-dom/client` and nothing else of
+  either package (no `react-dom/server`, no `react-dom` itself, no `react/jsx-runtime` written by hand), and no `effect/ui*`. Three test
+  directories have a row of their own, because a test of a wrapper drives its framework: `test/react/` reaches `react`,
+  `react-dom/client`, `@testing-library/react` and `@qadi/react` and nothing else of either package, `test/effect-ui/` the four `effect/ui` modules a test may name (`effect/ui`, `effect/ui/testing`,
+  `effect/ui/html`, `effect/ui/html/testing`) and no React, and `test/host-kinds/`, the one test that renders every host kind, the union
+  of both. Every other test directory is held to the row of its source directory and gains nothing: a test of `state/` or `lens/` reaches
+  neither React, `effect/ui*` nor `@testing-library/*`, and no test outside `test/effect-ui/` and `test/host-kinds/` reaches `effect/ui/testing`
+  or `effect/ui/html*`. A specifier that is not a string literal is refused in every row. The house-style rule is `devtools-ui-imports`, which
+  reads each file's syntax tree and plants its own violations on every run.
+- **The sandbox resolves through `#sandbox`, to the live controller only under `development`.** `@qadi/devtools-ui`'s `imports` map binds
+  `#sandbox` as `#mount` and `#timeTravel` are: `SandboxLive.ts` under `development`, `SandboxOff.ts`, a controller that refuses every
+  command, under every other condition, so a production bundle holds no sandbox and the Sandbox tab shows one sentence and no control
+  (INV-QD-501, BEH-QD-1040). `@qadi/react` and `@qadi/effect-ui` bind the same condition for their seams. Four layers hold it: the
+  `sandbox-dev-only` rule (it reads every module reach of the three packages and plants its own violations on every run), gate 14
+  (`node scripts/check-package-install.mjs`, checks 3e, 3h, 3i and 3j) under both conditions, the build-output sentinel
+  (`scripts/check-bundle-sentinel.mjs`, which reads the Effect UI newsroom's server output too with `--server`, and the Next build's
+  `SandboxBundle.test.ts`), and the production browser specs. A sandbox is
+  development-only and is not enforcement: it decides nothing for the page's server, writes neither storage nor the host's subject
+  state, and a lane entry is never a page record (INV-QD-502). The run controller's `faults` is a closed `FaultArming`, `Armable` only
+  from `SandboxLive.ts` and `Refused` from `SandboxOff.ts`, so a production dock draws no fault control and arms nothing (INV-QD-501); the
+  headless `@qadi/devtools` `FaultsSession` has no build condition, as the sandbox model has none.
+- **The joins resolve through `#joins`, to the live joins only under `development`.** `@qadi/devtools-ui`'s `imports` map binds `#joins` as
+  `#sandbox` is bound: `joins/JoinsLive.ts` under `development` (and bun's), `joins/JoinsOff.ts`, joins marked off with no cause join and no
+  chip, under every other condition and for types, so a production bundle holds neither the trace chip nor the caused-by join and the
+  Inspector's trace id reads as plain text (INV-QD-516, BEH-QD-1073, BEH-QD-1074). `src/` reaches the live module only through `#joins`.
+  Four layers hold it: the `sandbox-dev-only` rule, which also refuses a reach of `JoinsLive` by any other path (a relative import, a dynamic
+  `import()`, a packed `lib/joins/JoinsLive.js`, another package's test) and plants each on every run; gate 14
+  (`node scripts/check-package-install.mjs`, check 3e for the `qadi-joins-live` marker in no static closure of the default conditions and
+  check 3m for `JoinsOff.js` alone under them and `JoinsLive.js` under `development`); the build-output sentinel
+  (`scripts/check-bundle-sentinel.mjs`, `qadi-joins-live` in no chunk and, with `--server`, in no `.js` file of the Effect UI newsroom's server output); and the production browser specs (nine Log columns, no `caused by`
+  line, no chip). The joins present and decide nothing (INV-QD-478): `causedBy` reads a record's trace id and stamp only, never by a time
+  window, and no state is blank or says `no cause`. Only the Effect UI time-travel recorder keeps the Command index the join reads, as one
+  more `MessageLog` in its fanout held at `COMMAND_INDEX_BOUND`, so a React host and a plain page draw the chip and no join. A sandbox lane
+  entry is never joined and shows no chip (INV-QD-502). The chip's one action copies the trace id through `src/Clipboard.ts` (§13) and
+  never claims to open Effect DevTools.
+- **A CLI-served dock names its upstreams on the strip, and the labels never reach the model.** `MountDevtoolsOptions.upstreams` (the
+  eighteenth option, at most `MAX_UPSTREAMS`, 16, validated by name like every other option) is held in a mount store that `configure`
+  rewrites and handed to `stripItems` through `StripInput.upstreams`, never to `modelInputsOf`: two or more labels draw the `upstreams`
+  item after `source`, muted, in `cliText.upstreamsStrip`'s words with `cliText.upstreamsDescription` as its hidden description mirrored in
+  `title`, and none or one draws nothing, so a host page's strip is unchanged (BEH-QD-1059, ADR-QD-249). `qadi devtools` passes the
+  labels from its configuration route; the CLI cannot import `@qadi/devtools-ui`, so `packages/cli/test/Bounds.test.ts` reads this
+  package's `MAX_UPSTREAMS` from its source and holds the CLI's own equal to it.
+- **The sandbox banner is one host on `body`, outside the dock's root, and the dock yields to it.** `banner/BannerHost.ts` draws the
+  region `Devtools sandbox` (`popover="manual"`, `showPopover`) and writes its height as the custom property `--qd-banner-block`
+  through the CSSOM; the dock's and the overlay's hosts read it, so the dock never sits under the banner in any placement, and its
+  four rules carry `!important` so a host's own style cannot hide it (BEH-QD-1038). Every end of the sandbox takes the banner and the
+  property down. A rule that hides `<html>` or `<body>` is the stated limit.
+- **Time travel resolves through `#timeTravel`, to the real layer only under `development`, and is Effect UI only.** `devtoolsTimeTravel`
+  (`@qadi/devtools-ui/effect-ui`, ADR-QD-246) is bound by the package `imports` condition `#timeTravel` as the mount is bound by `#mount`:
+  `TimeTravelLive.ts` under `development` (and bun's), `TimeTravelOff.ts`, an empty layer of the same type, under every other condition, so a
+  production bundle holds no recorder (INV-QD-489). The page it pauses is the host's own: a React host gets no pause. The layer
+  (`TimeTravelLive.ts`) is the one module of `src/effect-ui/` that imports a value from `effect/ui/html`; `Recorded.ts` takes only its
+  types, and `src/dock/` and the framework-free `PagePause.ts` never import it.
+- **The renderer is React, as the spike's verdict chose.** The verdict is recorded in ADR-QD-242, and `src/dock/` is the only directory
+  that holds it: a second renderer replaces that directory and nothing else, which is why `state/` and `lens/` import no framework.
+- **Styling lives in the shadow root and goes through the CSSOM.** The island's CSS is one constant text adopted into each root (or put in
+  one `<style>` carrying the host's nonce, never in the text), and every dynamic geometry is a custom property written with
+  `style.setProperty`. No `setAttribute("style", …)`, no `cssText`, no `style="…"` in markup the island builds, so a page served under
+  `style-src 'self'` renders it styled (INV-QD-477). No house-style rule scans for this; the stylesheet tests and the plain-page
+  example's policy check hold it, and a review.
+- **No HTML sink and no `runSync` in the renderer.** `src/dock/` writes no `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+  `dangerouslySetInnerHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`, `srcdoc` or `createContextualFragment`, calls no `document.write` or
+  `document.writeln`, and calls none of the `runSync` family (`runSync`, `runSyncExit`, `runSyncWith`, `runSyncExitWith`); every string
+  reaches the DOM as a text node. The HTML names are read as identifiers and as strings used as an element index, an object-literal key or
+  the property-name argument of `Reflect.*`, `defineProperty` and `setAttribute`. The house-style rule is `devtools-ui-renderer`, read from
+  the syntax tree, with a planted violation for each token and form on every run. Not read: an alias of a sink, and a key built at run time.
+- **A dock or state file writes no English word.** Every `.ts` and `.tsx` file under `packages/devtools-ui/src/dock/` (the rule `dock-panel-words` walks the directory, so a new file is judged the day it is written and there is no list to join) writes no ASCII letter in JSX text, in a string or template that is a JSX child, or in the string value of `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label` or a component's `group`, `all`, `heading` or `idLabel`; holds no module-level `const` that is directly a string of letters only; and holds no string anywhere that reads as a sentence or a label of several words (two or more whitespace-separated parts, one of them only letters with the punctuation of prose, `Outcome not yet reported.`, `not keyable`; a class list, an id, a selector, a dotted name and an Effect duration input such as `3 seconds` are not that). Every `.ts` file under `src/state/`, which has no JSX, is read by the last form alone (the rule `state-words`). Every word is `@qadi/devtools`' (`dockText`, whose `panels` group holds the shell's, the Log's, the Inspector's and the other panels' words, whose `views` group holds what `state/` used to compose, and the `*Text` modules, which the CLI and an MCP server read too) and the file paints it as a text node. The reading takes the right operand of `&&` and either operand of `||`, `??` and `+`, and never a comparison, so `tab === "log" && <Panel />` is not a word, and it skips a string in a type position. It is read from the syntax tree, with a planted violation for each form and an accepted control each on every run, and a walk that does not reach `Shell.tsx`, `Log.tsx`, `Popover.tsx`, `ServicesPanel.tsx` or `PolicyExplorer.tsx` fails (`[dock-panel-words-walk]`) (ADR-QD-248). **What it cannot read, and what holds it:** a one-word label held anywhere but a module-level `const` or one of the attributes above is, by its text, indistinguishable from a key, an id or a tag (`"Pin"`, `"nearest"`, `"Allowed"`), so a one-word label in a state module or inside a function is held by review, and so is a word passed in a prop whose name is not on the list. The state modules' one-word labels were moved by hand (the tab labels, the guard state words, the Why not buttons).
+- **The renderer decides nothing, and so does the mount.** A component in `src/dock/` paints what a function of `src/state/` or a public
+  name of `@qadi/devtools` answered and forwards commands: no counting, ranking, wording, key mapping or bound of its own (INV-QD-478).
+  `mountDevtools` is `mountIsland` bound to the renderer with no branch, and decides no authorization question (INV-QD-479); the host
+  decides whether to mount the dock at all. Which mount a host gets is the package's `#mount` import condition: the eager mount under
+  `development`, the on-demand mount under every other condition, which draws nothing until the diagnostics route answers an exact
+  200 and then loads the renderer by one string-literal `import()` (INV-QD-482). It reads the server's answer and decides nothing of
+  its own. No scan reads a component for a branch: that half is held by the mutation run over
+  `state/` and `lens/` (`stryker.devtools-ui.mjs`) and by review.
+- **The wrappers read their framework's own values and decide nothing.** `QadiDevtools` (`@qadi/devtools-ui/react`) and `devtoolsMount`
+  (`@qadi/devtools-ui/effect-ui`) each hand the host's options to the one mount and release it. `QadiDevtools` reads the enclosing
+  provider's feed, and `devtoolsMount` the questions from the gate registry and a catalog, under the host's explicit options (an
+  explicit option wins), and neither adds a branch that decides what the dock shows or whether it mounts. `test/host-kinds/HostKinds.test.tsx` shows a plain page, a
+  React render and an Effect UI element each leave one host through the same mount record, and reads each wrapper's imports so a stray
+  reach fails there first (BEH-QD-955, BEH-QD-956).
+- **The island owns two page-storage keys, and the mount chooses the backend.** The preferences key is `qadi:devtools-ui:preferences`
+  (`Preferences.ts`, per-origin `localStorage`) and the pins key is `qadi:devtools-ui:pins` (`PinStorage.ts`), beside it (ADR-QD-247). The
+  eager mount, the development one, keeps pins in `localStorage`, per origin, and the on-demand mount, the production-style one, keeps them
+  in `sessionStorage`, for the tab only; nothing reads an environment variable to choose. The pins' text is read at the mount and again
+  when another tab of the origin changes the key (the `storage` event, followed inside the mount's scope, which the tab that wrote never
+  hears, so two tabs converge on the list and neither writes over one it has not seen), and only through `@qadi/devtools`'
+  `decodeStoredPins` (§7a), a value that does not decode is never written over (INV-QD-490), and every access runs in `Effect.try`, so a
+  blocked or full store leaves the pins held in the mount.
+- **Roots are open, and an ARIA reference stays inside one.** The dock's and the lens overlay's shadow roots are created
+  `{ mode: "open" }`, and an `aria-controls`, `aria-labelledby`, `aria-describedby` or `aria-activedescendant` names an id in its own
+  root, minted per mount (INV-QD-476). No house-style rule reads the mode; the mount, overlay and popover tests do.
+- **A decision id is a link, never a verdict.** `GateInstance.decisionId` joins a guard to its log row and is never read to decide, reuse
+  or cache a decision (INV-QD-480, §13).
+- **The island's keyboard journeys and axe scans are merge-gate steps.** They run in the plain page's two Playwright projects and the
+  Effect UI newsroom's two, wait only on named states (`e2e-waits`, §6), and are part of definition-of-done steps 16
+  (`pnpm --filter @qadi/example-effect-ui check`) and 17 (`pnpm --filter @qadi/example-plain-page check`), so `pnpm check` runs them
+  and `pnpm bench` stays out of it (INV-QD-517, INV-QD-518, ADR-QD-251).
+  The two examples share no package, so each carries a copy of the axe helper (`e2e/support/Axe.ts`), and the judging in the two,
+  the text between their `qadi-axe-judge` marker lines (the accepted-row table, the measurements and the loop that decides an
+  incomplete result), must be byte-identical: the house-style rule `axe-judge-copies` (`node scripts/check-house-style.mjs`) fails
+  when they differ, and plants pairs that agree and pairs that do not (CCR-QD-628).
+
+## 13c. The CLI
+
+**`@qadi/cli` is an application whose source is runtime-neutral; the one bin is its one runtime file, and it decides nothing an evaluator decides.**
+It reads a Qadi server's decisions from a terminal, a local dock or an agent (ADR-QD-249, ADR-QD-250, BEH-QD-1043 to BEH-QD-1072,
+INV-QD-506, INV-QD-511). The section is lettered like §13a and §13b, so no later section renumbers.
+
+- **An application, not a library.** One bin, `qadi`, and an `exports` map of `./package.json` only, so there is no import surface to
+  keep stable. `effect` is a `~4.2.0` regular dependency here and not the `catalog:peer` range every public library of this repository
+  declares (§16): a global `npx` install has no host to supply it, and `effect/cli` is `@stability unstable`, so the version
+  the CLI was built against is the version it runs (ADR-QD-250). `@effect/platform-node` is a dependency imported by subpath only.
+- **Imports are a closed set, enforced, one row per directory.** In `packages/cli`: `src/` reaches `effect/<Module>` namespaces (never
+  `effect/ui*`), `@qadi/core`, `@qadi/http` and `@qadi/devtools` by their roots, and relative `.ts` paths inside `src/`, and nothing
+  else, so no Node built-in and no platform runtime can enter the code a test drives without a process. `bin/` reaches
+  `@effect/platform-node/<Subpath>` (never the root barrel, which loads every runtime), `effect/*` namespaces, relative paths into `src/`,
+  and a `node:*` module only in a file `CLI_BIN_BUDGET` counts. `island/`, the browser entry of the page `qadi devtools` serves (below),
+  reaches `effect/*` namespaces (never `effect/ui*`), `@qadi/core`, `@qadi/devtools` and `@qadi/devtools-ui` by their roots and no path
+  under them (so no development-only subpath, no `react*`, no `node:*`), relative `.ts` paths inside `island/`, and one file of `src/`,
+  `IslandContract.ts`, the session header's name and the configuration body the proxy and the page both read, so each has one definition;
+  `vite` is reached by `island/vite.config.ts` alone. `test/` reaches what `src/`, `bin/` and `island/`
+  do, plus `@effect/vitest`, `vitest`, `fast-check` (the sentinel arbitraries every MCP tool test reuses, ADR-QD-249), `tstyche` in a `.tst.ts` file only (the type pin of a closed union, `McpSource.tst.ts`) and `node:*` for spawning the bin, and `@qadi/devtools/server`, the one Qadi subpath, because the
+  fixture upstream serves a real `devtoolsServer` (`CLI_TEST_QADI_SUBPATHS`). A specifier that is not a string literal is refused in every
+  row, and `react*` is reached from none. The house-style rule is `cli-imports`, read from each file's syntax tree, which plants a violation
+  for each row and form on every run and fails when its walk of `src/` finds no file or its scan cannot run. `no-node-builtin-import`
+  and every other rule's allowlist are not widened to admit the CLI: its `src/` is inside their scope, and the bin is outside it.
+- **The served page is a production build of the island, shipped in `files`.** `packages/cli/island/` is the page's entry
+  (`index.html`, `main.ts`, `Session.ts`), outside `src/` and `bin/` because it is browser code, with its own
+  `tsconfig.json` (the DOM lib), a project in the root `tsconfig.json` graph, so `pnpm typecheck` checks it with the packages it reads (it emits declarations only, into an ignored directory). `pnpm --filter @qadi/cli build:island` builds it
+  with Vite `8.1.5`, the examples' pin, under Vite's default production condition, into `packages/cli/island-dist/`, and the root `build`
+  runs it after `tsc -b tsconfig.build.json`, so `prepack` and gate 14 (`node scripts/check-package-install.mjs`, check 3l) see it. Under
+  that condition `@qadi/devtools-ui`'s `#mount` is the on-demand mount and `#sandbox` and `#timeTravel` are their off modules, so the
+  page holds no sandbox, no fault control and no recorder, and `build:island` ends by running `node scripts/check-bundle-sentinel.mjs island-dist`, which holds
+  the renderer behind its dynamic import and refuses the sandbox's and the joins' live build markers (`qadi-sandbox-live`, `qadi-joins-live`).
+  The `cli` vitest project builds it too, in a `globalSetup` (`packages/cli/test/support/BuildIsland.ts`, `pnpm run build:island`): `pnpm check` runs `pnpm coverage` before the root `build`, so the served-page tests would otherwise read no page in a fresh checkout and a stale one elsewhere.
+  The page reads the session secret from the link's
+  fragment once, drops it with `history.replaceState`, keeps it in a closure and never in storage, and sends it as `x-qadi-session` on every
+  request; it names only files inside `island-dist/`, loads no script from another origin and builds nothing under `development`
+  (T-127-72, T-127-73, T-127-74). The on-demand mount is dormant until a chord or `open()`, and a served page has no chord to wait for, so
+  `island/main.ts` calls `open()` once after mounting.
+- **The bin's `node:*` reaches are counted: `CLI_BIN_BUDGET`.** A reach is counted per file, exactly, and checked in both
+  directions (`[cli-bin-budget]`), the name each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and this table is
+  checked against the budget (`[cli-bin-budget-table]`). Its one row is the dock's loopback listener: the bin provides `Listener`
+  (`src/Listener.ts`, a `host` of the literal `127.0.0.1` and a `layer(port)`) with `NodeHttpServer.layer(createServer, { host: "127.0.0.1", port })`,
+  so no host flag exists and `src/` opens no socket (ADR-QD-250, T-127-78). A new row is a reviewed edit to the budget and this table together.
+
+| Bin runtime reach | Count | Why |
+| ----------------- | ----- | --- |
+| `packages/cli/bin/qadi.ts` | 1 | `createServer` from `node:http`: every `NodeHttpServer` layer takes a server factory, and the loopback listener is the one runtime reach (ADR-QD-250). |
+
+- **The served dock reaches an upstream only through the proxy's closed table.** `packages/cli/src/devtools/Proxy.ts` answers `GET /u/<index>/<route>`
+  for exactly the `DevtoolsRoute` set, its `PROXY_ROUTES` indexed by that union (a new route is a compile error) with every path read from
+  `devtoolsPath`; `<index>` is a canonical decimal below the upstream count and the path as written must be the route's own, whole, so no
+  request names a URL, a path suffix or a redirect target. It forwards the page's `accept` and `last-event-id` and the configured headers
+  and returns `content-type` and `vary` under its own `cache-control: private, no-store` (`FORWARDED_REQUEST_HEADERS`,
+  `FORWARDED_RESPONSE_HEADERS`), follows nothing and never reads a body. The dock accepts at most `MAX_UPSTREAMS` labels (`mountDevtools` throws
+  past it), so `qadi devtools` refuses more urls at startup with `TooManyUpstreams`; the CLI cannot import `@qadi/devtools-ui`, so
+  `packages/cli/test/Bounds.test.ts` reads the dock's constant from its source and asserts `src/Bounds.ts` equals it.
+- **The CLI decides nothing an evaluator decides.** Every verdict is the server's, or `simulate`'s in the sealed environment over fixtures or a
+  record's snapshot. `POLICY_WALK_PREFIXES` (§6's policy-walk rule) names `packages/cli/src/` and the policy-walk table has no row for it, so a
+  module there that names `foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases` or `childrenOf` fails the gate
+  (`[policy-walk]`), as a second evaluator would be (ADR-QD-004, ADR-QD-246).
+- **A documented `qadi` command never puts a credential on argv, and the docs are held to the CLI's own refusal.** argv lands in shell
+  history and `ps`, so the CLI refuses a `--header` that names a credential (`CredentialOnArgv`, `CREDENTIAL_HEADERS` in `packages/cli/src/Credentials.ts`:
+  `authorization`, `proxy-authorization`, `cookie`, `x-api-key`, `x-auth-token`, compared trimmed and lowercased) and a URL with userinfo
+  (`CredentialInUrl`), and a credential comes from `QADI_TOKEN` or `QADI_HEADERS` (T-127-04). The house-style rule `credential-on-argv`
+  (`node scripts/check-house-style.mjs`, inside the existing `pnpm check` step, from text through `scripts/lib/credential-argv-scan.mjs`)
+  reads every `README.md` under `packages/` and `examples/` and every `.md` and `.mdx` under `apps/website/src/content/docs/`, and refuses a
+  `qadi` or `npx @qadi/cli` command of a fenced block or an inline code span whose argv holds either form, even when the value is a shell
+  variable, because the shell expands it before `qadi` starts. Its header names are read from the CLI's own source, so the two cannot drift. A
+  header passed through `QADI_HEADERS`, and a variable filled by `read -rs`, is not on argv and is not read. A walk that finds no file or no
+  `qadi` command is `[credential-on-argv-walk]`, and every run plants violations and accepted controls (`[credential-on-argv-self-check]`).
+  It has no budget (CCR-QD-627).
+- **In `qadi mcp`, stdout carries only JSON-RPC.** Every log line and every console write goes to stderr, and `packages/cli/src` calls no
+  `console.*` (`no-ambient-console`, §6). The holder is INV-QD-511: the stdio server's `Stdout.ts` supplies the stderr console and logger, and
+  `packages/cli/test/mcp/Stdout.test.ts` asserts that nothing reaches stdout after any console or log method.
+- **`qadi mcp` is read-only by construction.** The mode is decided once, before the server layer is built, by `decideMode` (`mcp/Mode.ts`)
+  from the `--dev-writes` flag and the `Deployment` the upstream's own diagnostics body declares, never from its address: `ReadOnly`
+  registers `ReadToolkit`'s seven read tools and nothing else, and `DevWrites`, which needs the flag and `Development` both, adds
+  `DraftToolkit`'s three tools over an in-memory overlay that writes nothing to a disk, the server or a catalogue. The flag against a server
+  that is not development is `DevWritesRefused`, exit 2, never a quiet fall back. No tool argument, request or later answer changes the
+  mode, there is no `mode` argument, and `listChanged` is never sent (INV-QD-512). The annotations describe this boundary to the client and
+  are not it. A tool's grants are `ToolGrant.ts`'s closed `toolGrant` and `toolSections`, asked of the upstream on every call and cached
+  never (INV-QD-513); a tool reads through `@qadi/devtools`' sealed `simulate`, `whoCan`, `runPins` and `policyDiff` over `McpSource`, which
+  has no `Live` member by type, and calls no port route (INV-QD-515). A new tool widens the closed `ToolName` with its `toolGrant` row, joins
+  its toolkit in `Toolkits.ts`, and takes a Tools-table row in `spec/overview.md`, which gate 13 (`node scripts/check-api-surface.mjs`)
+  reads against the built toolkits.
+- **Every bound of the CLI lives in `src/Bounds.ts`, each with its reason.** `packages/cli/test/Bounds.test.ts` pins the exported set, so a
+  bound declared anywhere else, or a new one without its pin, fails there. Every MCP call, read or draft, runs through `boundedCall`
+  (`mcp/CallBounds.ts`): a fixed window of `CALL_RATE_PER_MINUTE` (60) shared by every tool and checked first, then a `Semaphore` of
+  `CALL_CONCURRENCY` (4), then the handler under `CALL_DEADLINE_MILLIS` (10,000), answering `RateLimited` or `TimedOut`; a limiter that
+  cannot count refuses, because a bound that fails open is no bound. Each call writes one `mcp call` line to stderr at `Warning` with the
+  tool, the duration, the outcome tag and each argument's length, never its text (INV-QD-514).
+- **Every MCP tool inherits one boundary, and it is tested by generation.** A record reaches a tool only through `projected` (`mcp/McpRedaction.ts`),
+  by `mcpRedactionOf` of the resource form `--redact` names (`id` by default, loosened to `whole` or `paths:<a,b>`, never past what the upstream
+  already erased) with subject attributes always dropped; a structured input is a `jsonTextParam` (capped at `INPUT_TEXT_BOUND`) decoded in the
+  handler by `decodeInput`, which is core's `untrustedDecoder` and answers `InputRefused` naming no input text (ADR-QD-249, `UNTRUSTED_DECODE_BUDGET`
+  does not move); the server's `instructions` and every tool's `description` begin with `MCP_PREAMBLE`, and every read tool takes `readAnnotations`.
+  `packages/cli/test/mcp/McpRedaction.test.ts` plants a sentinel in every erasable position (`test/support/SentinelRecords.ts`), calls every tool the
+  toolkit registers under the default and each `--redact` form, and finds no sentinel the form does not admit; a new tool adds its row to
+  `toolArguments` there, and a missing row is a compile error.
 
 ## 14. `@qadi/promise`
 
@@ -1131,16 +1475,28 @@ which a consumer cannot reach.
 **`pnpm publish`, never `npm publish`.** Dependencies use pnpm's workspace-time
 protocols — `"effect": "catalog:"` in `devDependencies` and `"effect": "catalog:peer"` in
 `peerDependencies` (a range, never a pin: it expands verbatim at pack time), and `"@qadi/core": "workspace:^"`
-in every public package that depends on it (currently nine: `@qadi/http`,
-`promise`, `react`, `effect-ui`, `devtools`, `audit`, `testing`, `predicate-sql` and
-`predicate-prisma` — check each package's `package.json` for the current set
-rather than trusting this count to stay in sync). `workspace:^` publishes a
+in every public package that depends on it, and the optional host peers as `workspace:^` too: `@qadi/http` is an optional peer
+of `@qadi/devtools` (a regular dependency of `@qadi/devtools-ui`), and `@qadi/react` and `@qadi/effect-ui` are optional peers of `@qadi/devtools-ui`, each also a `workspace:^` development dependency, marked optional in `peerDependenciesMeta`, and the second reached only by the island's `./effect-ui` entry (gate 14, `node scripts/check-package-install.mjs`, check 3k, imports the packed root and `./react` with it refused) (currently eleven: `@qadi/http`,
+`promise`, `react`, `effect-ui`, `devtools`, `devtools-ui`, `audit`, `testing`, `predicate-sql`,
+`predicate-prisma` and `cli` — check each package's `package.json` for the current set
+rather than trusting this count to stay in sync). `@qadi/cli` takes `@qadi/core`, `@qadi/http` and `@qadi/devtools` as `workspace:^`
+regular dependencies, and is the one public package with `effect` (`~4.2.0`) and `@effect/platform-node` (`4.2.0`) as regular
+dependencies rather than a `catalog:peer` peer, because it is an application whose `npx` install has no host to supply them (§13c,
+ADR-QD-250). `workspace:^` publishes a
 caret range rather than `workspace:*`'s exact pin, so a consumer's own
 compatible `@qadi/core` continues to satisfy it without installing a second,
 separately-resolved copy (see the CHANGELOG entries at commit `2ac15c3`).
 `pnpm` resolves them when packing; `npm` copies them into the tarball
 verbatim and the result cannot be installed at all (`EUNSUPPORTEDPROTOCOL`). The gate
 fails if either protocol reaches a tarball, so this cannot rot into folklore.
+
+**A bin-only package is run as a user runs it.** `@qadi/cli` publishes one `bin`, `qadi` (`./lib/bin/qadi.js`), and an `exports` map of
+`./package.json` alone, so there is no root to import and checks 3 and 3b leave it out. Gate 14's check 3l
+(`node scripts/check-package-install.mjs`) packs and installs it instead: the bin's first line is `#!/usr/bin/env node`, a mode-755
+link to it runs, every command of `spec/overview.md`'s Commands table answers `--help` with exit 0 and its description, offline and
+with no `redis`-named package resolved, the tarball holds one `package.json` and no `workspace:` or `catalog:` in it, and
+`island-dist/index.html` is in the tarball with every file it names and nothing outside `island-dist` or on another origin. Its
+`engines.node` (`>=22.19.0`, `@effect/platform-node`'s floor) is read there too, above the workspace's own.
 
 **A new public package goes in `tsconfig.build.json`.** It is a *different* project
 graph from `tsconfig.json`: the latter includes tests and the acceptance suite and is

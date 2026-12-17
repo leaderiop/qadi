@@ -613,7 +613,11 @@ After:
 import type { Baseline } from "@qadi/devtools";
 
 export const describeBaseline = (baseline: Baseline): string =>
-  baseline._tag === "Checked" ? baseline.reading.sentence : baseline.reason;
+  baseline._tag === "Checked"
+    ? baseline.reading.sentence
+    : baseline._tag === "NotCompared"
+      ? baseline.caveat.reason
+      : baseline.reason;
 ```
 
 The headless model that decides this is [ADR-QD-047](https://github.com/leaderiop/qadi/blob/main/spec/decisions/047-a-headless-devtools-model.md).
@@ -647,7 +651,7 @@ export const source = sourceFromEventSource({
 
 After:
 
-```typescript
+```ts
 import { describeDecodeRefusal } from "@qadi/core";
 import { sourceFromEventSource } from "@qadi/devtools";
 
@@ -882,16 +886,16 @@ const Dock = () => <DevtoolsDock gates={useGateInstances()} />;
 
 After:
 
-```typescript
+```ts
 import { createElement } from "react";
-import type { GateRegistryLike } from "@qadi/devtools";
+import type { GateRegistry } from "@qadi/core";
 import { DevtoolsDock } from "@qadi/devtools/react";
 import type { QadiAtoms } from "@qadi/react";
 
 export const Dock = ({ atoms }: { readonly atoms: QadiAtoms }) => {
-  // The registry satisfies the dock's structural type, with no import of @qadi/react in devtools.
-  const fits: GateRegistryLike = atoms.gates;
-  return createElement(DevtoolsDock, { gates: fits });
+  // The dock reads core's registry type, the one an atom set's `gates` already is.
+  const registry: GateRegistry = atoms.gates;
+  return createElement(DevtoolsDock, { gates: registry });
 };
 ```
 
@@ -1295,10 +1299,15 @@ import type { TimelineStore } from "@qadi/devtools";
 export const traced = (inner: TimelineStore, log: (what: string) => void): TimelineStore => ({
   subscribe: inner.subscribe,
   getSnapshot: inner.getSnapshot,
+  live: inner.live,
+  paired: inner.paired,
+  pairCount: inner.pairCount,
+  acceptMany: inner.acceptMany,
   accept: (record) => {
     log("accept");
     inner.accept(record);
   },
+  lost: inner.lost,
   clear: inner.clear,
   resize: (capacity) => {
     log("resize");
@@ -1308,6 +1317,8 @@ export const traced = (inner: TimelineStore, log: (what: string) => void): Timel
   isPaused: inner.isPaused,
 });
 ```
+
+(`paired`, `pairCount`, `acceptMany` and `lost` are from [0.13: the timeline store takes a batch and keeps its pairing](#013-the-timeline-store-takes-a-batch-and-keeps-its-pairing).)
 
 To change a feed's capacity, call `configure` rather than `feed.timeline.resize`. `configure` resizes the one store and then reads the source again, so the timeline refills at the new bound; `resize` alone empties the timeline and starts no read. An omitted capacity is `DEFAULT_TIMELINE_CAPACITY`, and a capacity the timeline refuses throws before anything moves, in the feed and in the dock.
 
@@ -1669,7 +1680,7 @@ The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 - `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed.
 - The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer.
-- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`.
+- The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`. (Superseded before release: the wire is version 1, read alone; see [0.13: the decision wire is version 1](#013-the-decision-wire-is-version-1-and-records-written-before-this-release-are-not-readable).)
 - The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
 - The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
 - `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old explanation text moves with it.
@@ -1752,7 +1763,7 @@ export const source = sourceFromEventSource({ url: devtoolsPath("decisions", "/d
 
 After:
 
-```typescript
+```ts
 import { sourceFromEventSource } from "@qadi/devtools";
 import { devtoolsPath } from "@qadi/http";
 
@@ -1815,9 +1826,11 @@ The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 The Questions tab reads two sources with two cadences. The diagnostics poll samples wiring, activity, hydration and port calls; the questions come from the thunk a host hands the dock as `questions`, which has no change signal and so is read on a schedule. Until now the dock read that thunk on the poll's schedule, so `diagnostics.intervalMillis` paced both. It now has its own: the dock's `questionsIntervalMillis`, which defaults to `DEFAULT_QUESTIONS_INTERVAL_MILLIS`, two seconds. `diagnostics.intervalMillis` paces only the poll.
 
+(The component these two snippets name was later replaced, see [0.13: the React dock is replaced by the island](#013-the-react-dock-is-replaced-by-the-island); the second is written against its replacement, with the same props.)
+
 A host that set `diagnostics.intervalMillis` to pace its questions sets `questionsIntervalMillis` instead. A host that set it to pace the poll changes nothing, and its questions are read every two seconds. Before:
 
-```tsx
+```ts
 import { DevtoolsDock } from "@qadi/devtools/react";
 
 declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
@@ -1830,12 +1843,12 @@ export const Dock = () => (
 After:
 
 ```tsx
-import { DevtoolsDock } from "@qadi/devtools/react";
+import { QadiDevtools } from "@qadi/devtools-ui/react";
 
 declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
 
 export const Dock = () => (
-  <DevtoolsDock
+  <QadiDevtools
     diagnostics={{ intervalMillis: 500 }}
     questions={asked}
     questionsIntervalMillis={500}
@@ -1987,3 +2000,950 @@ export const where: (outcome: AuditWriteOutcome) => string = Match.type<AuditWri
 A dead-letter `onOutcome` that resends lost entries should treat `Interrupted` as "check the trail first": its entry may already be there.
 
 The decision is [ADR-QD-232](https://github.com/leaderiop/qadi/blob/main/spec/decisions/232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md).
+
+## 0.13: the decision wire is version 1, and records written before this release are not readable
+
+The sink wire is **version 1**, and a reader reads that version alone. `WIRE_VERSION` is `1` and `WIRE_VERSIONS` is `[1]`, typed `readonly [1]`; `encodeSinkRecord`, `decodeSinkRecord`, `decodeStoredRecord`, `@qadi/audit`'s `decodeAuditEntry` and `@qadi/devtools`' source write and read that one version. Every other version, 2, 3 and 4 included, and a record with no `version`, is refused as `UnsupportedVersion` carrying `supported: [1]`. A record written by any earlier build, an audit row included, is not readable: Qadi is pre-release and nothing durable has been stored at an earlier version, so there is no reader for one. A reader of this release that meets one refuses it by its version, loudly, and does not guess.
+
+What version 1 carries is the wire as it now is: a record's outcome is one tagged value (`Decided`, `Failed` or `Withheld`), a trace may carry the optional `undetermined` mark, and a record may carry the optional `traceId`, `spanId`, `policyRef` and `erased` keys. It is a new version, and not an additive key, because a redacted record's resource and text positions mean something different from an original's: a reader that ignored `erased` would show a redacted record as the original. This also supersedes the version 3 the section on rules that cannot get an answer names, which no release carried.
+
+Re-encode any record you kept with this release's `encodeSinkRecord`, and upgrade every reader before a writer reaches it. A check that pins `supported` or a stored fixture to `2` or `3` pins `1` now. Before:
+
+```ts
+import { WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
+
+// WIRE_VERSIONS was [2]: a stored version-2 record still read.
+export const readable = (stored: unknown): boolean => WIRE_VERSIONS.includes(2) && decodeSinkRecord(stored)._tag === "Success";
+```
+
+After:
+
+```typescript
+import * as Result from "effect/Result";
+import { DecodeRefusal, WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
+
+// A record of any other version is refused by its version: re-encode it, do not read it.
+export const readStored = (stored: unknown): string => {
+  const result = decodeSinkRecord(stored);
+  if (Result.isSuccess(result)) return "read";
+  return DecodeRefusal.$is("UnsupportedVersion")(result.failure.refusal)
+    ? `unsupported, this release reads ${WIRE_VERSIONS.join()}`
+    : "malformed";
+};
+```
+
+The decision is [ADR-QD-238](https://github.com/leaderiop/qadi/blob/main/spec/decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md), after [ADR-QD-234](https://github.com/leaderiop/qadi/blob/main/spec/decisions/234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md) added the keys.
+
+## 0.13: the decision stream re-checks its reader every minute
+
+An open decision stream is now re-authorized by default. `decisionStreamRoute`, and `devtoolsRoutes` over it, re-run the guard against a fresh extraction from the original request every `DEFAULT_REAUTH_INTERVAL`, one minute, and end the stream at the first tick the check no longer passes. A revoked reader's stream ends within a minute, with no terminal frame, and its client's next connection meets the guard's refusal. Before, a stream with no `reauth` option was never re-checked and outlived its authorization for as long as the connection stayed open.
+
+`reauth` is now a closed option: `{ interval }` for another interval, or `"off"`. `undefined` no longer means off, and a zero or negative interval still throws when the route is built. The recheck sees a revocation only when your `SubjectExtractor` consults a live store, at one lookup a minute per open connection; a static token that is still valid stays valid. To keep the previous behaviour, say so. Before:
+
+```ts
+import { decisionStreamRoute } from "@qadi/http";
+
+// No reauth: the stream was never re-checked.
+export const stream = (log, permission, policy) => decisionStreamRoute(permission, policy, log);
+```
+
+After:
+
+```typescript
+import { hasPermission, permission } from "@qadi/core";
+import type { DecisionLogReader } from "@qadi/core";
+import { decisionStreamRoute } from "@qadi/http";
+
+const readLog = permission("decisions", "read");
+
+export const streams = (log: DecisionLogReader) => ({
+  // Re-checked every minute by default.
+  checked: decisionStreamRoute(readLog, hasPermission(readLog), log),
+  // The old behaviour, stated.
+  unchecked: decisionStreamRoute(readLog, hasPermission(readLog), log, { reauth: "off" }),
+  // Another interval.
+  everyTenSeconds: decisionStreamRoute(readLog, hasPermission(readLog), log, { reauth: { interval: "10 seconds" } }),
+});
+```
+
+The decision is [ADR-QD-236](https://github.com/leaderiop/qadi/blob/main/spec/decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md).
+
+## 0.13: `sourceFromStream` replaces `sourceFromEventSource`
+
+`sourceFromEventSource` and `DecisionEventSource` are removed. `EventSource` cannot send an `Authorization` header and reports a refusal and a dropped connection as the same silent `error`, so a viewer could not tell "you were refused" from "the network blinked", and a token had nowhere to go but the URL. `sourceFromStream` fetches through your `HttpClient` layer (`FetchHttpClient.layer` in a browser), reads the frames with `effect/encoding/Sse` and decodes them through `@qadi/core`'s `decodeDecisionStream`, so the prelude, `syncTimeout`, `capacity` and merge rules are the old source's. Before:
+
+```ts
+import { sourceFromEventSource } from "@qadi/devtools";
+
+export const source = sourceFromEventSource({ url: "/__decisions" });
+```
+
+After:
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { sourceFromStream } from "@qadi/devtools";
+
+declare const freshToken: Effect.Effect<string>;
+
+export const source = sourceFromStream({
+  url: "https://api.example.com/__decisions",
+  httpClient: FetchHttpClient.layer,
+  // Run once per connection attempt, so a refreshed token is used on the next attempt. A token never goes in the URL.
+  headers: Effect.map(freshToken, (token) => ({ authorization: `Bearer ${token}` })),
+});
+```
+
+Three things differ. A cross-origin stream that must send the session cookie asks for it through the `FetchHttpClient.RequestInit` service, `credentials: "include"`, where `EventSource` took `withCredentials`. A construction refusal, a `capacity` that is not a positive integer for one, is now prefixed `sourceFromStream:`. And the read gains `connections`, each a `SourceConnection` whose `current` and `changes` are a `SourceState`: `Connecting`, `Connected`, `Refused{ status }` (terminal, never retried: 401, 403 and every other 4xx but 408 and 429) or `Disconnected{ cause }` (retried with a capped, jittered backoff and `Last-Event-ID`: 408, 429, 5xx and network errors), so a status strip can match over them. `onMalformed(frame, refusal)` is unchanged.
+
+The decision is [ADR-QD-237](https://github.com/leaderiop/qadi/blob/main/spec/decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md).
+
+## 0.13: the gate registry contract is `@qadi/core`'s
+
+`@qadi/react`, `@qadi/effect-ui` and `@qadi/devtools` now share one gate registry contract, and it lives in `@qadi/core` so no binding depends on another. `@qadi/react` no longer exports `makeGateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind`, `GateRegistry` or `GateRenderState`; `@qadi/devtools` no longer exports `GateInstanceLike` or `GateRegistryLike`. The names a consumer reaches for are the same, imported from core:
+
+| Was | Is |
+| --- | --- |
+| `makeGateRegistry`, `GateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind` from `@qadi/react` | the same names from `@qadi/core` |
+| `GateRenderState` from `@qadi/react` | `GateState` from `@qadi/core` (the same five words) |
+| `GateRegistryLike`, `GateInstanceLike` from `@qadi/devtools` | `GateRegistry`, `GateInstance` from `@qadi/core` |
+| `instance.policy` is a `Policy` | `instance.policy` is a `GatePolicy`: `Body` holding the policy (every React guard), or `Ref` holding the reference an Effect UI gate names |
+| `instance.element` is an `Element \| undefined` | `object \| undefined` (core compiles with no DOM) |
+
+A registry you build yourself reports nothing by default, because core has no console. An atom set's own registry keeps its development warnings, resolved from `onGateIdCollision` and `onGateListenerThrew`; a registry you pass as `QadiProvider`'s `gates` takes its reporters from you.
+
+Before:
+
+```ts
+import { makeGateRegistry } from "@qadi/react";
+
+export const gates = makeGateRegistry();
+```
+
+After:
+
+```typescript
+import { makeGateRegistry } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
+
+const collisions: Array<string> = [];
+
+export const gates: GateRegistry = makeGateRegistry({
+  onIdCollision: (id) => {
+    collisions.push(id);
+  },
+  onListenerThrew: () => {},
+});
+```
+
+The dock groups guards by `gateKeyOf` (the policy's reference identity joined with the resource's canonical key) and no longer by `Equal.equals` on the policy body, so a gate that holds only a reference joins the guard that holds the body when they ask the same question on the same resource. The decisions are [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md) and [ADR-QD-240](https://github.com/leaderiop/qadi/blob/main/spec/decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md).
+
+## 0.13: a gate instance carries its decision's id
+
+`GateInstance` (from `@qadi/core`) gains `decisionId: string | undefined`, the evaluation id of the decision the gate renders,
+so the dock joins a guard to its row in the log. Both bindings fill it from the one `outcomeOf` read, through the new
+`decisionIdOf`: the decision's `evaluationId` for an `Allowed` or `Denied` outcome (a client's own decision or a settled seed),
+and `undefined` while `Pending`, `Rechecking` or `Failed`. It is an identity for a link, never a verdict: nothing reads it to
+decide, reuse or cache a decision.
+
+A reader of the registry changes nothing. A writer that builds a `GateInstance` itself, a binding of your own or a test double,
+sets the field, to `decisionIdOf(outcome)` or to `undefined`:
+
+```typescript
+import { DecisionOutcome, GatePolicy, decisionIdOf, hasRole } from "@qadi/core";
+import type { GateInstance } from "@qadi/core";
+
+export const pendingGate: GateInstance = {
+  id: "edit-button",
+  binding: "react",
+  kind: "Can",
+  policy: GatePolicy.Body({ policy: hasRole("editor") }),
+  resource: undefined,
+  state: "Pending",
+  decisionId: decisionIdOf(DecisionOutcome.Pending()),
+  element: undefined,
+};
+```
+
+The decision is [ADR-QD-243](https://github.com/leaderiop/qadi/blob/main/spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
+
+## 0.13: the timeline store takes a batch and keeps its pairing
+
+A backlog or a live chunk is one fold and one publish. `TimelineStore.acceptMany(records)` folds a batch in the order it arrived and tells each subscriber once, so a 5,000-record backlog is one notification and a listener sees no intermediate snapshot. A listener that throws on a batch ends the read with the whole batch already in the snapshot; it used to end it after the first record.
+
+A `TimelineStore` a host writes names four more members, `paired()` (the rows of the snapshot, the same array until the next publish), `pairCount()`, `acceptMany(records)` and `lost()` (the cumulative count of batch records no snapshot ever held). A wrapper forwards them, and `accept(record)` is `acceptMany([record])`. The wrapper in [0.13: a timeline store owns its capacity](#013-a-timeline-store-owns-its-capacity) shows the full list.
+
+Before, a wrapper that logged a record reached the store through `accept` alone:
+
+```ts
+export const traced = (inner: TimelineStore): TimelineStore => ({
+  ...inner,
+  accept: (record) => inner.accept(record),
+});
+```
+
+After, a wrapper that logs a batch wraps `acceptMany`:
+
+```typescript
+import type { TimelineStore } from "@qadi/devtools";
+
+export const traced = (inner: TimelineStore, log: (count: number) => void): TimelineStore => ({
+  ...inner,
+  acceptMany: (records) => {
+    log(records.length);
+    inner.acceptMany(records);
+  },
+});
+```
+
+Pairing is kept by the store and no longer recomputed per publish, so `DockSession` reads `store.paired()` and `pairedEntries` is one linear pass; neither changes its output. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: a polling interval is a whole number of milliseconds from 1 to 600000
+
+`questionsIntervalMillis` and the diagnostics poll's `intervalMillis` are an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]`, that is `[1, 600000]`, or absent. Zero, a negative, a fraction, `NaN`, `Infinity` and anything over ten minutes throw at `configure`, naming the option, the value and the range, before any store moves or any read starts. They used to be accepted: zero and a fraction polled in a hot loop, and an interval over the timer's own limit never fired.
+
+Before:
+
+```ts
+model.configure({ questionsIntervalMillis: 0 });
+```
+
+After, clamp an interval you do not control to the range:
+
+```typescript
+import { MAX_INTERVAL_MILLIS, MIN_INTERVAL_MILLIS } from "@qadi/devtools";
+
+// `Math.round(NaN)` is `NaN`, which `configure` refuses, so a value that is not a number falls back to the lowest interval.
+export const withinRange = (millis: number): number =>
+  Number.isFinite(millis)
+    ? Math.min(MAX_INTERVAL_MILLIS, Math.max(MIN_INTERVAL_MILLIS, Math.round(millis)))
+    : MIN_INTERVAL_MILLIS;
+```
+
+An absent interval is still the default (two seconds for the questions cadence). The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: a questions snapshot carries its groups
+
+`QuestionsSnapshot` has a required `groups: ReadonlyArray<GateGroup>`: the live guards grouped by `gateKeyOf`, each group with its key (`None` for a guard that cannot be keyed, which is listed alone and joins no asked question), its label, its guards, their state counts and a `collided` flag for two different policies that share one hash. A host that builds a `QuestionsSnapshot` by hand, in a test double or a custom panel, adds the field; one that reads a snapshot from the model or the feed has nothing to change.
+
+Before, a panel listed guards from `instances` and grouped them itself:
+
+```ts
+const rows = snapshot.instances.map((instance) => instance.id);
+```
+
+After, it reads the groups the model already made:
+
+```typescript
+import type { QuestionsSnapshot } from "@qadi/devtools";
+
+export const labels = (snapshot: QuestionsSnapshot): ReadonlyArray<string> =>
+  snapshot.groups.map((group) => (group.collided ? `${group.label} (hash collision)` : group.label));
+```
+
+`instances` is unchanged and is still the registry's own array. The decision is [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md).
+
+## 0.13: the dock model is public, and states what it lost and how full it is
+
+`makeDockModel(options?)` is exported from `@qadi/devtools`, with every type its members name, so a host or an island builds the model in a `Scope`, drives it with `configure` and reads its stores with nothing rendered. A `DockModel` a host writes as a test double names two more stores, `drops` (what the timeline read lost, by stage) and `bounds` (what each store keeps and how full it is); a host that only reads a model built by `makeDockModel` has nothing to change.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { makeDockModel, sourceFromRecords } from "@qadi/devtools";
+
+export const lostNothing = Effect.gen(function* () {
+  const model = yield* makeDockModel();
+  model.configure({ source: sourceFromRecords([]) });
+  yield* Effect.yieldNow;
+  return model.drops.getSnapshot().serverQueue._tag === "Exact";
+}).pipe(Effect.scoped);
+```
+
+`makeTimelineFeed` and `makeDockModel` also take `{ nextFrame }`, an effect that completes at the host's next frame. Absent, a live chunk is folded as it arrives, as before. Present, live records wait in a pending batch bounded at the timeline's capacity and fold once per frame, so a burst re-renders once; a record the batch drops while it waits is counted as `backgrounded`. With a frame, a read never ends by itself, because its flusher keeps running until the feed's scope closes.
+
+`DockModel.drops` is a `DropLedger` with four stages (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and `dropTotal` and `describeDrops` read it: the total is `Exact` only when every stage is, and an unknown stage reads "at least", never as zero. A retention eviction is not a loss and is counted nowhere. `bounds` has a row for each of seventeen names, `Ring`, `Mirror` or `Fixed`. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+## 0.13: the React dock is replaced by the island
+
+`DevtoolsDock` and `DevtoolsDockProps` are removed from `@qadi/devtools/react`, with no alias. `@qadi/devtools/react` keeps the hooks over the feeds (`useTimeline`, `useTimelineStore`, `useDiagnostics`, the simulation session's hooks) and their types. The dock is now the island in `@qadi/devtools-ui`: `mountDevtools(element, options)` mounts it on any host element, and `QadiDevtools` from `@qadi/devtools-ui/react` is the React component that only forwards to it. The options are the old props, field for field: the dock model's nine inputs plus `unknownParents` and `onInvalidate`, and the new `shell` option for the pill, placement and toggle key.
+
+Two things read differently on screen. The tab that was called "React" is "Guards", and an empty log says why it is empty (no source handed, a refused or stopped stream, a connection being retried, a process with no `DecisionSink`) where it used to say "No decisions to show."
+
+Before:
+
+```ts
+import { DevtoolsDock } from "@qadi/devtools/react";
+
+export const Dock = () => <DevtoolsDock {...feed} />;
+```
+
+After, in React:
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+import { sourceFromRecords } from "@qadi/devtools";
+
+export const Dock = () => <QadiDevtools source={sourceFromRecords([])} capacity={200} />;
+```
+
+After, with any other host:
+
+```typescript
+import { sourceFromRecords } from "@qadi/devtools";
+import { mountDevtools } from "@qadi/devtools-ui";
+
+export const mountDock = (element: Element) =>
+  mountDevtools(element, { source: sourceFromRecords([]), capacity: 200 });
+```
+
+The decision is [ADR-QD-242](https://github.com/leaderiop/qadi/blob/main/spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).
+
+## 0.13: devtools in two calls, and the dock loads on demand in production
+
+Devtools is now two calls. On the server, `devtoolsServer` (new, from `@qadi/devtools/server`) owns the decision log, the port-call collector and the guarded routes. In the browser, the island's options are the explicit list `MountDevtoolsOptions`, and `url` gives the mount the stream, the diagnostics reading, the merge with an in-process source and the role graph. In a production build the dock is no longer in the initial bundle: it loads only after the server's diagnostics route answers 200. The decision is [ADR-QD-245](https://github.com/leaderiop/qadi/blob/main/spec/decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+
+Nothing in `@qadi/devtools`, `@qadi/http`, `@qadi/react` or `@qadi/core` breaks. What breaks is `@qadi/devtools-ui`'s options, `devtoolsMount`'s argument and what a production build does at load.
+
+### The server
+
+Before, a server made the log, built the routes with one guard and wired the collector by hand:
+
+```ts
+const log = yield* makeDecisionLog({ environment: "App", capacity: 512 });
+const routes = devtoolsRoutes(viewer, canView, log, { prefix: "/api" });
+// ...and the diagnostics route, the collector's tracer, and one layer for each
+```
+
+After, one call. `redact`, `permission` and `deployment` are required, and `"production"` does not compile without the routes it exposes:
+
+```typescript
+import { NO_REDACTION, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+
+const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics"],
+  prefix: "/api",
+});
+
+/** Provided to whatever evaluates, so the log sees every decision. */
+export const sink = server.layer;
+
+/** Served through the host's router, behind its `SubjectExtractor`. */
+export const routes = server.routes;
+```
+
+A route a production server does not name answers 404, and a named one still answers 403 to a reader without the permission. A host that guards its routes differently keeps the per-route constructors; they are public and unchanged.
+
+### The React host
+
+Before, a React host spread the feed into the element and handed it the role graph's dropped parents:
+
+```ts
+const feed = useDevtoolsFeed(extras);
+<QadiDevtools {...feed} source={source} unknownParents={dropped} />;
+```
+
+After, inside a `QadiProvider` the element reads the provider itself. `unknownParents` and `reading` are gone: the mount builds the role graph from `catalogue.roles`, and reads the diagnostics from `url`.
+
+```tsx
+import { QadiDevtools } from "@qadi/devtools-ui/react";
+
+export const Dock = () => <QadiDevtools url="/api" />;
+```
+
+`url` is a host constant. Write it as a literal and never read it from the page: the mount sends the host's `headers` to it. A prop you pass wins over the provider's value, and a prop left `undefined` keeps it. Pass `subjectKey` (the subject's id, never the subject object) to rebuild the dock when the viewer changes.
+
+### Effect UI
+
+`devtoolsMount` takes the mount's options as flat arguments, and derives the asked questions from the gate registry when it is given `gates` and a `catalog`:
+
+```ts
+// Before
+h.div.onMount(devtoolsMount({ options }));
+```
+
+```typescript
+import * as Schema from "effect/Schema";
+import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";
+import { Html } from "effect/ui/html";
+
+export const Page = Html.component({
+  name: "Page",
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: (h) => h.div.onMount(devtoolsMount({ url: "/api", shell: { placement: "bottom" } })),
+});
+```
+
+### What a production build does now
+
+The package's `#mount` import condition resolves the eager mount under `development` and the on-demand mount under every other condition. In a production build the page used to draw the dock's pill at load; now it draws nothing and holds only the toggle-chord listener (Alt+Shift+Q, or `handle.open()`). The chord probes the diagnostics route under `url` with the host's `headers`, and only an exact 200 whose body decodes loads the dock, by one dynamic import. A 403, a redirect, a network failure or a body that is not a diagnostics reading loads nothing, and the next activation probes again.
+
+A host that wants to know how an attempt came out passes `onLoad`, which is told a closed `DevtoolsLoad` (`Loaded`, `Refused { status }` or `Failed { stage }`). The library prints nothing.
+
+```typescript
+import { mountDevtools } from "@qadi/devtools-ui";
+
+declare const report: (line: string) => void;
+
+export const start = (host: Element) =>
+  mountDevtools(host, { url: "/api", onLoad: (outcome) => report(outcome._tag) });
+```
+
+Two things are the host's. A toolchain that sets `development` in a production build gets the eager mount, and the dock's code in the initial bundle; the guarded routes still refuse a viewer who may not read them, but the code ships to everyone. The renderer carries one sentinel string, `qadi-dock-renderer`, which no initial chunk should hold; the example builds check it. And under a strict `style-src`, a root without constructed stylesheets needs `shell.styleNonce` for the dock's `<style>` fallback; with constructed stylesheets (every current engine) `style-src 'self'` needs nothing.
+
+A dock on another origin that authenticates by session cookie passes `credentials: "include"` (`"omit"` and `"same-origin"` are the other two fetch modes), which the stream, the poll and the probe all send, and the server's `cors` option needs `credentials: true` beside the exact origin. A token in `headers` needs neither.
+
+`@qadi/http` is now a dependency of `@qadi/devtools-ui` and an optional peer of `@qadi/devtools`, and `@qadi/react` an optional peer of `@qadi/devtools-ui`. A hand-written `DecisionLog` (a test double) gains `readonly epoch: number`, which `makeDecisionLog`'s logs already carry.
+
+## 0.13: the dock explains a decision, and remedies need a grant
+
+The dock now explains a decision: why a denial was denied and what would change it, what happened inside it, what changed between two points in the log, and exactly what was recorded. Remedies, which are recipes for gaining access, are shown only to a viewer the server grants them, on a new route behind its own permission. The decision is [ADR-QD-246](https://github.com/leaderiop/qadi/blob/main/spec/decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md).
+
+What breaks is small and mostly type-level: three closed unions gain a member, one field of the port-call log is renamed, and a dock mounted with `url` shows no remedy until the server grants it. What a host adds to keep remedies is one option.
+
+### What reads differently in the dock
+
+- **A denied row opens on Why not.** The Inspector has four sub-views (five with the policy-work section's `Test`, below), Why not (only for a recorded denial, and the view a denial opens on), Explanation (the tree a denied row used to open on, and the view every other entry opens on), Trace and Raw JSON. Why not lists the blockers, then every branch that could have allowed, closest first. Select Explanation first in a test or a script that reads the tree.
+- **The Log has nine columns.** The `evaluation` column is now `id`, whose cell carries the trace and span ids in its description, and a `policy` column follows it (the record's policy ref, or `inline`). The columns give way by the dock's own width: `policy` below 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
+- **The dock has eight tabs** (nine with the policy-work section's `Pins`, below). `Changes` is the third. In the Log, `m` marks the selected row as point A and `c` compares the selected row with it; the tab lists every question whose decision changed between the two, with both explanations side by side.
+- **Remedies appear only with the grant**, in Why not and in the Simulator's what-if. Without it no remedy section, button or text is in the page, and the what-if runs without remedies.
+
+### What a host adds: `remedies` on `devtoolsServer`
+
+Before, a viewer who could read the dock saw remedies. After, a remedy is a second permission, on a fifth route, `/__remedies`, which answers an exact `204` to a holder and `403` to everyone else. The route exists only when the server is given `remedies`; without it the dock of that server shows no remedy.
+
+The route's default policy requires the read policy as well as the remedies permission, so a viewer who may not read the decisions is never told they may see how to change them; a `policy` of your own replaces that default. The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission. In production, name `"remedies"` in `allowInProduction` as well: a route a production server does not name answers 404, and naming it without the `remedies` option throws at the call.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics", "remedies"],
+  prefix: "/api",
+  remedies: {
+    permission: verifier,
+    policy: labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)])),
+  },
+});
+```
+
+The browser changes nothing: with `url`, the mount probes `<url>/__remedies` once per activation and per `subjectKey`, and only an exact `204` grants. A host that guards its routes by hand mounts `remediesRoute` (or gives `devtoolsRoutes` the same `remedies` option); a dock mounted with no `url` (the development-only in-process source) reads as granted, as its read side does.
+
+### Renamed and widened types
+
+Three closed unions gain a member (`TabId` gains `changes` here and `pins` in the policy-work section below, which is why the block shows both), and a host that matches them exhaustively gains a case:
+
+```ts
+// @qadi/http: DevtoolsRoute
+type Before = "decisions" | "backlog" | "permissions" | "diagnostics";
+type After = "decisions" | "backlog" | "permissions" | "diagnostics" | "remedies";
+
+// @qadi/devtools: TabId
+type Before = "log" | "inspector" | "policies" | "roles" | "services" | "simulator" | "questions";
+type After = "log" | "inspector" | "changes" | "policies" | "roles" | "services" | "simulator" | "pins" | "questions";
+```
+
+`PortReply`, in `@qadi/core`, gains an `After` member (`PortReply.after(duration, reply)`, a scripted reply delivered once the clock has advanced by `duration`, exact under `TestClock`). A host that scripts ports with `answer`, `fail`, `die` and `throw` needs nothing; only code that matches `PortReply`'s `_tag` exhaustively gains the case.
+
+```typescript
+import type { DevtoolsRoute } from "@qadi/http";
+import type { TabId } from "@qadi/devtools";
+
+// A table keyed by the closed unions: the compiler names the new key in each.
+export const routeLabel: Record<DevtoolsRoute, string> = {
+  decisions: "the decision stream",
+  backlog: "the backlog",
+  permissions: "the permission registry",
+  diagnostics: "the diagnostics reading",
+  remedies: "the remedies grant",
+  whoCan: "the who-can grant",
+  whyNot: "the why-not grant",
+};
+
+export const tabLabel: Record<TabId, string> = {
+  log: "Log",
+  inspector: "Inspector",
+  changes: "Changes",
+  policies: "Policies",
+  roles: "Roles",
+  services: "Services",
+  simulator: "Simulator",
+  pins: "Pins",
+  access: "Access",
+  sandbox: "Sandbox",
+  questions: "Guards",
+};
+```
+
+`PortCallLog.evaluationSpans`, a list of span ids, is now `evaluations`, a list of rows with the span's `spanId`, `at`, `durationMillis` and `outcome`. A port-call row also gains a closed `outcome` (`Answered`, or `Failed` with `Error`, `Defect` or `Interrupted` and no error text), and the diagnostics wire carries both, so a record read through a remote reading answers the server's calls and no longer reads "not collected" for every server record.
+
+```typescript
+import type { PortCallLog } from "@qadi/devtools";
+
+// Before: `log.evaluationSpans?.includes(spanId)`. After:
+export const sawEvaluation = (log: PortCallLog, spanId: string): boolean =>
+  (log.evaluations ?? []).some((row) => row.spanId === spanId);
+```
+
+`DockModel` gains the `whyNot` store (a `WhyNotSession`) and the `remediesGrant` store and input, absent reading `NotGranted`. A hand-built `DockModel`, or a test double of one, gains both. `SimulationSession` gains `setRemedies`, `seededFrom`, `prepared` and `described`, and its init an optional `remedies` (absent derives remedies, as before).
+
+Three more members are required of a hand-built value, and a wrapper forwards them. `TimelineStore.live` is a store of the timeline as it has arrived, whatever a pause shows, told before the shown one; the page pause and Changes stamp a row from it, so a row that arrives while the Log is paused is stamped when it arrived. `WhyNotState.Running` carries `evaluateAll` (the plan) and `evaluated` (the last answer), so a remedies run keeps the evaluate-all block where it was. `TimelineDiff.Diff` carries `crossEnvironment`, the two environments when the marked decisions differ only by environment, and `undefined` otherwise.
+
+### What a host may now use
+
+`whyNot`, `traceView`, `sequenceOf`, `timelineDiff` and `rawRecordJson` (and the sentences beside each: `whyNotText`, `traceText`, `timelineDiffText`, `erasedText`) are public from `@qadi/devtools`, so a script or a report prints what the dock prints. `dockText` is the dock's own words beside them: the Changes cards and buttons, the mark and compare labels and reasons, the Raw JSON lead and copy results, the page pause's labels and sentences and the trace columns. They take a `TimelineEntry` and answer a closed union; none computes a verdict. `fetchRemediesGrant` is the client's probe of the new route, and the [`@qadi/devtools` page](/docs/packages/devtools/#explaining-a-decision) has an example of each.
+
+### What an Effect UI host may add: the page pause
+
+Optional, and nothing breaks without it. An Effect UI host may add `devtoolsTimeTravel()` from `@qadi/devtools-ui/effect-ui` in its development build, composed with its own log through `MessageLog.fanout`, to pause the page at a log row from the Inspector's **Pause page here** and resume it from the status strip. The layer is empty under every condition but `development`, and a React host has no pause. Mount the dock in a root of its own, because pausing hides the paused root's container. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/#pausing-an-effect-ui-page) has the example.
+
+## 0.13: the dock does policy work
+
+The dock now helps a person write a policy, not only read a decision: it keeps the questions you care about as pins, writes a pin or a decision out as a test, lists what a draft would newly allow, replays a draft over the decisions already recorded, and shows what the session never exercised. None of it decides anything: every verdict and every re-run is `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches a host's port, sink or cache. The decision is [ADR-QD-247](https://github.com/leaderiop/qadi/blob/main/spec/decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+
+What breaks is type-level and the dock's own layout; nothing a host wrote against the decision, the record or the guards changes. The one thing a host may add is `testExport`.
+
+### What reads differently in the dock
+
+- **The dock has nine tabs.** `Pins` is the eighth, between `Simulator` and `Guards`; its label carries the count (`Pins 3`).
+- **The Inspector has five sub-views.** `Test` is last: the decision, a pin or every asserted pin written as an `@effect/vitest` test in a selectable block.
+- **The Policies tab's Tree/JSON toggle is a `Tree | JSON | Diff` segment.** `Diff` needs a held draft or a second revision. Below its limits, **Replay decisions** replays the draft over the recorded decisions of the policy it replaces, and a **Coverage** toggle shades the nodes recorded decisions reached. The Roles tab lists **Never asked this session**.
+- **The Diff view says when its questions moved.** A finished or cancelled result stays after the Simulator's question, a pin or the timeline changes, and one line says how many questions changed since it ran and offers **Run the diff** again; a change to the draft, the base, the revision or the remedies grant drops the result. **Stop the diff** keeps the questions that finished and marks the lists partial.
+- **The replay counts the records it compared.** "Replayed x of y" counts only a record the draft was compared on, so `ImpactReplayReport.window` and each `ReplayEnvironment.replayed` now mean compared records, and with none compared the summary names the cause. The scope is one line, with each environment's window on its own clock.
+- **"Earlier revision" is the one first seen earlier this session**, so two revisions that decide alternately keep their order.
+- **Pins are kept in the page's storage.** One more key, `qadi:devtools-ui:pins`, beside `qadi:devtools-ui:preferences`: `localStorage` under the eager mount (the `development` condition) and `sessionStorage` under the on-demand mount (every other condition). Any script on the origin can read and write it, so a host with a strict storage policy, or a test that asserts the page's storage untouched, allows it. A value the dock cannot read is shown as such and never written over until the viewer clears it. Two tabs of one origin converge through the `storage` event, and neither writes over a list it has not seen; a write made before the other tab's event arrives can still lose to it.
+
+### What breaks
+
+A closed union that gains a member needs its case wherever a host matches it, and a hand-built value needs its new members.
+
+- `TabId` gains `"pins"`, and `ExplorerView` gains `"Diff"`.
+- `DockModel` gains the `pins`, `policyDiff`, `impactReplay` and `coverage` stores and a `declared` reading, so a hand-built model or a test double of one gains them. `DockModelOptions` gains an optional `pinStorage` (absent, pins are kept in memory); `ModelBounds` gains six rows (`pins`, `policyDiff`, `impactReplay`, `coverage`, `storedPins` and `coverageNodes`); and `DockText` gains five groups (`pins`, `exportTest`, `diff`, `replay` and `coverage`).
+- `MountDevtoolsOptions`, and `devtoolsMount`'s, gain `testExport`, the sixteenth option.
+- `PinStorage` has a required `changed(listener)`, which a store uses to tell the session that the page's value moved under it. A host that hands `pinStorage` to `makeDockModel` gains it; a store only this session writes has nothing to tell.
+- `PolicySighting` gains `firstAt`, and `Coverage`'s two readings gain `lost`, what the window's reads dropped.
+- `PolicyDiffState.Done` and `Cancelled` gain `stale`, how many questions changed since the run.
+- `ImpactReplayText.summary` takes `calibrated` beside `changed` and `same`, and `ReplayedParts.window` is `windows`, one per environment.
+
+```typescript
+import { PolicyDiffState, impactReplayText, policyDiffText } from "@qadi/devtools";
+import type { ExplorerView, PinStorage } from "@qadi/devtools";
+
+// A table keyed by the closed union: the compiler names the new key.
+export const viewLabel: Record<ExplorerView, string> = { Tree: "Tree", Json: "JSON", Diff: "Diff" };
+
+// A store only this session writes has no other writer to hear.
+export const withChanged = (store: Omit<PinStorage, "changed">): PinStorage => ({
+  ...store,
+  changed: () => () => undefined,
+});
+
+// A kept result says how many of its questions moved, and the summary names a replay that compared nothing.
+export const staleLine = (state: PolicyDiffState): string | undefined =>
+  PolicyDiffState.$is("Done")(state) && state.stale > 0 ? policyDiffText.stale(state.stale) : undefined;
+
+export const nothingCompared = impactReplayText.summary({ changed: 0, same: 0, calibrated: 3 });
+
+export const scope = impactReplayText.scope.replayed({
+  replayed: 3,
+  of: 5,
+  name: "publishArticle",
+  hash: "ff908719",
+  windows: [{ first: "10:00:00", last: "10:05:00", environment: "Production" }],
+});
+```
+
+### What a host may add: `testExport`
+
+Optional, and nothing breaks without it. `testExport: { catalog: { module, exportName } }` tells the dock where the module that exports your policy catalogue lives, so a test exported from the dock imports a named policy instead of embedding its JSON. The specifier is written into the text as given, so give the path from the folder your exported tests live in to the catalogue module, or a package specifier. The [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/) has the mount, and the [`@qadi/devtools` README](https://github.com/leaderiop/qadi/blob/main/packages/devtools/README.md) the readings (`pinsText`, `exportTest`, `policyDiff`, `impactReplay`, `neverAsked`) a script or a report can print.
+
+## 0.13: a sealed evaluation also seals metrics, spans and log lines
+
+An evaluation environment built with `shadow: "sealed"` (the simulator's, and any you build to imagine a decision) used to shadow two things: the decision sink and the decision cache. It now shadows five. It also gives the run a registry of its own for metrics, switches tracing off for it and sets its minimum log level to `"None"`, so a sealed run is never counted in `qadi_decisions_total`, never opens a `qadi.evaluate` span in your tracer and never writes a denial line to your logger. The shadowing member itself is renamed: the old `EvaluationShadowing` member that sealed the sink and the cache is gone, and `"sealed"` takes its place, so the type is now `"none" | "sealed"`. There is no alias.
+
+What breaks is small. A call that passed the old member does not compile: write `"sealed"`. A hand-written test that ran a sealed environment and then counted spans or metrics (the `qadi.evaluate` spans a simulation opened, or `decisionsTotal` read after one) now reads zero, because a sealed run produces none; count the answers it returned instead. `"none"` is unchanged, and so is everything outside a sealed run: the host's tracer and loggers are not replaced, only switched off inside the environment.
+
+A metric written off the evaluating fiber is not an evaluation write and still reaches the default registry whatever the fiber carries; the hydration counters are the one such family, and nothing off-fiber runs inside an evaluation.
+
+## 0.13: who-can has its own grant route
+
+Who-can, the exploring section's answer to "who can do this?", lists the subjects a policy admits, which is an enumeration oracle, so it is never granted by the read permission. `@qadi/http` gains `whoCanRoute(permission, policy, options?)` and `WhoCanRouteOptions`: `GET /__who-can`, which answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else, whatever query it is sent. The route computes nothing and takes no subject, policy or resource. The decision is [ADR-QD-248](https://github.com/leaderiop/qadi/blob/main/spec/decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+
+What breaks is one union: `DevtoolsRoute` gains `"whoCan"`, so a table keyed by it (`Record<DevtoolsRoute, …>`) or an exhaustive match gains a case. What a host adds to keep who-can is one option.
+
+A grant must have a permission of its own. `devtoolsRoutes` throws a `DevtoolsPermissionShared` (a new tagged error of `@qadi/http`, its `grant` naming `"whoCan"` or `"remedies"`) when that grant's permission equals the read permission, and `devtoolsServer` throws the same class, because the grant's default policy is the read policy and `hasPermission(permission)` together and one permission for both would give every reader the grant. Give each grant a permission of its own, as the example below does; a host that wants the read permission to carry a grant omits the option.
+
+### What a host adds: `whoCan` on `devtoolsServer`
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+const viewer = permission("devtools", "read");
+const explorer = permission("devtools", "who-can");
+
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "production",
+  allowInProduction: ["decisions", "diagnostics", "whoCan"],
+  prefix: "/api",
+  whoCan: {
+    permission: explorer,
+    policy: labeled("may ask who can", allOf([hasPermission(viewer), hasPermission(explorer)])),
+  },
+});
+```
+
+Without `policy` the route's default requires the read policy as well as the who-can permission, so a viewer who may not read the decisions is never told who can, and the who-can permission alone grants nothing. The route exists only when the server is given `whoCan`, in production only when `allowInProduction` names it as well, and naming it without the option throws when the preset is built. `devtoolsRoutes` takes the same `whoCan` option, and a host that guards its routes by hand mounts `whoCanRoute`.
+
+## 0.13: one grant concept replaces the remedies grant
+
+The remedies grant and the who-can grant are one concept now, because the dock reads each the same way: one probe of a route, granted on an exact `204` only, withdrawn when the poll's target changes. `@qadi/devtools` removes `RemediesGrant` and `fetchRemediesGrant` and gains `Grant` (`Granted` or `NotGranted`), `Grants` (one `Grant` per capability), `grantsOf`, `DevtoolsCapability` (`"remedies"` or `"whoCan"`), `DEVTOOLS_CAPABILITIES` and `fetchGrant(capability, options)`. `DockModelInputs.remediesGrant` is `DockModelInputs.grants`, and the model's `remediesGrant` store is `grants`; each capability reads `NotGranted` when the input is absent.
+
+What breaks is the three names a host or a test double used for remedies. A host that only mounts the dock needs nothing: the island probes every capability once per poll, at its own route and with the host's headers, and a mount with no `url` reads every capability `Granted`, as it read remedies. No mount option grants anything.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { Grant, fetchGrant, grantsOf } from "@qadi/devtools";
+
+// Before: `fetchRemediesGrant(options)` and `RemediesGrant.$is("Granted")`. After:
+export const mayShowRemedies = fetchGrant("remedies", {
+  url: "/api/__remedies",
+  httpClient: FetchHttpClient.layer,
+}).pipe(Effect.map(Grant.$is("Granted")));
+
+// Before: `model.configure({ remediesGrant: RemediesGrant.Granted() })`. After, one `Grant` per capability:
+export const everyCapabilityGranted = grantsOf(() => Grant.Granted());
+```
+
+A hand-built `DockModel` or a test double reads `grants.remedies` where it read `remediesGrant`, and a test that gave only remedies passes `grantsOf((capability) => (capability === "remedies" ? Grant.Granted() : Grant.NotGranted()))`.
+
+## 0.13: the dock model gains the matrix
+
+`DockModel` gains `matrix`, a `MatrixSession`, and `DockModelInputs` gains an optional `subjects`, the host's `SubjectDirectory`. The matrix asks core's decisions of every candidate subject (the declared roles, no role, a subject the viewer wrote and, from the directory, a subject you supply) for each action on a resource, in the sealed environment, and it reads the directory only once the who-can grant is held. `ModelBounds` gains a `matrix` row and a `candidates` row, so a bounds value you build by hand gains both.
+
+What breaks is a hand-built `DockModel`, a test double of one and a `ModelBounds` literal: each gains `matrix`, and a `ModelBounds` you build gains `matrix` and `candidates`. A host that only mounts the dock needs nothing, and a host that passes no `subjects` offers the matrix the roles it declares, no role and the subjects typed in the dock. The sections after this one add the other members the dock model gained alongside it, one each.
+
+What a reader of the matrix handles besides: a stopped run draws its whole grid, so `SubjectsByActions.rows[].cells` are `GridCell`s (a `MatrixCell` or a `NotRunCell`, the new export for a cell the run never reached) and `FieldCell` gains a `NotRun` member, which a `switch` or a `Match` over either gains an arm for. `MeasuredUnder` holds the `catalogue` it read where it would have held a hash of it, so a `MeasuredUnder` you build gives `catalogue`, and staleness compares the catalogue and every candidate's whole subject with `Equal`. A candidate is found by `candidateKeyOf(candidate)` (a typed subject that shares an id with a different earlier one carries an `ordinal`), not by its subject's id. `SimulationSession.seedFrom` takes an optional `capture`, so a cell measured on a snapshot opens the Simulator on that snapshot, and `dockText` gains `fields`, the chip editors' labels.
+
+```typescript
+import * as Effect from "effect/Effect";
+import type { DockModelInputs, SubjectDirectory } from "@qadi/devtools";
+
+// The host's own list of subjects; the dock reads it only once the who-can grant is held.
+export const directory: SubjectDirectory = { list: () => Effect.succeed([]) };
+
+export const inputs: DockModelInputs = { subjects: directory };
+```
+
+## 0.13: the dock model gains who-can
+
+`DockModel` gains `whoCan`, a `WhoCanSession` that asks the same question of the same candidates under the who-can grant: it lists who is allowed, who is denied and who could not be answered among the candidates asked, never a total, and with the remedies grant as well it reads a denied row's remedies through why-not's verified path. Without the who-can grant it runs nothing and holds nothing, and a withdrawn grant drops its answer. `ModelBounds` gains a `whoCan` row, and `@qadi/devtools` exports `whoCan`, `whoCanPlan`, `whoCanText`, `wayIn` and `whyNotOf` with their types. The [who-can route](#013-who-can-has-its-own-grant-route) is the grant it reads.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `whoCan`, and a `ModelBounds` you build, which gains `whoCan`. A host that only mounts the dock needs nothing: the grant is probed by the island, and without it the view is absent.
+
+```typescript
+import { Grant, grantsOf } from "@qadi/devtools";
+import type { DockModelInputs } from "@qadi/devtools";
+
+// Only the who-can grant is held: the dock offers the Who can view and still hides remedies.
+export const inputs: DockModelInputs = {
+  grants: grantsOf((capability) => (capability === "whoCan" ? Grant.Granted() : Grant.NotGranted())),
+};
+```
+
+## 0.13: the dock model gains port faults
+
+`DockModel` gains `faults`, a `FaultsSession` that holds the port faults armed in the dock, at most one per port (`Fail`, `Kill`, `Timeout` or `Slow`). The matrix, who-can and the Simulator run under them and say so: a result records the faults in `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`, so a faulted answer is never read as a real one, and a reset marks what was measured under them stale. A `Slow` fault under a `Live` source is refused with the model's own sentence, because it replays an answer the dock holds. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a remedy verification take no faults, and the page's own ports are never touched. `ModelBounds` gains a `faults` row, and `@qadi/devtools` exports `PortFault`, `FaultSet`, `InjectedFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies` and `faultsText` with their types.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `faults`, a `ModelBounds` you build, which gains `faults`, a `MeasuredUnder` you build, which gains `faults` (`NO_FAULTS` is not exported: build an empty `HashMap`), and a switch over `StaleReason` or `WhoCanLimit`, which gains its new member. A host that only mounts the dock needs nothing.
+
+```typescript
+import { WhoCanLimit } from "@qadi/devtools";
+import type { StaleReason } from "@qadi/devtools";
+
+// A table keyed by `StaleReason` gains `faults`.
+export const staleWords: Record<StaleReason, string> = {
+  question: "the question changed",
+  source: "the source changed",
+  faults: "the armed faults changed",
+  catalogue: "the catalogue changed",
+};
+
+// A match over `WhoCanLimit` gains `FaultsActive`.
+export const limitWords = (limit: WhoCanLimit): string =>
+  WhoCanLimit.$match(limit, {
+    CandidatesOnly: ({ evaluated }) => `${evaluated} candidates asked`,
+    DirectoryNotRead: () => "the directory was not read",
+    DirectoryFailed: () => "the directory failed",
+    CustomAnsweredByDefault: () => "a custom predicate answered its default",
+    ClockFixed: () => "the clock was fixed",
+    FaultsActive: () => "port faults were armed",
+    NotCaptured: ({ count }) => `${count} candidates had no captured answer`,
+  });
+```
+
+## 0.13: the dock model gains the sandbox's lane
+
+`DockModel` gains `sandboxLane`, a `SandboxLane` that holds the decisions the sandbox made, each with the origin it was decided under (the subject's phrase, the faults and holds, when the sandbox started and who started it), at most 500, oldest evicted first. It is the one store a sandbox decision reaches: the timeline, coverage, replay, the diff and the drop ledger never read it. `ModelBounds` gains a `sandboxLane` row. `sandboxLayer(sandbox, { lane, latches })` is the sealed environment a guard is decided in while the sandbox is on, over fixtures or a snapshot and never the page's real stores, and `Sandbox`, `SandboxSource` (no `Live` member), `Hold`, `Holds`, `SandboxOrigin`, `SandboxLane`, `SandboxLaneEntry`, `sandboxText` and `SandboxText` are exported with it. `listHolds(holds, registered)` lists a sandbox's held keys in the order the guards registered, and `candidateSubjectOf(candidate)` is the one `AuthSubject` a `CandidateSubject` stands for; `rawRecordJson` now also takes a `SandboxLaneEntry`. Nothing existing changes in those three.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `sandboxLane`, and a `ModelBounds` you build, which gains `sandboxLane`. A host that only mounts the dock needs nothing.
+
+```typescript
+import * as HashMap from "effect/HashMap";
+import { Hold, listHolds } from "@qadi/devtools";
+import type { Holds } from "@qadi/devtools";
+
+const holds: Holds = HashMap.make(["doc:edit", Hold.Pending()], ["zzz", Hold.Rechecking()]);
+
+// The registered keys that hold one, in registration order, then any held key no guard has registered.
+export const held = listHolds(holds, ["other", "doc:edit"]);
+```
+
+## 0.13: the dock's Access tab and the subjects option
+
+The dock gains an **Access** tab between `Pins` and `Guards`, so it has ten tabs, and `TabId` in `@qadi/devtools` gains `"access"`. With no policy to ask about, the tab shows one card that says so and names its fix. `DockText` gains the `access`, `matrix` and `whoCan` label groups, every word of the tab being `@qadi/devtools`' so a second reader prints the same ones.
+
+`MountDevtoolsOptions`, and `devtoolsMount`'s, gain `subjects`, the seventeenth option: the host's list of subjects. The mount passes it to the dock's model and never calls it; the dock reads it only when the viewer asks for the directory subjects, and only under the who-can grant.
+
+What breaks is a test or an end-to-end spec that counts or reads the dock's tabs (it expects ten and finds `Access` ninth), a table you key by `TabId`, which gains its `access` row, and a structural copy of the options type, which adds the field. The earlier section's `testExport`, "the sixteenth option", is history and stays as written.
+
+```typescript
+import * as Effect from "effect/Effect";
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+
+// The host's own list of subjects; the dock never calls it at mount, only when the viewer presses the directory button.
+export const options: MountDevtoolsOptions = {
+  url: "/api",
+  subjects: { list: () => Effect.succeed([]) },
+};
+```
+
+## 0.13: the Sandbox tab, the banner and the `#sandbox` condition
+
+`TabId` in `@qadi/devtools` gains `"sandbox"` between `"access"` and `"questions"`, and the dock has eleven tabs. `dockText` gains a `sandbox` block (the tab, `Start sandbox`, `Reset sandbox`, the segment labels and `bannerRegion`) and `sandboxText.tab` gains `startRefusedNoBinding`, `subjectRefused` and `keyNotMinted`. The tab starts a development-only sandbox that decides the page's own guards as yourself or as another subject, in the dock's sealed environment and never through the host's layer, subject or decisions route, and while it is on the page carries a banner, a region labelled `Devtools sandbox` in a shadow root of its own, with a `Reset sandbox` control. The sandbox persists nothing, and outside development the tab is one sentence and no control.
+
+What breaks is a test or an end-to-end spec that counts the dock's tabs (it expects eleven), a table you key by `TabId`, which gains its `sandbox` row, an exhaustive match over `TabId`, which gains an arm, and a hand-built `DockText` or `SandboxText`, which gains the members above. A host that only mounts the dock needs nothing, and `Yourself` is refused in a host whose browser holds its subject as a key only (an Effect UI page): start as a declared role there.
+
+A development sandbox is bounded by what it overrides. In `@qadi/effect-ui`, `QadiSubject` stays the page's real subject for the whole sandbox, and `qadiReads` gains `qadiAsking`, the subject the binding's own entries (`decision`, `decisions`, `Can`, `Cannot`) are asked for: the sandbox's while one is set, else the page's. A component that lists `reads: qadiReads` and passes `h.reads.qadiSubject` to a reader (`gate`, `isAllowed`, `decisionAt`, `visibleOf`, `isVisible`) passes `h.reads.qadiAsking` instead, the same value outside a sandbox; host code that reads the page's own subject keeps `qadiSubject` and is no longer moved by a sandbox. The Effect UI seam refuses `enter` with `NoBinding` once its decision layer's scope has closed, as the React seam does once its provider has unmounted. The key an Effect UI sandbox mints is made with Web Crypto, which a browser offers only in a secure context, so a development page opened over plain `http` on a LAN address gets `KeyNotMinted` (and the sentence of `sandboxText.tab.keyNotMinted` says why).
+
+The sandbox reaches a page through an internal `#sandbox` import condition in `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui`: the real module under `development` and an off module under every other condition, so a production bundle holds none of it. It adds no export except `sandboxSeamOf(gates)` in `@qadi/effect-ui`, the seam of the decision layer built over a gate registry (`undefined` outside development), and the seam of `@qadi/react` is the new `sandbox` member of `ProvidedDevtoolsFeed`, `undefined` outside development; a host that reads that feed structurally (`useProvidedDevtoolsFeed()`, spread into a copy of the island's options) now finds one member more. `@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`, read only by its Effect UI wrapper: an Effect UI host already has it, and a host that renders with React or a plain page installs the island without it.
+
+```typescript
+import * as Match from "effect/Match";
+import type { TabId } from "@qadi/devtools";
+
+// An exhaustive match over `TabId` gains an arm; this one only names the tab that is development-only.
+export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe(
+  Match.when("sandbox", () => true),
+  Match.orElse(() => false),
+);
+```
+
+## 0.13: a new package, @qadi/cli
+
+`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It needs Node `>=22.19.0` and brings its own `effect`, so it runs with no install in the project:
+
+```sh
+read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
+npx @qadi/cli tail https://api.example.com/__qadi
+```
+
+Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag or an argument. Every command, flag, tool and exit code is on [the `@qadi/cli` page](/docs/packages/cli/). A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
+
+## 0.13: why-not has its own grant route
+
+Why-not says how a denied question could be allowed, which shows what a policy requires, so an agent served by `qadi mcp` reads the why-not section of an explanation only behind a grant. `@qadi/http` gains `whyNotRoute(permission, policy, options?)` and `WhyNotRouteOptions`: `GET /__why-not`, an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else. The route computes nothing and takes no subject, policy or resource. `devtoolsRoutes` takes `whyNot?: { permission, policy? }`, whose policy defaults to the read policy and `hasPermission(permission)` together.
+
+What breaks is two unions. `DevtoolsRoute` gains `"whyNot"`, so a table keyed by it or an exhaustive match gains a case, and `devtoolsCors` with no `routes` option answers the why-not path too. `DevtoolsPermissionShared`'s `grant` gains `"whyNot"`, thrown when the why-not permission equals the read permission. A host that matched neither and does not mount the route needs nothing.
+
+```typescript
+import * as Match from "effect/Match";
+import type { DevtoolsRoute } from "@qadi/http";
+
+// An exhaustive match over `DevtoolsRoute` gains the `whyNot` arm.
+export const isGrant: (route: DevtoolsRoute) => boolean = Match.type<DevtoolsRoute>().pipe(
+  Match.when("remedies", () => true),
+  Match.when("whoCan", () => true),
+  Match.when("whyNot", () => true),
+  Match.when("decisions", () => false),
+  Match.when("backlog", () => false),
+  Match.when("permissions", () => false),
+  Match.when("diagnostics", () => false),
+  Match.exhaustive,
+);
+```
+
+## 0.13: a third grant, why-not
+
+`DevtoolsCapability` in `@qadi/devtools` gains `"whyNot"`, so a `Grants` row has three members, `grantsOf` asks for three and `DEVTOOLS_CAPABILITIES` lists three; the island probes `/__why-not` once per poll beside the other two. `devtoolsServer` takes `whyNot?: { permission, policy? }` and mounts the [why-not route](#013-why-not-has-its-own-grant-route), in production only when `allowInProduction` names `"whyNot"` as well (naming it without the option throws when the preset is built), and a why-not permission equal to the read permission throws `DevtoolsPermissionShared`. The dock shows why-not to every reader as before.
+
+What breaks is a `Grants` value you build by hand, which gains `whyNot`, and a table keyed by `DevtoolsCapability` or an exhaustive match over it, which gains the case. `grantsOf` builds every row, so a test double that used it needs nothing. A host that only mounts the dock needs nothing.
+
+```typescript
+import { NO_REDACTION, allOf, hasPermission, labeled, permission } from "@qadi/core";
+import { Grant } from "@qadi/devtools";
+import type { DevtoolsCapability, Grants } from "@qadi/devtools";
+import { devtoolsServer } from "@qadi/devtools/server";
+
+// A `Grants` row built by hand gains `whyNot`.
+export const onlyReading: Grants = { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() };
+
+// A table keyed by `DevtoolsCapability` gains its `whyNot` row.
+export const capabilityWords: Record<DevtoolsCapability, string> = {
+  remedies: "remedies",
+  whoCan: "who can",
+  whyNot: "why not",
+};
+
+const viewer = permission("devtools", "read");
+const explainer = permission("devtools", "why-not");
+
+// What a host adds so an agent may read why-not.
+export const server = devtoolsServer({
+  environment: "App",
+  redact: NO_REDACTION,
+  permission: viewer,
+  deployment: "development",
+  prefix: "/api",
+  whyNot: {
+    permission: explainer,
+    policy: labeled("may ask why not", allOf([hasPermission(viewer), hasPermission(explainer)])),
+  },
+});
+```
+
+## 0.13: the diagnostics answer declares its deployment
+
+A server built by `devtoolsServer` writes its `deployment` (`"development"` or `"production"`) onto every diagnostics answer, and `makeDiagnosticsRead` takes it as an option; a reading no preset built writes no key. `fetchDiagnostics` answers it beside the reading as a `Deployment` (`Development`, `Production`, or `Undeclared` when the key is absent), read from the server's own answer and never from the address it was reached at. `qadi mcp --dev-writes` is decided from it.
+
+What breaks is a mixed deployment. The diagnostics wire is decoded strictly, so a `@qadi/devtools` client of an earlier release (a dock, or a host's own `fetchDiagnostics`) refuses an answer that carries the key: **upgrade a server and every devtools client that reads it together**. A test double of `fetchDiagnostics` that builds its `Read` answer gains `deployment`; `Deployment.Undeclared()` keeps what an older server meant.
+
+```typescript
+import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import { Deployment, fetchDiagnostics } from "@qadi/devtools";
+
+// What the server declares, read from its own answer.
+export const declared = fetchDiagnostics({ url: "/api/__diagnostics", httpClient: FetchHttpClient.layer }).pipe(
+  Effect.map((read) =>
+    read._tag === "Read"
+      ? Deployment.$match(read.deployment, {
+          Development: () => "development",
+          Production: () => "production",
+          Undeclared: () => "undeclared",
+        })
+      : "unread",
+  ),
+);
+```
+
+## 0.13: `MeasuredUnder` names the draft it measured
+
+`MeasuredUnder` gains an optional `draft`: the name of the in-memory draft a run was measured against, set by `qadi mcp --dev-writes` and absent for a run over the host's own policies, so a result over a draft is never read as one over the loaded policy. It is not a stale reason, and `staleReasonsOf` never compares it.
+
+What breaks is a structural copy of `MeasuredUnder`, a hand-written type that must stay equal to it, which adds `readonly draft?: string | undefined`. A `MeasuredUnder` you build needs nothing, and a reader may read `draft`.
+
+```typescript
+import type { MeasuredUnder } from "@qadi/devtools";
+
+// A result over a draft says which one.
+export const measuredOver = (measured: MeasuredUnder): string =>
+  measured.draft === undefined ? "the loaded policy" : `the draft ${measured.draft}`;
+```
+
+## 0.13: the dock model gains the command index
+
+`DockModelInputs` gains `commands`, a thunk answering a `CommandIndex` (`{ coversFrom, byTrace }`: the Commands a host recorded, keyed by the trace id each started). The model reads it when a record arrives and on the questions interval, holds its newest `COMMAND_INDEX_BOUND` (500), reports them as `ModelBounds`' new `commands` row, a `Ring` of capacity 500, and exposes them as the `DockModel.commands` store, which notifies only when the host answers a different index. `causedBy(record, index)` answers a `CausedBy` (`Command { name, path }`, `NoCommandRecorded`, `NotRecording` or `Untraced`, a record with no trace id), by the trace id alone and never by a time window, and `dockText` gains `joins`, the cause column's and the trace chip's words. A model given `commands` publishes the same timeline, rows and verdicts as one without it. An Effect UI host gets the index from `devtoolsTimeTravel`, which builds it from the page's `MessageLog`, and `devtoolsMount` passes it on.
+
+What breaks is a hand-built `DockModel` or a test double of one, which gains `commands`, a `ModelBounds` you build, which gains `commands`, and a hand-built `DockText`, which gains `joins`. A host that only mounts the dock needs nothing.
+
+```typescript
+import { CausedBy, causedBy, dockText } from "@qadi/devtools";
+import type { CommandIndex, DockModelInputs } from "@qadi/devtools";
+
+const index: CommandIndex = {
+  coversFrom: 0,
+  byTrace: new Map([["4bf92f3577b34da6a3ce929d0e0e4736", { name: "PublishArticle", path: "editor/publish", seq: 1 }]]),
+};
+
+// Held at module scope, since the model reads again when the thunk's identity changes.
+export const inputs: DockModelInputs = { commands: () => index };
+
+// The Inspector's line, in the dock's own words.
+export const causeLine = (record: { readonly at: number; readonly traceId?: string }): string =>
+  dockText.joins.description(causedBy(record, index));
+
+export const isCaused = (record: { readonly at: number; readonly traceId?: string }): boolean =>
+  CausedBy.$is("Command")(causedBy(record, index));
+```
+
+## 0.13: the words a dock and a terminal share
+
+The words the dock, `qadi explain` and the MCP tools print for one state are stated once, in `@qadi/devtools`' `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords`, `obligationWords` and `leadParts` (a row's lead parts, its branch read from the side the change happened on). `cliText` and its `CliText` type are new and hold the CLI's own sentences.
+
+What breaks is a hand-built `DockText`, `WhyNotText` or `PolicyDiffText`, which gains the members above. Spread the shipped words where you have none of your own. A host that only mounts the dock needs nothing.
+
+```typescript
+import { dockText, whyNotText } from "@qadi/devtools";
+import type { DockText, WhyNotText } from "@qadi/devtools";
+
+// A hand-built text keeps the shipped words for the members it does not change.
+export const words: DockText = { ...dockText, subViews: { ...dockText.subViews, whyNot: "Why denied" } };
+export const whyNotWords: WhyNotText = { ...whyNotText, headings: { ...whyNotText.headings, remedies: "Fixes" } };
+```
+
+## 0.13: the mount's `upstreams` option
+
+`MountDevtoolsOptions` in `@qadi/devtools-ui` gains `upstreams`, its eighteenth option: the labels of the servers a dock served by `qadi devtools` reads, each a scheme, host and prefix and never a credential. With two or more the status strip adds `{n} upstreams · grants from upstream 1 of {n}`, saying the dock is merged and that its grants are the first server's. The CLI's served page sets it; it is host code, never read from the page, and not a model input. More than 16 labels (`MAX_UPSTREAMS`) is refused by name before anything moves.
+
+What breaks is a structural copy of the options type, which adds the field. A host that does not serve the dock through `qadi devtools` needs nothing.
+
+```typescript
+import type { MountDevtoolsOptions } from "@qadi/devtools-ui";
+
+// A merged dock over two servers; the grants are the first one's.
+export const options: MountDevtoolsOptions = {
+  upstreams: ["https://api.example.com/__qadi", "https://edge.example.com/__qadi"],
+};
+```
+
+## 0.13: the joins, and `DevtoolsTimeTravel` gains `commands`
+
+In development the dock ties a decision to its trace and to the Command that caused it. The Inspector shows a record's trace id as a chip with `Copy for Effect DevTools`, which copies the full id Effect DevTools shows for that evaluation (it never claims to open Effect DevTools). On an Effect UI page with `devtoolsTimeTravel()`, the recorder indexes the page's Commands by trace id and `devtoolsMount` hands the index to the dock, so the Log gains a tenth column, `cause`, and the Inspector a `caused by` line. Both reach a page through an internal `#joins` import condition: the live joins under `development` and an off module under every other condition, so a production bundle holds neither and its Log is unchanged. A React host and a plain page hand no index and keep nine columns.
+
+What breaks is a `DevtoolsTimeTravel` service you provide yourself (a test double, say): its shape gains `commands`, the recorder's index, a thunk answering a `CommandIndex`. A development end-to-end spec on an Effect UI page that counts the Log's columns expects ten. A host that adds `devtoolsTimeTravel()` and mounts the dock needs nothing.
+
+```typescript
+import * as Layer from "effect/Layer";
+import type { CommandIndex } from "@qadi/devtools";
+import { DevtoolsTimeTravel } from "@qadi/devtools-ui/effect-ui";
+
+const noCommands: CommandIndex = { coversFrom: 0, byTrace: new Map() };
+
+// A test double of the time-travel service gains `commands`; this one never pauses and has recorded nothing.
+export const timeTravelDouble = (page: DevtoolsTimeTravel["Service"]["page"]) =>
+  Layer.succeed(DevtoolsTimeTravel, { page, commands: () => noCommands });
+```

@@ -1,5 +1,33 @@
 # Milestones
 
+## v1.16 Devtools Enhancement (Shipped: 2026-12-17)
+
+**Delivered:** Qadi's devtools as a tool a team adopts in two calls, trusts in production-like builds, uses from any host (React, Effect UI, a plain page, a terminal, an agent), and that answers why not, who can, what a draft changes and what is not tested. Branch `devtools`; not merged, not released.
+
+**Phases completed:** 9 phases (120–128), 272 plans, 511 tasks. 1,889 commits (2026-12-04 → 2026-12-17); 1,296 files, +203,276 / −19,698 outside `.planning`.
+
+**Key accomplishments:**
+- Data plane: records carry decision, trace and span ids and the policy's `name#hash` ref; redaction is declared once per sink and applied in `SinkEmit` before any sink (`deliverRecord`, the one delivery path); streams re-authorize by default; lost records are counted by stage, never "0"; a fetch-based `sourceFromStream`; CORS and diagnostics on guarded routes (Phase 120).
+- Model: incremental pairing flat to 5,000 entries, per-frame batching, a bounded store set with `bounds`, a public `makeDockModel`, and the gate registry contract moved to `@qadi/core` and implemented by both bindings (Phase 121).
+- `@qadi/devtools-ui`: the dock as one mount into an open shadow root (React renderer, chosen by a pre-registered spike), with `devtoolsServer` and the on-demand production mount behind the devtools permission (Phases 122–123).
+- Explaining and policy work: why not with verified remedies, the trace waterfall and sequence view, Changes between two log points, Effect UI time travel, pins, exported `@effect/vitest` tests, a semantic diff, impact replay and a coverage overlay (Phases 124–125).
+- Exploring: the permissions matrix, who-can, and a development-only sandbox (view-as and port faults through `#sandbox`, a banner on `body`) (Phase 126).
+- `@qadi/cli`: `qadi tail`, `explain`, `devtools` (a loopback dock over a closed proxy) and `mcp` (seven read tools, read-only by construction, redaction and call bounds), plus caused-by joins to Effect UI Commands (Phase 127).
+- Verification: keyboard journeys and axe in every tab on a 5,000-record backlog in both builds of three hosts, a pre-registered large-feed benchmark, two UI review passes, every dock word in `dockText`, website docs (Phase 128).
+
+**Quality:**
+- The audit (`milestones/v1.16-MILESTONE-AUDIT.md`): 63/63 requirements, 9/9 phases, integration 6/6, flows 4/4, Nyquist compliant, status `tech_debt` with no blocker. Its two integration warnings were fixed before close (CCR-QD-630).
+- Final regression at `d9b1c5339`: every `pnpm check` step green (14,075 tests; coverage 98.7% statements), the three examples' e2e (plain page 146 three runs in a row, Effect UI newsroom 79, Next 50), mutation devtools-ui 91.27 and devtools 92.38, public surface unchanged at 1,396 exports.
+- Every phase reviewed, secured (0 open threats) and verified; phases 122, 123, 124, 127 and 128 re-verified after the audit fixes.
+
+**Closeout:** override_closeout: all nine phases verified `passed`; 8 deferred items acknowledged, each already resolved by a recorded commit.
+
+**Known verification overrides:** 8 newly acknowledged, 2 carried forward from a prior close (see STATE.md Deferred Items).
+
+**Carried forward:** the benchmark's F3 and F6 recorded gaps (owner approvals 5, 6); review H-IN-03 and H-IN-05; the `backlog: 0` Access and Guards journeys; the screen-reader checks accepted on automated coverage; two mutation files between 80 and 85; Effect UI gates not outlined by the lens (ADR-QD-243).
+
+---
+
 ## v1.15 Effect UI Binding (Shipped: 2026-12-04)
 
 **Delivered:** a first-class `@qadi/effect-ui` binding for Effect UI (`effect/ui`, `effect@4.2.0`) beside `@qadi/react`, on branch `effect-ui` (off `main` at `9c85c380`). A decision is an Effect UI query, server-rendered without its trace, re-checked by the browser at once, and never shown as an allow while it is re-checked. Not merged, not released.

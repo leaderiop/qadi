@@ -1,0 +1,9 @@
+one decision into a full store :: pair index, N = 500
+one decision into a full store :: pair index, N = 1000
+one decision into a full store :: pair index, N = 2000
+one decision into a full store :: pair index, N = 5000
+the oracle's pairing, before :: pairedEntries, N = 500
+the oracle's pairing, before :: pairedEntries, N = 1000
+the oracle's pairing, before :: pairedEntries, N = 2000
+the oracle's pairing, before :: pairedEntries, N = 5000
+a 5,000-record backlog :: acceptMany into an empty store

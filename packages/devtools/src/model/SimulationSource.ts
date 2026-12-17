@@ -17,17 +17,21 @@
  *
  * **All three are sealed the same way.** The seal is stated in `simulationLayer`,
  * not here: it supplies `CurrentSubject` and asks core's `evaluationEnvironment`
- * for `shadow: "sinkAndCache"`, which installs the discarding sink and a private
- * cache in every mode, so no source — `Live` included — can reach the subject a
- * request would use, write a record, or touch the application's cache.
+ * for `shadow: "sealed"`, which installs the discarding sink, a private
+ * cache and metric registry, and turns tracing and logging off in every mode, so no
+ * source — `Live` included — can reach the subject a request would use, write a
+ * record, touch the application's cache, or count, trace or log as host traffic.
  */
-import type * as Effect from "effect/Effect";
-import type * as Layer from "effect/Layer";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
+import * as Result from "effect/Result";
 import { fixturePortsLayer } from "@qadi/core";
 import type { PortFixtureData, PortName } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
 import { capturing, replayLayer } from "./Capture.ts";
+import { applyFaults, faultedPorts } from "./PortFaults.ts";
+import type { FaultSet } from "./PortFaults.ts";
 import type { FixtureCell } from "./SimulationFields.ts";
 import { FIXTURE_DATA, fixtureData } from "./SimulationFields.ts";
 import type { EvaluationPorts, EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts";
@@ -86,19 +90,31 @@ export const causesIO: (self: SimulationSource) => boolean = Match.type<Simulati
 );
 
 /**
- * The ports for one run.
+ * The ports for one run, with each armed fault applied after the source's ports are built.
  *
  * A `Match` rather than a `switch`, per AGENTS.md §5a — and
  * `tagsExhaustive` rather than a default, so a fourth source is a compile error
  * at this site rather than a silent fall-through to fixtures. Falling through
  * to fixtures would be the worst possible failure here: the screen would answer
  * confidently from data nobody supplied.
+ *
+ * The one place a fault is applied (ADR-QD-248, INV-QD-500): `simulate`, the matrix and who-can all build their ports here,
+ * so no run applies one another way. With no faults the answer is the source's own ports, untouched.
  */
 export const portsOf = (
   source: SimulationSource | undefined,
   input: SimulationInput,
-): Layer.Layer<EvaluationPorts> =>
-  source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  faults?: FaultSet | undefined,
+): Layer.Layer<EvaluationPorts> => {
+  const ports = source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  if (faults === undefined) return ports;
+  // Unreachable through `simulate`'s options and the matrix and who-can plans, which refuse the pair before a run; a
+  // fault that cannot apply is a defect and never one silently dropped, which would let a test pass without its fault.
+  return Result.match(applyFaults(source?._tag ?? "Fixtures", faults), {
+    onSuccess: (applicable) => faultedPorts(ports, applicable),
+    onFailure: (error) => Layer.unwrap(Effect.die(error)),
+  });
+};
 
 const dispatch: (self: SimulationSource) => (input: SimulationInput) => Layer.Layer<EvaluationPorts> =
   Match.type<SimulationSource>().pipe(
@@ -163,7 +179,19 @@ export interface SourceOption {
 /** Why a chosen source cannot be honoured. A data state: nothing failed, the run was declined. */
 export type SourceRefusal =
   | { readonly _tag: "LiveWithoutPorts"; readonly reason: string }
-  | { readonly _tag: "SnapshotWithoutCapture"; readonly reason: string };
+  | { readonly _tag: "SnapshotWithoutCapture"; readonly reason: string }
+  | { readonly _tag: "SlowNeedsAnAnswer"; readonly reason: string; readonly port: PortName };
+
+/**
+ * Why a source cannot take the faults armed on it, as the refusal a plan carries, or `undefined` when it can.
+ *
+ * The matrix and who-can plans read it, so each states the refusal in the source's own vocabulary and runs nothing.
+ */
+export const faultRefusalOf = (source: SimulationSource, faults: FaultSet): SourceRefusal | undefined =>
+  Result.match(applyFaults(source._tag, faults), {
+    onSuccess: () => undefined,
+    onFailure: (error): SourceRefusal => ({ _tag: "SlowNeedsAnAnswer", port: error.port, reason: error.message }),
+  });
 
 /**
  * A source a run can evaluate against.

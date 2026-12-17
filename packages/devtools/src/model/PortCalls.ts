@@ -21,12 +21,34 @@
  * tracing for as long as the dock was mounted. The layer reads the tracer that
  * was there, delegates every span to it, and records only the five it cares
  * about.
+ *
+ * **It also joins a call to the decision that made it** ([BEH-QD-917](../../../../spec/behaviors/30-port-calls.md)).
+ * Each row carries its own span's ids and its parent's, and `callsOf` reads a record's
+ * calls by the record's `spanId`. The answer is a closed value: the calls, or why they were
+ * not retained — never an empty list for a record whose calls were lost, because "no
+ * calls" must mean the evaluation made none.
+ *
+ * **The bound.** This collector keeps `DEFAULT_PORT_CALL_CAPACITY` (200) calls, where the
+ * decision log keeps `DEFAULT_LOG_CAPACITY` (500) records, so a busy page outruns the
+ * calls before it outruns the records. A record the calls no longer cover reads
+ * `NotRetained{ Evicted }`, never `Calls([])`.
  */
+import * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Tracer from "effect/Tracer";
-import { decodePortSpan, forEveryPort, PORTS } from "@qadi/core";
+import {
+  decodePortSpan,
+  DEFAULT_LOG_CAPACITY,
+  EVALUATE_SPAN_NAME,
+  forEveryPort,
+  PORTS,
+} from "@qadi/core";
 import type {
+  DecisionRecord,
   DescriptionOf,
   PortInterpreter,
   PortName,
@@ -62,10 +84,43 @@ const PORT_BY_SPAN: ReadonlyMap<string, PortName> = new Map(
  */
 export type PortCallInterpreter = PortInterpreter;
 
+/**
+ * How a failed call or evaluation ended, as a closed tag: `Defect` when the cause holds a defect,
+ * else `Error` when it holds a failure, else `Interrupted`.
+ *
+ * `Defect` wins over `Error` when a cause holds both, as the more severe of the two. Never a message
+ * (INV-QD-044): an error's text can carry the data a span is forbidden to.
+ */
+export type FailureKind = "Error" | "Defect" | "Interrupted";
+
+/**
+ * What a span's `Exit` came to: `Answered`, or `Failed` with its {@link FailureKind}.
+ *
+ * Absent on a row whose span is still open: a call in flight has neither a duration nor an outcome
+ * (ADR-QD-246, DVEXP-03).
+ */
+export type PortCallOutcome = Data.TaggedEnum<{
+  Answered: {};
+  Failed: { readonly kind: FailureKind };
+}>;
+
+export const PortCallOutcome = Data.taggedEnum<PortCallOutcome>();
+
 /** What every row carries, whatever the port asked. */
-interface PortCallBase {
+export interface PortCallBase {
   /** The span this row was read from. */
   readonly span: string;
+  /** The trace the span belongs to. */
+  readonly traceId: string;
+  /** The span's own id: what a call's children name as their `parentSpanId`. */
+  readonly spanId: string;
+  /**
+   * The id of the span this call ran under, absent when it had no parent.
+   *
+   * For a call made by an evaluation this is the evaluation's `qadi.evaluate` span, which is
+   * the `spanId` its record carries (ADR-QD-234): the join {@link callsOf} reads.
+   */
+  readonly parentSpanId?: string | undefined;
   /** When the call started, in epoch millis — the same clock `DecisionRecord.at` uses. */
   readonly at: number;
   /**
@@ -76,6 +131,8 @@ interface PortCallBase {
    * would invent the one number a reader is looking at this table for.
    */
   readonly durationMillis: number | undefined;
+  /** How the call ended. Absent while it is in flight, with {@link PortCallBase.durationMillis}. */
+  readonly outcome?: PortCallOutcome | undefined;
 }
 
 /**
@@ -138,6 +195,22 @@ export type SignatureHistoryCall = PortCallOf<"SignatureHistory">;
  */
 export type PortCall = { readonly [K in PortName]: PortCallOf<K> }[PortName];
 
+/**
+ * One `qadi.evaluate` span the collector saw: when it started, how long it took and how it ended.
+ *
+ * `durationMillis` and `outcome` are absent while the evaluation is in flight, as a call's are. The
+ * numbers are on the clock of the process that collected them (a remote record's are on the
+ * server's), so a reader never subtracts them from the page's.
+ */
+export interface EvaluationRow {
+  /** The span's id: the `spanId` the record of this evaluation carries (ADR-QD-234). */
+  readonly spanId: string;
+  /** When the evaluation started, in epoch millis. */
+  readonly at: number;
+  readonly durationMillis?: number | undefined;
+  readonly outcome?: PortCallOutcome | undefined;
+}
+
 export interface PortCallLog {
   /**
    * The calls, oldest first, in the order they **started**.
@@ -151,6 +224,25 @@ export interface PortCallLog {
   /** Calls the capacity pushed out. Stated, because a full ring looks like a quiet one. */
   readonly dropped: number;
   readonly capacity: number;
+  /**
+   * The start time, in epoch millis, of the newest call the capacity pushed out.
+   * Absent while nothing was evicted.
+   *
+   * A record that started at or before it may have lost calls; {@link callsOf} reads that as
+   * `NotRetained{ Evicted }`. The boundary is inclusive on purpose: a call evicted at the
+   * very millisecond a record started cannot be told apart from one that was the record's, and
+   * the answer errs toward "not retained".
+   */
+  readonly evictedThrough?: number | undefined;
+  /**
+   * The `qadi.evaluate` spans this collector created, oldest first, bounded at
+   * `DEFAULT_LOG_CAPACITY`.
+   *
+   * What lets {@link callsOf} tell "the evaluation made no calls" from "this collector never
+   * saw the evaluation". Absent on a log a collector did not make (a fixture or a double): such
+   * a log vouches for no evaluation.
+   */
+  readonly evaluations?: ReadonlyArray<EvaluationRow> | undefined;
 }
 
 /**
@@ -199,8 +291,14 @@ export const collectPortCalls = (options?: {
   // The port is carried beside the span rather than re-derived at read time.
   // `span.name` is a bare `string`, so reading it back would need a second
   // lookup whose failing branch nothing could ever reach.
-  const kept: Array<{ readonly span: Tracer.Span; readonly port: PortName }> = [];
+  const kept: Array<{
+    readonly span: Tracer.Span;
+    readonly port: PortName;
+    readonly parentSpanId: string | undefined;
+  }> = [];
+  const evaluations: Array<Tracer.Span> = [];
   let dropped = 0;
+  let evictedThrough: number | undefined;
 
   const layer = Layer.effect(
     Tracer.Tracer,
@@ -216,11 +314,21 @@ export const collectPortCalls = (options?: {
             // The span object is mutable and outlives this call — its
             // attributes are annotated and its status ends afterwards — so
             // holding it is how a row reads its own final state.
-            kept.push({ span, port });
+            kept.push({
+              span,
+              port,
+              parentSpanId: Option.getOrUndefined(Option.map(spanOptions.parent, (p) => p.spanId)),
+            });
             while (kept.length > capacity) {
-              kept.shift();
+              const shed = kept.shift();
               dropped += 1;
+              if (shed !== undefined) {
+                evictedThrough = Math.max(evictedThrough ?? 0, startedAt(shed.span));
+              }
             }
+          } else if (spanOptions.name === EVALUATE_SPAN_NAME) {
+            evaluations.push(span);
+            if (evaluations.length > DEFAULT_LOG_CAPACITY) evaluations.shift();
           }
           return span;
         },
@@ -231,19 +339,58 @@ export const collectPortCalls = (options?: {
   return {
     layer,
     snapshot: Effect.sync(() => ({
-      calls: kept.map((one) => ROWS[one.port](one.span)),
+      calls: kept.map((one) => ROWS[one.port](one.span, one.parentSpanId)),
       dropped,
       capacity,
+      ...(evictedThrough === undefined ? {} : { evictedThrough }),
+      evaluations: evaluations.map(evaluationRowOf),
     })),
   };
 };
 
 /** What every row carries, read off the span itself. */
-const baseOf = (span: Tracer.Span): PortCallBase => ({
+const baseOf = (span: Tracer.Span, parentSpanId: string | undefined): PortCallBase => ({
   span: span.name,
-  at: Number(span.status.startTime / 1_000_000n),
+  traceId: span.traceId,
+  spanId: span.spanId,
+  ...(parentSpanId === undefined ? {} : { parentSpanId }),
+  at: startedAt(span),
   durationMillis: durationOf(span),
+  ...outcomeField(span),
 });
+
+/** A span's outcome as an optional key, so an open span's row has none rather than an `undefined` one. */
+const outcomeField = (span: Tracer.Span): { readonly outcome?: PortCallOutcome } => {
+  const outcome = outcomeOf(span);
+  return outcome === undefined ? {} : { outcome };
+};
+
+/**
+ * How a span ended, or `undefined` while it is open. Reads the cause's shape and never its text.
+ */
+const outcomeOf = (span: Tracer.Span): PortCallOutcome | undefined => {
+  if (span.status._tag === "Started") return undefined;
+  const exit = span.status.exit;
+  if (Exit.isSuccess(exit)) return PortCallOutcome.Answered();
+  const { cause } = exit;
+  return PortCallOutcome.Failed({
+    kind: Cause.hasDies(cause) ? "Defect" : Cause.hasFails(cause) ? "Error" : "Interrupted",
+  });
+};
+
+/** One evaluate span as its row: the same three reads a call row makes, from the same span. */
+const evaluationRowOf = (span: Tracer.Span): EvaluationRow => {
+  const durationMillis = durationOf(span);
+  return {
+    spanId: span.spanId,
+    at: startedAt(span),
+    ...(durationMillis === undefined ? {} : { durationMillis }),
+    ...outcomeField(span),
+  };
+};
+
+/** When a span started, in epoch millis: its status carries nanoseconds as a `bigint`. */
+const startedAt = (span: Tracer.Span): number => Number(span.status.startTime / 1_000_000n);
 
 /**
  * One port's row builder, from its description.
@@ -256,8 +403,8 @@ const baseOf = (span: Tracer.Span): PortCallBase => ({
 const rowOf = <N extends PortName, Q extends SpanFields, Ans extends SpanFields, O>(d: {
   readonly port: N;
   readonly attributes: PortSpanAttributes<Q, Ans, O>;
-}) => (span: Tracer.Span) => ({
-  ...baseOf(span),
+}) => (span: Tracer.Span, parentSpanId: string | undefined) => ({
+  ...baseOf(span, parentSpanId),
   _tag: d.port,
   ...decodePortSpan(d, span.attributes),
 });
@@ -271,7 +418,9 @@ const rowOf = <N extends PortName, Q extends SpanFields, Ans extends SpanFields,
  * entry is one line. Built once, and indexed rather than matched: this runs once
  * per span read out of the collector's bounded log, not on an evaluation's hot path.
  */
-const ROWS: { readonly [K in PortName]: (span: Tracer.Span) => PortCallOf<K> } = {
+const ROWS: {
+  readonly [K in PortName]: (span: Tracer.Span, parentSpanId: string | undefined) => PortCallOf<K>;
+} = {
   AttributeResolver: rowOf(PORTS.AttributeResolver),
   DecisionHistory: rowOf(PORTS.DecisionHistory),
   RelationshipResolver: rowOf(PORTS.RelationshipResolver),
@@ -284,3 +433,60 @@ const durationOf = (span: Tracer.Span): number | undefined =>
   span.status._tag === "Ended"
     ? Number(span.status.endTime - span.status.startTime) / 1_000_000
     : undefined;
+
+/**
+ * Why a record's port calls are not available: the closed set {@link callsOf} answers with.
+ *
+ * `CacheHit` — the decision cache answered, so no port was asked. `Coalesced` — the
+ * evaluation waited on another's compute, so its calls are the claimant's. `Evicted` — the
+ * collector's capacity pushed them out. `NotCollected` — no collector saw the evaluation.
+ */
+export type NotRetainedReason = "CacheHit" | "Coalesced" | "Evicted" | "NotCollected";
+
+/**
+ * A record's port calls, or the reason they are not retained.
+ *
+ * A closed union rather than a list: an empty list would read as "the evaluation called
+ * nothing" for a record whose calls were lost, which is the one misreading the join exists to
+ * prevent (INV-QD-473). `Calls` with no calls means the collector saw the evaluation and it
+ * asked no port.
+ */
+export type RecordCalls = Data.TaggedEnum<{
+  Calls: { readonly calls: ReadonlyArray<PortCall> };
+  NotRetained: { readonly reason: NotRetainedReason };
+}>;
+
+export const RecordCalls = Data.taggedEnum<RecordCalls>();
+
+/**
+ * The port calls `record`'s evaluation made, joined by span, or why they are not retained.
+ *
+ * Checked in this order, and the order is the contract:
+ *
+ * 1. No `spanId` on the record (it was evaluated under the native tracer, or before ids
+ *    existed): `NotCollected`.
+ * 2. The record started at or before `evictedThrough`: `Evicted`.
+ * 3. A `spanId` this collector did not see: `NotCollected`.
+ * 4. Rows whose `parentSpanId` is the record's `spanId`: `Calls`, in start order.
+ * 5. Otherwise a cache answer: `"hit"` is `CacheHit` and `"coalesced"` is `Coalesced`.
+ * 6. Otherwise `Calls` with no calls: the evaluation was seen, nothing was evicted over its
+ *    time, and it asked no port.
+ *
+ * Rows come before the cache checks, so a waiter whose compute did run under its own span
+ * still reads its calls (BEH-QD-917).
+ */
+export const callsOf = (record: DecisionRecord, log: PortCallLog): RecordCalls => {
+  const spanId = record.spanId;
+  if (spanId === undefined) return RecordCalls.NotRetained({ reason: "NotCollected" });
+  if (log.evictedThrough !== undefined && record.at <= log.evictedThrough) {
+    return RecordCalls.NotRetained({ reason: "Evicted" });
+  }
+  if (!(log.evaluations ?? []).some((row) => row.spanId === spanId)) {
+    return RecordCalls.NotRetained({ reason: "NotCollected" });
+  }
+  const calls = log.calls.filter((call) => call.parentSpanId === spanId);
+  if (calls.length > 0) return RecordCalls.Calls({ calls });
+  if (record.cache === "hit") return RecordCalls.NotRetained({ reason: "CacheHit" });
+  if (record.cache === "coalesced") return RecordCalls.NotRetained({ reason: "Coalesced" });
+  return RecordCalls.Calls({ calls: [] });
+};

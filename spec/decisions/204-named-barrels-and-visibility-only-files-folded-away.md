@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-204                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-26                                     |
-> | Status         | Accepted — amends ADR-QD-037, ADR-QD-047 and ADR-QD-099; amended 2026-11-27 (ADR-QD-207: three audit folds join the verdict table) |
+> | Status         | Accepted — amends ADR-QD-037, ADR-QD-047 and ADR-QD-099; amended 2026-11-27 (ADR-QD-207: three audit folds join the verdict table); amended 2026-12-05 (ADR-QD-239: the gate registry names move to core's barrel) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-11-27): a dated note: three audit folds join the verdict table (ADR-QD-207, CCR-QD-486)<br>1.0 (2026-11-26): Initial (ARCH-138, CCR-QD-483) |
+> | Change History | 1.2 (2026-12-05): Amendment note: the gate registry contract and the writer slot move to core, keyed by the policy's reference identity (ADR-QD-239, CCR-QD-536)<br>1.1 (2026-11-27): a dated note: three audit folds join the verdict table (ADR-QD-207, CCR-QD-486)<br>1.0 (2026-11-26): Initial (ARCH-138, CCR-QD-483) |
 
 ---
 
@@ -240,3 +240,12 @@ changesets), the fold spike and its recorded patches, and the evidence of each c
 ---
 
 _Related: [ADR-QD-033](./033-the-packed-artifact-is-the-product.md) · [ADR-QD-037](./037-circular-imports-and-type-level-tests-are-gates.md) · [ADR-QD-047](./047-a-headless-devtools-model.md) · [ADR-QD-099](./099-entry-points-are-a-closed-list.md)_
+
+> **Note (2026-12-05, ADR-QD-239, CCR-QD-536).** The gate-registry names this record places "at `./GateWriter.ts`" in
+> `@qadi/react`'s named barrel move to `@qadi/core`'s: its barrel gains one value group and one type group for
+> `./GateRegistry.ts` (values: `makeGateRegistry`, `gateWriterFor`, `gateKeyOf`, `GatePolicy`; types: `GateBinding`, `GateHandle`,
+> `GateInstance`, `GateKind`, `GateRegistry`, `GateRegistryOptions`, `GateWriter`), and `@qadi/react`'s barrel loses
+> every name its `GateWriter.ts` groups held (`makeGateRegistry`, `GateRegistryOptions`, `GateInstance`, `GateKind`,
+> `GateRegistry`, `GateRenderState`). `@qadi/devtools`' barrel loses `GateInstanceLike` and `GateRegistryLike`. The lists in this
+> record are history; the named-barrel rule is unchanged
+> ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)).

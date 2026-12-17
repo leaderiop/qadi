@@ -279,6 +279,122 @@ unguards one. Mount the routes one by one (`decisionStreamRoute`,
 `decisionBacklogRoute`, `permissionRegistryRoute`) when they need different
 guards.
 
+### The remedies route
+
+`remediesRoute(permission, policy, options?)` mounts `GET /__remedies` (`devtoolsPath("remedies", prefix)`)
+behind its own guard, and it is how the dock learns whether a viewer may see remedies, which are recipes for
+gaining access. A permitted subject gets exactly `204` with no body, `cache-control: private, no-store` and
+`vary: Cookie`; a denied or anonymous request is the guard's `403`, and only `GET` is served. It lists itself in
+`/__permissions` like every guarded route. `DevtoolsRoute`, the union `devtoolsPath` and `devtoolsCors` take,
+is `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies" | "whoCan" | "whyNot"`.
+
+`devtoolsRoutes` mounts it only when given the `remedies` option, `{ permission, policy? }`. The policy defaults
+to the read policy and `hasPermission(permission)` together, so the read permission never grants it and a viewer
+who may not read the decisions is never told they may see remedies. A policy of your own replaces that default;
+this one gives it a label:
+
+```typescript
+import { allOf, hasPermission, labeled, permission } from "@qadi/core";
+import type { DecisionLog } from "@qadi/core";
+import { devtoolsRoutes, remediesRoute } from "@qadi/http";
+
+const viewer = permission("devtools", "read");
+const verifier = permission("devtools", "remedies");
+const mayVerify = labeled("may verify fixes for denials", allOf([hasPermission(viewer), hasPermission(verifier)]));
+
+// The three routes for a viewer, and `/devtools/__remedies` for a viewer who holds both.
+export const routes = (log: DecisionLog) =>
+  devtoolsRoutes(viewer, hasPermission(viewer), log, {
+    prefix: "/devtools",
+    remedies: { permission: verifier, policy: mayVerify },
+  });
+
+// Or the route alone, behind a guard of its own.
+export const grant = remediesRoute(verifier, mayVerify, { prefix: "/devtools" });
+```
+
+`devtoolsServer` from `@qadi/devtools/server` takes the same `remedies` option, and in production mounts the
+route only when `allowInProduction` names `"remedies"` as well. The `cors` option's preflight answers the route's
+path like the others.
+
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+
+### The who-can route
+
+`whoCanRoute(permission, policy, options?)` mounts `GET /__who-can` (`devtoolsPath("whoCan", prefix)`) and answers
+exactly as the remedies route does: `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a
+permitted subject, the guard's `403` to everyone else, whatever query it is sent. It is the grant and nothing more.
+Who-can lists the subjects a policy admits, an enumeration oracle, so the dock computes it over candidates it holds
+and the server never answers subjects: no route takes a subject, a policy or a resource.
+
+`devtoolsRoutes` mounts it only when given the `whoCan` option, `{ permission, policy? }`, and the policy defaults to
+the read policy and `hasPermission(permission)` together, so neither permission alone grants it.
+`devtoolsServer` takes the same `whoCan` option, and in production mounts the route only when `allowInProduction`
+names `"whoCan"` as well; naming it without the option throws when the preset is built.
+
+A `whoCan`, `whyNot` or `remedies` permission equal to the read `permission` would give every reader the grant, so
+`devtoolsRoutes` (and `devtoolsServer`) throws a `DevtoolsPermissionShared`, whose `grant` names which, at the call.
+
+```typescript
+import { allOf, hasPermission, labeled, permission } from "@qadi/core";
+import type { DecisionLog } from "@qadi/core";
+import { devtoolsRoutes, whoCanRoute } from "@qadi/http";
+
+const viewer = permission("devtools", "read");
+const explorer = permission("devtools", "who-can");
+const mayAskWhoCan = labeled("may ask who can", allOf([hasPermission(viewer), hasPermission(explorer)]));
+
+// The three routes for a viewer, and `/devtools/__who-can` for a viewer who holds both permissions.
+export const routes = (log: DecisionLog) =>
+  devtoolsRoutes(viewer, hasPermission(viewer), log, {
+    prefix: "/devtools",
+    whoCan: { permission: explorer, policy: mayAskWhoCan },
+  });
+
+// Or the route alone, behind a guard of its own.
+export const grant = whoCanRoute(explorer, mayAskWhoCan, { prefix: "/devtools" });
+```
+
+### The why-not route
+
+`whyNotRoute(permission, policy, options?)` mounts `GET /__why-not` (`devtoolsPath("whyNot", prefix)`) and answers
+exactly as the who-can route does: `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a
+permitted subject, the guard's `403` to everyone else, whatever query it is sent. Why-not says how a denied question could
+be allowed, which shows what a policy requires, so an agent served by `qadi mcp` (`@qadi/cli`) gets the why-not section of an
+explanation only behind this grant. The route is the grant and nothing more: the explanation is computed by the caller over
+the records it already reads, and no route takes a subject, a policy or a resource.
+
+`devtoolsRoutes` mounts it only when given the `whyNot` option, `{ permission, policy? }`, and the policy defaults to
+the read policy and `hasPermission(permission)` together, so neither permission alone grants it. A `whyNot` permission
+equal to the read `permission` throws a `DevtoolsPermissionShared` whose `grant` is `"whyNot"`. `devtoolsServer` takes the
+same `whyNot` option, and in production mounts the route only when `allowInProduction` names `"whyNot"` as well; naming it
+without the option throws when the preset is built.
+
+```typescript
+import * as Layer from "effect/Layer";
+import { allOf, hasPermission, labeled, permission } from "@qadi/core";
+import type { DecisionLog } from "@qadi/core";
+import { devtoolsRoutes, whyNotRoute } from "@qadi/http";
+
+const viewer = permission("devtools", "read");
+const explainer = permission("devtools", "why-not");
+const mayAskWhyNot = labeled("may ask why not", allOf([hasPermission(viewer), hasPermission(explainer)]));
+
+// The routes for a viewer, and `/devtools/__why-not` for a viewer who holds both permissions.
+export const routes = (log: DecisionLog) =>
+  devtoolsRoutes(viewer, hasPermission(viewer), log, {
+    prefix: "/devtools",
+    whyNot: { permission: explainer, policy: mayAskWhyNot },
+  });
+
+// Or the route alone, merged into a router of your own beside the read routes.
+export const router = (log: DecisionLog) =>
+  Layer.mergeAll(
+    devtoolsRoutes(viewer, hasPermission(viewer), log, { prefix: "/devtools" }),
+    whyNotRoute(explainer, mayAskWhyNot, { prefix: "/devtools" }),
+  );
+```
+
 See [ADR-QD-036](https://github.com/leaderiop/qadi/blob/main/spec/decisions/036-qadi-http-package-shape.md)
 and [behavior 23](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/23-http.md)
 for the full rationale and normative requirements.

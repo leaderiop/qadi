@@ -24,6 +24,8 @@ import { DecisionSink } from "./DecisionSink.ts";
 import { reportEncodeRefusal } from "./EncodeRefusalReport.ts";
 import type { DecisionSinkShape } from "./DecisionSink.ts";
 import type { SinkRecordNotEncodable } from "./Errors.ts";
+import type { Redaction } from "./Redaction.ts";
+import { deliverRecord } from "./SinkEmit.ts";
 import { encodeSinkRecord } from "./SinkCodec.ts";
 import type { SinkRecordJson } from "./SinkCodec.ts";
 import { handedOver, reportSinkFailure } from "./SinkReport.ts";
@@ -80,6 +82,11 @@ export const decisionSinkForwarding = (options: {
   readonly send: (encoded: SinkRecordJson) => Effect.Effect<void, unknown>;
   /** Called when a record could not be encoded or delivered. Replaces the log. */
   readonly onFailure?: (error: unknown) => void;
+  /**
+   * What the receiving end may see; `send` is handed the projection, encoded.
+   * Absent means `NO_REDACTION`. Applied by `deliverRecord` before this sink's `record` runs.
+   */
+  readonly redaction?: Redaction;
 }): Layer.Layer<DecisionSink> => {
   // Captured once so the narrowing survives the closures below — an
   // `options.onFailure?.(...)` inside would be dead defensiveness, and
@@ -112,6 +119,7 @@ export const decisionSinkForwarding = (options: {
 
   return Layer.succeed(DecisionSink, {
     name: "decisionSinkForwarding",
+    redaction: options.redaction,
     record: (record) =>
       Effect.sync(() => encodeSinkRecord(record)).pipe(
         Effect.flatMap(
@@ -156,9 +164,16 @@ const MEMBER_FAILED = "qadi: a fanned-out decision sink failed unexpectedly";
  *
  * A member's failure is reported here, so the emitter sees success and does not
  * report it again (ADR-QD-159).
+ *
+ * **Redaction applies twice, composite first.** The composite is a sink with its own
+ * `redaction`, so the emitter projects by it before `record` runs, and each member then
+ * projects what it is handed by its own. The stricter allowlist wins, `erased` unions, and a
+ * composite projection that fails hands every member the minimal record with one report
+ * (ADR-QD-235, INV-QD-467).
  */
 export const decisionSinkAll = (
   sinks: ReadonlyArray<Layer.Layer<DecisionSink>>,
+  options?: { readonly redaction?: Redaction },
 ): Layer.Layer<DecisionSink> =>
   Layer.effect(
     DecisionSink,
@@ -171,6 +186,7 @@ export const decisionSinkAll = (
 
       return {
         name: "decisionSinkAll",
+        redaction: options?.redaction,
         record: (record: SinkRecord) => {
           // Read before any member runs, so every member's line names the record as
           // it was handed over, however a member treats it (WR-01).
@@ -186,7 +202,7 @@ export const decisionSinkAll = (
               // call is suspended and caught, reported once naming the member, and
               // the report is itself contained so a throwing logger or name getter
               // cannot stop the `forEach` either.
-              Effect.suspend(() => shape.record(record)).pipe(
+              Effect.suspend(() => deliverRecord(shape, record)).pipe(
                 Effect.catchCause((cause) => reportSinkFailure(MEMBER_FAILED, shape, handed, cause)),
               ),
             { discard: true },

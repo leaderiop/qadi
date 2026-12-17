@@ -1,0 +1,163 @@
+{
+  "notes": {
+    "tracer_row_elements": 16,
+    "tracer_page_errors": [],
+    "floor_effect_ui_kb": 104,
+    "floor_react_kb": 89,
+    "bundle_file": "spike/dist/react-size-production.js",
+    "bundle_bytes": 805689,
+    "bundle_gzip_bytes": 219062,
+    "mount_entry_with_traffic_file": "spike/dist/react-mount-production.js",
+    "mount_entry_with_traffic_bytes": 775800,
+    "mount_entry_with_traffic_gzip_kb": 204.42,
+    "c4_route": {
+      "keyboard_path_ok": false,
+      "axe_violations": 2,
+      "steps": [
+        {
+          "name": "tab_to_pill",
+          "ok": true,
+          "detail": "the first Tab lands on the pill; focus: button[data-focus=pill] \"◆ qadi✓ 3,956✕ 660! 384⌥⇧Q\" outline solid 2px"
+        },
+        {
+          "name": "enter_opens",
+          "ok": false,
+          "detail": "the dock opened: true; focus on a tab (the selected one, per the spec): false; focus: no active element in the dock"
+        },
+        {
+          "name": "arrows_across_tabs",
+          "ok": false,
+          "detail": "tabs visited: none, none, none, none; started on \"\", ended on \"\"; focus: no active element in the dock"
+        },
+        {
+          "name": "tab_into_grid",
+          "ok": true,
+          "detail": "reached a grid row after 7 Tab presses: true; focus: div[role=row]#4984 \"Serveruser-23readdoc-37ALLOW8ev-4984\" outline solid 2px"
+        },
+        {
+          "name": "arrow_down_x5",
+          "ok": true,
+          "detail": "row index 4984 to 4989 (expected 4989); focus: div[role=row]#4989 \"Serveruser-28readdoc-42ALLOW4ev-4989\" outline solid 2px"
+        },
+        {
+          "name": "enter_inspects",
+          "ok": false,
+          "detail": "the selected tab is \"Inspector\"; focus: no active element in the dock"
+        },
+        {
+          "name": "escape_returns",
+          "ok": false,
+          "detail": "the dock is still open: true; focus: no active element in the dock"
+        }
+      ],
+      "axe": [
+        {
+          "at": "collapsed pill",
+          "rules": [
+            "label-content-name-mismatch"
+          ],
+          "nodes": 1
+        },
+        {
+          "at": "open dock, log tab, grid focused",
+          "rules": [
+            "aria-required-children"
+          ],
+          "nodes": 1
+        },
+        {
+          "at": "open dock, inspector tab",
+          "rules": [],
+          "nodes": 0
+        }
+      ],
+      "rows_after_path": 0,
+      "page_errors": []
+    },
+    "c1_raw_rate_50": {
+      "rate": 50,
+      "throttle": false,
+      "run_millis": 10093,
+      "frames": 604,
+      "frame_p50_ms": 16.699999999999818,
+      "frame_max_ms": 16.80000000000109,
+      "presses_measured": 60,
+      "long_tasks": 0,
+      "focus_from_index": 701,
+      "focus_to_index": 761,
+      "page_errors": []
+    },
+    "c1_raw_rate_500": {
+      "rate": 500,
+      "throttle": false,
+      "run_millis": 11331,
+      "frames": 654,
+      "frame_p50_ms": 16.699999999999818,
+      "frame_max_ms": 33.400000000001455,
+      "presses_measured": 60,
+      "long_tasks": 0,
+      "focus_from_index": 701,
+      "focus_to_index": 761,
+      "page_errors": []
+    },
+    "cpu_throttle_4x": {
+      "rate_50": {
+        "frame_p95_ms": 66.80000000000018,
+        "keypress_to_paint_p95_ms": 129,
+        "long_task_max_ms": 105,
+        "row_elements_max": 24,
+        "focus_kept": true,
+        "raw": {
+          "rate": 50,
+          "throttle": true,
+          "run_millis": 14564,
+          "frames": 280,
+          "frame_p50_ms": 50,
+          "frame_max_ms": 100,
+          "presses_measured": 60,
+          "long_tasks": 120,
+          "focus_from_index": 701,
+          "focus_to_index": 761,
+          "page_errors": []
+        }
+      },
+      "rate_500": {
+        "frame_p95_ms": 116.60000000000036,
+        "keypress_to_paint_p95_ms": 5786.300000071526,
+        "long_task_max_ms": 126,
+        "row_elements_max": 25,
+        "focus_kept": false,
+        "raw": {
+          "rate": 500,
+          "throttle": true,
+          "run_millis": 18326,
+          "frames": 228,
+          "frame_p50_ms": 83.30000000000018,
+          "frame_max_ms": 133.40000000000146,
+          "presses_measured": 44,
+          "long_tasks": 202,
+          "focus_from_index": 701,
+          "focus_to_index": null,
+          "page_errors": []
+        }
+      }
+    }
+  },
+  "bundle": {
+    "react_gzip_kb": 213.93
+  },
+  "rate_50": {
+    "frame_p95_ms": 16.799999999999272,
+    "keypress_to_paint_p95_ms": 26.700000047683716,
+    "long_task_max_ms": 0,
+    "row_elements_max": 24,
+    "focus_kept": true
+  },
+  "rate_500": {
+    "frame_p95_ms": 16.800000000000182,
+    "keypress_to_paint_p95_ms": 58.300000071525574,
+    "long_task_max_ms": 0,
+    "row_elements_max": 24,
+    "focus_kept": true
+  }
+}

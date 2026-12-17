@@ -29,17 +29,20 @@ import {
   hasRelationship,
   hasRole,
   hasSignature,
+  makeSubject,
   MissingAction,
   MissingResource,
   obligation,
   obliged,
   PortReply,
   portsLayer,
+  role,
   scriptedPort,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
-import { answerCount } from "../../src/model/Capture.ts";
+import { answerCount, emptyAnswers } from "../../src/model/Capture.ts";
+import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { policyLabel } from "../../src/model/Catalogue.ts";
 import { readOutcome } from "../../src/model/Inspect.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
@@ -285,6 +288,89 @@ describe("a superseded run stops at once (ARCH-73)", () => {
     session.seed(entryOf(decisionRecord({ evaluationId: "ev-5", policy: hasRole("x") }))),
   );
   stopsAtOnce("changing the ports", (session) => session.setPorts(otherBrokenPorts));
+});
+
+describe("seeding the form from a matrix cell holds the question and runs nothing (BEH-QD-1025)", () => {
+  const editor = role({ name: "editor", permissions: [read] });
+  const cell = {
+    policy: clearance,
+    action: "edit",
+    resource: { id: "doc-9" },
+    source: "Fixtures" as const,
+  };
+
+  it.effect("fills the policy, the subject of a role candidate with what the role flattens to, the action and the resource, and holds no result", () =>
+    Effect.gen(function* () {
+      const session = yield* sessionWith(hasRole("other"));
+      yield* ran(session);
+      assert.strictEqual(session.getSnapshot().run._tag, "Ran");
+
+      session.seedFrom({ ...cell, candidate: CandidateSubject.Role({ role: editor }) });
+
+      const snapshot = session.getSnapshot();
+      assert.strictEqual(snapshot.run._tag, "Idle");
+      assert.strictEqual(snapshot.stale, false);
+      assert.strictEqual(snapshot.sourceChoice, "Fixtures");
+      // The cell's policy is not one the session lists, so it is held as the policy the form asks about, whole.
+      assert.strictEqual(snapshot.policy._tag, "Evicted");
+      assert.strictEqual(snapshot.policy._tag === "Evicted" && Equal.equals(snapshot.policy.value.policy, clearance), true);
+      assert.strictEqual(snapshot.draft.subject.id, "role:editor");
+      assert.deepStrictEqual(snapshot.draft.subject.roles, ["editor"]);
+      assert.deepStrictEqual(snapshot.draft.subject.permissions, ["doc:read"]);
+      assert.strictEqual(snapshot.draft.action, "edit");
+      assert.deepStrictEqual(snapshot.draft.resource, { id: "doc-9" });
+    }));
+
+  it.effect("takes a typed or directory subject as it is, the no-role candidate as the subject with no role, and the cell's source", () =>
+    Effect.gen(function* () {
+      const session = yield* sessionWith(clearance);
+      const alice = makeSubject({ id: "alice", attributes: { clearance: 3 } });
+
+      session.seedFrom({ ...cell, source: "Snapshot", candidate: CandidateSubject.Typed({ subject: alice }) });
+      assert.strictEqual(session.getSnapshot().draft.subject.id, "alice");
+      assert.deepStrictEqual(session.getSnapshot().draft.subject.attributes, { clearance: 3 });
+      assert.strictEqual(session.getSnapshot().sourceChoice, "Snapshot");
+
+      // A policy the session lists is chosen from the list.
+      session.seedFrom({ ...cell, candidate: CandidateSubject.NoRole() });
+      assert.strictEqual(session.getSnapshot().policy._tag, "Listed");
+      assert.strictEqual(session.getSnapshot().draft.subject.id, "no-role");
+      assert.deepStrictEqual(session.getSnapshot().draft.subject.roles ?? [], []);
+
+      session.seedFrom({ ...cell, candidate: CandidateSubject.Directory({ subject: alice, seenInLog: true }) });
+      assert.strictEqual(session.getSnapshot().draft.subject.id, "alice");
+    }));
+
+  it.effect("adopts the capture a snapshot cell was measured on, and keeps its own when the cell hands none (WR-A-04)", () =>
+    Effect.gen(function* () {
+      const session = yield* sessionWith(clearance);
+      assert.isUndefined(session.getSnapshot().capture);
+      const answers = emptyAnswers;
+
+      session.seedFrom({ ...cell, source: "Snapshot", candidate: CandidateSubject.NoRole(), capture: answers });
+      assert.strictEqual(session.getSnapshot().capture, answers);
+
+      session.seedFrom({ ...cell, source: "Fixtures", candidate: CandidateSubject.NoRole() });
+      assert.strictEqual(session.getSnapshot().capture, answers);
+    }));
+
+  it.effect("evaluates nothing when it seeds, and drops a run in flight", () =>
+    Effect.gen(function* () {
+      const { ports, tally } = slow();
+      const session = yield* makeSimulationSession({ sightings: [sighting(clearance)], ports });
+      session.chooseSource("Live");
+      session.edit(withClearance);
+      yield* startRun(session, "Run");
+      assert.strictEqual(session.getSnapshot().run._tag, "Running");
+
+      session.seedFrom({ ...cell, source: "Live", candidate: CandidateSubject.NoRole() });
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust("1 second");
+
+      assert.strictEqual(session.getSnapshot().run._tag, "Idle");
+      assert.strictEqual(tally.finished, 0);
+      assert.strictEqual(tally.interrupted, 1);
+    }));
 });
 
 describe("closing the session's scope stops its run (ARCH-73)", () => {

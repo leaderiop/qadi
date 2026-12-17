@@ -42,8 +42,8 @@
  *
  * **The seam for the wire's shape.** How the outcome is carried and the wire
  * version check live behind `decodeSinkRecord`, so they change in this module
- * and nowhere else. Version 3 is written and versions 2 and 3 are read (ADR-QD-096,
- * ADR-QD-214; the version-1 reader was removed in 0.11.0).
+ * and nowhere else. Version 1 is written and read, and no other version is (ADR-QD-096,
+ * ADR-QD-214, ADR-QD-234, ADR-QD-238; the pre-0.10 reader was removed in 0.11.0).
  *
  * **A stored record's envelope** ({@link StoredRecordJson}, ARCH-11). A decision
  * log's reader — `/__decisions`'s frames, `/__decisions/backlog`'s elements —
@@ -55,13 +55,14 @@
  * strict decode apply unchanged. Forwarding and audit never see the envelope.
  */
 import * as Match from "effect/Match";
+import * as Record from "effect/Record";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import * as Struct from "effect/Struct";
 import type { DecisionDisagreement, Trace } from "./Decision.ts";
-import type { EvaluationOutcome, SinkRecord } from "./DecisionRecord.ts";
-import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord } from "./DecisionRecord.ts";
+import type { DecisionRecordOutcome, SinkRecord, WithheldKept } from "./DecisionRecord.ts";
+import { Decided, DecisionRecord, Failed, ObligationRecord, StoredRecord, Withheld } from "./DecisionRecord.ts";
 import { DecisionWire, decodeDecision, encodeDecision } from "./DecisionWire.ts";
 import {
   AttributeResolveError,
@@ -124,17 +125,39 @@ const EvaluationErrorSchema = Schema.Union([
 ]);
 
 // ---------------------------------------------------------------------------
-// Versions 2 and 3 (ADR-QD-096, ADR-QD-214) — version 3 written, both read
+// Version 1 (ADR-QD-096, ADR-QD-214, ADR-QD-234, ADR-QD-238) — written and read
 // ---------------------------------------------------------------------------
 
 /**
+ * Every {@link WithheldKept}, by the `Record<Kept, true>` exhaustiveness idiom: a tenth
+ * `EvaluationError` tag without an entry here is a compile error, so `kept` cannot
+ * silently refuse a failure the evaluator can raise.
+ */
+const WITHHELD_KEPT_BY_KEPT: Record<WithheldKept, true> = {
+  Allow: true,
+  Deny: true,
+  AttributeResolveError: true,
+  RelationshipResolveError: true,
+  DecisionHistoryUnavailable: true,
+  CustomPredicateError: true,
+  SignatureHistoryUnavailable: true,
+  MissingAction: true,
+  MissingResource: true,
+  MissingResourceId: true,
+  PolicyTooDeep: true,
+};
+
+/**
  * A decision's outcome on the wire: one tagged value, the same closed
- * `Decided | Failed` the in-memory `DecisionRecord.outcome` is. "Both" and
- * "neither" cannot be written down.
+ * `Decided | Failed | Withheld` the in-memory `DecisionRecord.outcome` is. "Both" and
+ * "neither" cannot be written down. `Withheld` (ADR-QD-234) is a struct of
+ * `kept` alone, and the struct is closed, so a withheld outcome that also carries text
+ * is refused rather than read (BEH-QD-909).
  */
 const OutcomeWire = Schema.Union([
   Schema.TaggedStruct("Decided", { decision: DecisionWire }),
   Schema.TaggedStruct("Failed", { error: EvaluationErrorSchema }),
+  Schema.TaggedStruct("Withheld", { kept: Schema.Literals(Record.keys(WITHHELD_KEPT_BY_KEPT)) }),
 ]);
 
 type OutcomeWire = typeof OutcomeWire.Type;
@@ -145,12 +168,8 @@ type OutcomeWire = typeof OutcomeWire.Type;
  * documents `at`'s finiteness) and the outcome as the wire carries it.
  *
  * `version` reads every {@link WIRE_VERSIONS} member and the encoder writes
- * {@link WIRE_VERSION}. One struct serves both versions with no per-version check: a
- * version-3 trace differs from a version-2 one only by the optional `undetermined`
- * mark, so a version-2 record has no mark and reads as established. A version-2
- * record that did carry the mark (no released writer produced one) is read as
- * written: the trace schema is one, and a per-version check would refuse a row
- * for a field the schema already reads.
+ * {@link WIRE_VERSION}: one version, so the struct carries no per-version check. A
+ * trace without the optional `undetermined` mark reads as established.
  */
 const decisionWireFields = {
   _tag: Schema.Literal(DECISION_RECORD_TAG),
@@ -167,13 +186,12 @@ const obligationsWireFields = {
 };
 
 /**
- * The wire form of a {@link SinkRecord}, versions 2 and 3: the one wire type.
+ * The wire form of a {@link SinkRecord}, version 1: the one wire type.
  *
  * Module-private: callers see only `SinkRecordJson`, its encoded side, and the
- * four operations. Version 3 is the one this module writes and versions 2 and 3
- * are the ones it reads (ADR-QD-214): the version-1 reader, which upgraded
- * pre-0.10 bytes into this type, was removed in 0.11.0 (ADR-QD-096's 2026-10-06
- * amendment).
+ * four operations. Version 1 is the one this module writes and the only one it reads
+ * (ADR-QD-238): the pre-0.10 reader, which upgraded pre-0.10 bytes into this type, was
+ * removed in 0.11.0 (ADR-QD-096's 2026-10-06 amendment).
  */
 const SinkRecordWire = Schema.Union([
   Schema.Struct(decisionWireFields),
@@ -183,10 +201,11 @@ const SinkRecordWire = Schema.Union([
 type SinkRecordWire = typeof SinkRecordWire.Type;
 
 /** A record's outcome as the wire carries it. */
-const outcomeWireOf: (outcome: EvaluationOutcome) => OutcomeWire = Match.type<EvaluationOutcome>().pipe(
+const outcomeWireOf: (outcome: DecisionRecordOutcome) => OutcomeWire = Match.type<DecisionRecordOutcome>().pipe(
   Match.tagsExhaustive({
     Decided: (outcome) => ({ _tag: "Decided" as const, decision: encodeDecision(outcome.decision) }),
     Failed: (outcome) => ({ _tag: "Failed" as const, error: outcome.error }),
+    Withheld: (outcome) => ({ _tag: "Withheld" as const, kept: outcome.kept }),
   }),
 );
 
@@ -251,18 +270,20 @@ interface RecordFacts {
  */
 const rebuildOutcome: (
   outcome: OutcomeWire,
-) => (facts: RecordFacts) => Result.Result<EvaluationOutcome, DecisionDisagreement> =
+) => (facts: RecordFacts) => Result.Result<DecisionRecordOutcome, DecisionDisagreement> =
   Match.type<OutcomeWire>().pipe(
     Match.tagsExhaustive({
-      Decided: (outcome) => (facts: RecordFacts): Result.Result<EvaluationOutcome, DecisionDisagreement> => {
+      Decided: (outcome) => (facts: RecordFacts): Result.Result<DecisionRecordOutcome, DecisionDisagreement> => {
         const wire = outcome.decision;
         if (wire.evaluationId !== facts.evaluationId) return Result.fail("EvaluationId");
         if (wire.subjectId !== facts.subjectId) return Result.fail("SubjectId");
         if (wire.trace.policyTag !== facts.policyTag) return Result.fail("PolicyTag");
         return Result.map(decodeDecision(wire), (decision) => new Decided({ decision }));
       },
-      Failed: (outcome) => (): Result.Result<EvaluationOutcome, DecisionDisagreement> =>
+      Failed: (outcome) => (): Result.Result<DecisionRecordOutcome, DecisionDisagreement> =>
         Result.succeed(new Failed({ error: outcome.error })),
+      Withheld: (outcome) => (): Result.Result<DecisionRecordOutcome, DecisionDisagreement> =>
+        Result.succeed(new Withheld({ kept: outcome.kept })),
     }),
   );
 
@@ -304,14 +325,14 @@ const rebuild: (wire: SinkRecordWire) => Result.Result<SinkRecord, DecisionDisag
   );
 
 /**
- * The encoded form of a record: what {@link encodeSinkRecord} writes (version 3),
- * what {@link decodeSinkRecord} reads (versions 2 and 3), what an audit row holds
+ * The encoded form of a record: what {@link encodeSinkRecord} writes (version 1),
+ * what {@link decodeSinkRecord} reads (version 1), what an audit row holds
  * and what forwarding's `send` receives.
  *
  * One struct whose `version` is the read set, not a union of two structs (ADR-QD-214).
- * Until 0.11.0 this was `version-2 | version-1`, because a store kept pre-0.10 rows
- * for good; 0.11.0 dropped version 1, and a version-1 row is re-encoded with
- * 0.10.x before upgrading (the documented migration).
+ * Until 0.11.0 this was a union with the pre-0.10 form, because a store kept pre-0.10
+ * rows for good; 0.11.0 dropped it, and a pre-0.10 row is re-encoded with 0.10.x before
+ * upgrading (the documented migration).
  *
  * Derived from the wire schema (ADR-QD-002), never hand-written:
  * `Schema.toEncoded` gives a schema whose `Type` is the encoded side, so
@@ -374,8 +395,8 @@ const encodeFailed = (thrown: unknown): EncodeRefusal =>
 /**
  * A record as a verified JSON wire value, or the reason it cannot be one.
  *
- * Written as wire version 3 (ADR-QD-214), which a reader of this release reads
- * beside version 2; an older reader refuses it as `UnsupportedVersion` by its
+ * Written as wire version 1 (ADR-QD-238), the one version a reader of this release
+ * reads; a reader of another version refuses it as `UnsupportedVersion` by its
  * version rather than by an excess key (ADR-QD-096).
  *
  * Runs the depth pre-checks, the schema encode (so every resolver error's
@@ -456,7 +477,7 @@ type UnsupportedVersion = Extract<DecodeRefusal, { readonly _tag: "UnsupportedVe
  *
  * It reads the envelope the decoder's `ignore` projection built, so `version` is
  * an own key of a fresh object and a deep unknown key was never in its way
- * (ADR-QD-096, ADR-QD-170). Versions 2 and 3 are read; any other value, **or none**,
+ * (ADR-QD-096, ADR-QD-170, ADR-QD-238). Only version 1 is read; any other value, **or none**,
  * is `UnsupportedVersion` rather than `Malformed` (the same convention ADR-QD-078
  * gives the hydration payload). A value that is not a JSON object passes through
  * unchanged, so the strict decode reports it `Malformed`: it is not a record of
@@ -527,7 +548,7 @@ export const decodeSinkRecordWithJson = (input: unknown): Result.Result<DecodedS
  * schema's recursion through `Policy` and `Trace` cannot overflow, then the
  * version, then the strict decode, all inside the decoder ({@link sinkWire});
  * the result is rebuilt into record classes. A record with no `version` is a
- * pre-0.10 record — wire version 1, whose reader 0.11.0 removed (ADR-QD-096's
+ * pre-0.10 record, whose reader 0.11.0 removed (ADR-QD-096's
  * 2026-10-06 amendment) — and is reported as
  * `UnsupportedVersion` with `version: undefined`, never upgraded and never
  * given a fabricated outcome or subject. It accepts whatever

@@ -14,14 +14,13 @@
  * its 48 sampled rows were kept byte for byte.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { hasPermission, hasRole, permission } from "@qadi/core";
+import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, GateRegistry, Policy } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import { AskedRead, RegistryRead } from "../../src/index.ts";
 import { joinQuestions } from "../../src/model/Gates.ts";
 import type {
   AskedQuestionLike,
-  GateInstanceLike,
-  GateRegistryLike,
   QuestionsSnapshot,
 } from "../../src/model/Gates.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
@@ -31,20 +30,24 @@ const adminPolicy = hasRole("admin");
 const writePolicy = hasPermission(permission("doc", "write"));
 const deletePolicy = hasPermission(permission("doc", "delete"));
 
-const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike => ({
+const guard = (id: string, policy: Policy): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy,
+  policy: GatePolicy.Body({ policy }),
   state: "Allowed",
+  decisionId: undefined,
+  resource: undefined,
+  element: undefined,
 });
 
 /** Three guards over two questions, the second question's guard between the first's two. */
-const listed: ReadonlyArray<GateInstanceLike> = [
+const listed: ReadonlyArray<GateInstance> = [
   guard("a", readPolicy),
   guard("c", adminPolicy),
   guard("b", readPolicy),
 ];
-const emptyRegistry: ReadonlyArray<GateInstanceLike> = [];
+const emptyRegistry: ReadonlyArray<GateInstance> = [];
 
 /** The thunk's answer: the first question is asked by a listed guard, the second by none. */
 const asked: ReadonlyArray<AskedQuestionLike> = [{ policy: readPolicy }, { policy: writePolicy }];
@@ -55,7 +58,7 @@ interface Cell {
   readonly id: string;
   readonly registry: RegistryRead;
   /** The registry's own array when it was read, to name `instances` by identity. */
-  readonly registryInstances: ReadonlyArray<GateInstanceLike> | undefined;
+  readonly registryInstances: ReadonlyArray<GateInstance> | undefined;
   readonly asked: AskedRead;
   /** The thunk's own list when it was read, to name a row's question by identity. */
   readonly askedQuestions: ReadonlyArray<AskedQuestionLike> | undefined;
@@ -65,7 +68,7 @@ interface Cell {
 const registries: ReadonlyArray<{
   readonly name: string;
   readonly read: RegistryRead;
-  readonly instances: ReadonlyArray<GateInstanceLike> | undefined;
+  readonly instances: ReadonlyArray<GateInstance> | undefined;
 }> = [
   { name: "Unwatched", read: RegistryRead.Unwatched(), instances: undefined },
   { name: "Empty", read: RegistryRead.Read({ instances: emptyRegistry }), instances: emptyRegistry },
@@ -107,7 +110,7 @@ const cells: ReadonlyArray<Cell> = registries.flatMap((r) =>
 // The adapter: the one part of this file that follows the join's input.
 // The cell runs through a real gates feed, which chooses between the supplied list and the thunk, and then through the join.
 // The feed states a throw as `Error: <text>`, so a failed read stands as the cell's own after the feed's reason is checked to carry its text.
-const registryOf = (cell: Cell): GateRegistryLike | undefined =>
+const registryOf = (cell: Cell): GateRegistry | undefined =>
   RegistryRead.$match(cell.registry, {
     Unwatched: () => undefined,
     Read: ({ instances }) => ({ instances: () => instances, subscribe: () => () => {} }),

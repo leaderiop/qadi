@@ -42,3 +42,15 @@ Feature: A page's state is adopted whole or not at all
     When the page reads the text "{"
     Then the page renders fresh, refusing "NotJson"
     And 0 decision entries are discarded
+
+  Scenario: Every page-state refusal is counted as a hydration drop the dock reads
+    Given a server render of the same page for "bob"
+    And the dock's hydration activity is read
+    When the page reads the state as the server wrote it, then one state for each of the six refusals
+    Then the dock's hydration activity shows 6 more dropped
+    And "MalformedPayload" rose by 2
+    And "PayloadTooDeep" rose by 1
+    And "PayloadSubjectMismatch" rose by 1
+    And "StaticPayload" rose by 1
+    And "PayloadWithFailure" rose by 1
+    And the dock's hydration activity shows 2 more seeded

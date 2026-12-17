@@ -32,6 +32,15 @@
       "path": "packages/effect-ui"
     },
     {
+      "path": "packages/devtools-ui"
+    },
+    {
+      "path": "packages/cli"
+    },
+    {
+      "path": "packages/cli/island"
+    },
+    {
       "path": "features"
     }
   ]

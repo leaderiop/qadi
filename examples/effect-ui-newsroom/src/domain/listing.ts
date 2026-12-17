@@ -9,9 +9,9 @@
  * the listing, cannot carry a body. `Catalog.test.ts` pins the articles to these headlines.
  *
  * Staff ids other than `nadia` (`karim`, `lina`, `samir`, `rana`) are no demo user, so a reporter
- * owns some rows and not others. Three headlines are named because later tests aim at them: a draft
- * by `karim` on `politics` (the forged-projection target), a draft by `nadia` (whose body alone holds
- * the canary), and a title over 120 characters.
+ * owns some rows and not others. Four headlines are named because later tests aim at them: a draft
+ * by `karim` on `politics` (the forged-projection target), a second one the page-pause e2e alone
+ * publishes, a draft by `nadia` (whose body alone holds the canary), and a title over 120 characters.
  */
 export const ARTICLE_STATUSES = ["published", "draft", "embargoed", "review"] as const;
 export type ArticleStatus = (typeof ARTICLE_STATUSES)[number];
@@ -28,6 +28,15 @@ export type Headline = {
 export const karimPoliticsHeadline: Headline = {
   id: "a-007",
   title: "Budget talks stall ahead of the vote",
+  desk: "politics",
+  status: "draft",
+  authorId: "karim",
+};
+
+/** The same shape as the draft above, for the one e2e spec that publishes it, so no other spec reads a draft that spec changed. */
+export const pausePoliticsHeadline: Headline = {
+  id: "a-022",
+  title: "Coalition talks pause over the budget",
   desk: "politics",
   status: "draft",
   authorId: "karim",
@@ -53,7 +62,7 @@ export const longTitleHeadline: Headline = {
 const DESKS = ["politics", "business", "culture"] as const;
 const AUTHORS = ["nadia", "karim", "lina", "samir", "rana"] as const;
 const COUNT = 200;
-const named: ReadonlyArray<Headline> = [karimPoliticsHeadline, nadiaCanaryHeadline, longTitleHeadline];
+const named: ReadonlyArray<Headline> = [karimPoliticsHeadline, pausePoliticsHeadline, nadiaCanaryHeadline, longTitleHeadline];
 
 const idAt = (index: number): string => `a-${String(index + 1).padStart(3, "0")}`;
 

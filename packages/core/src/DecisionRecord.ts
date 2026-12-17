@@ -59,16 +59,44 @@ export class Failed extends Data.TaggedClass("Failed")<{
 export type EvaluationOutcome = Decided | Failed;
 
 /**
+ * What a record's outcome kept, once a sink's redaction withheld the rest: the verdict
+ * (`Allow` or `Deny`), or the tag of the error an evaluation failed with.
+ *
+ * The one fact the minimal record keeps of an outcome (ADR-QD-235): closed, so it can
+ * carry no text a redaction meant to remove.
+ */
+export type WithheldKept = "Allow" | "Deny" | EvaluationError["_tag"];
+
+/**
+ * A record whose redaction failed or was total, reduced to {@link WithheldKept}.
+ *
+ * Carries no trace, no reason, no error fields and no decision, so a reader cannot take
+ * it for a real decision with nothing in it (ADR-QD-234, ADR-QD-235, BEH-QD-909).
+ * Never produced by an evaluation, which is why {@link EvaluationOutcome} does not name it.
+ */
+export class Withheld extends Data.TaggedClass("Withheld")<{
+  readonly kept: WithheldKept;
+}> {}
+
+/**
+ * What a record's outcome can be: an evaluation's two, or withheld.
+ *
+ * Written out in full rather than `EvaluationOutcome | Withheld`, so a reader of a
+ * record sees the three tags a `Match` over it must handle (ADR-QD-234).
+ */
+export type DecisionRecordOutcome = Decided | Failed | Withheld;
+
+/**
  * One evaluation, as a sink receives it.
  *
  * The fields are {@link decisionRecordFields}'s `Type` plus `outcome`, so the
- * record's field list and the version-2 wire's are one statement and cannot
+ * record's field list and the wire's are one statement and cannot
  * differ (ARCH-71, ADR-QD-135). Their documentation is on that struct's entries.
- * `outcome` is added here because in memory it is `Decided | Failed`, which the
- * wire carries as its own tagged value.
+ * `outcome` is added here because in memory it is `Decided | Failed | Withheld`, which
+ * the wire carries as its own tagged value.
  */
 export class DecisionRecord extends Data.TaggedClass(DECISION_RECORD_TAG)<
-  typeof decisionRecordFields.Type & { readonly outcome: EvaluationOutcome }
+  typeof decisionRecordFields.Type & { readonly outcome: DecisionRecordOutcome }
 > {}
 
 /**

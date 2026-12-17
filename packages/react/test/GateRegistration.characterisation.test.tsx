@@ -20,17 +20,17 @@ import {
   hasAttribute,
   hasPermission,
   literal,
+  makeGateRegistry,
   permission,
   portsLayer,
 } from "@qadi/core";
+import type { GateInstance, GateRegistry } from "@qadi/core";
 import { render, waitFor } from "@testing-library/react";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { describe, expect, it } from "vitest";
 import { Can } from "../src/components.tsx";
-import { makeGateRegistry } from "../src/GateWriter.ts";
-import type { GateInstance, GateRegistry } from "../src/GateWriter.ts";
 import { useCan, useQuestions } from "../src/hooks.ts";
 import { makeQadiAtoms } from "../src/QadiAtoms.ts";
 import { notificationsOf } from "./support/gates.ts";

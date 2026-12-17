@@ -17,9 +17,11 @@ import * as Stream from "effect/Stream";
 import { encodeStoredRecordString } from "@qadi/core";
 import { useMemo } from "react";
 import type { Source } from "../../src/model/Source.ts";
-import { sourceFromEventSource, sourceFromRecords } from "../../src/model/Source.ts";
+import { sourceFromRecords } from "../../src/model/Source.ts";
+import { sourceFromStream } from "../../src/model/StreamSource.ts";
 import { useTimeline, useTimelineStore } from "../../src/react/useTimeline.ts";
 import { decisionRecord } from "../helpers.ts";
+import { countingClient } from "../model/sseText.ts";
 
 const frame = Result.getOrElse(
   encodeStoredRecordString(decisionRecord({ evaluationId: "streamed", at: 100 })),
@@ -76,40 +78,20 @@ describe("useTimeline", () => {
    * is watching, forever.
    */
   it("closes the connection when the panel unmounts", async () => {
-    let closed = 0;
-    const handlers = new Map<string, (data: string) => void>();
-    const source = sourceFromEventSource({
-      url: "/__decisions",
-      open: () => ({
-        // A current server: an empty prelude, which ends the wait, then one
-        // live `message` frame. Sent once every listener is registered, as a
-        // browser would: the order the source registers them in is not part
-        // of its contract.
-        onEvent: (event, handler) => {
-          handlers.set(event, handler);
-          if (event !== "synced") return;
-          queueMicrotask(() => {
-            handlers.get("synced")?.('{"backlog":0}');
-            handlers.get("message")?.(frame);
-          });
-        },
-        onError: () => {},
-        close: () => {
-          closed += 1;
-        },
-      }),
-    });
+    // A current server: an empty prelude, which ends the wait, then one live `message` frame.
+    const counting = countingClient([{ event: "synced", data: '{"backlog":0}' }, { event: "message", data: frame }]);
+    const source = sourceFromStream({ url: "/__decisions", httpClient: counting.layer });
 
     const view = render(<Panel source={source} />);
     await screen.findByText("streamed");
-    assert.strictEqual(closed, 0);
+    assert.strictEqual(counting.counts.closed, 0);
 
     await act(async () => {
       view.unmount();
     });
 
     await vi.waitFor(() => {
-      assert.strictEqual(closed, 1);
+      assert.strictEqual(counting.counts.closed, 1);
     });
   });
 

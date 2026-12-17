@@ -30,6 +30,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isBinOnly } from "./lib/bin-only.mjs";
 import { failureCause, runTypescriptChild } from "./lib/typescript-server-child.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -56,8 +57,12 @@ const entryPoints = (base) => {
   for (const dir of readdirSync(join(base, "packages")).sort(byName)) {
     const manifest = join(base, "packages", dir, "package.json");
     if (!existsSync(manifest)) continue;
-    const { name, private: isPrivate, exports: map } = JSON.parse(readFileSync(manifest, "utf8"));
-    if (isPrivate === true) continue;
+    const parsed = JSON.parse(readFileSync(manifest, "utf8"));
+    const { name, private: isPrivate, exports: map } = parsed;
+    // A bin-only package's surface is its commands, which gate 13 (`node scripts/check-api-surface.mjs`) reads
+    // against `spec/overview.md`'s Commands table, so it has no export list to snapshot. The rule is the
+    // manifest's shape (`scripts/lib/bin-only.mjs`), never a package's name.
+    if (isPrivate === true || isBinOnly(parsed)) continue;
     const entries = Object.entries(map ?? {}).filter(([, value]) => typeof value?.types === "string");
     if (entries.length === 0) refuse(`${name}: its exports map has no entry point with a types target`);
     for (const [key, value] of entries) {
@@ -197,6 +202,10 @@ const writeScratch = (dir, index, { exportsMap = { ".": { types: "./lib/index.d.
   mkdirSync(join(hidden, "lib"), { recursive: true });
   writeFileSync(join(hidden, "package.json"), JSON.stringify({ name: "@scratch/hidden", private: true, exports: { ".": { types: "./lib/index.d.ts" } } }));
   writeFileSync(join(hidden, "lib", "index.d.ts"), "export declare const hidden: 1;\n");
+  // A bin-only package (a `bin` and no `"."` export) has no typed entry, and none is recorded or refused.
+  const commands = join(dir, "packages", "commands");
+  mkdirSync(join(commands, "lib"), { recursive: true });
+  writeFileSync(join(commands, "package.json"), JSON.stringify({ name: "@scratch/commands", bin: { scratch: "./lib/scratch.js" }, exports: { "./package.json": "./package.json" } }));
   return dir;
 };
 
@@ -232,6 +241,7 @@ const selfTest = () => {
     same("a class and a const-and-type pair exported by name are both", [kinds(base).Err, kinds(base).Pair], ["both", "both"]);
     same("a pair exported with an `export { type X }` specifier is type", kinds(base).Spec, "type");
     check("a private package is not recorded", Object.keys(base.entries).join() === "@scratch/pkg");
+    check("a bin-only package is skipped by the shape of its manifest, and none is recorded for it", !Object.keys(base.entries).some((key) => key.startsWith("@scratch/commands")));
     check("the counts are recomputed integers", base.entries["@scratch/pkg"].count === 8 && base.entries["@scratch/pkg"].both === 2 && base.total === 8);
 
     // The four planted defects, and the identical pair.
@@ -264,6 +274,22 @@ const selfTest = () => {
     refused("a list out of order is refused", () => validated({ entries: { "@scratch/pkg": summarise([{ name: "b", kind: "value" }, { name: "a", kind: "value" }]) }, total: 2 }, "unsorted"), ["out of order"]);
     writeScratch(join(root, "noentry"), INDEX.base, { exportsMap: { ".": { import: "./lib/index.js" } } });
     refused("a public package with no types entry is refused", () => snapshotOf(join(root, "noentry")), ["no entry point"]);
+    // A `bin` alone does not make a package bin-only: with a `"."` export it still owes a typed entry.
+    writeScratch(join(root, "binroot"), INDEX.base, { exportsMap: { ".": { import: "./lib/index.js" } } });
+    writeFileSync(join(root, "binroot", "packages", "pkg", "package.json"), JSON.stringify({ name: "@scratch/pkg", bin: { scratch: "./lib/scratch.js" }, exports: { ".": { import: "./lib/index.js" } } }));
+    refused("a package with a bin and a typeless root export is still refused", () => snapshotOf(join(root, "binroot")), ["no entry point"]);
+    // A `bin` beside a root that is no subpath map is rooted, never bin-only: a string `exports`, a `main` with no `exports`,
+    // and a top-level conditions object each still owe a typed entry (WR-B-05).
+    for (const [label, manifest] of [
+      ["a string exports", { exports: "./lib/index.js" }],
+      ["a main and no exports", { main: "./lib/index.js" }],
+      ["a top-level conditions object", { exports: { import: "./lib/index.js" } }],
+    ]) {
+      const dir = join(root, `rooted-${label.replaceAll(" ", "-")}`);
+      writeScratch(dir, INDEX.base);
+      writeFileSync(join(dir, "packages", "pkg", "package.json"), JSON.stringify({ name: "@scratch/pkg", bin: { scratch: "./lib/scratch.js" }, ...manifest }));
+      refused(`a package with a bin and ${label} is rooted, and refused for its missing typed entry`, () => snapshotOf(dir), ["@scratch/pkg", "no entry point"]);
+    }
 
     // The command line: exit codes, through the script itself.
     const files = { base: join(root, "base.json"), planted: join(root, "planted.json") };

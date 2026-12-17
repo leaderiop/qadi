@@ -74,6 +74,8 @@ export const scriptedPort = <
       Throw: (reply) => (): Effect.Effect<A, E> => {
         throw reply.error;
       },
+      After: (reply) => (args: Args) =>
+        Effect.andThen(Effect.sleep(reply.duration), replyWith(reply.reply)(args)),
     }),
   );
   return {

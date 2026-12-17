@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-209                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-28                                     |
-> | Status         | Accepted — amends ADR-QD-053, ADR-QD-111, ADR-QD-140 and ADR-QD-186; keeps ADR-QD-080 and ADR-QD-099 |
+> | Status         | Accepted — amends ADR-QD-053, ADR-QD-111, ADR-QD-140 and ADR-QD-186; keeps ADR-QD-080 and ADR-QD-099; amended 2026-12-05 (ADR-QD-239: GateKind is core's, so KIND_FACTS is typed over it and no longer sits beside it) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-28): new (ARCH-143, CCR-QD-488) |
+> | Change History | 1.1 (2026-12-05): Amendment note: the gate registry contract and the writer slot move to core, keyed by the policy's reference identity (ADR-QD-239, CCR-QD-536)<br>1.0 (2026-11-28): new (ARCH-143, CCR-QD-488) |
 
 ---
 
@@ -257,3 +257,11 @@ by the compiler and the tests above and by review, and not by a script that scan
 [ADR-QD-080](./080-a-gate-registry-belongs-to-its-atom-set.md), [ADR-QD-099](./099-entry-points-are-a-closed-list.md),
 [ADR-QD-208](./208-the-configure-prologue-owns-the-held-input.md). BEH-QD-816 to BEH-QD-818 and INV-QD-437 and INV-QD-438 state
 what it decides.
+
+> **Note (2026-12-05, ADR-QD-239, CCR-QD-536).** `GateKind` is declared in `@qadi/core`'s `GateRegistry.ts` now, so `KIND_FACTS`
+> and `KindFacts` no longer sit beside it: they stay in `packages/react/src/GateWriter.ts` and are typed over core's `GateKind`,
+> as `Readonly<Record<GateKind, KindFacts>>`, so a ninth kind in core is still a compile error in the record until both facts are
+> decided. "A fact two layers read lives in the lower one" still holds, because both readers (`reconcile` and `useGates`) are
+> react's. The standing rule `react-free-write-side` now covers three files (core's `GateRegistry.ts`, react's `GateWriter.ts`
+> and effect-ui's registration module), and `GateWriter.ts` is the rule's one react file
+> ([ADR-QD-239](./239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md)).
