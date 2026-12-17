@@ -1,9 +1,0 @@
----
-"@qadi/devtools": minor
----
-
-0.13: the server half of devtools is one call. `@qadi/devtools/server` is a new entry point, with `devtoolsServer(options)` and its types `DevtoolsServerOptions`, `DevtoolsDeployment` and `DevtoolsServer`. It returns `{ layer, routes, ingest }` synchronously: one decision log and one port-call collector, made once per call and shared by `layer` (the log's `DecisionSink` and the collector's tracer) and `routes` (the guarded stream, backlog, permission-registry and diagnostics routes). `redact`, `permission` and `deployment` are required with no default, and `deployment: "production"` does not compile without a non-empty `allowInProduction`, which names the only routes a production server mounts (the rest answer 404; a named route still answers 403 to a reader without the permission). An untyped caller's bad option throws an `Error` at the call that names the field. `@qadi/http` becomes an optional peer dependency, used only by `./server`, so a headless consumer's graph does not hold it.
-
-`fetchDiagnostics`, `FetchDiagnosticsOptions` and `RemoteDiagnostics` read the diagnostics route with one request and answer a closed union (`Read`, `Refused { status }`, `Unreachable`); it never fails in its error channel. The diagnostics wire gains two optional keys, `environment` and `epoch`, written both or neither, so a reading names the log it came from and the dock's foreign-log case is exact: a reading from another process is named by that process's label, and the baseline is retaken when the epoch changes. A body without the keys decodes as before.
-
-Upgrade: nothing breaks. A server that built `makeDecisionLog` and `devtoolsRoutes` by hand keeps working, and may be replaced by `devtoolsServer`. See "0.13: devtools in two calls, and the dock loads on demand in production" in the upgrade guide, `/docs/reference/upgrading/`.

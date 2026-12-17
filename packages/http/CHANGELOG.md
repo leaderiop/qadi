@@ -1,5 +1,115 @@
 # @qadi/http
 
+## 0.13.0
+
+### Minor Changes
+
+- 631a15e: `@qadi/http` now exports `decisionsRoute(catalog, options?)`, `DecisionsRouteOptions` and `DECISIONS_MAX_BODY_BYTES` (`262_144`). The route serves `POST` at `@qadi/core`'s `DECISIONS_ROUTE_PATH` (`/__decide`, or `options.path`) through `answerDecisions`, for the session's own subject only: the subject is the one the request-enforcement module extracted and is never read from the body, and a request carrying another subject's key is refused `SubjectMismatch` (403) before any port is read. It is registered directly, so nothing is listed in `/__permissions` and no unguarded-route warning is logged, at construction or per request; a request logs only core's one unkeyed-subject warning, the extraction-failure line and a defect's one error line. Every response, answered, refused, an extraction failure (the existing 502) or a defect (a 500 with an empty body and one fixed error log line annotated `qadi.thrown` with the defect's name, which carries none of its text), carries `Cache-Control: private, no-store` and `Vary: Cookie`. The body is always a `DecisionsAnswer`, with its status from one closed table: `Answered` 200; `Malformed`, `TooDeep` and `DuplicateId` 400; `TooManyRows` and `TooLarge` 413; `SubjectMismatch` 403. The body is read under `maxBodyBytes` (default `DECISIONS_MAX_BODY_BYTES`), a larger one is `TooLarge` before it is parsed, and a body that is not JSON, an empty one included, is `Malformed`, as is one not declared `content-type: application/json`, refused before it is read so a cross-site simple request cannot make the route evaluate. `options.key` compares HMAC-keyed subject keys. A decisions allow is presentation, not enforcement: enforcement stays `addGuardedRoute` and `guardApi`.
+- 7260366: The devtools routes can be read from another origin and gain a guarded diagnostics reading. `devtoolsCors({ origins, credentials? })` is an exact-origin allowlist answered ahead of the guard: `origins` are exact `http` or `https` origins (`scheme://host[:port]`), and an empty list, `*`, `null`, a path, query or fragment, another scheme and a duplicate throw when it is built. An allowlisted origin is echoed with `Vary: Origin` and, with `credentials`, the credentials header; any other origin gets `Vary: Origin` and no `access-control-*` header, and a preflight is answered before the guard with no `OPTIONS` route registered. `devtoolsRoutes` takes `cors` and mounts it over the routes it mounted; it uses effect's `HttpMiddleware.cors` with a predicate, never the array form, which answers `*` for an empty list.
+
+  `diagnosticsRoute(permission, policy, read, options?)` serves a host's diagnostics reading, an `Effect` of a JSON value, at `devtoolsPath("diagnostics")`, `/__diagnostics`, guarded like the other devtools routes with no unguarded variant: 200 for a permitted reader, 403 otherwise, `private, no-store`. `devtoolsRoutes` mounts it when given a `diagnostics` read, and `DevtoolsRoute` gains `"diagnostics"`. `@qadi/http` learns no devtools type; `@qadi/devtools`' `makeDiagnosticsRead` makes the read. Additive: a host that passes neither option is unchanged.
+
+- 184fcf2: **Breaking.** `MissingResourceIdResponse` carries `relation` only when the error has it, following `@qadi/core`'s optional member, so a client that reads `relation` unconditionally finds it absent for a request whose leaf's name is not a string.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 5784bbd: **Breaking.** `SignatureHistoryUnavailableResponse` and `DecisionHistoryUnavailableResponse` carry `subjectId` and `event` only when the error has them, following `@qadi/core`'s optional members, so a client that reads either member unconditionally finds it absent for a request whose subject id or event is unreadable or is not a string, whether or not the port's key refused it.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 631a15e: `portRoutes` and `portRoutesUnguarded` answer a question whose body is not declared `application/json` with `Refused: Malformed` (400) and read neither the body nor any port, as the decisions route already did. A cross-site form or `text/plain` post carries the session cookie with no preflight, so it could otherwise ask a host's ports about the signed-in user. `remotePortsLayer` already sends the header; a hand-written client that posts without it must now declare it.
+- 7260366: **Breaking.** An open decision stream is now re-authorized by default. `decisionStreamRoute`, and `devtoolsRoutes` over it, re-run the guard against a fresh extraction from the original request every `DEFAULT_REAUTH_INTERVAL`, one minute, and end the stream at the first tick the check no longer passes, so a revoked reader's stream ends within a minute, with no terminal frame, and its client's next connection meets the guard's refusal. Before, a stream with no `reauth` option was never re-checked and outlived its authorization for as long as the connection stayed open.
+
+  `reauth` is now a closed option: `{ interval }` for another interval, or `"off"` to restore the old behaviour; `undefined` no longer means off, and a zero or negative interval still throws when the route is built. A host whose `SubjectExtractor` consults a live store pays one lookup a minute per open connection; a host whose extractor only validates a static token sees no revocation, because a token that is still valid stays valid. To keep the previous behaviour, pass `reauth: "off"`. See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** 0.13: the devtools routes gain a fifth, `/__remedies`, the grant behind which the dock shows remedies. `DevtoolsRoute` becomes `"decisions" | "backlog" | "permissions" | "diagnostics" | "remedies"`, and `devtoolsPath("remedies", prefix)` is its address.
+
+  `remediesRoute(permission, policy, options?)` mounts `GET /__remedies` through `addGuardedRoute`, so it lists itself in `PermissionRegistry` and a refused probe leaves the guard's one logged denial line. A permitted subject gets exactly `204` with no body, `cache-control: private, no-store` and `vary: Cookie`; a denied or anonymous request is the guard's `403`, and only `GET` is served. `RemediesRouteOptions` is `{ prefix? }`. It has no unguarded form. `devtoolsRoutes` takes `remedies: { permission, policy? }` (the policy defaulting to the read policy and `hasPermission(permission)` together) and mounts the route only when it is given: the read permission never grants remedies, nor does the remedies permission grant a viewer who may not read, and `cors` answers the new path's preflight like the others.
+
+  Upgrade: a host with a `Record<DevtoolsRoute, …>` or an exhaustive match over the route names gains the `"remedies"` case (the compiler lists it). A host that guards its routes by hand mounts nothing new until it passes `remedies`, and without it no `/__remedies` exists, so the dock of such a host shows no remedy. To offer remedies, give `devtoolsRoutes` or `devtoolsServer` a `remedies` option; its default policy requires both the read policy and the remedies permission, and a `policy` of your own replaces that. See "0.13: the dock explains a decision, and remedies need a grant" in the upgrade guide, `/docs/reference/upgrading/#013-the-dock-explains-a-decision-and-remedies-need-a-grant`.
+
+- 2716def: **Breaking.** The decision routes take a `DecisionLogReader`, whose element type is `@qadi/core`'s `StoredRecord`, now `{ environment, record }`: a reader built from flat records no longer typechecks. No `@qadi/http` source changed, and the bytes the routes write are the same.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** `@qadi/http` gains the who-can grant route. `whoCanRoute(permission, policy, options?)` (with `WhoCanRouteOptions`) mounts `GET /__who-can` (`devtoolsPath("whoCan", prefix)`), a guarded route that answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a permitted subject and the guard's `403` to everyone else, whatever query it is sent. It is the grant and nothing more: it computes nothing and takes no subject, policy or resource, because who-can lists the subjects a policy admits and is an enumeration oracle. It lists itself in `PermissionRegistry` and sits inside the `devtoolsCors` allowlist.
+
+  `devtoolsRoutes` takes `whoCan?: { permission, policy? }` and mounts the route only when it is given. The policy defaults to the read policy and `hasPermission(permission)` together, so neither permission alone grants it.
+
+  Breaking: `DevtoolsRoute` gains `"whoCan"` (`devtoolsPath("whoCan")` is `/__who-can`), so an exhaustive match over it, or a `Record<DevtoolsRoute, …>`, gains a case, and `devtoolsCors` with no `routes` option now answers the who-can path too.
+
+  Upgrade: add the `whoCan` case wherever a `DevtoolsRoute` is matched or a table is keyed by it. A host that never matched the union and does not mount the route needs nothing.
+
+  Breaking: `@qadi/http` gains `DevtoolsPermissionShared`, a tagged error (`grant: "remedies" | "whoCan"`), and `devtoolsRoutes` throws it at the call when a `whoCan` or `remedies` permission equals the read permission, because the grant's default policy is the read policy and `hasPermission(permission)` together and one permission for both would give every reader the grant. `@qadi/devtools/server`'s `devtoolsServer` throws the same class and `@qadi/devtools/server` exports no copy of its own. Upgrade: give each grant a permission of its own; a host that wants the read permission to carry a grant omits the option.
+
+- 7260366: **Breaking.** `@qadi/http` gains the why-not grant route (ADR-QD-249). `whyNotRoute(permission, policy, options?)` (with `WhyNotRouteOptions`) mounts `GET /__why-not` (`devtoolsPath("whyNot", prefix)`), a guarded route that answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a permitted subject and the guard's `403` to everyone else, whatever query it is sent. It is the grant and nothing more: why-not shows what a policy requires, so an agent served by `qadi mcp` reads the why-not section of an explanation only behind it, and the route takes no subject, policy or resource and computes nothing. It lists itself in `PermissionRegistry` and sits inside the `devtoolsCors` allowlist. `devtoolsRoutes` takes `whyNot?: { permission, policy? }` and mounts the route only when it is given; the policy defaults to the read policy and `hasPermission(permission)` together, so neither permission alone grants it. `DevtoolsRoute` gains `"whyNot"`, so an exhaustive match over it, or a `Record<DevtoolsRoute, …>`, gains a case; `devtoolsCors` with no `routes` option now answers the why-not path too; and `DevtoolsPermissionShared`'s `grant` gains `"whyNot"`, thrown when the why-not permission equals the read permission.
+
+  Upgrade: add the `whyNot` case wherever a `DevtoolsRoute` or a `DevtoolsPermissionShared` grant is matched or a table is keyed by it. A host that never matched either union and does not mount the route needs nothing.
+
+### Patch Changes
+
+- ed48882: A denial's reason no longer reaches a span event. Effect's default `tracerLogger` copies a log line onto the current span as an event, which a tracer exporter ships: core's denial line (`qadi.reason`, inside `qadi.evaluate`) reached it whenever the host logged at `Debug`, and `@qadi/http`'s denial line, at `Warning`, reached the request span under the default level. Both lines are now written without `tracerLogger`; every other logger the host installed still receives them.
+- b8f5cb8: `answerWithResponse` has its doc comment back; it had been left above `isJsonBody`. No behaviour changes.
+- bbd3a5c: The served port routes read `@qadi/core`'s `PORT_NAMES` instead of a list of their own. The routes and their order are unchanged. No export changes.
+- 5784bbd: A remote port whose HTTP client fails with an error whose `message` cannot be read fails with the port's own typed error, its transport message `a value that could not be described`, instead of a defect.
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [4451011]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [7260366]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [184fcf2]
+- Updated dependencies [7260366]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [9c85c38]
+- Updated dependencies [184fcf2]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [7260366]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [5784bbd]
+- Updated dependencies [184fcf2]
+- Updated dependencies [2716def]
+- Updated dependencies [631a15e]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [2716def]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [631a15e]
+- Updated dependencies [7260366]
+- Updated dependencies [e95a349]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [ed48882]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [4451011]
+- Updated dependencies [2716def]
+- Updated dependencies [2716def]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+  - @qadi/core@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes

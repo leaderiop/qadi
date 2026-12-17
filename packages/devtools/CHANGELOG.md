@@ -1,5 +1,361 @@
 # @qadi/devtools
 
+## 0.13.0
+
+### Minor Changes
+
+- 7260366: **Breaking.** A third grant, why-not (ADR-QD-249). `DevtoolsCapability` gains `"whyNot"`, so `Grants` has a `whyNot` row, `grantsOf` asks for it and `DEVTOOLS_CAPABILITIES` lists three; the island probes `/__why-not` once per poll beside the other two. `devtoolsServer` (`@qadi/devtools/server`) takes `whyNot?: { permission, policy? }` and mounts the route `@qadi/http`'s `whyNotRoute` serves, an exact empty `204` to a viewer holding both the read permission and the why-not permission, and in production only when `allowInProduction` names `"whyNot"` as well; naming it without the option throws when the preset is built, and a why-not permission equal to the read permission throws `DevtoolsPermissionShared`. The dock shows why-not to every reader as before; the grant is read by `qadi mcp`'s `explain` tool.
+
+  Upgrade: a `Grants` value you build gains `whyNot` (`grantsOf` builds every row), a table keyed by `DevtoolsCapability` and an exhaustive match over it gain the `whyNot` case, and a host that wants an agent to read why-not adds `whyNot` to `devtoolsServer`'s options. A host that only mounts the dock needs nothing.
+
+  **Breaking.** The diagnostics answer declares its deployment (ADR-QD-249). A server built by `devtoolsServer` writes `deployment` (`"development"` or `"production"`) onto every diagnostics answer, and `makeDiagnosticsRead` takes it as an option (a reading no preset built writes no key). `fetchDiagnostics` answers it beside the reading (its `Read` answer carries `reading` and `deployment`) as a `Deployment`, which is `Development`, `Production` or `Undeclared` when the key is absent, read from the server's answer and never from the address it was reached at. `@qadi/devtools` exports `Deployment`. The diagnostics wire is decoded strictly, so a client of an earlier release refuses an answer that carries the key.
+
+  Upgrade: upgrade a server and every devtools client that reads it together. A `RemoteDiagnostics` `Read` value you build (a test double of `fetchDiagnostics`) gains `deployment` (`Deployment.Undeclared()` keeps what an older server meant), and a reader that destructures it may read the new member.
+
+  **Breaking.** A result says which draft it was measured under. `MeasuredUnder` gains an optional `draft`, the name of the in-memory draft a run measured (set by `qadi mcp --dev-writes`, absent for a run over the host's own policies), so a result over a draft is never read as one over the loaded policy. It is not a stale reason: `staleReasonsOf` never compares it.
+
+  Upgrade: a structural copy of `MeasuredUnder` (a hand-written type that must stay equal to it) adds `readonly draft?: string | undefined`; a `MeasuredUnder` you build needs nothing.
+
+  **Breaking.** The dock model gains the command index, the model half of the caused-by join (ADR-QD-249, DVJOIN-02). `DockModelInputs` gains `commands`, a thunk answering a `CommandIndex` (`{ coversFrom, byTrace }`, the Commands a host recorded keyed by the trace id each started), which the model reads when a record arrives and on the questions interval and holds at its newest `COMMAND_INDEX_BOUND` (500); `DockModel` gains `commands`, a store of what it holds (`undefined` without the input), which notifies only when the host answers a different index, and `ModelBounds` gains a `commands` row, a `Ring` of capacity 500. `causedBy(record, index)` answers a `CausedBy`: `Command { name, path }`, `NoCommandRecorded`, `NotRecording` or `Untraced` (a record with no trace id), never a blank and never "no cause", by the trace id alone and never by a time window. `dockText` gains `joins`, the cause column's and the trace chip's words. A host builds the index from its `MessageLog`; on an Effect UI page `devtoolsTimeTravel` builds it and `devtoolsMount` passes it, so a host adds nothing. A model given `commands` publishes the same timeline, rows and verdicts as one without it.
+
+  Upgrade: a hand-built `DockModel` or a test double of one gains `commands`, a `ModelBounds` you build gains `commands`, and a hand-built `DockText` gains `joins`. A host that only mounts the dock needs nothing.
+
+  **Breaking.** The words a dock and a terminal share are stated once, in the `*Text` modules. `DockText` gains `verdicts`, `nodeStates`, `resourceText`, `ids` and `subViews` (the Inspector's sub-view labels), `WhyNotText` gains `headings` and `skippedRemedy`, and `PolicyDiffText` gains `questionParts`, `fieldsWords`, `obligationWords` and `leadParts` (a row's lead parts, its branch read from the side the change happened on), so the island, `qadi explain` and the MCP tools word one state one way.
+
+  Upgrade: a hand-built `DockText`, `WhyNotText` or `PolicyDiffText` gains the members above, read from `dockText`, `whyNotText` or `policyDiffText` where you have no words of your own. A host that only mounts the dock needs nothing.
+
+  `@qadi/devtools` also exports what a terminal and an agent read without a dock. Nothing existing changes in them.
+
+  - `logLine(entry)` and `LogLine`: one row's cells, read once for the dock's Log and `qadi tail`.
+  - `CatalogueWire`, `decodeCatalogue(text)`, `CATALOGUE_TEXT_BOUND` (1,000,000 characters) and `CatalogueWireRead`: a catalogue file as data, decoded through core's `untrustedDecoder` after a length check and never thrown; `Decoded` carries a `Required<Catalogue>` (both `policies` and `roles`), and `Refused` only its stage.
+  - `cliText` and `CliText`: every sentence the CLI prints and the served page shows, among them the startup refusals (`cliText.startup.tooManyUpstreams`, `listenFailed`, `devWritesRefused`, the catalogue's and the pins file's stage), the MCP mode line (`cliText.startup.mcpMode`) and the served page's own (`cliText.page`).
+  - `simulate` and `SimulationOptions`: one sealed run over fixtures, the Simulator's, for a host with no dock.
+  - `runPins` and `PIN_TEXT_BOUND`: every pin of a list run once, as the pins model runs it, which `qadi mcp`'s `run_assertions` answers.
+  - `RemedyRun` and `remedyRunOf`: the remedy verification of one recorded denial, planned with its evaluation count before it runs.
+  - `whoCanRun`, `WhoCanRunOptions` and `WhoCanResult`: the who-can run with no record of what it was measured under, which `qadi mcp`'s `who_can` answers; `whoCan` is that run plus `measured`, and its `WhoCanOptions` now extends `WhoCanRunOptions`, so a value of it is unchanged.
+
+- 7260366: 0.13: a `credentials` option states whether the devtools requests carry cookies. `MountDevtoolsOptions` (and so `QadiDevtools`' props and `devtoolsMount`' args) takes `credentials?: "omit" | "same-origin" | "include"`, which the mount hands to the decision stream, the diagnostics poll and the on-demand probe alike; `"include"` with the server's `cors: { origins, credentials: true }` is how a dock on another origin authenticates by session cookie. `sourceFromStream` and `fetchDiagnostics` take the same option.
+
+  `fetchDiagnostics` now lays `cache: "no-store"` and `redirect: "manual"` over a `FetchHttpClient.RequestInit` in the caller's context instead of replacing it, so a host's other fields (and its `credentials`) are kept; before, they were dropped from every probe and poll. A `headers` effect that dies answers `Unreachable` instead of ending the probe or freezing the poll. The on-demand mount probes again when `url`, `headers` or `credentials` change during a probe, and reports a throwing `onLoad` to the page's error handler instead of dropping it.
+
+- ac7578f: **Breaking.** `Diagnostics` has no `questions` field. It is one reading of what the poll samples: `wiring`, `activity`, `hydration` and `portCalls`. The poll never sampled questions, so a reader of `reading.questions` on a sampled reading read `undefined`, and on `mergeReading`'s result read the list a supplied reading carried.
+
+  `DiagnosticsReading.questions` and the dock's Questions tab are unchanged: a list a reading supplies is still listed, and still wins over the dock's `questions` input. Code that read `questions` from a `Diagnostics`, including the reading the dock model's `diagnostics` readout holds, reads it from the `DiagnosticsReading` it supplied or from the dock model's `questions` store.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** 0.13: the React dock is replaced by the island. `DevtoolsDock` and `DevtoolsDockProps` are removed from `@qadi/devtools/react`, with no alias; that entry keeps the hooks over the feeds (`useTimeline`, `useTimelineStore`, `useDiagnostics`, the simulation session's hooks) and their types. The dock is now `@qadi/devtools-ui`'s island, and its options are the old props field for field, plus `shell`.
+
+  What reads differently in the dock: its tabs are a `tablist` with arrow keys, and the tab that was "React" is "Guards"; an empty log explains its cause (no source, a refused or stopped stream, a connection being retried, a process with no `DecisionSink`) and its fix, where it said "No decisions to show."; a Services card for a service that is not a port reads "not a port" where it read "never called".
+
+  The headless model gains `connection`, a store of `ConnectionView` (what the source is doing), and the explanation of an empty or failed dock (`DockExplanation`, `explanationText`, `explanationFix`, `explanationAlert`, `StoppedFeed`), the gate-to-decision link (`GateDecisionLink`, `gateDecisionLink`, `gateLinkReason`, `explanationTopOf`, `redecidedGates`, whose memory is held per gate key, `gateKeyOf`, so an Effect UI gate that re-registers under a new instance id when its decision changes still flashes), and makes public the reading names the island paints from: `policyLabel`, `displayOfGateState`, `isLocatable`, `locatableIds`, `heldIndex`, `heldValue`, `HydrationDropsView`, `unwiredHydration`, `readOutcome`, `CallsView`, `CallRow`, `CardTone`, `PortCardRow`, `erasedInputOf`, `grantPath`, `roleSummary`, the stop ledger (`StopLedger`, `announcesStop`, `noStops`, `recordStop`, `stoppedKey`), `DisplayState`, `FAILURE_IS_NOT_A_DENIAL`, `displayOfNodeStatus`, `displayOfVerdict`, `withheldSentence`, `isChanged`, `makeExternalStore` and `ExternalStore`.
+
+  Upgrade: `DevtoolsDock` is gone. Use `mountDevtools` from `@qadi/devtools-ui` on any host, `QadiDevtools` from `@qadi/devtools-ui/react` in React (the same props), or `devtoolsMount` from `@qadi/devtools-ui/effect-ui` in Effect UI. See "0.13: the React dock is replaced by the island" in the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: No dock word is written in place: `dockText` gains two groups, `panels` and `views` (INV-QD-478, ADR-QD-246, ADR-QD-248). `dockText.panels` holds every word the shell, the Log, the Inspector, the Policies, Roles, Services, Guards and Simulator panels and the guard popover spelled in their own source, and `dockText.views` the sentences, labels and accessible names the island's `state/` modules composed (the announcer's, the strip's, the what-if table's, the guard popover's), so a CLI or an MCP server reads the same words as the dock. Each text is the one the dock drew before, moved, except where a correction below says otherwise.
+
+  Corrections the keyboard journeys found: every dock button label reads in sentence case; a matrix cell's accessible name (`matrixText.cellName`) leads with the visible verdict word, `ALLOW` or `DENY`, and an owing allow's duties follow it, so the name contains the label a speech user reads off the screen; the Log's counts line groups thousands as the tab does; and a Log that has heard from its source and holds no decision says it is waiting until the Silent card.
+
+  Upgrade: `dockText.diff.unavailable.full`, the sentence the `Diff` segment's `title` carried, is removed, because the segment now carries its sentence once, by `aria-describedby`; a host that read it reads `dockText.diff.unavailable.visible` instead. Three `cliText.refusals` sentences end with their fix, visible to a script that matches them: `redirected` (`; pass the URL the redirect leads to`), `startup.headersLine` (`; write the line as Name: value, or delete it`) and `startup.headerFlag` (`; pass it as --header 'Name: value'`). `useDiagnosticsStatus`, which no barrel exported, is removed.
+
+  The Log's pause toggle keeps one name: `dockText.log.live` and `dockText.log.paused` are replaced by `dockText.log.pause` (`Pause`), and `aria-pressed` alone says whether the Log is paused.
+
+- 7260366: **Breaking.** 0.13: the dock model explains a decision. Four pure readings of a recorded entry are public, each answering a closed union and each with its sentences beside it, so the dock, a script and a report print the same words, and none of them computes a verdict: every verdict and every re-run is `@qadi/core`'s `evaluate`, through the sealed simulation environment.
+
+  `whyNot(entry)` lists every branch that could have allowed a denial, closest first, with the blockers (a deny row that matched, a negation that held, a deny row that could not be established) kept apart, a bound of fifty branches stating what it left out, and `NotADenial` or `Undisclosed` for an entry that is not one; `whyNotText` words it. `WhyNotSession`, the dock model's new `whyNot` store (`WhyNotState`), runs "Evaluate all branches" and remedy verification one run at a time through `simulate`, calibrated first against a replay of the whole policy and refusing (`CalibrationRefusal`) when it does not reproduce the recorded decision; a remedy is `VerifiedAllow`, `DoesNotSuffice` or `CouldNotVerify` (`RemedyResult`, `RemedyReport`, `VerifiedRemedy`, `EvaluateAllOutcome`). `traceView(entry, log)` reads the evaluation and its port calls as `Timed`, `NotRetained` or `NoEvaluation`, `sequenceOf` projects the same value into lanes and messages, and `traceText` words both. `timelineDiff(timeline, a, b, dropped)` lists every question whose decision changed between two marked points, with its own scope (`TimelineDiff`, `PolicyComparison`, `ChangedQuestion`, `dropsBetween`, `timelineDiffText`). `rawRecordJson(entry)` is `encodeSinkRecordString` of the record the sink received, byte for byte, and `erasedText` says what its redaction took out.
+
+  The remedies grant is a probe of a server route: `fetchRemediesGrant` answers `Granted` only for an exact `204` (`RemediesGrant`), `devtoolsServer` takes a `remedies: { permission, policy? }` option that mounts `/__remedies` behind its own permission and the read policy together (in production only when `allowInProduction` names `"remedies"`, and naming it without the option throws), and `DockModel` gains `remediesGrant` and `whyNot` stores and a `remediesGrant` input, absent reading `NotGranted`. A port-call row gains a closed `outcome` (`PortCallOutcome`: `Answered`, or `Failed` with `Error`, `Defect` or `Interrupted` and no error text), and the diagnostics wire carries it.
+
+  `dockText` is the dock's own words (the Changes cards and buttons, the mark and compare labels and reasons, the Raw JSON view's lead and copy results, the page pause's labels and sentences and the trace columns), so the island, a CLI and an MCP server print the same ones.
+
+  `WhyNotState.Running` gains `evaluateAll` and `evaluated`, the plan and last result `Ready` held, so a view paints the same lists through a remedies run; a hand-built `Running` states both.
+
+  Breaking: `PortCallLog.evaluationSpans`, a list of span ids, is now `evaluations`, a list of `EvaluationRow`s (`spanId`, `at`, `durationMillis`, `outcome`), so a remote reading answers the server's calls and no longer `NotCollected` for every server record; `TabId` gains `"changes"` (the dock has eight tabs, `Changes` third); `DockModel` gains the two stores, and a hand-built `DockModel` or a test double gains them too; `TimelineStore` gains the required `live`, a store of the timeline as it has arrived whatever a pause shows (told before the shown one), so a hand-built `TimelineStore` gains it too; and a dock model without the grant computes no remedy: the Simulator's what-if runs with `remedies: false`, and `SimulationSession` gains `setRemedies`, `seededFrom`, `prepared` and `described` (its init gains `remedies`, absent deriving them as before).
+
+  Upgrade: replace `log.evaluationSpans?.includes(id)` with `log.evaluations?.some((row) => row.spanId === id)`; add the `changes` case wherever a `TabId` is matched; and, to show remedies, give `devtoolsServer` a `remedies` option, since without it no `/__remedies` route exists and the dock shows none. A host that never read these needs nothing. See "0.13: the dock explains a decision, and remedies need a grant" in the upgrade guide, `/docs/reference/upgrading/#013-the-dock-explains-a-decision-and-remedies-need-a-grant`.
+
+- 7260366: **Breaking.** One grant concept replaces the remedies grant (ADR-QD-248). `RemediesGrant` and `fetchRemediesGrant` are removed; `Grant`, `Grants`, `grantsOf`, `DevtoolsCapability`, `DEVTOOLS_CAPABILITIES` and `fetchGrant(capability, options)` take their place, and `DockModelInputs.remediesGrant` and the model's `remediesGrant` store are now `grants`, a `Grants` row with one `Grant` per capability (`"remedies"` and `"whoCan"`), each `NotGranted` when absent. The island probes every capability once per poll at its own route, in one fiber, and grants only an exact `204`; a mount with no `url` grants every capability, as it granted remedies, and no mount option grants.
+
+  `devtoolsServer` takes `whoCan` (the who-can grant behind its own permission): `whoCan?: { permission, policy? }` mounts `/__who-can`, an exact empty `204` to a viewer holding both the read permission and the who-can permission (the policy you give replaces that default), the guard's `403` to everyone else. In development it is mounted when the option is given, and in production only when `allowInProduction` names `"whoCan"` as well; naming it without the option throws when the preset is built. The route answers no subjects and computes nothing: who-can is the dock's, over candidates the dock holds.
+
+  Upgrade: read `grants.remedies` where `remediesGrant` was read, pass `grants: grantsOf(() => Grant.Granted())` (or one `Grant` per capability) where you passed `remediesGrant`, and call `fetchGrant("remedies", options)` where you called `fetchRemediesGrant(options)`. Add `whoCan` to `devtoolsServer`'s options to keep who-can (its permission, and the remedies one, must differ from the read permission: equal permissions throw `@qadi/http`'s `DevtoolsPermissionShared` when the preset is built), and the `whoCan` case wherever `DevtoolsRoute` (from `@qadi/http`) is matched, as `allowInProduction` now accepts it. A host that does not use who-can needs nothing.
+
+  **Breaking.** The dock model gains the matrix (ADR-QD-248). `DockModel` gains a `matrix` member (a `MatrixSession`) and `DockModelInputs` gains an optional `subjects` (a `SubjectDirectory`, the host's list of subjects, read only once the who-can grant is held); `configure` reads one input more, and the model holds one store more, so its `ModelBounds` gain a `matrix` row and a `candidates` row. `TabId` gains `"access"` after `"pins"`, and `DockText` gains the `access`, `matrix` and `whoCan` label groups. `@qadi/devtools` also exports the names to ask and read a matrix without the dock: `accessMatrix`, `matrixPlan`, `candidatesOf`, `candidateKeyOf`, `subjectsByActions`, `fieldsBySubjects`, `matrixText`, `staleReasonsOf`, `NotRunCell`, `GridCell` and their types.
+
+  A stopped run draws its whole grid: `SubjectsByActions.rows[].cells` are `GridCell`s (`MatrixCell | NotRunCell`), the cells a stopped run never reached being `NotRunCell.NotRun()` (no verdict, nothing to explain), and `FieldCell` gains a `NotRun` member for them. Candidates are unique by construction: `candidatesOf` keeps an equal typed subject (`Equal.equals` on the whole subject) once, gives a typed subject that shares an id with an earlier, different one an `ordinal` (`CandidateSubject.Typed.ordinal`, absent on the first of an id), and `candidateKeyOf(candidate)` is the key every lookup goes by, so two typed subjects with one id are two keys. A result's `MeasuredUnder` holds the `catalogue` it read, not a hash (`catalogueHash` is gone), and staleness compares it, and the candidates' whole subjects, with `Equal`: a typed or directory subject changed under its id marks a held result stale. `SimulationSession.seedFrom` takes an optional `capture`, the answers a `Snapshot` cell was measured on, so `Open in Simulator` re-runs on the snapshot the cell read. `dockText` gains `fields`, the chip editors' accessible names (`add`, `remove`), which every panel reads.
+
+  Upgrade: a switch over `FieldCell` gains a `NotRun` arm, a reader of `SubjectsByActions` handles `NotRunCell` (or reads through `fieldsBySubjects`), a `MeasuredUnder` you build gives `catalogue` where it gave `catalogueHash`, a hand-built `DockText` gains `fields`, a lookup keyed by a candidate's subject id goes by `candidateKeyOf(candidate)`, and a `seedFrom` call may pass `capture`. A hand-built `DockModel` or a test double of one gains `matrix`, a `ModelBounds` you build gains `matrix` and `candidates`, and a table you key by `TabId` or a `DockText` you build gains its `access` row or group; a host that only mounts the dock needs nothing. Pass `subjects` to `configure` to let the matrix and who-can name your subjects; without it they offer the declared roles, no role and the subjects the viewer types.
+
+  **Breaking.** The dock model gains who-can (ADR-QD-248). `DockModel` gains a `whoCan` member (a `WhoCanSession`), asking the matrix's question of the same candidates under the who-can grant and answering three lists, never a total, so its `ModelBounds` gain a `whoCan` row; without the grant it runs nothing and holds nothing, and a withdrawal drops its answer. `@qadi/devtools` exports `whoCan`, `whoCanPlan`, `whoCanText`, `wayIn`, `whyNotOf` and the who-can types.
+
+  Upgrade: a hand-built `DockModel` or a test double of one gains `whoCan`, and a `ModelBounds` you build gains `whoCan`; a host that only mounts the dock needs nothing.
+
+  **Breaking.** The dock model gains port faults (ADR-QD-248). `DockModel` gains a `faults` member (a `FaultsSession`), the one list of armed faults, at most one per port, that the matrix, who-can and the Simulator read, so its `ModelBounds` gain a `faults` row. A result records the faults it ran under in `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`, so a faulted answer is never read as a real one; the Simulator's question gains `faults`, and `Slow` under a `Live` source is refused with the model's sentence. Pins, the policy diff, impact replay, an exported test, why-not's evaluate-all and a remedy verification take no faults. `@qadi/devtools` exports `PortFault`, `FaultSet`, `InjectedFault`, `SlowNeedsAnAnswer`, `applyFaults`, `faultApplies`, `faultsText` and the `FaultsSession` and `FaultsText` types.
+
+  Upgrade: a hand-built `DockModel` or a test double of one gains `faults`, a `ModelBounds` you build gains `faults`, a `MeasuredUnder` you build gains `faults` (`NO_FAULTS` is not exported; build an empty `HashMap`), and a switch over `StaleReason` or `WhoCanLimit` gains its new member; a host that only mounts the dock needs nothing.
+
+  **Breaking.** The dock model gains the sandbox's lane (ADR-QD-248). `DockModel` gains a `sandboxLane` member (a `SandboxLane`), the one store the sandbox's decisions reach, each with the origin it was decided under, bounded at 500 and read by no traffic consumer, so its `ModelBounds` gain a `sandboxLane` row. `@qadi/devtools` exports `sandboxLayer`, which decides a guard from fixtures or a snapshot in the sealed environment with the lane's sink and a cache that holds the questions the viewer held, `Sandbox`, `SandboxSource` (no `Live` member), `Hold`, `Holds`, `SandboxOrigin`, `SandboxLane`, `SandboxLaneEntry`, and the sandbox's words, `sandboxText` and `SandboxText`.
+
+  Upgrade: a hand-built `DockModel` or a test double of one gains `sandboxLane`, and a `ModelBounds` you build gains `sandboxLane`; a host that only mounts the dock needs nothing.
+
+  `@qadi/devtools` also exports `listHolds(holds, registered)`: the held keys of a sandbox in the order the guards registered, then any held key no guard has registered, by key, so a dock lists holds without ordering them itself. Nothing existing changes.
+
+  `@qadi/devtools` also exports `candidateSubjectOf(candidate)`: the one `AuthSubject` a `CandidateSubject` stands for, the mapping the matrix, who-can and the Simulator already decide by, so a dock hands a binding the subject it evaluated. Nothing existing changes.
+
+  **Breaking.** `TabId` gains `"sandbox"` between `"access"` and `"questions"`, so the closed union has eleven members, and `dockText` gains a `sandbox` block (the tab, `Start sandbox`, `Reset sandbox`, the segment labels) while `sandboxText.tab` gains `startRefusedNoBinding`, `subjectRefused` and `keyNotMinted`. Upgrade: a table keyed by `TabId` gains its `sandbox` row and an exhaustive match over it an arm; a hand-built `DockText` or `SandboxText` gains the members; a test that counts the dock's tabs expects eleven.
+
+  `rawRecordJson`'s parameter is wider: it takes a `TimelineEntry` or a `SandboxLaneEntry` (and nothing else), and a lane entry's copy names the sandbox it was decided under. A call that passed a `TimelineEntry` compiles and answers as before. Summary of the dock model's stores this release adds or renames: `grants` (renamed from `remediesGrant`), `matrix`, `whoCan`, `faults` and `sandboxLane`, with a `ModelBounds` row each (and `candidates`); `RemediesGrant` and `fetchRemediesGrant` are removed.
+
+- ac7578f: **Breaking.** The feeds and the dock model take their inputs only through `configure`, and `configure` changes nothing when no input moved. Eight changes:
+
+  - `makeTimelineFeed`, `makeDiagnosticsFeed` and `makeGatesFeed` take no argument. A host that passed inputs builds the feed bare and calls `configure` with them; a bare feed is the feed built with `{}` (for the diagnostics feed, `undefined`, which is off), and `configure(inputs)` after it reaches what building with `inputs` reached.
+  - A `configure` in which no input moved changes nothing: it publishes nothing, restarts nothing and reads no host code, so a registry's `instances()`, a questions thunk and a source are each read only when their input moved. The dock is configured on every host commit and so reads nothing a host did not move.
+  - An omitted input and one holding `undefined` are one input, and a capacity is compared by the bound it means, so an omitted capacity and `DEFAULT_TIMELINE_CAPACITY` are equal.
+  - A failed gate-registry watch is retried by any `configure`. A registry that mends without announcing stays `Failed` until it announces, until a tick whose questions changed joins it, or until a `configure` moves an input; a `configure` that moves nothing does not read it, where any `configure` read it before.
+  - A reader subscribed to a feed or to the dock before its first `configure` hears that `configure`'s publishes, where a feed built with its inputs published nothing to anyone. A headless host configures a feed before it subscribes; `useTimeline`, `useDiagnostics` and `DevtoolsDock` configure before they publish, so a component sees none of them.
+  - `DiagnosticsOptions` accepts `undefined` for each of `layer`, `collector` and `intervalMillis`, so a host that forwards an optional value needs no conditional spread.
+  - `DevtoolsDockProps` is the dock model's eight inputs plus its two host props, `unknownParents` and `onInvalidate`, each accepting `undefined`; the dock's inputs are declared once and the hook's separate, package-private input type is deleted.
+  - `makeSimulationSession` and `useSimulationSession` are unchanged: the session has no `configure`, and its input is read once when it is built.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 2716def: **Breaking.** The root's headless interface is the three feeds, `makeTimelineFeed`, `makeDiagnosticsFeed` and `makeGatesFeed`, each built in a scope. `makeTimelineStore`, `runSource`, `makeDiagnosticsStore`, `runDiagnostics`, `noDiagnostics` and the `DiagnosticsStore` type are no longer importable. `DiagnosticsDockOptions` is `DiagnosticsOptions` on both entries, it is not generic, and it takes `intervalMillis` where it took a `schedule`. A hand-fed timeline is `makeTimelineFeed()` and its `accept`. A stop's `reason` is a `Cause.pretty` trace and must not cross a trust boundary.
+
+  A shell without React now gets the stop detection the runners lacked: each feed states when it has stopped, with a restart, and the dock reads the same feeds. A `configure` on a feed whose scope has closed does nothing, on the timeline feed as on the other two.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 0f96ec5: **Breaking.** `sourceFromEventSource`'s `onMalformed(frame, refusal)` receives `@qadi/core`'s `DecodeRefusal` as decoded, not a word. Each word maps to a tag:
+
+  - `not-json` → `NotJson`
+  - `too-deep` → `TooDeep`
+  - `not-a-record` → `Malformed`
+  - `unsupported-version` → `UnsupportedVersion`
+  - `inconsistent` → `Inconsistent`
+
+  `not-a-record` named both a bare record and a record the wire does not describe; both are now `Malformed`. A bare record's `message` is the decoder's own, a missing `environment`, and a record the wire does not describe carries the record decoder's. Match on `refusal._tag`, or show `describeDecodeRefusal(refusal)`.
+
+  **Breaking.** `MalformedReason` is removed, with no alias. The default warning keeps its message, `qadi/devtools: a frame was not a decision record`, and is annotated `qadi.refusal` (the tag) instead of `qadi.reason`; a log query filtering on `qadi.reason` filters on `qadi.refusal` by tag.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** The dock model is public, incremental, batched and bounded, and its inputs are checked.
+
+  `GateInstanceLike` and `GateRegistryLike` are removed: the dock reads `@qadi/core`'s `GateRegistry` and `GateInstance`, so a host passes `atoms.gates` or the feed's `gates` as before and nothing else needs importing. `QuestionsSnapshot` gains a required `groups` (the live guards grouped by `gateKeyOf`, so an Effect UI gate joins the React guard that asks the same question, an unkeyable guard is listed alone and a hash collision is flagged, never merged silently).
+
+  A backlog or a live chunk now publishes once: `TimelineStore.acceptMany(records)` folds a batch in one pass, a subscriber is told once for a 5,000-record backlog, and a listener that throws on a batch ends the read with the whole batch already in the snapshot where it used to end it after the first record. `questionsIntervalMillis` and the diagnostics `intervalMillis` must be an integer from `MIN_INTERVAL_MILLIS` (1) to `MAX_INTERVAL_MILLIS` (600000) or absent; anything else throws at `configure` before anything moves.
+
+  New: `makeDockModel(options?)` and every type its members name (`DockModelOptions`, `DockSnapshot`, `LensSession`, `LensSnapshot`, `GateGroup`, `GatesView`, `QuestionsView` and the rest of the list in the package's overview), so a host builds the model in a `Scope` and drives it with `configure` with nothing rendered. `makeTimelineFeed` and `makeDockModel` take `{ nextFrame }`, an effect that completes at the host's next frame: absent, a chunk is folded as it arrives; present, live records wait in a pending batch bounded at the timeline's capacity and fold once per frame. `DockModel.drops` states what the read lost by stage (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`) with `dropTotal` and `describeDrops`, an unknown stage never reading as zero, and the dock shows it beside the stop notice only when something was lost. `DockModel.bounds` states each store's bound and how full it is (`Ring`, `Mirror` or `Fixed`).
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** The dock model does policy work. Five readings are public, each answering a closed union with its sentences beside it (`pinsText`, `exportTestText`, `policyDiffText`, `impactReplayText`, `coverageText`), so the dock, a script and a report print the same words, and none of them computes a verdict: every verdict and every re-run is `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so none reaches a host's port, sink or cache.
+
+  Pins. A `Pin` is a question the Simulator could run plus its origin: the question as data, the policy as a name and the hash it was pinned at (only when the catalogue declares it, resolved through the declared policies for its badge, its replay and its export) or as an inline body, an optional `Allow` or `Deny` expectation, and nothing a run captured. `PinSession` is the dock model's new `pins` store (`PinRow`, `PinsSnapshot`, `PinBadge`, `PinTally`, `PinExpectation`, `PinAssertion`, `PinOrigin`, `PinPolicy`, `PinUnresolvedReason`), bounded at 200. `PinWire` is the one codec of a pin; `decodeStoredPins` is the only reader of the stored list (`PinStorageRead`: `Empty`, `Stored`, `Unreadable`, `Unavailable`, never throwing, a refused value never written over) and `encodeStoredPins` its writer; `PinStorage`, `PinStorageMode` and `PinStorageRefusal` describe the store a host may supply, whose `changed(listener)` is how it tells the session that the page's value moved (another tab's write), so the session adopts that list and never writes over one it has not seen. A pin's id is an integer from 1 to 2^52, and a stored list that repeats an id is refused whole.
+
+  Export. `exportTest(source, options?)` writes a question as an `@effect/vitest` file in this repository's own style (`ExportSource`: `Decision`, `Pin`, `Pins`; `ExportedTest`: `Exported` or `NotExportable`, with `ExportPlaceholder`, `ExportTestOptions`, `TestExportCatalog`, `NotExportableReason`). A value a redaction erased or a replay could not seed is a named stand-in, and a case whose question the dock's own run does not give the asserted outcome for is written `it.effect.skip`, as is an unasserted pin whose question does not end in a decision.
+
+  The diff. `policyDiff(loaded, draft, questions, options?)` lists the widenings, narrowings and failures of a draft over a stated set of questions, each row one branch with the subjects it reaches (`AffectedSubject`) and one witness, which is the question that was built and run, named by one phrase (`policyDiffText.subject`: `omar without role editor`, `omar with role reader`, `any subject holding role contractor`). It states what it cannot say as a closed `DiffLimit` list shown with every result, and never says there is no new access. `policyDiffPlan` states the cost first, `PolicyDiffSession` and `PolicyDiffState` run it chunked and cancellable, and `DiffBase`, `DiffQuestion`, `DiffRow`, `DiffFailure`, `StructuralChange` and the rest name its parts. A strengthened question (a subject granted a role it lacks) exists only under the remedies grant. An earlier revision is the one first seen earlier (`PolicySighting.firstAt`), a result survives a change to the questions it asked and is marked `stale` with how many changed (a change to the draft, the base, the revision or the grant drops it), and Stop keeps and classifies the pairs that finished.
+
+  Coverage. The dock model's `coverage` store counts which nodes recorded decisions reached, per policy revision and within a stated bound (`Coverage`, `RevisionCoverage`, `NodeCoverage`, `CoverageSource`, `CoverageStore`), and `neverAsked(coverage, roles)` lists the declared permissions and roles no reached leaf named (`NeverAsked`). It counts a record once, when the timeline's fold admitted it, keeps what its reads lost in `lost`, and says a draft serves no decisions.
+
+  Replay. `impactReplay(draft, plan, options?)` asks how a draft would have answered the decisions the timeline holds (`impactReplayPlan`, `replaySeed`, `ImpactReplayReport`, `ReplayResult`, `ReplaySeed`, `UnreplayableReason`, `ImpactReplaySession`, `ImpactReplayState`). It calibrates each record first and runs the draft only on a record whose recorded leaves reproduce the recorded decision. Its reach is measured and is not total: every denied `HasRelationship` and `HasActed` record and every `HasNotActed` record does not reproduce and reads `Unreplayable` with a reason, never an answer, and an allowed `HasRelationship` or `HasActed` record is answered; the report always states how many records it replayed of how many, counting only the records the draft was compared on.
+
+  `dockText` gains the groups `pins`, `exportTest`, `diff`, `replay` and `coverage`, and the text modules gain the sentences the dock's announcements and views use (`pinsText.unseededParts` and `announce.pinnedFromWithheld`, `exportTestText.failed`, `policyDiffText.stale`, `impactReplayText.cancelledAnnouncement` and `finishedAnnouncement`, `coverageText.draft`, `dockText.pins.reasons.notOpenable`).
+
+  Breaking: `TabId` gains `"pins"` (the dock has nine tabs); `ExplorerView` gains `"Diff"`; `DockModel` gains `pins`, `policyDiff`, `impactReplay`, `coverage` and a `declared` reading, and a hand-built `DockModel` or a test double gains them too; `ModelBounds` gains the rows `pins`, `policyDiff`, `impactReplay`, `coverage`, `storedPins` and `coverageNodes`; `DockModelOptions` gains `pinStorage` (absent, pins are kept in memory); `DockText` gains the five groups; `PinStorage` requires `changed`; `PolicySighting` gains `firstAt`; `Coverage`'s two readings gain `lost`; `PolicyDiffState.Done` and `Cancelled` gain `stale`; `ImpactReplayText.summary` takes `calibrated`, and `ReplayedParts.window` is `windows`; and `ImpactReplayReport.window` and `ReplayEnvironment.replayed` now count the records the draft was compared on.
+
+  Upgrade: add the `pins` case wherever a `TabId` is matched and the `Diff` case wherever an `ExplorerView` is matched; give a hand-built `DockModel` or a double the new members (a store is a `ReadableStore` plus its commands), a hand-built `ModelBounds` its six rows, and a hand-built `DockText` its five groups, a `PinStorage` of your own a `changed` (a store only this session writes returns `() => () => undefined`), a hand-built `PolicySighting`, `Coverage` or `PolicyDiffState` its new members, and a caller of `impactReplayText.summary` or `scope.replayed` the new arguments; and, to keep pins beyond the dock's life, hand `makeDockModel` a `pinStorage` (the island does, so a host mounting it needs nothing). A host that never matched these needs nothing.
+
+- 2716def: **Breaking.** `PortActivity.port` is now `PortName`, `@qadi/core`'s union of the registry's ports, not `string`. `portActivity` reads one entry per registry port, so a word written to a port metric outside the registry is no longer reported, and a misspelt port is a compile error.
+
+  The Services panel's cards are now computed by the dock model, and every word, `data-testid` and attribute on the tab is unchanged.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: A record's port calls join its decision by span, and the diagnostics reading has a wire. A `PortCall` row gains `traceId`, `spanId` and `parentSpanId`, and `callsOf(record, log)` answers `RecordCalls`: `Calls{ calls }` or `NotRetained{ reason }`, with `reason` one of `CacheHit`, `Coalesced`, `Evicted` or `NotCollected`. An empty list of calls now appears only when the collector saw the evaluation and it asked no port, so a cache hit, a coalesced waiter or an evicted record reads "calls not retained" and not "made none". The collector keeps `DEFAULT_PORT_CALL_CAPACITY` (200) calls against the log's 500 records, and a record past that reads `Evicted`.
+
+  `DiagnosticsWire`, `makeDiagnosticsRead` and `decodeDiagnostics` are the diagnostics route's two ends: the read projects each port-call row by the audience's `Redaction` before it is encoded and sends a failed wiring build as `Failed` with no text, and the client decodes through `@qadi/core`'s `untrustedDecoder`, refusing an undeclared key as a typed `Result`, never a throw. `SourceRead` gains `dropped`, read from `@qadi/core`'s `DroppedRecords`. Additive: the timeline and the dock read as before.
+
+- 2716def: **Breaking.** `questions` is no longer a field of `DiagnosticsDockOptions` (the dock's `diagnostics` prop and `useDiagnostics`) or of `DiagnosticsOptions` (`runDiagnostics`). It is `DevtoolsDock`'s own `questions` prop, beside `gates`, read on its own cadence. A host that wrote `diagnostics={{ …, questions }}` writes `questions={…}`.
+
+  A questions input that throws is now stated in the React panel ("The questions handed to the dock threw, so what has been asked cannot be shown: …") and the diagnostics poll keeps running, where before it stopped and every tab's reading froze. `DiagnosticsReading.questions`, for a reading taken elsewhere, is unchanged. With `@qadi/react`'s feed, `<DevtoolsDock {...feed} />` needs no edit.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 9c85c38: **Breaking.** The dock's questions have their own cadence, `questionsIntervalMillis`, which defaults to the new `DEFAULT_QUESTIONS_INTERVAL_MILLIS` (two seconds). `diagnostics.intervalMillis` no longer paces them, so a host that set it to pace its questions sets `questionsIntervalMillis` instead; a host that set it to pace the poll changes nothing.
+
+  The Questions tab now shows the questions while the diagnostics poll is starting, and after the poll stopped before its first sample, where before it showed nothing: the gates feed alone reads what has been asked.
+
+  Additive: `GatesFeedInputs.supplied`, a list of questions asked elsewhere that wins over `questions`, whose thunk is then neither read nor ticked, and `DEFAULT_QUESTIONS_INTERVAL_MILLIS`.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: 0.13: the server half of devtools is one call. `@qadi/devtools/server` is a new entry point, with `devtoolsServer(options)` and its types `DevtoolsServerOptions`, `DevtoolsDeployment` and `DevtoolsServer`. It returns `{ layer, routes, ingest }` synchronously: one decision log and one port-call collector, made once per call and shared by `layer` (the log's `DecisionSink` and the collector's tracer) and `routes` (the guarded stream, backlog, permission-registry and diagnostics routes). `redact`, `permission` and `deployment` are required with no default, and `deployment: "production"` does not compile without a non-empty `allowInProduction`, which names the only routes a production server mounts (the rest answer 404; a named route still answers 403 to a reader without the permission). An untyped caller's bad option throws an `Error` at the call that names the field. `@qadi/http` becomes an optional peer dependency, used only by `./server`, so a headless consumer's graph does not hold it.
+
+  `fetchDiagnostics`, `FetchDiagnosticsOptions` and `RemoteDiagnostics` read the diagnostics route with one request and answer a closed union (`Read`, `Refused { status }`, `Unreachable`); it never fails in its error channel. The diagnostics wire gains two optional keys, `environment` and `epoch`, written both or neither, so a reading names the log it came from and the dock's foreign-log case is exact: a reading from another process is named by that process's label, and the baseline is retaken when the epoch changes. A body without the keys decodes as before.
+
+  Upgrade: nothing breaks. A server that built `makeDecisionLog` and `devtoolsRoutes` by hand keeps working, and may be replaced by `devtoolsServer`. See "0.13: devtools in two calls, and the dock loads on demand in production" in the upgrade guide, `/docs/reference/upgrading/`.
+
+- 7260366: **Breaking.** `sourceFromEventSource` and `DecisionEventSource` are removed; `sourceFromStream` replaces them. `EventSource` cannot send an `Authorization` header and reports a refusal and a dropped connection as the same silent `error`, so a viewer could not tell "you were refused" from "the network blinked" and a token had nowhere to go but the URL. `sourceFromStream({ url, httpClient })` fetches through the host's `HttpClient` layer (`FetchHttpClient.layer` in a browser, so the model stays runtime-neutral), reads the frames with `effect/encoding/Sse` and decodes them through `@qadi/core`'s `decodeDecisionStream`, so the prelude, `syncTimeout`, `capacity` and merge semantics are the old source's.
+
+  `headers` is an `Effect` of `Headers.Input`, run once per connection attempt so a refreshed token is used on the next attempt; a token never goes in the URL. Cookies for a cross-origin stream go through `FetchHttpClient.RequestInit`'s `credentials: "include"`, which covers every case `EventSource` did. A construction refusal is now prefixed `sourceFromStream:`, and `onMalformed` still receives `(frame, refusal)`. The read gains `connections`, each a `SourceConnection` whose `current` and `changes` are a `SourceState`: `Connecting`, `Connected`, `Refused{ status }` (terminal and never retried: 401, 403 and every other 4xx but 408 and 429) or `Disconnected{ cause }` (retried with a capped, jittered backoff and `Last-Event-ID`: 408, 429, 5xx and network errors), so a status strip can be a total match over it.
+
+  Replace `sourceFromEventSource({ url })` with `sourceFromStream({ url, httpClient: FetchHttpClient.layer })`; the examples and the website do. See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 2716def: **Breaking.** `ingest(timeline, stored)` takes `@qadi/core`'s `StoredRecord` envelope, and a `Source`'s backlog and live stream carry envelopes, so code that built a flat record for them builds `new StoredRecord({ environment, record })` instead. The timeline's rows and `entryKey` are unchanged.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- ac7578f: **Breaking.** A timeline store owns its capacity, so the store a host holds is the one the read feeds, and a refused capacity changes nothing. Eight changes:
+
+  - `TimelineStore` gains the required `resize(capacity): boolean`, so an object a host writes as a `TimelineStore`, a test double or a wrapper, needs one. It answers `false` and changes nothing for the capacity the store already holds, throws before anything moves for a capacity the timeline refuses, and for any other capacity empties the timeline at the new bound, releases a pause, publishes once and answers `true`.
+  - `feed.timeline` is the feed's one store for the feed's life, and a capacity change is that store's `resize`. A subscription on `feed.timeline` survives a capacity change and hears the emptied timeline, where the feed handed out a forwarder over a store it replaced.
+  - An omitted capacity and `DEFAULT_TIMELINE_CAPACITY` are one bound, so moving between them keeps the timeline and reads nothing again.
+  - A capacity the timeline refuses (a negative number, a fraction, `NaN`, an infinity, a string or a bigint) throws from `configure` before the inputs, the timeline or the read move, so a later `configure` compares with the inputs the feed held and a `restart` reads the source the feed held.
+  - The dock applies a `capacity` whole or not at all. A refused one throws before any other input moves, and what a timeline listener throws on a capacity change is rethrown once the catalogue, roles, ports, gates, diagnostics and shown reading are applied.
+  - A zero-capacity timeline returns the identical timeline for a record it cannot keep, so its store notifies no subscriber and the feed tells its timeline listeners nothing for it.
+  - `useTimelineStore` follows a changed `capacity`: it empties the same store at the new bound, releases a pause and keeps the store, and a re-render with the same capacity keeps its entries.
+  - `clear` empties the store at the capacity it holds, which is the one it was last resized to.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 4451011: **Breaking.** `DevtoolsDock`'s `gates` prop takes the gate registry (`@qadi/core`'s `GateRegistry`: `instances()` and `subscribe()`), usually `atoms.gates` or the feed's `gates`, where it took an array of instances. An array no longer compiles. The dock subscribes to the registry in its own scope for as long as it is mounted, and pairs each asked question with the guards asking it at one moment, so a host no longer re-renders to feed the dock.
+
+  The dock reads core's registry type directly, so `@qadi/devtools` declares no structural copy of it. The React panel's message for a missing registry now names `atoms.gates`: "Pass gates — usually atoms.gates, from @qadi/react — to list who is asking."
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+### Patch Changes
+
+- b8f5cb8: Documentation only. The feed input types say to memoise each input, since each is compared by identity. The React README warns against wrapping Qadi's atoms in `@effect/atom-react`'s `RegistryProvider` under `<Activity>`. The port key walk states its one residual exactly. No behaviour changes.
+- e95a349: **Breaking.** `KeyRefusal` gains `TooLarge`, with the `path` where the walk was and the `limit` it passed, and `describeKeyRefusal` writes it as "<where>: too large to key within <limit> code units"; an exhaustive match over `KeyRefusal` stops compiling until the arm is added.
+
+  Every port's request key now walks under a bound of 262,144 UTF-16 code units, four times the decision cache's question bound, so a request whose text would pass it is refused in time proportional to the bound. It used to be keyed in full or, for a value whose size lies (a proxy claiming 2^32 - 1 elements, an endless `Set`), abort the process. Two host values stay outside that promise, each named in the upgrade guide: a proxy that fabricates millions of own keys can still exhaust a small heap, and a deep nest of `Set`s or `Map`s takes time in proportion to its depth. Within the bound, plain data keys to the same text as before. A host value that is not plain data, such as one that answers differently on different reads, may now key or refuse differently: a `Date` whose `getTime` or `toISOString` disagrees with its own time is refused as unkeyable; an array whose `length` is a bigint rather than a number is refused as unreadable; a `Map` whose iterator yields an entry that is not a key and value pair is refused as unreadable; a `Set` or `Map` whose size disagrees with its members, the number its iterator yields, is refused as unkeyable; and a proxy whose list of own keys changes from one listing to the next is keyed by the one list it gives first. A custom predicate's key reads its subject inside the same guard, so a subject whose getter throws is refused as unreadable instead of throwing.
+
+  A history fixture and a scripted or tabled double fail a refused request with the port's own typed error carrying the sentence, never a default answer. Devtools capture serves the live port and records nothing for it, and a replay of such a request fails naming the refusal. The devtools patch is its comments naming the new refusal.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- b8f5cb8: `decodeDecisionStream` and `sourceFromStream` throw at the call for a `syncTimeout` that is not a finite, non-negative duration. An infinite wait held every prelude frame while a server never sent `synced`. Zero is still accepted.
+- 631a15e: `@qadi/core` exports `thrownName`, a caught value's name or type for a log line: an `Error`'s `name` when it is an identifier of at most 64 characters, otherwise the value's `typeof`, and `unknown` where reading either throws. It never returns any part of a message and never throws. `@qadi/devtools`' source reads it in place of its own copy, with the same names.
+- 7260366: **Breaking.** The sink wire is version 1, read alone. `WIRE_VERSION` is `1` and `WIRE_VERSIONS` is `[1]`, typed `readonly [1]`; `encodeSinkRecord`, `decodeSinkRecord`, `decodeStoredRecord`, `@qadi/audit`'s `decodeAuditEntry` and `@qadi/devtools`' source write and read that one version. Every other version, 2, 3 and 4 included, and a record with no `version`, is refused as `UnsupportedVersion` carrying `supported: [1]`. A record written by any earlier build, an audit row included, is not readable, which is acceptable because Qadi is pre-release and nothing durable has been stored at an earlier version; a reader of this release that meets one refuses it by its version, loudly, and does not guess.
+
+  Version 1 is the shape the wire has now: a record's outcome is one tagged value (`Decided`, `Failed` or `Withheld`), a trace may carry the optional `undetermined` mark, and a record may carry the optional `traceId`, `spanId`, `policyRef` and `erased` keys. It states `erased` because a redacted record's resource and text positions mean something different from an original's, and a reader that ignored the key would show a redacted record as the original; ADR-QD-096's rule for the future stands, so a change to the content a record carries needs a new version.
+
+  `WIRE_VERSIONS`'s type narrows from `ReadonlyArray<2>` to `readonly [1]`. Replace a literal `2` or `3` in a `supported` check or a pinned fixture with `1`, re-encode any stored record with this release's `encodeSinkRecord`, and upgrade every reader before a writer reaches it. See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- e95a349: `decodeDecisionStream` and `sourceFromStream` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound. A reader's live half is a sliding queue of that many live frames, so a reader more than `capacity` live frames behind loses the oldest it has not pulled, silently, as the server's subscription does. The backlog sent before `synced` is never truncated: when `synced` arrives within `syncTimeout` the backlog arrives whole; when it does not, there is no backlog, and its frames arrive live under the same bound.
+
+  A `capacity` that is not a positive integer (zero, negative, fractional, `NaN`, `Infinity`) throws when `decodeDecisionStream` is called or when `sourceFromStream` builds its source, never inside the stream.
+
+  See the 0.13 section of the upgrade guide, `/docs/reference/upgrading/`.
+
+- 2716def: A listener that throws on the emptied timeline a `configure` with a new `capacity` publishes no longer stops the timeline being refilled: the read starts, from the same source or a new one, and what the listener threw is rethrown once the read has started. If the timeline was `Stopped` and a status listener also throws on the `Reading` that read publishes, that throw escapes instead, replaces the timeline listener's, and no read is started.
+- 5784bbd: A capture keeps a broken port's own text, the cause it reported or, for a custom predicate, its reason, so a failing custom predicate is captured and replayed with its reason where it carried the predicate's name; a failure with no text of its own is captured with an empty message, not its error's tag; a cause that cannot be described is captured with `a value that could not be described` (it was captured as nothing, or as the old angle-bracketed words). The timeline and diagnostics feeds, the diagnostics wiring read and the policy explorer render a run's cause with `causeMessage`, so a run that dies with a value that cannot be rendered is stated as stopped or failed with those words instead of leaving the panel on its last reading, and the explorer shows those words instead of throwing; a throw the gates feed cannot render reads as those words, not a sentence of its own.
+- ac7578f: The dock applies every input whatever a host listener on any of its stores throws, on `configure` and on each record the timeline accepts (a throw a listener makes on a record still ends the read that handed it over, and the timeline status says `Stopped`): the timeline, the sightings rail, the roles, the simulation's ports, the gates, the diagnostics and the shown reading are each applied, and what the listeners threw is rethrown after the last step, one value as itself and several as one `AggregateError` in step order, where a step whose own listeners threw more than once contributes one nested `AggregateError`, never flattened. A listener that throws on a status that announces work no longer keeps the work from starting: the timeline read, the diagnostics poll and the simulation run start, and the throw is rethrown once they have. The timeline feed's `configure` with a new `capacity` rethrows a timeline listener's throw and a status listener's throw on the `Reading` as one `AggregateError`, the timeline's first, where a status throw used to replace the timeline listener's and leave no read started. No export changes.
+- 184fcf2: No export changes. The devtools feeds' configure prologue holds each feed's inputs and is the one place they are written, one writer publishes a two-part snapshot only when a part moved, and the gates feed keeps each source's previous failure in one memo.
+- 4451011: The wiring report and the services panel read whether a port is defaulted from `@qadi/core`'s `isPortDefault`, not from the port's name. A wrapper that spreads a default now reads defaulted whatever it is called, and one that builds a fresh object reads as a real adapter even when its name starts with a default's. The panel's wording is unchanged.
+- 2716def: A feed listener that throws no longer stops the others: every listener is called, and then what they threw is rethrown, one value as itself and several as one `AggregateError`.
+- 184fcf2: No export changes. RegistryRead, AskedRead and GatesSnapshot are declared beside the gates join, which reads them directly; their names, kinds and import path from the package root are unchanged.
+- ac7578f: The React panel's highlight lens behaves differently in seven ways. No export changes: the lens session and the panel's props are package-private.
+
+  - A pick is kept when the reader leaves the React panel and comes back. Its row is marked again on the return, with no second scroll, where the pick was forgotten on every tab round trip.
+  - A picked row scrolls into view once per pick, when the pick is made, and not again when the panel remounts or its guards change.
+  - Pressing a question's highlight while picking ends picking and draws that question's guards, where picking stayed on with the highlight drawn.
+  - A pointer moving inside the guard already drawn redraws nothing, where each move drew the same overlay again.
+  - A click made from the keyboard while picking is placed by the control it was made on, where it was placed by its coordinates, which a browser may report as the page's corner.
+  - A reveal not yet taken is dropped when the reader leaves the panel, starts picking again or presses a highlight, where it waited and scrolled the row into view whenever the row next appeared.
+  - The document listeners for the pick are added once per picking session, where they were removed and added again whenever the listed guards changed.
+
+  Leaving the panel still ends picking and clears the highlight.
+
+- ac7578f: The React panel's highlight lens reads the listed guards from one subscription to the questions store and from the store itself when an event arrives, where the panel read the store and handed the guards to the lens a second time. The dock's two stop notices, the lens session and the dock's internal hand-over of inputs each state their rule once. Nothing a host renders, receives or calls changes. No export changes.
+- bbd3a5c: No export changes. The headers of both entry points say what adding a public name takes: a value is listed in `test/surface.test.ts`, a type in `test/surface.tst.ts`.
+- bbd3a5c: The Simulator's broken-run message is the text the timeline and diagnostics feeds give for a stop (the first line of a defect is the error itself, a value that cannot be described reads as `a value that could not be described`), shown as a scrolling preformatted block like the stopped box's reason, where it was a `Cause(...)` wrapper in a plain line. A timeline read, a live stream or a diagnostics collector whose own work interrupts itself reads stopped, where it showed reading, starting or live with nothing running; an interruption from outside (a newer start, a stop, the scope closing) still never stops a feed. A simulation run that fails outside its own result read, and used to stay running with nothing running, reads broken. No export changes.
+- 184fcf2: No export changes. Before a feed is built, the dock reads that feed's own initial snapshot, the same value by reference, so the hand-over from the pre-build readout to the built feed is not seen as a change. A stopped feed's notice takes its copy, test ids and focus target from one row per feed; every string, test id, focus target and role is unchanged. The snapshots shared by every feed or pre-build readout that shows them are frozen with every value they hold: the diagnostics `Off` and `Starting` snapshots and their reading, the empty timeline a store built with no capacity starts from, the timeline's reading status, and the unwired and pending hydration views. A write to one now throws in strict mode instead of changing what every other reader shows; their types were always `readonly`, so a TypeScript caller is unaffected.
+- 184fcf2: The remedy sweep reads whether a signature or history requirement is held through `@qadi/core`'s `isHeld`, over the outcome the two fixture judgements return, and the matcher check reads it the same way. No export changes, and each remedy and each skip reason is the same.
+- 5784bbd: The remedy table asks core whether a fixture signature or event meets the leaf. An `Any`-scope event remedy is offered only where the leaf does not already hold and skipped only where no row could be built, and a check the signature or history port refuses is skipped with its refusal rather than offered a row, and a row, subject or resource that cannot be read is skipped with what was thrown, where it had thrown out of the sweep. Nothing else on screen changes.
+- 0f96ec5: The simulator's remedy table and its session commands (`choosePolicy`, `edit`), the policy rail and the inspector no longer throw when a policy compares an attribute with a bigint or a circular value. Such a remedy is still offered, labelled with the bigint's digits and `n` (`10n`) or, for a value with no JSON form, with the words `a value with no JSON form`, which carry none of the value. An object whose `toJSON` gives nothing, labelled `undefined` before, now takes those words. The remedy label reads through `@qadi/core`'s `valueLabel`, and the search text and the simulator form through its `valueText`.
+- e95a349: The policy tree and `inspect` show a rule row whose effect is outside the closed union as `deny`, the effect it is evaluated as, instead of the raw value (or a crash for a non-string), and remedies read the same `effectiveEffect` from `@qadi/core`.
+- bbd3a5c: A stop notice's box derives its own key and records the announced stop through state its dock holds for each feed; the announced alert is unchanged. No export changes.
+- 7260366: `sourceFromStream`: a `headers` effect that fails or dies (a throwing token read) is a connection attempt that could not be made. The source reports `Disconnected` with a `Transport` cause and asks again after its usual backoff; before, the failure ended the connection loop and left the stream stranded in `Connecting`.
+- bbd3a5c: The dock's hydration block is decided by the dock model, as the Services tab's port cards are: which of its three states it shows, the re-check rate sentence, the raised drops and the scope sentence are one view the model serves, and the panel renders what it is given. The dock's frame follows the poll's status alone, so a poll that moved only the counts no longer re-renders it. Nothing a host renders, receives or calls changes. No export changes.
+- e95a349: The inspector reads the undetermined mark from the trace, never from the reason text. `InspectNode.undetermined` is true on a denying node whose answer could not be established, the policy tree shows a muted "could not be established" marker beside it (only where statuses are shown), and the What-If table words a change of the mark alone as a change of whether the answer could be established. The timeline reads the sink wire's current version. The fixed group bumps every package to the highest level in the release, here the `@qadi/core` minor.
+- 7260366: The dock model's timeline feed keeps its drop ledger honest: a timeline listener that reconfigures the feed no longer leaks the old read's loss into the new read's ledger, a source that fails with live records waiting for a frame folds them instead of dropping them uncounted, and `bounds` follows a restart, a flush that changes nothing and a fold while the view is paused. An Effect UI `Can` or `Cannot` registers the state its render reads from the moment it mounts, not after its start-up re-check answers. A gate registry whose id already reads like a disambiguated one (`x~1`) no longer lets a later registration overwrite a live entry.
+- 0f96ec5: The simulator session, the timeline feed and the diagnostics feed now run through one internal module, so a restart issued from inside a feed's own notification, or from a run's synchronous start, leaves the newest run live where before it could leave the feed or the session idle with a stale run behind it. A stop with no run in flight does nothing a host can see. No exported name, type or behaviour otherwise changes, so no code needs to change.
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [4451011]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [631a15e]
+- Updated dependencies [2716def]
+- Updated dependencies [7260366]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [184fcf2]
+- Updated dependencies [7260366]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [9c85c38]
+- Updated dependencies [184fcf2]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [e95a349]
+- Updated dependencies [631a15e]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [7260366]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [7260366]
+- Updated dependencies [631a15e]
+- Updated dependencies [5784bbd]
+- Updated dependencies [184fcf2]
+- Updated dependencies [2716def]
+- Updated dependencies [631a15e]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [5784bbd]
+- Updated dependencies [631a15e]
+- Updated dependencies [e95a349]
+- Updated dependencies [2716def]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [631a15e]
+- Updated dependencies [7260366]
+- Updated dependencies [e95a349]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [ed48882]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [b8f5cb8]
+- Updated dependencies [631a15e]
+- Updated dependencies [7260366]
+- Updated dependencies [184fcf2]
+- Updated dependencies [5784bbd]
+- Updated dependencies [bbd3a5c]
+- Updated dependencies [631a15e]
+- Updated dependencies [7260366]
+- Updated dependencies [7260366]
+- Updated dependencies [2716def]
+- Updated dependencies [5784bbd]
+- Updated dependencies [7260366]
+- Updated dependencies [7260366]
+- Updated dependencies [0f96ec5]
+- Updated dependencies [4451011]
+- Updated dependencies [2716def]
+- Updated dependencies [2716def]
+- Updated dependencies [7260366]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [4451011]
+- Updated dependencies [0f96ec5]
+  - @qadi/core@0.13.0
+  - @qadi/http@0.13.0
+
 ## 0.12.0
 
 ### Minor Changes
