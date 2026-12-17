@@ -2,40 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.16
 milestone_name: Devtools Enhancement
-current_phase: 128
-current_plan: Not started
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 128 complete — all phases complete
-last_updated: "2026-12-16T22:40:33.056Z"
-last_activity: 2026-12-16
-last_activity_desc: Phase 128 complete
-state_head: 16677a9eec9133d68105f826d9d85e7e9a77313e
+last_updated: "2026-12-17T01:52:03.889Z"
+last_activity: 2026-12-17
+last_activity_desc: Milestone v1.16 completed and archived
+state_head: 4ffe39d79fc11a7f73ecc034f1588be2ed7b5ff6
 progress:
   total_phases: 9
   completed_phases: 9
   total_plans: 272
   completed_plans: 272
   percent: 100
+current_phase: 128
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-08)
+See: .planning/PROJECT.md (updated 2026-12-17)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 124 — Explaining
+**Current focus:** Planning the next milestone (`/gsd-new-milestone`); v1.16 Devtools Enhancement completed 2026-12-17
 
 ## Current Position
 
-Phase: 128
-Current Plan: Not started
-Total Plans in Phase: 40
-Status: All phases complete
-Last activity: 2026-12-16 — Phase 128 complete
-
-Progress: [██████████] 100%
+Phase: Milestone v1.16 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 
 
 ## Performance Metrics
@@ -2739,6 +2735,19 @@ Recorded at the v1.13 close (2026-11-29, closeout_type: verified_closeout after 
 | stale_verification (resolved) | 100, 101, 102, 103, 105, 106, 107 | VERIFICATION.md digests went stale through later v1.13 phases; all seven re-verified at `f45e938a`, passed | v1.13, 2026-11-29 |
 | closed: holds by design | 108 | A proxy's fabricated `ownKeys` list is not bounded (AR-108-02, ADR-QD-221); no runtime-neutral fix, claim tightened (CCR-QD-520) | v1.13, 2026-11-29; closed 2026-12-04 |
 
+Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_type: override_closeout; each item already resolved, the final regression at `d9b1c5339` green):
+
+| Category | Phase | Item | Acknowledged |
+|----------|-------|------|--------------|
+| deferred_items | 123 | ADR-QD-245 named gates 13 and 14 without their scripts (resolved in 102f410a2) | v1.16, 2026-12-17 |
+| deferred_items | 126 | `spec/traceability.md` named the deleted `RemediesGrant.test.ts` (resolved; `spec:verify:strict` 21/0) | v1.16, 2026-12-17 |
+| deferred_items | 126 | `surface.tst.ts` pins of `MatrixSession`/`WhoCanSession` members (resolved; `test:tstyche` green) | v1.16, 2026-12-17 |
+| deferred_items | 126 | Plain-page production axe (Simulator) and 320 px Access overflow (resolved in d80b52037 and the axe-by-position decision) | v1.16, 2026-12-17 |
+| deferred_items | 126 | Follow-up record of the same two fixes | v1.16, 2026-12-17 |
+| deferred_items | 127 | Gate 11 drift in ADR-QD-249/250 (resolved in 5d307b95f) | v1.16, 2026-12-17 |
+| deferred_items | 127 | `Source.tst.ts` pin missing `onRetry` (resolved under standing approval 8) | v1.16, 2026-12-17 |
+| deferred_items | 127 | Gate 14 check 3l refused effect's own `./Redis.js` (resolved: the check judges package names) | v1.16, 2026-12-17 |
+
 ## Session Continuity
 
 Last session: 2026-12-16T14:57:00.640Z
@@ -2753,4 +2762,5 @@ Resume file: None
 
 
 
-- Ship DVDATA-01's reason-leak fix as its own PR off `main` first (Phase 120 verifies it and keeps its pins), write Phase 120's threat model (redaction's six exits, SSE, CORS), then plan with /gsd-plan-phase 120 (or /gsd-discuss-phase 120)
+
+- Start the next milestone with /gsd-new-milestone

@@ -8,3 +8,4 @@
   Fix: name `scripts/check-package-install.mjs` and `scripts/check-api-surface.mjs` beside each number. `pnpm check` fails until then.
 
 - Resolved by the orchestrator in 102f410a2: ADR-QD-245 now names `scripts/check-package-install.mjs` and `scripts/check-api-surface.mjs` beside each gate number (gate 11 is clean), and names the shipped sentinel `qadi-dock-renderer`.
+  status: acknowledged
