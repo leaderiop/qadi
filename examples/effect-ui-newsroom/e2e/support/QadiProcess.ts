@@ -1,17 +1,23 @@
 /**
  * The installed `qadi` bin as a process of the newsroom's browser suite (DVCLI-02, DVCLI-03).
  *
- * `node_modules/.bin/qadi` is the link `@qadi/cli`'s `workspace:*` development dependency installs, so the suite runs the bin
- * an application would run, not the workspace's own build path. Its environment is `PATH` and the credential headers a case
+ * The bin is the file the installed `@qadi/cli` manifest's `bin.qadi` names, run by the Node that runs the suite, so the suite
+ * runs the bin an application would run, not a path of the workspace's own. It is not `node_modules/.bin/qadi`: pnpm links
+ * that shim at install time only when the bin file exists, and a fresh checkout installs before anything builds it. Its environment is `PATH` and the credential headers a case
  * names and nothing else, so the editor's cookie is in the child's environment only because the test put it there. The child is
  * the one thing this module ever signals: it is stopped by its own pid at the end of the test, and a child that outlives the
  * interrupt is killed by that pid.
  */
 import { spawn } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
-/** The link `pnpm install` makes for the `qadi` bin of `@qadi/cli`. */
-const BIN = fileURLToPath(new URL("../../node_modules/.bin/qadi", import.meta.url));
+const manifestPath = createRequire(import.meta.url).resolve("@qadi/cli/package.json");
+const manifest: { readonly bin: { readonly qadi: string } } = JSON.parse(readFileSync(manifestPath, "utf8"));
+
+/** The file the installed `@qadi/cli` declares as its `qadi` bin. */
+const BIN = join(dirname(manifestPath), manifest.bin.qadi);
 
 /** How long the bin has to print its serving line, or to end, before the test fails with what it wrote. */
 const STARTUP_MILLIS = 20_000;
@@ -47,7 +53,7 @@ const isAlive = (pid: number): boolean => {
 
 /** Spawns the bin with `args`, and `QADI_HEADERS` when `headers` is given. */
 export const spawnQadi = (args: ReadonlyArray<string>, headers?: string): RunningQadi => {
-  const child = spawn(BIN, [...args], {
+  const child = spawn(process.execPath, [BIN, ...args], {
     env: { PATH: process.env["PATH"] ?? "", ...(headers === undefined ? {} : { QADI_HEADERS: headers }) },
     stdio: ["ignore", "pipe", "pipe"],
   });
