@@ -18,6 +18,11 @@ html {
   font-size: 30px;
 }
 
+/* The reset keeps the field's intrinsic width, which follows the platform's default font and is wider than 320 px under a 30 px root on Linux. */
+input {
+  max-width: 100%;
+}
+
 /* A closed dialog stays closed; the reset above would otherwise print it inline. */
 dialog:not([open]) {
   display: none;
