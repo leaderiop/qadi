@@ -877,8 +877,25 @@ Plans:
   4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
   5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
 
-**Plans**: TBD
+**Plans:** 15 plans
 **UI hint**: yes
+
+Plans:
+- [ ] 136-01-PLAN.md (W1): Baseline of the merged tree; the CLI floor, bin-only cases and gate-count presence
+- [ ] 136-02-PLAN.md (W2): Gate 14 on `scripts/lib/pack-sandbox.mjs`, output identical but for the sandbox path; the dead reuse branch goes
+- [ ] 136-03-PLAN.md (W3): Facts `peers`, `installAs`, `PackageInstall`; site-wide tabs, frames and copy button; core and promise open with it
+- [ ] 136-04-PLAN.md (W4): The other package pages; `[package-page-opening]`; `[unpublished-install]`; the NPMD-02 lines
+- [ ] 136-05-PLAN.md (W5): The runnable quickstart; `[quickstart-run]` and `[quickstart-hero]`; the 0.12.0 run
+- [ ] 136-06-PLAN.md (W6): The example-app walkthrough from real regions; `Excerpt`; `[excerpt-region]`
+- [ ] 136-07-PLAN.md (W7): Sidebar in teaching order; guides for error handling, testing, persisting policies, multi-tenancy, performance
+- [ ] 136-08-PLAN.md (W8): Migration guides (hand-rolled, CASL, OPA), the FAQ, `/compare/` links, `[playground-preset-link]`
+- [ ] 136-09-PLAN.md (W9): One unversioned Upgrading page split per version, `ReleaseStatus`, the 0.12 and 0.11 fences
+- [ ] 136-10-PLAN.md (W10): `[uncompiled-program]` and every remaining import-bearing ` ```ts ` fence; the review's catches
+- [ ] 136-11-PLAN.md (W11): Design records from the spec, spec ids out of the prose, `[spec-id-in-prose]`
+- [ ] 136-12-PLAN.md (W12): Design notes and `[predecessor-in-prose]`; four glossary entries; `[glossary-first-use]` and its links
+- [ ] 136-13-PLAN.md (W13): `llms.txt` from the docs (`starlight-llms-txt` 0.12.0), `[llms-txt]`, the claims gate reads them
+- [ ] 136-14-PLAN.md (W14): The og card refuses a title with a digit (owner checkpoint first)
+- [ ] 136-15-PLAN.md (W15): DoD rows, Revision 1.40 and one CCR; all 36 steps run one by one on the final tree
 
 ### Phase 137: Devtools showcase
 
