@@ -24,6 +24,7 @@
 import type { Resource } from "@qadi/core";
 import type { Article } from "./articles.ts";
 
+// docs-excerpt: article-resource
 export interface ArticleResource extends Resource {
   readonly id: string;
   readonly status: string;
@@ -49,3 +50,4 @@ export const policyResource = (article: Article, nowMillis: number): ArticleReso
   embargoLifted: nowMillis >= article.embargoUntil,
   classification: article.classification,
 });
+// docs-excerpt: end

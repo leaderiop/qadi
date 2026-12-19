@@ -18,6 +18,7 @@ import {
   writeArticle,
 } from "./permissions.ts";
 
+// docs-excerpt: roles
 export const reader: Role<"Reader"> = role({
   name: "Reader",
   permissions: [readArticle],
@@ -42,6 +43,7 @@ export const chiefEditor: Role<"ChiefEditor"> = role({
   permissions: [publishArticle, readDevtools, readRemedies, readWhyNot],
   inherits: [editor],
 });
+// docs-excerpt: end
 
 /**
  * Legal review, inheriting nothing.

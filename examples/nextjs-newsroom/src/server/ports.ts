@@ -113,6 +113,7 @@ const history = decisionHistoryFromEvents([
  * defaults: no policy here reaches for `hasCustom` (every rule is expressible
  * with the built-in matchers) or `hasSignature`.
  */
+// docs-excerpt: ports
 export const ports: EvaluationPortsLayer = portsLayer({
   AttributeResolver: attributes.pipe(
     attributeResolverTimingOut("5 seconds"),
@@ -128,3 +129,4 @@ export const ports: EvaluationPortsLayer = portsLayer({
   RelationshipResolver: relationships,
   DecisionHistory: history.pipe(decisionHistoryTimingOut("5 seconds")),
 });
+// docs-excerpt: end

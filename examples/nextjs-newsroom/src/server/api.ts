@@ -90,6 +90,7 @@ const PortRoutes = portRoutesUnguarded(
   { prefix: "/ports" },
 );
 
+// docs-excerpt: article-route
 /**
  * A guarded article route, and why `/edge/middleware` has something to show.
  *
@@ -113,6 +114,7 @@ const ArticleRoute = addGuardedRoute(
       return articleById(params["id"] ?? "") ?? { id: params["id"] ?? "" };
     }),
 )((_authorized, article) => Effect.succeed(json(article)));
+// docs-excerpt: end
 
 /**
  * The edge aggregator's receiving half.

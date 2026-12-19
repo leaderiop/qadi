@@ -14,6 +14,7 @@ import type { DeniedNode } from "@qadi/react";
 import { Can, useDecision } from "@qadi/react";
 import { badge, card, mono, muted } from "../ui/theme.ts";
 
+// docs-excerpt: gate-state
 /**
  * A guard, and a label saying which of the five states it is in.
  *
@@ -51,6 +52,7 @@ export const GateState = ({
     </span>
   );
 };
+// docs-excerpt: end
 
 export interface GuardedProps {
   readonly policy: Policy;

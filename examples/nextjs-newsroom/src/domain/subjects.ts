@@ -98,6 +98,7 @@ export const users: ReadonlyArray<DemoUser> = [
 
 export const DEFAULT_USER = "yasmine";
 
+// docs-excerpt: anonymous-fallback
 const fallback: DemoUser = {
   id: "anonymous",
   label: "Anonymous",
@@ -114,6 +115,7 @@ const fallback: DemoUser = {
  */
 export const userById = (id: string | undefined): DemoUser =>
   users.find((user) => user.id === id) ?? fallback;
+// docs-excerpt: end
 
 /** Every subject id this app will mint a session for. */
 export const knownUserIds: ReadonlyArray<string> = users.map((user) => user.id);

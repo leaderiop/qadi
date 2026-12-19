@@ -17,6 +17,7 @@ import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import { allOf, gte, hasAttribute, hasPermission, permission } from "@qadi/core";
 import { PublicEndpoint, RequiredPermission, RequirePermission, publicEndpoint, requiresPermission } from "@qadi/http";
 
+// docs-excerpt: guarded-api
 export const readPermission = permission("document", "read");
 
 export const readPolicy = hasPermission(readPermission);
@@ -66,3 +67,4 @@ export const DocumentsGroup = HttpApiGroup.make("documents")
   );
 
 export const Api = HttpApi.make("documents-api").add(DocumentsGroup).middleware(RequirePermission);
+// docs-excerpt: end

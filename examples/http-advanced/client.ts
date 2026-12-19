@@ -56,6 +56,7 @@ import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import { RequirePermission, passthroughClientLayer } from "@qadi/http";
 import { Api } from "./api.ts";
 
+// docs-excerpt: typed-client
 // A real frontend resolves this from its session store (cookie, memory token,
 // OIDC client) at call time. `transformClient` is the one place every
 // generated call flows through, so the credential is attached in exactly one
@@ -68,6 +69,7 @@ const Client = HttpApiClient.make(Api, {
     currentToken === undefined ? request : HttpClientRequest.bearerToken(request, currentToken),
   ),
 });
+// docs-excerpt: end
 
 // Required once `RequirePermission` sets `requiredForClient: true`
 // (ADR-QD-075) — a one-line forwarding implementation, since the credential

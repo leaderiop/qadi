@@ -60,6 +60,7 @@ export const devtools = devtoolsOnce(() =>
   }),
 );
 
+// docs-excerpt: app-layer
 /** What `evaluate` needs, minus the subject — which travels per request. */
 export const AppLayer = Layer.mergeAll(
   ports,
@@ -67,3 +68,4 @@ export const AppLayer = Layer.mergeAll(
   decisionCacheLayer({ capacity: 512 }),
   devtools.layer,
 );
+// docs-excerpt: end

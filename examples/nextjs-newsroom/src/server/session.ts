@@ -34,10 +34,12 @@ export const SESSION_COOKIE = "qadi-newsroom-user";
  * That distinction only holds because `switchUser` sets an empty value rather
  * than deleting the cookie; see its comment.
  */
+// docs-excerpt: current-user
 export const currentUser = async (): Promise<DemoUser> => {
   const jar = await cookies();
   return userById(jar.get(SESSION_COOKIE)?.value ?? DEFAULT_USER);
 };
+// docs-excerpt: end
 
 /**
  * The same question for a route handler, which has a `Request` and no `cookies()`.
