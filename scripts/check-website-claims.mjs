@@ -46,6 +46,9 @@
  * `https://qadi.dev`, `og:image` equal to the URL `src/data/og-card.js` derives from the page's path and `og:title`, and a
  * card title with no digit (SUX-06, D-19). Self-checked on planted pages on every run, before the stated skip.
  *
+ * `[gate-count-presence]` requires the built landing to render the merge-gate count in both places it states it, Status's `merge gate`
+ * pair and Proof's `merge-gate steps` bar, each with the fact's number: the agreement family passes when a number vanishes (LAND-03).
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -61,7 +64,14 @@ import {
   runLandingNamesSelfCheck,
 } from "./lib/landing-names.mjs";
 import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
-import { CLAIMS_SELF_CHECK, checkClaims, runClaimsSelfCheck } from "./lib/website-claims.mjs";
+import {
+  CLAIMS_SELF_CHECK,
+  GATE_COUNT_PRESENCE_SELF_CHECK,
+  checkClaims,
+  checkGateCountPresence,
+  runClaimsSelfCheck,
+  runGateCountPresenceSelfCheck,
+} from "./lib/website-claims.mjs";
 import {
   BUNDLE_SELF_CHECK,
   DESIGN_FIGURE_SELF_CHECK,
@@ -153,6 +163,15 @@ for (const label of claimsMisjudged) {
 }
 if (claimsMisjudged.length > 0) process.exit(1);
 console.log(`website-claims: self-check passed (${CLAIMS_SELF_CHECK.length} cases)`);
+
+const presenceMisjudged = runGateCountPresenceSelfCheck();
+for (const label of presenceMisjudged) {
+  console.error(
+    `website-claims  [gate-count-presence] [gate-count-presence-self-check] planted case "${label}" was not judged as planted (${GATE_COUNT_PRESENCE_SELF_CHECK.length} cases)`,
+  );
+}
+if (presenceMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: [gate-count-presence] self-check passed (${GATE_COUNT_PRESENCE_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -368,6 +387,12 @@ console.log(
   `website-claims: ${built.pages.size} page(s) scanned, ${literals} fact literal(s) agree with scripts/lib/website-facts.mjs (floor ${CLAIM_FLOOR}), ` +
     `${allowed} banned-phrase hit(s) allow-listed`,
 );
+
+// The landing renders the count it states in both places; an agreement check alone passes when the number is gone.
+const presence = checkGateCountPresence({ html: built.pages.get("/index.html") ?? "", gateCount: facts.gateCount });
+for (const problem of presence.problems) console.error(`website-claims  ${problem}`);
+if (presence.problems.length > 0) process.exit(1);
+console.log(`website-claims: [gate-count-presence] the landing renders the merge-gate count (${facts.gateCount}) in both places`);
 
 // The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
 const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;

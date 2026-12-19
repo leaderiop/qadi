@@ -475,6 +475,14 @@ const withText = (...texts) => ({ body: paragraphs(...texts) });
 // An application with its own floor (the CLI's), and the site with `texts` added as the docs page at `path`.
 const CLI_FLOOR_FACTS = { ...FACTS, applicationNodeFloors: [{ name: "@fx/cli", dir: "cli", floor: ">=22.19.0" }] };
 const withDocsPage = (path, ...texts) => site().set(path, page("", paragraphs(BANNER, ...texts)));
+// The landing's two gate counts as the build emits them (Status.astro's `merge gate` pair and Proof.astro's
+// `merge-gate steps` bar, LAND-03), copied from `apps/website/dist/index.html`: a spaced read of either is the text family
+// one matches, and a paraphrase of the markup would pass without ever reading the real one.
+const STATUS_PAIR = (n) =>
+  `<span style="font-size:13px;color:var(--footnote);">merge gate</span><span style="font-size:13px;color:var(--parchment-dim);">${n} steps</span>`;
+const PROOF_BAR = (n) =>
+  `<span class="mono" style="font-size:13px;color:var(--testimony-bright);">merge-gate steps</span><span class="mono" style="font-size:13px;color:var(--parchment-dim);">${n}</span>`;
+const withMarkup = (markup) => ({ body: `<div>${markup}</div>` });
 
 /**
  * One control that must pass and the planted pages, each with the tag the problems must
@@ -541,6 +549,10 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
     1,
     CLI_FLOOR_FACTS,
   ),
+  planted("the landing's Status pair with the gate count", [], withMarkup(STATUS_PAIR(GATES))),
+  planted("the landing's Status pair one step short", "[fact-literal]", withMarkup(STATUS_PAIR(GATES - 1))),
+  planted("the landing's Proof bar with the gate count", [], withMarkup(PROOF_BAR(GATES))),
+  planted("the landing's Proof bar one step short", "[fact-literal]", withMarkup(PROOF_BAR(GATES - 1))),
   planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
   planted("a gate count in words", "[fact-literal]", withText("eight merge-gate steps")),
   planted("all N merge-gate steps, one off", "[fact-literal]", withText(`all ${GATES + 1} merge-gate steps`)),
@@ -586,3 +598,49 @@ export const runClaimsSelfCheck = () =>
         const { problems } = checkClaims(input);
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
       }).map(({ label }) => label);
+
+/**
+ * Whether the built landing renders the merge-gate count in both places it states it.
+ *
+ * An agreement check passes when the number vanishes, so a refactor that dropped the Status pair or the Proof bar would
+ * leave `[fact-literal]` green (LAND-03). The text is read the way the agreement family reads it, spaced at an inline tag,
+ * and each form must carry the fact's own number.
+ *
+ * @param {{ html: string, gateCount: number }} input the built `/index.html` and the fact
+ * @returns {{ problems: string[] }}
+ */
+export const checkGateCountPresence = ({ html, gateCount }) => {
+  const text = visibleBlocks(html).join("\n");
+  const forms = [
+    ["merge gate", new RegExp(`(?<![\\w-])merge gate ${gateCount} steps\\b`)],
+    ["merge-gate steps", new RegExp(`(?<![\\w-])merge-gate steps ${gateCount}(?![\\w-]|\\.\\d)`)],
+  ];
+  return {
+    problems: forms
+      .filter(([, re]) => !re.test(text))
+      .map(([label]) => `[gate-count-presence] /index.html: the "${label}" count is not rendered as ${gateCount}`),
+  };
+};
+
+const presenceInput = (...markup) => ({ html: page("", markup.map((m) => `<div>${m}</div>`).join("")), gateCount: GATES });
+const presenceProblem = (label) => `[gate-count-presence] /index.html: the "${label}" count is not rendered as ${GATES}`;
+
+/** The planted landings `checkGateCountPresence` must judge as stated: each case's `expect` is its exact problem list. */
+export const GATE_COUNT_PRESENCE_SELF_CHECK = Object.freeze([
+  { label: "a landing rendering both counts", input: presenceInput(STATUS_PAIR(GATES), PROOF_BAR(GATES)), expect: [] },
+  { label: "a landing without the Status pair", input: presenceInput(PROOF_BAR(GATES)), expect: [presenceProblem("merge gate")] },
+  { label: "a landing without the Proof bar", input: presenceInput(STATUS_PAIR(GATES)), expect: [presenceProblem("merge-gate steps")] },
+  {
+    label: "a landing whose Status pair shows another number",
+    input: presenceInput(STATUS_PAIR(GATES + 1), PROOF_BAR(GATES)),
+    expect: [presenceProblem("merge gate")],
+  },
+]);
+
+/** The labels of the planted landings that were not judged as stated; an emptied table is itself one. */
+export const runGateCountPresenceSelfCheck = () =>
+  GATE_COUNT_PRESENCE_SELF_CHECK.length === 0
+    ? ["no planted case"]
+    : GATE_COUNT_PRESENCE_SELF_CHECK.filter(
+        ({ input, expect }) => JSON.stringify(checkGateCountPresence(input).problems) !== JSON.stringify(expect),
+      ).map(({ label }) => label);
