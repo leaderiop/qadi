@@ -352,6 +352,7 @@ const { problems, literals, allowed } = checkClaims({
   facts: {
     version: facts.version,
     nodeFloor: facts.nodeFloor,
+    applicationNodeFloors: facts.applicationNodeFloors,
     packageCount: facts.packages.length,
     releasedCount: facts.packages.filter((p) => p.released).length,
     gateCount: facts.gateCount,

@@ -116,17 +116,21 @@ export const packSandbox = ({ root, sandbox }) => {
         stdio: "pipe",
         timeout: CHILD_TIMEOUT_MS,
       });
-      installed.push({ name: manifest.name, target });
+      installed.push({ name: manifest.name, target, dir });
     } catch (error) {
       problems.push(`${manifest.name}: pack or extract FAILED: ${why(error)}`);
     }
   }
 
   const linked = new Set();
-  const link = (dependency) => {
+  const link = (dependency, packageDir) => {
     if (dependency.startsWith("@qadi/") || linked.has(dependency)) return;
-    const source = join(rootPath, "node_modules", dependency);
-    if (!existsSync(source)) {
+    // A dependency only one package declares (`@effect/platform-node` of the CLI, `react-dom` of the dock) is installed
+    // under that package, not hoisted to the root.
+    const source = [join(rootPath, "node_modules", dependency), join(packageDir, "node_modules", dependency)].find((candidate) =>
+      existsSync(candidate),
+    );
+    if (source === undefined) {
       problems.push(`${dependency} is not installed at the repository root, so the sandbox cannot resolve it`);
       return;
     }
@@ -137,14 +141,14 @@ export const packSandbox = ({ root, sandbox }) => {
     linked.add(dependency);
   };
 
-  for (const { target } of installed) {
+  for (const { target, dir } of installed) {
     const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
     for (const field of DEPENDENCY_FIELDS) {
-      for (const dependency of Object.keys(packed[field] ?? {})) link(dependency);
+      for (const dependency of Object.keys(packed[field] ?? {})) link(dependency, dir);
     }
   }
   // `@types/react` is a devDependency of @qadi/react, not a dependency of its tarball; a tsx fence needs it.
-  link("@types/react");
+  link("@types/react", rootPath);
 
   return { modules, installed, problems };
 };

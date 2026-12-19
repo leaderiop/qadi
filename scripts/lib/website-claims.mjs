@@ -147,9 +147,11 @@ const count = (fact, raw, expected) => {
 };
 
 // The floor as the footer states it (`22.12`, a zero patch dropped) or whole (`22.12.0`).
-const nodeLiteral = (raw, { nodeFloor }) => {
+// An application's own floor (`applicationNodeFloors`, the CLI's) is also a floor a page may state.
+const nodeLiteral = (raw, { nodeFloor, applicationNodeFloors = [] }) => {
   const expected = nodeFloor.slice(2);
-  return { fact: "nodeFloor", value: raw, expected, agrees: raw === expected || raw === formatNodeFloor(nodeFloor).slice(1) };
+  const agreesWith = (floor) => raw === floor.slice(2) || raw === formatNodeFloor(floor).slice(1);
+  return { fact: "nodeFloor", value: raw, expected, agrees: [nodeFloor, ...applicationNodeFloors].some(agreesWith) };
 };
 
 // The noun a gate count is written with. Families two and three share it, so a figure family

@@ -16,6 +16,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { isBinOnly } from "./bin-only.mjs";
 import { readFixedGroup } from "./fixed-group.mjs";
 import { mergeGateSteps } from "./merge-gate.mjs";
 
@@ -106,7 +107,8 @@ const catalogEffectReader = (root) => {
 
 /** The range a package's `peerDependencies.effect` asks for: a literal range, or the named catalog's entry. */
 const peerRangeOf = ({ dir, manifest }, catalogEffect) => {
-  const spec = manifest.peerDependencies?.effect;
+  // A bin-only application has no host to supply `effect`, so it depends on it (AGENTS.md section 13c).
+  const spec = manifest.peerDependencies?.effect ?? (isBinOnly(manifest) ? manifest.dependencies?.effect : undefined);
   const where = `packages/${dir}/package.json`;
   if (typeof spec !== "string") {
     throw new Error(`${where}  [facts] no peerDependencies.effect`);
@@ -206,7 +208,7 @@ const countPendingChanges = (root) => {
  *
  * @param {string} root repository root
  * @returns {{
- *   version: string, nodeFloor: string, effectPeer: string,
+ *   version: string, nodeFloor: string, applicationNodeFloors: string[], effectPeer: string,
  *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
  *   coverage: { workspace: number, core: number }, gateCount: number, pendingChanges: number,
  * }}
@@ -233,7 +235,10 @@ export const readFacts = (root) => {
     throw new Error(group.problems.map(({ where, message }) => `${where}  ${message}`).join("\n"));
   }
 
-  const [first] = manifests;
+  // A bin-only package is an application with its own floor (AGENTS.md section 13c): it is read for the form, and the
+  // library floor is the one every other public package states.
+  const libraries = manifests.filter(({ manifest }) => !isBinOnly(manifest));
+  const [first] = libraries.length > 0 ? libraries : manifests;
   const floorOf = ({ dir, manifest }) => {
     const range = manifest.engines?.node;
     if (typeof range !== "string" || !NODE_FLOOR_FORM.test(range)) {
@@ -245,7 +250,7 @@ export const readFacts = (root) => {
   };
   const range = floorOf(first);
   for (const member of manifests) {
-    if (floorOf(member) !== range) {
+    if (floorOf(member) !== range && !isBinOnly(member.manifest)) {
       throw new Error(
         `packages/${member.dir}/package.json  [facts] engines.node ${member.manifest.engines.node} ` +
           `disagrees with ${range} (packages/${first.dir})`,
@@ -268,6 +273,8 @@ export const readFacts = (root) => {
   return {
     version: group.version,
     nodeFloor: range,
+    // The floors of the bin-only applications that state their own (the CLI's), so a page may name one beside the library floor.
+    applicationNodeFloors: [...new Set(manifests.filter(({ manifest }) => isBinOnly(manifest)).map(floorOf))].filter((floor) => floor !== range),
     effectPeer,
     packages: manifests.map(({ dir, manifest }) => ({
       name: manifest.name,
@@ -390,6 +397,7 @@ const CONTROL_EXPECT = {
   returns: {
     version: "1.2.3",
     nodeFloor: ">=22.12.0",
+    applicationNodeFloors: [],
     effectPeer: "^4.0.0",
     packages: [
       { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },

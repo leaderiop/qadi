@@ -32,7 +32,7 @@ test("UI 134: each package name on /packages/ has a 44px hit area", async ({ pag
 test("LAND-03: /packages/ marks 'not yet on npm' exactly on the packages the facts report unreleased", async ({ page }) => {
   await page.goto("/packages/", { waitUntil: "load" });
   for (const pkg of packages) {
-    const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name }) });
+    const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name, exact: true }) });
     await expect(card.getByText("not yet on npm"), pkg.name).toHaveCount(released.get(pkg.name) === true ? 0 : 1);
   }
 });
@@ -44,7 +44,8 @@ test("LAND-03: /packages/ runs no animation", async ({ page }) => {
 
 test("LAND-03: the /packages/ lede counts come from the facts", async ({ page }) => {
   await page.goto("/packages/", { waitUntil: "load" });
-  const unreleased = facts.packages.filter((p) => !p.released).map((p) => p.name);
+  // The page lists them in the cards' declared order, not the facts' directory order.
+  const unreleased = packages.filter((p) => released.get(p.name) !== true).map((p) => p.name);
   const releasedCount = facts.packages.length - unreleased.length;
   const verb = unreleased.length === 1 ? "is" : "are";
   const tail = unreleased.length > 0 ? `; ${unreleased.join(", ")} ${verb} not yet` : "";
@@ -59,7 +60,7 @@ test("LAND-03: an install line appears exactly on released packages, a peer line
   await page.goto("/packages/", { waitUntil: "load" });
   const exceptions = new Map(facts.packages.filter((p) => p.effectPeer !== facts.effectPeer).map((p) => [p.name, p]));
   for (const pkg of packages) {
-    const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name }) });
+    const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name, exact: true }) });
     const install = card.locator(".install");
     if (released.get(pkg.name) === true) {
       await expect(install, pkg.name).toHaveText(`pnpm add ${pkg.name}`);
