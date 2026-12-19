@@ -388,3 +388,104 @@ header.header button:focus-visible {
   border-color: oklch(0.75 0.13 80); /* seal-gold */
   color: oklch(0.93 0.006 260);
 }
+
+/*
+ * Every Starlight tab on the docs (the install block's package managers, the quickstart's Effect and Promise) is a
+ * citation of a tool or an API, so it is set in mono: Serif-Judges, Mono-Cites. 13px is the ramp's Label size and 44px
+ * the target size; Testimony at rest, Parchment 600 with a teal underline when selected. The rules are unlayered so
+ * they beat Starlight's layered component styles (LEARN-05).
+ */
+starlight-tabs .tablist-wrapper [role="tab"] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2); /* testimony */
+  border-bottom: 2px solid transparent;
+}
+starlight-tabs .tablist-wrapper [role="tab"][aria-selected="true"] {
+  font-weight: 600;
+  color: var(--sl-color-white); /* parchment */
+  border-bottom-color: var(--sl-color-accent); /* verdict teal */
+}
+starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
+ * A terminal frame is a window title bar Qadi does not draw: its three dots are decoration that reads as a macOS
+ * window, and the frame keeps its hairline and its screen-reader title (S9).
+ */
+.expressive-code .frame.is-terminal .header::before {
+  display: none;
+}
+
+/*
+ * Expressive Code's copy button is 32px (40px without a hover device), under the 44px target. The icon is a mask
+ * inset by the `::after` margin, so the margin grows with the box to keep the icon at its own 16.8px, and the first
+ * line leaves room for the larger button.
+ */
+.expressive-code .copy button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.expressive-code .copy button::after {
+  margin: 0.85rem;
+}
+.expressive-code :nth-child(1 of .ec-line) .code {
+  padding-inline-end: calc(2.75rem + var(--ec-codePadInl));
+}
+.expressive-code .copy button:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
+ * The install block (PackageInstall.astro): a labelled group of a caption, the command tabs, and the peer table. The
+ * caption is the group's visible name.
+ */
+.pkg-install .pkg-install-caption {
+  margin: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sl-color-white); /* parchment */
+}
+.pkg-install .pkg-install-caption code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.pkg-install .pkg-install-caption + * {
+  margin-top: 8px;
+}
+.pkg-install-unreleased {
+  position: relative;
+  padding-inline-start: 18px;
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.pkg-install-diamond {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: calc(0.875em - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--qadi-seal-gold);
+  transform: rotate(45deg);
+}
+.pkg-install table caption {
+  caption-side: top;
+  padding-bottom: 8px;
+  text-align: start;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sl-color-white); /* parchment */
+}
