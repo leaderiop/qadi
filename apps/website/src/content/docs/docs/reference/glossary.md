@@ -181,6 +181,36 @@ distinct from **failure**: a *broken* lookup is an error, never a denial.
 Fail-closed applies to absent information, not to faults. See
 [Services & Resolvers](/docs/concepts/services-resolvers/).
 
+### Port
+
+A seam where an evaluation asks your system for a fact a policy cannot read from
+the subject or the resource in hand: a subject's attributes, a relationship, what
+has already happened. Each port is a service with a fail-closed default, and each
+has a recording and a scripted double for tests, so a test can see exactly what an
+evaluation asked. See [Services & Resolvers](/docs/concepts/services-resolvers/).
+
+### Obligation
+
+A duty attached to an allow: the caller owes it in exchange for the permit,
+such as logging the access. It reaches a decision only when the policy it wraps
+allows. An advisory obligation is reported; a binding one is refused by an
+enforcing call until someone has discharged it. See
+[Obligations](/docs/concepts/obligations/).
+
+### Sink
+
+An optional, write-only service that receives a record of each decision after
+`evaluate` returns. It can watch and forward, and it can never change the
+decision it was given: a defect or a throw in one is contained and reported once.
+See [Decision Lifecycle](/docs/concepts/decision-lifecycle/).
+
+### Enforce versus report
+
+The line every entry point built on `evaluate` falls on. A reporting call hands
+back the answer and runs nothing else, leaving an obligation for the caller to
+discharge. An enforcing call runs work or hands back data, so it refuses an
+allow whose obligation nobody has discharged. See [Enforcement](/docs/concepts/enforcement/).
+
 ## Authorization models
 
 ### RBAC
