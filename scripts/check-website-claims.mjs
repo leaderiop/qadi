@@ -64,6 +64,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { LLMS_FILES } from "./lib/llms-txt.mjs";
 import { tokenText } from "./lib/landing-samples.mjs";
 import {
   LANDING_NAMES_SELF_CHECK,
@@ -75,16 +76,19 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import {
   CLAIMS_SELF_CHECK,
   GATE_COUNT_PRESENCE_SELF_CHECK,
+  LLMS_TEXT_SELF_CHECK,
   PREDECESSOR_IN_PROSE_SELF_CHECK,
   SPEC_ID_IN_PROSE_SELF_CHECK,
   UNPUBLISHED_INSTALL_SELF_CHECK,
   checkClaims,
   checkGateCountPresence,
+  checkLlmsText,
   checkPredecessorInProse,
   checkSpecIdsInProse,
   checkUnpublishedInstall,
   runClaimsSelfCheck,
   runGateCountPresenceSelfCheck,
+  runLlmsTextSelfCheck,
   runPredecessorInProseSelfCheck,
   runSpecIdInProseSelfCheck,
   runUnpublishedInstallSelfCheck,
@@ -216,6 +220,15 @@ for (const label of predecessorMisjudged) {
 }
 if (predecessorMisjudged.length > 0) process.exit(1);
 console.log(`website-claims: [predecessor-in-prose] self-check passed (${PREDECESSOR_IN_PROSE_SELF_CHECK.length} cases)`);
+
+const llmsTextMisjudged = runLlmsTextSelfCheck();
+for (const label of llmsTextMisjudged) {
+  console.error(
+    `website-claims  [llms-chrome] [llms-text-self-check] planted case "${label}" was not judged as planted (${LLMS_TEXT_SELF_CHECK.length} cases)`,
+  );
+}
+if (llmsTextMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: [llms-chrome] self-check passed (${LLMS_TEXT_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -458,6 +471,31 @@ const predecessorProse = checkPredecessorInProse({ pages: built.pages });
 for (const problem of predecessorProse.problems) console.error(`website-claims  ${problem}`);
 if (predecessorProse.problems.length > 0) process.exit(1);
 console.log(`website-claims: [predecessor-in-prose] ${predecessorProse.read} docs page(s) hold the predecessor's history only in a Design note`);
+
+// The three llms files say what the pages say (D-42, D-43): the facts, no command for an unpublished package, no spec id
+// in prose, and the release state in `llms.txt` exactly when the page chrome carries it.
+const llmsText = checkLlmsText({
+  files: Object.fromEntries(
+    LLMS_FILES.map((name) => [name, built.files.has(`/${name}`) ? readFileSync(join(DIST, name), "utf8") : undefined]),
+  ),
+  facts: {
+    version: facts.version,
+    nodeFloor: facts.nodeFloor,
+    applicationNodeFloors: facts.applicationNodeFloors,
+    packageCount: facts.packages.length,
+    releasedCount: facts.packages.filter((p) => p.released).length,
+    gateCount: facts.gateCount,
+    pendingChanges: facts.pendingChanges,
+    unreleasedDirs: facts.packages.filter((p) => !p.released).map((p) => p.dir),
+    unreleasedNames,
+  },
+});
+for (const problem of llmsText.problems) console.error(`website-claims  ${problem}`);
+if (llmsText.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [llms-chrome] ${LLMS_FILES.length} llms file(s) state ${llmsText.literals} fact literal(s) that agree, ` +
+    `offer no command for an unpublished package, name no spec id in prose, and llms.txt carries the release state of the page chrome`,
+);
 
 // The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
 const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;

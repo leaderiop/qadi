@@ -5,6 +5,7 @@
  * included, is only caught by reading the text a visitor reads. The functions are pure over
  * an in-memory page set (`Map<site path, html>`), so a planted page needs no disk.
  */
+import { LLMS_FILES, unfencedLines } from "./llms-txt.mjs";
 import { formatNodeFloor } from "./website-facts.mjs";
 
 // A comment, a script body, a style body or a template body, none of which a visitor reads.
@@ -301,6 +302,29 @@ const FAMILIES = [
 ];
 
 /**
+ * Every fact literal in `text` (blocks joined by a newline) and those that disagree with the facts, as `[fact-literal]`
+ * problems at their position. `page` is the path the problem names and the page the families read an own-package floor for.
+ */
+const factLiterals = (text, facts, page) => {
+  const found = [];
+  let literals = 0;
+  for (const { re, read } of FAMILIES) {
+    for (const m of text.matchAll(re)) {
+      for (const { fact, value, expected, agrees } of read(m, facts, page)) {
+        literals += 1;
+        if (!agrees) {
+          found.push({
+            at: m.index,
+            problem: `[fact-literal] ${page}: "${m[0]}" says ${value}, the facts say ${expected} (${fact})`,
+          });
+        }
+      }
+    }
+  }
+  return { found, literals };
+};
+
+/**
  * Every problem with a built site's claims, and the counts the gate prints.
  *
  * `pages` is `Map<site path, html>`, `facts` is `{ version, nodeFloor, packageCount,
@@ -387,20 +411,9 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
     // A post is framed in its own time, so its figures are not held to today's facts.
     if (!page.startsWith("/blog/")) {
       // A newline, not a space, between blocks: no pattern or lead reads across a heading into its paragraph.
-      const text = blocks.join("\n");
-      for (const { re, read } of FAMILIES) {
-        for (const m of text.matchAll(re)) {
-          for (const { fact, value, expected, agrees } of read(m, facts, page)) {
-            literals += 1;
-            if (!agrees) {
-              found.push({
-                at: m.index,
-                problem: `[fact-literal] ${page}: "${m[0]}" says ${value}, the facts say ${expected} (${fact})`,
-              });
-            }
-          }
-        }
-      }
+      const read = factLiterals(blocks.join("\n"), facts, page);
+      literals += read.literals;
+      found.push(...read.found);
     }
     found.sort((a, b) => a.at - b.at);
     problems.push(...found.map(({ problem }) => problem));
@@ -703,6 +716,24 @@ export const runGateCountPresenceSelfCheck = () =>
 const INSTALL_COMMAND = /(?<![\w-])(?:(?:pnpm|npm|bun) (?:add|install|i(?![\w-]))|yarn add|npx|pnpm dlx|yarn dlx|bunx)(?![\w-])/;
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// The `[unpublished-install]` problems of one file's blocks, `named` being `[name, whole-name pattern]` pairs.
+const unpublishedIn = (path, blocks, named) => {
+  const problems = [];
+  for (const block of blocks) {
+    for (const sentence of block.split(/(?<=[.!?;])\s+/)) {
+      const command = INSTALL_COMMAND.exec(sentence);
+      if (command === null) continue;
+      const after = sentence.slice(command.index);
+      for (const [name, re] of named) {
+        if (re.test(after)) problems.push(`[unpublished-install] ${path}: "${after}" names ${name}, which is not on npm yet`);
+      }
+    }
+  }
+  return problems;
+};
+
+const namedPattern = (name) => [name, new RegExp(`(?<![\\w@/.-])${escapeRegExp(name)}(?![\\w-])`)];
+
 /**
  * Finds every install or run command that names a package npm does not have yet (D-28, NPMD-02).
  *
@@ -715,19 +746,10 @@ const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * @returns {{ problems: string[] }}
  */
 export const checkUnpublishedInstall = ({ pages, unreleased }) => {
-  const named = unreleased.map((name) => [name, new RegExp(`(?<![\\w@/.-])${escapeRegExp(name)}(?![\\w-])`)]);
+  const named = unreleased.map(namedPattern);
   const problems = [];
   for (const [path, html] of [...pages].sort(([a], [b]) => compareCodeUnits(a, b))) {
-    for (const block of visibleBlocks(html)) {
-      for (const sentence of block.split(/(?<=[.!?;])\s+/)) {
-        const command = INSTALL_COMMAND.exec(sentence);
-        if (command === null) continue;
-        const after = sentence.slice(command.index);
-        for (const [name, re] of named) {
-          if (re.test(after)) problems.push(`[unpublished-install] ${path}: "${after}" names ${name}, which is not on npm yet`);
-        }
-      }
-    }
+    problems.push(...unpublishedIn(path, visibleBlocks(html), named));
   }
   return { problems };
 };
@@ -911,3 +933,130 @@ export const runPredecessorInProseSelfCheck = () =>
     : PREDECESSOR_IN_PROSE_SELF_CHECK.filter(({ input, expect }) => checkPredecessorInProse(input).problems.length !== expect).map(
         ({ label }) => label,
       );
+
+// What `llms.txt`'s details say of the release state (`apps/website/src/data/llms-details.js`), as the page chrome says it.
+const LLMS_BANNER = /These docs track `main`\. The last npm release is `([^`]*)`/;
+const LLMS_UNPUBLISHED = /^Not on npm yet: (.+); their pages describe `main`\.$/m;
+
+/**
+ * Every problem with the text of the three `llms` files, and the fact literals they state (D-42, D-43, LEARN-09).
+ *
+ * Each file is read as a page is: the fact families over its lines, the command for an unpublished package in prose or a
+ * fence (D-28), and a spec id in prose, where a fenced block is code and is not read for ids. `llms.txt` also carries the
+ * page chrome's two release-state lines exactly when the chrome does: the docs-track-main line while changes are pending
+ * and the line naming each package not on npm. `files` maps each of `LLMS_FILES` to its text, `undefined` when not built;
+ * `facts` is `checkClaims`'s, with `unreleasedNames` (the public names, where `unreleasedDirs` has the directories).
+ *
+ * @param {{ files: Record<string, string | undefined>, facts: { version: string, pendingChanges: number,
+ *   unreleasedNames: readonly string[] } }} input
+ * @returns {{ problems: string[], literals: number }}
+ */
+export const checkLlmsText = ({ files, facts }) => {
+  const problems = [];
+  let literals = 0;
+  const named = facts.unreleasedNames.map(namedPattern);
+  for (const name of LLMS_FILES) {
+    const text = files[name];
+    const path = `/${name}`;
+    if (text === undefined) {
+      problems.push(`[llms-text] ${path} is not built`);
+      continue;
+    }
+    const lines = text.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+    const read = factLiterals(lines.join("\n"), facts, path);
+    literals += read.literals;
+    problems.push(...read.found.sort((a, b) => a.at - b.at).map(({ problem }) => problem));
+    problems.push(...unpublishedIn(path, lines, named));
+    for (const line of unfencedLines(text)) {
+      for (const [id] of line.matchAll(SPEC_ID)) problems.push(`[spec-id-in-prose] ${path}: ${id}`);
+    }
+  }
+  const index = files["llms.txt"];
+  if (index !== undefined) {
+    const banner = LLMS_BANNER.exec(index);
+    if (facts.pendingChanges > 0 && banner === null) {
+      problems.push(`[llms-chrome] /llms.txt: the docs-track-main line is missing (${facts.pendingChanges} pending)`);
+    } else if (facts.pendingChanges === 0 && banner !== null) {
+      problems.push("[llms-chrome] /llms.txt: the docs-track-main line shows with nothing pending");
+    } else if (banner !== null && banner[1] !== facts.version) {
+      problems.push(`[llms-chrome] /llms.txt: the docs-track-main line names ${banner[1]}, the facts say ${facts.version}`);
+    }
+    const listed = [...(LLMS_UNPUBLISHED.exec(index)?.[1].matchAll(/`([^`]+)`/g) ?? [])].map((m) => m[1]);
+    if (facts.unreleasedNames.length > 0 && listed.length === 0) {
+      problems.push("[llms-chrome] /llms.txt: the line naming the packages not on npm is missing");
+    } else if (facts.unreleasedNames.length === 0 && LLMS_UNPUBLISHED.test(index)) {
+      problems.push("[llms-chrome] /llms.txt: the line naming packages not on npm shows with every package released");
+    }
+    for (const name of facts.unreleasedNames) {
+      if (listed.length > 0 && !listed.includes(name)) problems.push(`[llms-chrome] /llms.txt: ${name} is not on npm and the line omits it`);
+    }
+    for (const name of listed) {
+      if (!facts.unreleasedNames.includes(name)) problems.push(`[llms-chrome] /llms.txt: ${name} is on npm and the line says it is not`);
+    }
+  }
+  return { problems, literals };
+};
+
+const LLMS_FACTS = Object.freeze({ ...FACTS, unreleasedNames: Object.freeze(["@qadi/new"]) });
+const LLMS_INDEX =
+  "# Qadi\n\nThese docs track `main`. The last npm release is `0.4.2`; [`2` pending changes](https://example.com) will ship in the next release.\n\n" +
+  "Not on npm yet: `@qadi/new`; their pages describe `main`.\n\nThe documentation pages:\n\n- [Docs](https://qadi.dev/docs/)\n";
+const llmsPlanted = (label, expect, patch = {}, facts = LLMS_FACTS) => ({
+  label,
+  input: {
+    files: { "llms.txt": LLMS_INDEX, "llms-full.txt": "# Quickstart\n\nRun it.\n", "llms-small.txt": "# Quickstart\n", ...patch },
+    facts,
+  },
+  expect,
+});
+
+/** The planted files `checkLlmsText` must judge as stated: `expect` is the tag of the problem each must give, or `0` for none. */
+export const LLMS_TEXT_SELF_CHECK = Object.freeze([
+  llmsPlanted("files that state the facts and the chrome", 0),
+  llmsPlanted("a Node floor that disagrees in llms-full.txt", "[fact-literal] /llms-full.txt", {
+    "llms-full.txt": "Qadi needs Node.js 18 or later.\n",
+  }),
+  llmsPlanted("a package count that disagrees in llms-small.txt", "[fact-literal] /llms-small.txt", {
+    "llms-small.txt": "Qadi ships nine packages.\n",
+  }),
+  llmsPlanted("an install of an unreleased package in prose", "[unpublished-install] /llms-full.txt", {
+    "llms-full.txt": "Install it with `pnpm add @qadi/new` first.\n",
+  }),
+  llmsPlanted("an install of an unreleased package in a fence", "[unpublished-install] /llms-full.txt", {
+    "llms-full.txt": "```sh\npnpm add @qadi/new\n```\n",
+  }),
+  llmsPlanted("an install of a released package", 0, { "llms-full.txt": "```sh\npnpm add @qadi/core\n```\n" }),
+  llmsPlanted("a spec id in prose", "[spec-id-in-prose] /llms-full.txt", { "llms-full.txt": "The decision is ADR-QD-099.\n" }),
+  llmsPlanted("a spec id in a fence", 0, { "llms-full.txt": "```ts\n// ADR-QD-099\n```\n" }),
+  llmsPlanted("a file that is not built", "[llms-text] /llms-small.txt", { "llms-small.txt": undefined }),
+  llmsPlanted("no docs-track-main line while changes are pending", "[llms-chrome] /llms.txt: the docs-track-main line is missing", {
+    "llms.txt": LLMS_INDEX.replace(/These docs track[^\n]*\n\n/, ""),
+  }),
+  llmsPlanted("the docs-track-main line with nothing pending", "[llms-chrome] /llms.txt: the docs-track-main line shows", {}, { ...LLMS_FACTS, pendingChanges: 0 }),
+  llmsPlanted("a docs-track-main line naming another version", "[llms-chrome] /llms.txt: the docs-track-main line names", {
+    "llms.txt": LLMS_INDEX.replace("`0.4.2`", "`0.3.0`"),
+  }),
+  llmsPlanted("no line for the unpublished packages", "[llms-chrome] /llms.txt: the line naming the packages not on npm is missing", {
+    "llms.txt": LLMS_INDEX.replace(/Not on npm yet[^\n]*\n\n/, ""),
+  }),
+  llmsPlanted("an unpublished package the line omits", "[llms-chrome] /llms.txt: @qadi/other is not on npm and the line omits it", {}, {
+    ...LLMS_FACTS,
+    unreleasedNames: ["@qadi/new", "@qadi/other"],
+  }),
+  llmsPlanted("a released package the line names", "[llms-chrome] /llms.txt: @qadi/core is on npm", {
+    "llms.txt": LLMS_INDEX.replace("`@qadi/new`", "`@qadi/new`, `@qadi/core`"),
+  }),
+  llmsPlanted("the unpublished line with every package released", "[llms-chrome] /llms.txt: the line naming packages not on npm shows", {}, {
+    ...LLMS_FACTS,
+    unreleasedNames: [],
+  }),
+]);
+
+/** The labels of the planted files that were not judged as stated; an emptied table is itself one. */
+export const runLlmsTextSelfCheck = () =>
+  LLMS_TEXT_SELF_CHECK.length === 0
+    ? ["no planted case"]
+    : LLMS_TEXT_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkLlmsText(input);
+        return expect === 0 ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
