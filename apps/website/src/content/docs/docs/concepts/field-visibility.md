@@ -66,10 +66,9 @@ const visible = project(decision, document);
 `allOf`/`anyOf` don't just AND/OR their children's verdicts — they also have
 to decide what the combined field set is when more than one child allows and
 each names different fields. That's `fieldStrategy`, and it's a **required**
-field on the schema rather than an optional one: the predecessor library left
-it optional and never wrote it, so a policy that was stored and reloaded
-silently reverted to the default, narrowing visibility on every round trip
-with no error anywhere.
+field on the schema rather than an optional one: an optional strategy that is
+never written means a policy that was stored and reloaded silently reverts to
+the default, narrowing visibility on every round trip with no error anywhere.
 
 <svg viewBox="0 0 620 200" width="100%" style="max-width: 620px" role="img" aria-label="Diagram: two allowing children with field sets id-title and id-body merged three ways — Intersection produces id only, Union produces id title body, First produces id title (the first child's set).">
   <text x="10" y="20" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-gray-2)">child A → { id, title }</text>
@@ -118,3 +117,8 @@ const restricted = allOf([
 
 For the encoding requirements and the `Union` short-circuit exception, see
 [07 — Enforcement](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/07-enforcement.md).
+
+:::note[Design note]
+The predecessor library left `fieldStrategy` optional and never wrote it, which is the defect described above and the
+reason the field is required here.
+:::

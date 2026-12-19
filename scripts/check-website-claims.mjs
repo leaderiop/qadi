@@ -53,6 +53,10 @@
  * names an `ADR-QD-`, `INV-QD-`, `BEH-QD-` or `CCR-QD-` id: a reader learns from the sentence, and the list carries the records (D-30).
  * Self-checked on planted pages on every run, before the stated skip.
  *
+ * `[predecessor-in-prose]` fails a built `/docs/` page whose visible text, with its code blocks and its "Design note" asides removed,
+ * names the library this one replaced (a closed phrase list): the history follows the teaching in a note of its own (D-31).
+ * Self-checked on planted pages on every run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -71,14 +75,17 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import {
   CLAIMS_SELF_CHECK,
   GATE_COUNT_PRESENCE_SELF_CHECK,
+  PREDECESSOR_IN_PROSE_SELF_CHECK,
   SPEC_ID_IN_PROSE_SELF_CHECK,
   UNPUBLISHED_INSTALL_SELF_CHECK,
   checkClaims,
   checkGateCountPresence,
+  checkPredecessorInProse,
   checkSpecIdsInProse,
   checkUnpublishedInstall,
   runClaimsSelfCheck,
   runGateCountPresenceSelfCheck,
+  runPredecessorInProseSelfCheck,
   runSpecIdInProseSelfCheck,
   runUnpublishedInstallSelfCheck,
 } from "./lib/website-claims.mjs";
@@ -200,6 +207,15 @@ for (const label of specIdMisjudged) {
 }
 if (specIdMisjudged.length > 0) process.exit(1);
 console.log(`website-claims: [spec-id-in-prose] self-check passed (${SPEC_ID_IN_PROSE_SELF_CHECK.length} cases)`);
+
+const predecessorMisjudged = runPredecessorInProseSelfCheck();
+for (const label of predecessorMisjudged) {
+  console.error(
+    `website-claims  [predecessor-in-prose] [predecessor-in-prose-self-check] planted case "${label}" was not judged as planted (${PREDECESSOR_IN_PROSE_SELF_CHECK.length} cases)`,
+  );
+}
+if (predecessorMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: [predecessor-in-prose] self-check passed (${PREDECESSOR_IN_PROSE_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -436,6 +452,12 @@ const specIdProse = checkSpecIdsInProse({ pages: built.pages });
 for (const problem of specIdProse.problems) console.error(`website-claims  ${problem}`);
 if (specIdProse.problems.length > 0) process.exit(1);
 console.log(`website-claims: [spec-id-in-prose] ${specIdProse.read} docs page(s) name no spec id in their prose`);
+
+// The history of the predecessor library sits in a "Design note" after the teaching (D-31).
+const predecessorProse = checkPredecessorInProse({ pages: built.pages });
+for (const problem of predecessorProse.problems) console.error(`website-claims  ${problem}`);
+if (predecessorProse.problems.length > 0) process.exit(1);
+console.log(`website-claims: [predecessor-in-prose] ${predecessorProse.read} docs page(s) hold the predecessor's history only in a Design note`);
 
 // The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
 const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;

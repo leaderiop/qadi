@@ -25,11 +25,8 @@ export const isEditor = () => qadi.check(subject, hasRole("editor"));
 
 **No branch in it decides anything.** Every method is
 `runtime.runPromise(coreFunction(...))` and nothing else. A facade that only
-forwards cannot drift from the thing it wraps; one that decides can — the
-predecessor library shipped a second, undertested evaluation path that
-destroyed short-circuiting and left an entire async API unreachable. That
-history is why this package carries exactly one rule instead of a feature
-list.
+forwards cannot drift from the thing it wraps; one that decides can. That is
+why this package carries exactly one rule instead of a feature list.
 
 ```typescript
 import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
@@ -44,6 +41,11 @@ export const grantIfEditor = async () => {
   }
 };
 ```
+
+:::note[Design note]
+The predecessor library shipped a second, undertested evaluation path that destroyed short-circuiting and left an entire
+async API unreachable. That history is why the facade only forwards.
+:::
 
 ## A denial resolves; a failure rejects
 

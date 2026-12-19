@@ -843,3 +843,71 @@ export const runSpecIdInProseSelfCheck = () =>
     : SPEC_ID_IN_PROSE_SELF_CHECK.filter(({ input, expect }) => checkSpecIdsInProse(input).problems.length !== expect).map(
         ({ label }) => label,
       );
+
+// A passage about the library this one replaced: history, which a reader meets after the teaching, in a "Design note".
+const PREDECESSOR_PHRASES = Object.freeze([
+  ["predecessor", /\bpredecessor/i],
+  ["the previous implementation", /\bthe previous implementation\b/i],
+  ["the old implementation", /\bthe old implementation\b/i],
+  ["the old library", /\bthe old library\b/i],
+  ["rewritten to fix", /\brewritten to fix\b/i],
+]);
+const DESIGN_NOTE = /<aside\b[^>]*\baria-label="Design note"[^>]*>[\s\S]*?<\/aside\s*>/g;
+
+/**
+ * Finds every passage about the predecessor library that sits outside a "Design note" aside (D-31, LEARN-06).
+ *
+ * A reader learns from the sentence, so the history of what this library replaced follows the teaching in a Starlight
+ * `note` aside titled "Design note". The visible text is read with every `<pre>` block and every such aside removed; a
+ * `note` aside with another title is prose. A page outside `/docs/` is not read.
+ *
+ * @param {{ pages: Map<string, string> }} input
+ * @returns {{ problems: string[], read: number }}
+ */
+export const checkPredecessorInProse = ({ pages }) => {
+  const problems = [];
+  let read = 0;
+  for (const [path, html] of [...pages].sort(([a], [b]) => compareCodeUnits(a, b))) {
+    if (!path.startsWith("/docs/")) continue;
+    read += 1;
+    const prose = html.replace(DESIGN_NOTE, " ").replace(CODE_BLOCK, " ");
+    for (const block of visibleBlocks(prose)) {
+      for (const [phrase, re] of PREDECESSOR_PHRASES) if (re.test(block)) problems.push(`[predecessor-in-prose] ${path}: "${phrase}"`);
+    }
+  }
+  return { problems, read };
+};
+
+const aside = (title, text) =>
+  `<aside aria-label="${title}" class="starlight-aside starlight-aside--note"><p class="starlight-aside__title" aria-hidden="true">${title}</p><div class="starlight-aside__content"><p>${text}</p></div></aside>`;
+
+/** The planted pages `checkPredecessorInProse` must judge as stated: `expect` is the count of problems each must give. */
+export const PREDECESSOR_IN_PROSE_SELF_CHECK = Object.freeze([
+  specIdPlanted("the predecessor library in a paragraph", 1, paragraphs("The predecessor library had two paths.")),
+  specIdPlanted("a possessive predecessor in a paragraph", 1, paragraphs("The predecessor's serializer dropped it.")),
+  specIdPlanted("a capitalised predecessor in a paragraph", 1, paragraphs("Predecessors dropped it.")),
+  specIdPlanted("the previous implementation in a paragraph", 1, paragraphs("The previous implementation had two paths.")),
+  specIdPlanted("the old implementation in a paragraph", 1, paragraphs("The old implementation had two paths.")),
+  specIdPlanted("the old library in a paragraph", 1, paragraphs("The old library had two paths.")),
+  specIdPlanted("rewritten to fix in a paragraph", 1, paragraphs("This library was rewritten to fix that.")),
+  specIdPlanted("a predecessor in a list item", 1, "<ul><li>The predecessor kept three artifacts.</li></ul>"),
+  specIdPlanted("a predecessor in inline code inside a paragraph", 1, "<p>It is <code>predecessor</code> here.</p>"),
+  specIdPlanted("a predecessor inside a design note", 0, aside("Design note", "The predecessor library had two paths.")),
+  specIdPlanted(
+    "a predecessor beside a design note",
+    1,
+    `<p>The predecessor library had two paths.</p>${aside("Design note", "The predecessor library had two paths.")}`,
+  ),
+  specIdPlanted("a predecessor inside a note titled otherwise", 1, aside("Note", "The predecessor library had two paths.")),
+  specIdPlanted("a predecessor in a code block", 0, '<pre><div class="ec-line">// predecessor</div></pre>'),
+  specIdPlanted("a predecessor on a page outside the docs", 0, paragraphs("The predecessor library."), "/blog/x/index.html"),
+  specIdPlanted("a docs page that teaches in the present tense", 0, paragraphs("A policy is one value, and one codec reads it.")),
+]);
+
+/** The labels of the planted pages that were not judged as stated; an emptied table is itself one. */
+export const runPredecessorInProseSelfCheck = () =>
+  PREDECESSOR_IN_PROSE_SELF_CHECK.length === 0
+    ? ["no planted case"]
+    : PREDECESSOR_IN_PROSE_SELF_CHECK.filter(({ input, expect }) => checkPredecessorInProse(input).problems.length !== expect).map(
+        ({ label }) => label,
+      );

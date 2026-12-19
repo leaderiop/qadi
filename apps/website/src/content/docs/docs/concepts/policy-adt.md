@@ -20,13 +20,17 @@ plain hand-written interfaces, which is the norm this project otherwise follows.
 `Policy` is the deliberate exception, because policies cross a trust boundary:
 they get persisted as JSON and reloaded, in both directions.
 
-The predecessor library maintained three separate artifacts by hand for this: a
-TypeScript union, a serializer, and a deserializer. They drifted — the serializer
-never wrote out `fieldStrategy`, so a policy that was stored and reloaded
-silently reverted to the default merge strategy, narrowing field visibility with
-no error anywhere. That defect is what the schema-derived policy ADT
-exists to rule out structurally: the type and the JSON codec are built from one
-definition, so they cannot independently drift.
+Three separate artifacts kept by hand for this, a TypeScript union, a serializer
+and a deserializer, can drift. A serializer that never writes out `fieldStrategy`
+means a policy that was stored and reloaded silently reverts to the default merge
+strategy, narrowing field visibility with no error anywhere. The schema-derived
+policy ADT rules that defect out structurally: the type and the JSON codec are
+built from one definition, so they cannot independently drift.
+
+:::note[Design note]
+The predecessor library maintained those three artifacts by hand, and its serializer never wrote out `fieldStrategy`.
+That defect is why `Policy` is the one domain type defined schema-first.
+:::
 
 Because `Policy` is recursive, the order is inverted from a typical
 schema-first type: the self-referential TypeScript type is hand-written first
@@ -99,12 +103,16 @@ export type Policy =
 ```
 
 `fieldStrategy` on `AllOf`/`AnyOf` is a **required** field, not optional — an
-omitted optional is exactly what went missing in the predecessor's serializer,
-so this schema doesn't leave room for it to happen again. Combinators like
+omitted optional is exactly what can go missing in a serializer, so this schema
+doesn't leave room for it to happen. Combinators like
 `allOf` and `anyOf` also omit unset optional keys entirely rather than writing
 them as `undefined`, since `Schema.optional` drops absent keys on decode: writing
 `undefined` explicitly would make a freshly constructed policy structurally
 different from that same policy after a round trip.
+
+:::note[Design note]
+The omitted optional `fieldStrategy` is what went missing in the predecessor library's serializer.
+:::
 
 ## Crossing the boundary
 

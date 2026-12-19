@@ -7,9 +7,7 @@ records:
 ---
 
 `evaluate` is the one function that turns a `Policy` into a `Decision`. There is
-exactly one evaluator in this library — no separate synchronous path — because a
-second evaluation path is precisely what made the predecessor's asynchronous
-relationship checks unreachable in practice.
+exactly one evaluator in this library, with no separate synchronous path.
 
 ```ts
 export const evaluate: (
@@ -28,6 +26,11 @@ import { evaluate, hasPermission, isAllowed, permission } from "@qadi/core";
 const decision = evaluate(hasPermission(permission("doc", "read")));
 // Effect<Decision, EvaluationError, ...services>
 ```
+
+:::note[Design note]
+The predecessor library had a second, synchronous evaluation path, and that second path is what made its asynchronous
+relationship checks unreachable in practice. This library has one evaluator for that reason.
+:::
 
 ## Short-circuit by default
 

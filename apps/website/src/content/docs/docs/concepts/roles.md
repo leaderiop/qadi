@@ -35,10 +35,14 @@ Because `editor.inherits` holds the actual `viewer` value, you cannot construct 
 role that inherits from a role that doesn't exist yet — which means you cannot
 construct a cycle. The inheritance graph is a DAG (a directed acyclic graph —
 a graph whose arrows can't loop back on themselves) by construction, and `role()`
-is total: there's no error channel to check. This is a deliberate correction of
-the predecessor library, which returned a `Result` from role construction to
-report cycles that were actually unreachable on that path — the cycle check
-existed for a failure mode the by-value API had already ruled out.
+is total: there's no error channel to check. The cycle check that a by-name API
+needs has no failure mode left to report here.
+
+:::note[Design note]
+This is a deliberate correction of the predecessor library, which returned a `Result` from role construction to report
+cycles that were actually unreachable on that path. The cycle check existed for a failure mode the by-value API had
+already ruled out.
+:::
 
 ## Flattening
 

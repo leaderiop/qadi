@@ -342,6 +342,42 @@ header.header button:focus-visible {
 }
 
 /*
+ * A "Design note" (`:::note[Design note]`) holds a page's history after the teaching: what the predecessor library did and
+ * why this one does not. History is not a decision, so it takes no accent: Starlight's blue fill, border and circular
+ * icon give way to Ink Raised, a 2px Footnote start line and no icon, the end edge on the container radius like the
+ * caution aside. The title is the Label role (13px mono, uppercase) in Testimony, Bright, and so is the content; a link
+ * inside it stays Verdict Teal, Bright and underlined, because colour alone cannot mark it (UI-SPEC S6).
+ */
+.starlight-aside--note {
+  --sl-color-asides-border: oklch(0.6 0.01 260); /* footnote */
+  --sl-color-asides-text-accent: oklch(0.72 0.01 260); /* testimony-bright */
+  background-color: oklch(0.19 0.014 260); /* ink-raised */
+  border-inline-start: 2px solid oklch(0.6 0.01 260);
+  border-radius: 0 8px 8px 0;
+  color: oklch(0.72 0.01 260);
+}
+.starlight-aside--note .starlight-aside__icon {
+  display: none;
+}
+.starlight-aside--note .starlight-aside__title {
+  font-family: var(--sl-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.starlight-aside--note .starlight-aside__content,
+.starlight-aside--note .starlight-aside__content p {
+  color: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.starlight-aside--note .starlight-aside__content a {
+  color: var(--sl-color-accent-high);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/*
  * Starlight's LinkButton is a 999px pill with its own padding; the 404's three
  * actions (and any other `sl-link-button`) follow DESIGN.md's buttons instead:
  * 6px radius, `0 24px` padding, a 44px target. Primary is a Verdict Teal fill
