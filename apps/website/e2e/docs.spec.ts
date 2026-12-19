@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 /**
@@ -79,4 +80,89 @@ test.describe("targets of 44px (LEARN-05)", () => {
       }
     });
   }
+});
+
+const QUICKSTART = "/docs/";
+
+/** The quickstart's own outer tab set: the one synced by `api`, whose nested install tabs are not its tabs. */
+const apiTabs = (page: Page) => page.locator('starlight-tabs[data-sync-key="api"]');
+
+/** The visible outer panel's quickstart frames: the program, the run command and the output, not the install block's. */
+const quickstartFrames = (page: Page) =>
+  apiTabs(page).locator(':scope > [role="tabpanel"]:not([hidden]) .expressive-code:not(.pkg-install .expressive-code)');
+
+test.describe("the quickstart (LEARN-01)", () => {
+  test("LEARN-01: Effect is selected first, and Left, Right, Home and End move between the two tabs", async ({ page }) => {
+    await page.goto(QUICKSTART);
+    const tabs = apiTabs(page);
+    const effect = tabs.getByRole("tab", { name: "Effect", exact: true });
+    const promise = tabs.getByRole("tab", { name: "Promise", exact: true });
+    await expect(effect).toHaveAttribute("aria-selected", "true");
+    await effect.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(promise).toHaveAttribute("aria-selected", "true");
+    await expect(promise).toBeFocused();
+    await expect(quickstartFrames(page).last()).toContainText("anonymous: Deny");
+    await page.keyboard.press("ArrowLeft");
+    await expect(effect).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("End");
+    await expect(promise).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Home");
+    await expect(effect).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("LEARN-01: both tabs show the command and the same two printed lines", async ({ page }) => {
+    await page.goto(QUICKSTART);
+    const tabs = apiTabs(page);
+    const printed: Array<string> = [];
+    for (const label of ["Effect", "Promise"]) {
+      await tabs.getByRole("tab", { name: label, exact: true }).click();
+      const frames = quickstartFrames(page);
+      await expect(frames).toHaveCount(3);
+      await expect(frames.nth(1).locator(".copy button")).toHaveAttribute("data-code", "node --experimental-strip-types quickstart.mts");
+      printed.push((await frames.nth(2).locator(".ec-line").allInnerTexts()).join("\n"));
+    }
+    expect(printed).toEqual(["editor: Allow\nanonymous: Deny", "editor: Allow\nanonymous: Deny"]);
+  });
+
+  test("LEARN-01: choosing bun in the Effect tab's install block selects bun in the Promise tab's", async ({ page }) => {
+    await page.goto(QUICKSTART);
+    const tabs = apiTabs(page);
+    await tabs.locator(".pkg-install").first().getByRole("tab", { name: "bun" }).click();
+    await tabs.getByRole("tab", { name: "Promise", exact: true }).click();
+    const blocks = tabs.locator(':scope > [role="tabpanel"]:not([hidden]) .pkg-install');
+    await expect(blocks).toHaveCount(2);
+    for (const block of await blocks.all()) {
+      await expect(block.getByRole("tab", { name: "bun" })).toHaveAttribute("aria-selected", "true");
+    }
+  });
+
+  for (const width of [360, 1440]) {
+    test(`LEARN-01: the quickstart's tabs and copy buttons are 44px targets at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(QUICKSTART);
+      for (const label of ["Effect", "Promise"]) {
+        await apiTabs(page).getByRole("tab", { name: label, exact: true }).click();
+        const copy = page.locator(".copy button:visible");
+        expect(await copy.count()).toBeGreaterThan(0);
+        for (const button of await copy.all()) {
+          const box = await button.boundingBox();
+          expect(box?.width).toBeGreaterThanOrEqual(44);
+          expect(box?.height).toBeGreaterThanOrEqual(44);
+        }
+        const controls = page.locator('starlight-tabs [role="tab"]:visible, .copy button:visible');
+        expect(await withoutHitArea44(controls), `${label} at ${width}`).toEqual([]);
+      }
+    });
+  }
+
+  test("LEARN-01: at 320px the page does not scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(QUICKSTART);
+    for (const label of ["Effect", "Promise"]) {
+      await apiTabs(page).getByRole("tab", { name: label, exact: true }).click();
+      const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+      expect(scroll, label).toBe(inner);
+    }
+  });
 });
