@@ -1,5 +1,5 @@
 ---
-// Starlight's `MarkdownContent`, then the page's "Design records" list (LEARN-06, D-29, UI-SPEC S6).
+// Starlight's `MarkdownContent` (it carries the markdown stylesheet, so it must stay the wrapper), then the page's "Design records" list (LEARN-06, D-29, UI-SPEC S6).
 //
 // A page names its records in frontmatter and this reads each one's title and link from `spec/`, so a row cannot name the
 // wrong decision. There is no try/catch: an unknown or repeated id throws, which fails the build. A page with no
@@ -14,7 +14,7 @@ const records = entry.data.records;
 const rows = records === undefined ? [] : recordsOf(workspaceRoot(process.cwd()), records, entry.id);
 ---
 
-<div class="sl-markdown-content">
+<Default>
   <slot />
   {
     rows.length > 0 && (
@@ -34,4 +34,4 @@ const rows = records === undefined ? [] : recordsOf(workspaceRoot(process.cwd())
       </section>
     )
   }
-</div>
+</Default>

@@ -446,3 +446,42 @@ test.describe("Upgrading (LEARN-07, NPMD-02)", () => {
     expect(scroll).toBe(inner);
   });
 });
+
+test.describe("Design records (LEARN-06)", () => {
+  test("LEARN-06: Upgrading lists its records sorted by kind then number, each row a 44px link to GitHub", async ({ page }) => {
+    await page.goto(UPGRADING);
+    const section = page.locator("[data-design-records]");
+    await expect(section.getByRole("heading", { name: "Design records", level: 2 })).toBeVisible();
+    const ids = await section.locator(".design-record-id").allTextContents();
+    expect(ids.length).toBeGreaterThan(10);
+    const key = (id: string) => ["ADR", "INV", "BEH"].indexOf(id.slice(0, 3)) * 1000 + Number(id.slice(-3));
+    expect(ids).toEqual([...ids].sort((a, b) => key(a) - key(b)));
+    expect(new Set(ids).size).toBe(ids.length);
+    const hrefs = await section.locator("a").evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
+    expect(hrefs.every((href) => href.startsWith("https://github.com/leaderiop/qadi/blob/main/spec/"))).toBe(true);
+    expect(await withoutHitArea44(section.locator("a"))).toEqual([]);
+    const heights = await section.locator("a").evaluateAll((all) => all.map((a) => a.getBoundingClientRect().height));
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+  });
+
+  test("LEARN-06: the list is not in the right rail", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(UPGRADING);
+    await expect(page.locator('starlight-toc a[href="#design-records"]')).toHaveCount(0);
+  });
+
+  test("LEARN-06: at 320 a long title wraps under its id and the page does not scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(UPGRADING);
+    const rows = page.locator("[data-design-records] a");
+    const wrapped = await rows.evaluateAll((all) =>
+      all.filter((a) => {
+        const [id, title] = Array.from(a.children) as HTMLElement[];
+        return title.getBoundingClientRect().top >= id.getBoundingClientRect().bottom - 1;
+      }).length,
+    );
+    expect(wrapped).toBeGreaterThan(0);
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll).toBe(inner);
+  });
+});

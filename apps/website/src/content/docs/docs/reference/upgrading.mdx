@@ -1,6 +1,73 @@
 ---
 title: Upgrading
 description: What changed in each Qadi release, newest first, what breaks and what to do about it.
+records:
+  - ADR-QD-047
+  - ADR-QD-052
+  - ADR-QD-078
+  - ADR-QD-094
+  - ADR-QD-096
+  - ADR-QD-097
+  - ADR-QD-107
+  - ADR-QD-109
+  - ADR-QD-114
+  - ADR-QD-117
+  - ADR-QD-118
+  - ADR-QD-126
+  - ADR-QD-129
+  - ADR-QD-134
+  - ADR-QD-153
+  - ADR-QD-156
+  - ADR-QD-157
+  - ADR-QD-158
+  - ADR-QD-159
+  - ADR-QD-160
+  - ADR-QD-161
+  - ADR-QD-162
+  - ADR-QD-168
+  - ADR-QD-169
+  - ADR-QD-170
+  - ADR-QD-171
+  - ADR-QD-173
+  - ADR-QD-174
+  - ADR-QD-188
+  - ADR-QD-189
+  - ADR-QD-190
+  - ADR-QD-191
+  - ADR-QD-192
+  - ADR-QD-193
+  - ADR-QD-196
+  - ADR-QD-203
+  - ADR-QD-210
+  - ADR-QD-211
+  - ADR-QD-212
+  - ADR-QD-214
+  - ADR-QD-215
+  - ADR-QD-219
+  - ADR-QD-220
+  - ADR-QD-221
+  - ADR-QD-222
+  - ADR-QD-228
+  - ADR-QD-229
+  - ADR-QD-230
+  - ADR-QD-231
+  - ADR-QD-232
+  - ADR-QD-234
+  - ADR-QD-236
+  - ADR-QD-237
+  - ADR-QD-238
+  - ADR-QD-239
+  - ADR-QD-240
+  - ADR-QD-241
+  - ADR-QD-242
+  - ADR-QD-243
+  - ADR-QD-245
+  - ADR-QD-246
+  - ADR-QD-247
+  - ADR-QD-248
+  - ADR-QD-249
+  - ADR-QD-250
+  - INV-QD-104
 ---
 
 import ReleaseStatus from "../../../../components/ReleaseStatus.astro";
@@ -45,7 +112,7 @@ release is published.
  });
 ```
 
-The decision is [ADR-QD-153](https://github.com/leaderiop/qadi/blob/main/spec/decisions/153-core-owns-describing-a-decode-refusal.md).
+The decision is that core owns describing a decode refusal.
 
 ### guard and the filter entry points refuse a second resource
 
@@ -74,7 +141,7 @@ const options: HandoverOptions = { concurrency: 4 };
 export const admitted = filter(hasRole("editor"), items, options);
 ```
 
-The decision is [ADR-QD-156](https://github.com/leaderiop/qadi/blob/main/spec/decisions/156-a-handed-over-value-is-decided-through-one-module.md).
+The decision is that a handed-over value is decided through one module.
 
 ### the promise facade's filter takes no resource
 
@@ -97,7 +164,7 @@ const docs: ReadonlyArray<{ readonly id: string }> = [{ id: "doc-1" }];
 export const admitted = qadi.filter(alice, hasRole("editor"), docs);
 ```
 
-The decision is [ADR-QD-156](https://github.com/leaderiop/qadi/blob/main/spec/decisions/156-a-handed-over-value-is-decided-through-one-module.md).
+The decision is that a handed-over value is decided through one module.
 
 ### a seeded allow has no `visibleFields` key when the server sent none
 
@@ -122,7 +189,7 @@ export const fieldsOf = (seed: SeededAllow): { readonly visibleFields: VisibleFi
 
 A check of the key's presence should read the value instead: `seed.visibleFields === undefined` is true whether the key is absent or holds `undefined`.
 
-The decision is [ADR-QD-157](https://github.com/leaderiop/qadi/blob/main/spec/decisions/157-a-seeds-fields-are-the-wires-stated-once.md).
+The decision is that a seed's fields are the wire's, stated once.
 
 ### a breaker or audit sink option that cannot work is refused when it is built
 
@@ -153,7 +220,7 @@ export const program = Effect.void.pipe(
 
 `Duration.infinity` is still the no-deadline value for `storeCallTimeout`; only a zero, negative, `NaN` or malformed duration is refused.
 
-The decision is [ADR-QD-158](https://github.com/leaderiop/qadi/blob/main/spec/decisions/158-the-breakers-rules-are-one-transition-function.md).
+The decision is that the breaker's rules are one transition function.
 
 ### a decision sink that fails is reported once
 
@@ -174,7 +241,7 @@ export const billingSink = Layer.succeed(DecisionSink, {
 });
 ```
 
-The decision is [ADR-QD-159](https://github.com/leaderiop/qadi/blob/main/spec/decisions/159-the-sink-emitter-reports-what-it-contains.md).
+The decision is that the sink emitter reports what it contains.
 
 ### a port's defaulted state is read from the port, not its name
 
@@ -209,7 +276,7 @@ export const auditedAttributes = Layer.effect(
 
 A second install of `@qadi/core` has its own mark, so it reads the other copy's defaults as real adapters.
 
-The decision is [ADR-QD-160](https://github.com/leaderiop/qadi/blob/main/spec/decisions/160-port-facts-are-read-from-the-description.md).
+The decision is that port facts are read from the description.
 
 ### audit reports core's refusal, and AuditEntryNotEncodable is gone
 
@@ -250,9 +317,9 @@ export const encodeOrNull = (record: SinkRecord) =>
   );
 ```
 
-Log where the refusal was found, as above: `encodeRefusalAnnotations(e)` is the refusal's tag, its path and the evaluation id, the same annotations the default warning carries. They carry no value from the refused record, whose subject, resource and policy are what the refusal exists to keep out of a log line, but the path is made of the record's own keys, so a resource keyed by data puts that key in `qadi.path`. `describeEncodeRefusal(e.refusal)` returns the sentence `reason` held and, like `reason`, may carry caller text: an `EncodeFailed` sentence includes the message of a getter that threw on the record. It is for code holding the refusal to diagnose it, not for a log line or a span ([INV-QD-104](https://github.com/leaderiop/qadi/blob/main/spec/invariants.md#inv-qd-104-a-refusal-report-says-where-never-what)).
+Log where the refusal was found, as above: `encodeRefusalAnnotations(e)` is the refusal's tag, its path and the evaluation id, the same annotations the default warning carries. They carry no value from the refused record, whose subject, resource and policy are what the refusal exists to keep out of a log line, but the path is made of the record's own keys, so a resource keyed by data puts that key in `qadi.path`. `describeEncodeRefusal(e.refusal)` returns the sentence `reason` held and, like `reason`, may carry caller text: an `EncodeFailed` sentence includes the message of a getter that threw on the record. It is for code holding the refusal to diagnose it, not for a log line or a span (a refusal report says where, never what).
 
-The decision is [ADR-QD-161](https://github.com/leaderiop/qadi/blob/main/spec/decisions/161-audit-reports-cores-refusal-and-decides-lost-once.md).
+The decision is that audit reports core's refusal and decides lost once.
 
 ### the dock takes the gate registry, not its instances
 
@@ -266,7 +333,7 @@ The change:
 +const Dock = ({ atoms }: { readonly atoms: QadiAtoms }) => <DevtoolsDock gates={atoms.gates} />;
 ```
 
-The decision is [ADR-QD-162](https://github.com/leaderiop/qadi/blob/main/spec/decisions/162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md).
+The decision is that gates are the dock model's eighth store, and their states are stated once.
 
 ### `PortActivity.port` is a `PortName`
 
@@ -279,7 +346,7 @@ An entry built inline with a registry port's name still compiles, and so does ev
 
 The Services panel reads the same: every word, `data-testid` and attribute on the tab is unchanged, and the cards are now computed by the dock model.
 
-The decision is [ADR-QD-168](https://github.com/leaderiop/qadi/blob/main/spec/decisions/168-a-port-card-is-a-model-row.md).
+The decision is that a port card is a model row, not a view join.
 
 ### the questions are a dock input, beside the gates
 
@@ -293,7 +360,7 @@ One behaviour changes with the move. A questions input that throws is now stated
 
 `DiagnosticsReading.questions` is unchanged. A reading taken in another process still carries its own questions, a list a reading supplies wins over the input, and the input's failure is then not stated. The Questions panel's markup, words and `data-testid`s are unchanged.
 
-The decision is [ADR-QD-169](https://github.com/leaderiop/qadi/blob/main/spec/decisions/169-the-questions-panels-two-host-inputs-are-one-feed.md).
+The decision is that the questions panel's two host inputs are one feed.
 
 ### Diagnostics has no questions field
 
@@ -328,7 +395,7 @@ export const merged: Diagnostics = mergeReading(sampled, supplied);
 export const asked = supplied.questions;
 ```
 
-The decision is [ADR-QD-196](https://github.com/leaderiop/qadi/blob/main/spec/decisions/196-the-diagnostics-feed-folds-its-reading-as-a-value.md).
+The decision is that the diagnostics feed folds its reading as a value.
 
 ### untrustedDecoder states the envelope's unknown-key policy
 
@@ -370,7 +437,7 @@ Two answers widen. A record, and so an audit row or an archive entry that carrie
 
 An `environment` nested past the decode bound is now `TooDeep`, where it was `Malformed`. A caller that matches `_tag` is unaffected; a caller that matched on a message reads the new ones.
 
-The decision is [ADR-QD-170](https://github.com/leaderiop/qadi/blob/main/spec/decisions/170-an-envelope-states-its-unknown-key-policy-at-its-decoder.md).
+The decision is that an envelope states its unknown-key policy at its decoder.
 
 ### a stored record is its envelope in memory
 
@@ -424,7 +491,7 @@ The decision log's two warnings, `qadi: a decision log's append half failed` and
 
 `@qadi/http`'s routes take a `DecisionLogReader` whose element type is `StoredRecord`, so a reader built from flat records no longer typechecks; no `@qadi/http` source changed and the routes write the same bytes. `@qadi/devtools`' `ingest` takes the envelope, and a `Source`'s backlog and live stream carry envelopes, so code that built a flat record for them builds `new StoredRecord({ environment, record })`.
 
-The decision is [ADR-QD-171](https://github.com/leaderiop/qadi/blob/main/spec/decisions/171-a-stored-record-is-its-envelope-in-memory-too.md).
+The decision is that a stored record is its envelope in memory too.
 
 ### the feeds are devtools' headless interface
 
@@ -470,7 +537,7 @@ export const statuses = Effect.scoped(
 
 A stop's `reason` is a `Cause.pretty` trace, with stack frames and checkout paths, for a developer in the host's own process. It must not cross a trust boundary: a shell that forwards status to a remote viewer sends the tag, not the reason.
 
-The decision is [ADR-QD-173](https://github.com/leaderiop/qadi/blob/main/spec/decisions/173-the-devtools-headless-interface-is-its-feeds.md).
+The decision is that the devtools headless interface is its feeds.
 
 ### a DecisionCache is asked only the question
 
@@ -514,7 +581,7 @@ export const loggedCache = Layer.effect(
 ).pipe(Layer.provide(decisionCacheLayer()));
 ```
 
-The decision is [ADR-QD-174](https://github.com/leaderiop/qadi/blob/main/spec/decisions/174-a-decision-cache-is-asked-the-question.md).
+The decision is that a decision cache is asked the question, and walks it itself.
 
 ### the evaluate spans answer under `qadi.outcome` and a failed span says what was asked
 
@@ -534,7 +601,7 @@ A failed `qadi.evaluate` span used to carry only `qadi.outcome` and `qadi.error_
 
 Every evaluation now annotates its span twice, the question and then the answer, where it annotated once. The cost is recorded in the decision.
 
-The decision is [ADR-QD-188](https://github.com/leaderiop/qadi/blob/main/spec/decisions/188-the-evaluate-familys-spans-are-declared-once-and-a-failed-span-says-what-was-asked.md).
+The decision is that the evaluate family's spans are declared once, and a failed span says what was asked.
 
 ### `ActedEvent`, `ActedAnywhere` and `ActedAnywhereInput` are removed, and two history errors may omit a member
 
@@ -554,7 +621,7 @@ The two fixtures also fail a request or a row they cannot key, where they used t
 | `decisionHistoryFromEvents`, a row or request it cannot key | answered `"NotActed"` or threw | fails with `DecisionHistoryUnavailable` |
 | `signatureHistoryFromSignatures`, a request it cannot key | the read died | fails with `SignatureHistoryUnavailable` |
 
-The decision is [ADR-QD-189](https://github.com/leaderiop/qadi/blob/main/spec/decisions/189-remedies-asks-core-whether-a-fixture-row-meets-a-signature-or-acted-leaf.md).
+The decision is that remedies asks core whether a fixture row meets a signature or acted leaf.
 
 ### an audit row is made only by its codec
 
@@ -622,7 +689,7 @@ export const describeArchiveInput: (refusal: ArchiveInputRefusal) => string =
 
 The migration example for rows written before 0.10, at the top of this guide, is unchanged. It runs on `@qadi/audit@0.10` and returns storage JSON, which is the object your store takes.
 
-The decision is [ADR-QD-190](https://github.com/leaderiop/qadi/blob/main/spec/decisions/190-an-audit-row-is-a-value-only-its-codec-makes.md).
+The decision is that an audit row is a value only its codec makes.
 
 ### a timeline store owns its capacity
 
@@ -700,7 +767,7 @@ To change a feed's capacity, call `configure` rather than `feed.timeline.resize`
 
 The dock refuses a capacity whole, and applies an interrupted one whole: when a timeline listener throws on the capacity change, the dock has applied its catalogue, roles, ports, gates, diagnostics and shown reading by the time the throw reaches the caller.
 
-The decision is [ADR-QD-191](https://github.com/leaderiop/qadi/blob/main/spec/decisions/191-a-timeline-store-owns-its-capacity.md).
+The decision is that a timeline store owns its capacity.
 
 ### the feeds and the dock model take their inputs only through configure
 
@@ -766,7 +833,7 @@ A headless host configures before it subscribes: a reader subscribed to a feed b
 
 `makeSimulationSession` and `useSimulationSession` are unchanged: the session has no `configure`, and its input is read once when it is built.
 
-The decision is [ADR-QD-192](https://github.com/leaderiop/qadi/blob/main/spec/decisions/192-feeds-and-the-dock-model-take-inputs-only-through-configure.md).
+The decision is that feeds and the dock model take inputs only through configure.
 
 ### `QadiContextValue` no longer carries `instrument`
 
@@ -811,7 +878,7 @@ export const App = (props: { readonly instrumented: boolean }) => (
 );
 ```
 
-The decision is [ADR-QD-193](https://github.com/leaderiop/qadi/blob/main/spec/decisions/193-the-highlight-lens-is-a-headless-session-the-dock-model-owns.md).
+The decision is that the highlight lens is a headless session the dock model owns.
 
 ### a port states its span name and its fixture
 
@@ -855,7 +922,7 @@ export const names: ReadonlyArray<PortName> = PORT_NAMES;
 
 A port added to the registry whose span overlaps another port's, or whose span is not one literal (a pattern or a union of names), is a compile error where the registry is built. A description without `fixture` does not compile, as a registry row without a fixture row did.
 
-The decision is [ADR-QD-203](https://github.com/leaderiop/qadi/blob/main/spec/decisions/203-the-remaining-per-port-facts-live-on-the-port-description.md).
+The decision is that the remaining per-port facts live on the port description.
 
 ### SignatureAnswer is removed, and the fixture judgements answer a leaf's row outcome
 
@@ -901,7 +968,7 @@ export const reading = Result.match(
 
 The failures are `MissingResourceId`, for a resource-scoped leaf at a site with no resource id, and `SignatureHistoryUnavailable`, for a row or a request the fixture cannot key.
 
-The decision is [ADR-QD-210](https://github.com/leaderiop/qadi/blob/main/spec/decisions/210-the-signature-answer-goes-into-the-one-verdict-row.md).
+The decision is that the signature answer goes into the one verdict row.
 
 ### MissingResourceId may omit relation
 
@@ -930,7 +997,7 @@ export const lines = [
 ];
 ```
 
-The decision is [ADR-QD-211](https://github.com/leaderiop/qadi/blob/main/spec/decisions/211-one-leaf-read-keyed-by-leaf-tag.md).
+The decision is that one leaf read is keyed by the leaf's tag, and the missing-resource name is stated once.
 
 ### the acted and signature asks take the members they read
 
@@ -962,7 +1029,7 @@ export const fromLeaf = signatureHistoryPort.asks.HasSignature(leaf, site);
 export const fromMembers = signatureHistoryPort.asks.HasSignature({ meaning: "approved", scope: "Any" }, site);
 ```
 
-The decision is [ADR-QD-212](https://github.com/leaderiop/qadi/blob/main/spec/decisions/212-five-small-facts-each-stated-once-where-it-is-read.md).
+The decision is that five small facts are each stated once, where they are read.
 
 ### a deny rule that cannot get an answer refuses
 
@@ -1055,7 +1122,7 @@ export const ownerUnlessManager = rules([
 - `judgeMatcher` reports `ReferenceAbsent` or `Incomparable` for a composite that carries one. `evaluateMatcher` is unchanged, because neither verdict holds.
 - `renderExplanation`'s negation sentence gains a clause: "does not hold that `<operand>`, and does not allow when that cannot be established". A test that pins the old sentence moves with it.
 
-The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
+The decision is that not(...) and a composite matcher keep an open answer open.
 
 #### What else moved
 
@@ -1076,7 +1143,7 @@ The decision is [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/de
 - **A composite matcher carries an inner open answer out.** `fieldMatch`, `someMatch`, `everyMatch` and `size` report an inner reference that is absent, or an inner value that is not comparable, as that open answer, so a `Deny` row over one refuses, as the same comparison written directly against the field does. An inner value that is missing still means the row does not apply.
 - **The mark is order-dependent under `allOf`.** An `allOf` that stops at an undetermined child is marked, where a later child that would have settled it false is never evaluated. It refuses more, in the safe direction, and spends no extra lookup.
 
-The decisions are [ADR-QD-214](https://github.com/leaderiop/qadi/blob/main/spec/decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md) and [ADR-QD-215](https://github.com/leaderiop/qadi/blob/main/spec/decisions/215-not-and-a-composite-matcher-keep-an-open-answer-open.md).
+The decisions are that a deny rule that cannot get an answer refuses, and that `not(...)` and a composite matcher keep an open answer open.
 
 ### audit staging has its own circuit breaker
 
@@ -1123,7 +1190,7 @@ export const stagingWord: (staging: WrittenStaging) => string = Match.type<Writt
 
 (`CommitInterrupted` is from [0.13: an interrupted audit record is reported](#an-interrupted-audit-record-is-reported).) A match over `UnwrittenStaging` adds a `StageShed` arm the same way. In a test, hold a store call open with `AuditPortReply.Held`, or with `AuditPortReply.HeldUninterruptibly` to model a store a deadline cannot stop: open `release` when the test is done with it.
 
-The decision is [ADR-QD-219](https://github.com/leaderiop/qadi/blob/main/spec/decisions/219-audit-staging-runs-under-its-own-breaker.md).
+The decision is that audit staging runs under its own breaker.
 
 ### a decision stream reader keeps at most capacity live frames
 
@@ -1146,7 +1213,7 @@ The change:
 
 Omit `capacity` to keep `DEFAULT_LOG_CAPACITY`.
 
-The decision is [ADR-QD-220](https://github.com/leaderiop/qadi/blob/main/spec/decisions/220-a-decision-stream-reader-bounds-its-live-half-never-its-prelude.md).
+The decision is that a decision stream reader bounds its live half, never its prelude.
 
 ### a port request key refuses a value too large to key
 
@@ -1195,7 +1262,7 @@ export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe
 export const sentence = (refusal: KeyRefusal): string => describeKeyRefusal(refusal);
 ```
 
-The decision is [ADR-QD-221](https://github.com/leaderiop/qadi/blob/main/spec/decisions/221-a-port-request-key-walks-under-a-budget.md).
+The decision is that a port request key walks under a budget.
 
 ### the questions have their own cadence, and a stopped poll no longer hides them
 
@@ -1241,7 +1308,7 @@ One behaviour is fixed by the move. The Questions tab showed nothing while the d
 
 Two names are added, and neither breaks a caller. `GatesFeedInputs.supplied` is a list of questions asked elsewhere that wins over `questions`, whose thunk is then neither read nor ticked. `DEFAULT_QUESTIONS_INTERVAL_MILLIS` is the default cadence, exported from `@qadi/devtools`. `DiagnosticsReading.questions` still wins, as before, and now inside the gates feed: the dock hands that list over as `supplied`, and the thunk is then not read.
 
-The decision is [ADR-QD-222](https://github.com/leaderiop/qadi/blob/main/spec/decisions/222-the-gates-feed-alone-owns-what-has-been-asked.md).
+The decision is that the gates feed alone owns what has been asked.
 
 ### the sink's outcome type is `EvaluationOutcome`
 
@@ -1265,7 +1332,7 @@ export const tagOf = (outcome: EvaluationOutcome): string => outcome._tag;
 
 A gate that holds a server-rendered seed reads `Pending` while its subject changes, where it read `Rechecking`: the seed was decided for the previous subject, so it is dropped to a first ask until the new subject has its own answer. `outcomeOf` and `currentDecision` also take an optional second argument, the subject key to read a waiting seed for; a waiting seed reads as its verdict only when its own `subjectKey` and that key are both present and equal, and an absent key reads it `Pending`. `@qadi/react` passes none.
 
-The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+The decision is that the decision readers are core's, and a waiting seed is read by its subject key.
 
 ### the seed records import from `@qadi/core`
 
@@ -1289,7 +1356,7 @@ import type { ClientDecision } from "@qadi/core";
 export const allowed = (decision: ClientDecision): boolean => permits(decision);
 ```
 
-The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+The decision is that the decision readers are core's, and a waiting seed is read by its subject key.
 
 ### the decision readers import from `@qadi/core`
 
@@ -1313,13 +1380,13 @@ import type { DecisionResult } from "@qadi/core";
 export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
 ```
 
-The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/decisions/228-the-decision-readers-are-cores-and-a-waiting-seed-is-read-by-its-subject-key.md).
+The decision is that the decision readers are core's, and a waiting seed is read by its subject key.
 
 ### a new package, @qadi/effect-ui
 
 `@qadi/effect-ui` is a new package: the Effect UI (`effect/ui`) binding for Qadi. Decisions are queries keyed by a policy reference and the subject's key, answered by `decisionLayer` and read through `@qadi/core`'s `outcomeOf`, with a headless `Can` and `Cannot`, `RecheckOnAdoption` for a hydrated page and `readPageState`, the one guarded reader of a server page's state. Nothing changes for an existing app. An app that wants it installs it beside `@qadi/core`, as [the `@qadi/effect-ui` page](/docs/packages/effect-ui/) shows; it peers `effect ~4.2.0`, a tilde range and not the caret the other packages use, because `effect/ui` is `@stability unstable` and may change in a minor release of `effect`.
 
-Two things a first app must do that nothing in the types forces. On a page that asks decisions only through `decision` or `decisions`, with no `Can` or `Cannot`, place `RecheckOnAdoption` once under the root, or its hydrated seeds are not re-checked when it is adopted (a gate re-checks by itself). And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
+Two things a first app must do that nothing in the types forces. On a page that asks decisions only through `decision` or `decisions`, with no `Can` or `Cannot`, place `RecheckOnAdoption` once under the root, or its hydrated seeds are not re-checked when it is adopted (a gate re-checks by itself). And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is that the Effect UI binding asks for decisions as queries and reads them through core.
 
 ### a resource deeper than its room in a decisions request is refused
 
@@ -1331,7 +1398,7 @@ A caller that sends a resource this deep has two ways out. Project the resource 
 
 A row of a decisions reply now decodes through a keyless form of the seed wire, so a row whose decision carries a `subjectKey` is `Malformed`. The one session key travels once beside the rows, and a fetched answer is never read as a covering seed: a seed covers a waiting entry for its key, and a row from a remote answer is this client's own answer, not a server's seed. `decodeDecisionsAnswer` and `@qadi/http`'s `decisionsRoute` both write and read rows without it, so nothing that answers through them changes.
 
-A caller that wrote its own server for `DecisionsRequest` and put `subjectKey` on a row removes it from the row; the answer's `subject`, beside the rows, is the one place the key belongs. The decision is [ADR-QD-229](https://github.com/leaderiop/qadi/blob/main/spec/decisions/229-the-decisions-route-answers-only-the-sessions-own-decisions.md).
+A caller that wrote its own server for `DecisionsRequest` and put `subjectKey` on a row removes it from the row; the answer's `subject`, beside the rows, is the one place the key belongs. The decision is that the decisions route answers only the session's own decisions, and an oversize body is TooLarge.
 
 ### PolicyCatalog.ref returns PolicyRefOf
 
@@ -1348,7 +1415,7 @@ const catalog = definePolicies({ readDocument: hasRole("reader") });
 export const ref: PolicyRefOf<"readDocument"> = catalog.ref("readDocument");
 ```
 
-The decision is [ADR-QD-231](https://github.com/leaderiop/qadi/blob/main/spec/decisions/231-an-effect-ui-decision-is-keyed-by-a-policy-reference.md).
+The decision is that an Effect UI decision is keyed by a policy reference, not a policy tree.
 
 ### an interrupted audit record is reported
 
@@ -1380,7 +1447,7 @@ export const where: (outcome: AuditWriteOutcome) => string = Match.type<AuditWri
 
 A dead-letter `onOutcome` that resends lost entries should treat `Interrupted` as "check the trail first": its entry may already be there.
 
-The decision is [ADR-QD-232](https://github.com/leaderiop/qadi/blob/main/spec/decisions/232-an-interrupted-audit-record-is-reported-as-the-call-it-stopped.md).
+The decision is that an interrupted audit record is reported as the store call it stopped.
 
 ### the decision wire is version 1, and records written before this release are not readable
 
@@ -1413,7 +1480,7 @@ export const readStored = (stored: unknown): string => {
 };
 ```
 
-The decision is [ADR-QD-238](https://github.com/leaderiop/qadi/blob/main/spec/decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md), after [ADR-QD-234](https://github.com/leaderiop/qadi/blob/main/spec/decisions/234-a-record-names-its-span-and-policy-and-the-wire-moves-to-version-4.md) added the keys.
+The decision is that the sink wire reads only its current version, renumbered to 1 before the first release, after a record was given the keys of its span and its policy.
 
 ### the decision stream re-checks its reader every minute
 
@@ -1447,7 +1514,7 @@ export const streams = (log: DecisionLogReader) => ({
 });
 ```
 
-The decision is [ADR-QD-236](https://github.com/leaderiop/qadi/blob/main/spec/decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md).
+The decision is that the devtools routes reauthorize by default, allow exact origins and serve diagnostics.
 
 ### `sourceFromStream` replaces `sourceFromEventSource`
 
@@ -1478,7 +1545,7 @@ export const source = sourceFromStream({
 
 Three things differ. A cross-origin stream that must send the session cookie asks for it through the `FetchHttpClient.RequestInit` service, `credentials: "include"`, where `EventSource` took `withCredentials`. A construction refusal, a `capacity` that is not a positive integer for one, is now prefixed `sourceFromStream:`. And the read gains `connections`, each a `SourceConnection` whose `current` and `changes` are a `SourceState`: `Connecting`, `Connected`, `Refused{ status }` (terminal, never retried: 401, 403 and every other 4xx but 408 and 429) or `Disconnected{ cause }` (retried with a capped, jittered backoff and `Last-Event-ID`: 408, 429, 5xx and network errors), so a status strip can match over them. `onMalformed(frame, refusal)` is unchanged.
 
-The decision is [ADR-QD-237](https://github.com/leaderiop/qadi/blob/main/spec/decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md).
+The decision is that the devtools source is fetch-based, states its connection and counts its gaps.
 
 ### the gate registry contract is `@qadi/core`'s
 
@@ -1518,7 +1585,7 @@ export const gates: GateRegistry = makeGateRegistry({
 });
 ```
 
-The dock groups guards by `gateKeyOf` (the policy's reference identity joined with the resource's canonical key) and no longer by `Equal.equals` on the policy body, so a gate that holds only a reference joins the guard that holds the body when they ask the same question on the same resource. The decisions are [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md) and [ADR-QD-240](https://github.com/leaderiop/qadi/blob/main/spec/decisions/240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md).
+The dock groups guards by `gateKeyOf` (the policy's reference identity joined with the resource's canonical key) and no longer by `Equal.equals` on the policy body, so a gate that holds only a reference joins the guard that holds the body when they ask the same question on the same resource. The decisions are that the gate registry contract lives in core, keyed by the policy's reference identity, and that effect UI registers its gates and counts its hydration where the dock reads it.
 
 ### a gate instance carries its decision's id
 
@@ -1547,7 +1614,7 @@ export const pendingGate: GateInstance = {
 };
 ```
 
-The decision is [ADR-QD-243](https://github.com/leaderiop/qadi/blob/main/spec/decisions/243-a-gate-instance-carries-the-id-of-the-decision-it-renders.md).
+The decision is that a gate instance carries the id of the decision it renders.
 
 ### the timeline store takes a batch and keeps its pairing
 
@@ -1578,7 +1645,7 @@ export const traced = (inner: TimelineStore, log: (count: number) => void): Time
 });
 ```
 
-Pairing is kept by the store and no longer recomputed per publish, so `DockSession` reads `store.paired()` and `pairedEntries` is one linear pass; neither changes its output. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+Pairing is kept by the store and no longer recomputed per publish, so `DockSession` reads `store.paired()` and `pairedEntries` is one linear pass; neither changes its output. The decision is that the dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage.
 
 ### a polling interval is a whole number of milliseconds from 1 to 600000
 
@@ -1602,7 +1669,7 @@ export const withinRange = (millis: number): number =>
     : MIN_INTERVAL_MILLIS;
 ```
 
-An absent interval is still the default (two seconds for the questions cadence). The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+An absent interval is still the default (two seconds for the questions cadence). The decision is that the dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage.
 
 ### a questions snapshot carries its groups
 
@@ -1623,7 +1690,7 @@ export const labels = (snapshot: QuestionsSnapshot): ReadonlyArray<string> =>
   snapshot.groups.map((group) => (group.collided ? `${group.label} (hash collision)` : group.label));
 ```
 
-`instances` is unchanged and is still the registry's own array. The decision is [ADR-QD-239](https://github.com/leaderiop/qadi/blob/main/spec/decisions/239-the-gate-registry-contract-lives-in-core-keyed-by-the-policys-reference-identity.md).
+`instances` is unchanged and is still the registry's own array. The decision is that the gate registry contract lives in core, keyed by the policy's reference identity.
 
 ### the dock model is public, and states what it lost and how full it is
 
@@ -1643,7 +1710,7 @@ export const lostNothing = Effect.gen(function* () {
 
 `makeTimelineFeed` and `makeDockModel` also take `{ nextFrame }`, an effect that completes at the host's next frame. Absent, a live chunk is folded as it arrives, as before. Present, live records wait in a pending batch bounded at the timeline's capacity and fold once per frame, so a burst re-renders once; a record the batch drops while it waits is counted as `backgrounded`. With a frame, a read never ends by itself, because its flusher keeps running until the feed's scope closes.
 
-`DockModel.drops` is a `DropLedger` with four stages (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and `dropTotal` and `describeDrops` read it: the total is `Exact` only when every stage is, and an unknown stage reads "at least", never as zero. A retention eviction is not a loss and is counted nowhere. `bounds` has a row for each of seventeen names, `Ring`, `Mirror` or `Fixed`. The decision is [ADR-QD-241](https://github.com/leaderiop/qadi/blob/main/spec/decisions/241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+`DockModel.drops` is a `DropLedger` with four stages (`serverQueue`, `disconnectGap`, `clientRing`, `backgrounded`), and `dropTotal` and `describeDrops` read it: the total is `Exact` only when every stage is, and an unknown stage reads "at least", never as zero. A retention eviction is not a loss and is counted nowhere. `bounds` has a row for each of seventeen names, `Ring`, `Mirror` or `Fixed`. The decision is that the dock model is public, incremental, batched through an injected frame, bounded, and counts its drops by stage.
 
 ### the React dock is replaced by the island
 
@@ -1678,11 +1745,11 @@ export const mountDock = (element: Element) =>
   mountDevtools(element, { source: sourceFromRecords([]), capacity: 200 });
 ```
 
-The decision is [ADR-QD-242](https://github.com/leaderiop/qadi/blob/main/spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).
+The decision is that the dock is an island in its own package, with a renderer chosen by a spike registered beforehand.
 
 ### devtools in two calls, and the dock loads on demand in production
 
-Devtools is now two calls. On the server, `devtoolsServer` (new, from `@qadi/devtools/server`) owns the decision log, the port-call collector and the guarded routes. In the browser, the island's options are the explicit list `MountDevtoolsOptions`, and `url` gives the mount the stream, the diagnostics reading, the merge with an in-process source and the role graph. In a production build the dock is no longer in the initial bundle: it loads only after the server's diagnostics route answers 200. The decision is [ADR-QD-245](https://github.com/leaderiop/qadi/blob/main/spec/decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+Devtools is now two calls. On the server, `devtoolsServer` (new, from `@qadi/devtools/server`) owns the decision log, the port-call collector and the guarded routes. In the browser, the island's options are the explicit list `MountDevtoolsOptions`, and `url` gives the mount the stream, the diagnostics reading, the merge with an in-process source and the role graph. In a production build the dock is no longer in the initial bundle: it loads only after the server's diagnostics route answers 200. The decision is that devtools in two calls: a server preset, a client preset and on-demand production loading.
 
 Nothing in `@qadi/devtools`, `@qadi/http`, `@qadi/react` or `@qadi/core` breaks. What breaks is `@qadi/devtools-ui`'s options, `devtoolsMount`'s argument and what a production build does at load.
 
@@ -1789,7 +1856,7 @@ A dock on another origin that authenticates by session cookie passes `credential
 
 ### the dock explains a decision, and remedies need a grant
 
-The dock now explains a decision: why a denial was denied and what would change it, what happened inside it, what changed between two points in the log, and exactly what was recorded. Remedies, which are recipes for gaining access, are shown only to a viewer the server grants them, on a new route behind its own permission. The decision is [ADR-QD-246](https://github.com/leaderiop/qadi/blob/main/spec/decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md).
+The dock now explains a decision: why a denial was denied and what would change it, what happened inside it, what changed between two points in the log, and exactly what was recorded. Remedies, which are recipes for gaining access, are shown only to a viewer the server grants them, on a new route behind its own permission. The decision is that explaining a decision: why-not, verified remedies behind their own permission, a trace from collected spans, a diff by question key, and Effect UI's own time travel.
 
 What breaks is small and mostly type-level: three closed unions gain a member, one field of the port-call log is renamed, and a dock mounted with `url` shows no remedy until the server grants it. What a host adds to keep remedies is one option.
 
@@ -1899,7 +1966,7 @@ Optional, and nothing breaks without it. An Effect UI host may add `devtoolsTime
 
 ### the dock does policy work
 
-The dock now helps a person write a policy, not only read a decision: it keeps the questions you care about as pins, writes a pin or a decision out as a test, lists what a draft would newly allow, replays a draft over the decisions already recorded, and shows what the session never exercised. None of it decides anything: every verdict and every re-run is `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches a host's port, sink or cache. The decision is [ADR-QD-247](https://github.com/leaderiop/qadi/blob/main/spec/decisions/247-policy-work-pins-export-as-a-test-a-diff-witnessed-by-evaluation-impact-replay-and-session-coverage.md).
+The dock now helps a person write a policy, not only read a decision: it keeps the questions you care about as pins, writes a pin or a decision out as a test, lists what a draft would newly allow, replays a draft over the decisions already recorded, and shows what the session never exercised. None of it decides anything: every verdict and every re-run is `@qadi/core`'s `evaluate`, through `simulate` under `Fixtures`, so nothing the dock runs reaches a host's port, sink or cache. The decision is that policy work: pins, export as a test, a diff witnessed by evaluation, impact replay from recorded leaf verdicts, and session coverage.
 
 What breaks is type-level and the dock's own layout; nothing a host wrote against the decision, the record or the guards changes. The one thing a host may add is `testExport`.
 
@@ -1967,7 +2034,7 @@ A metric written off the evaluating fiber is not an evaluation write and still r
 
 ### who-can has its own grant route
 
-Who-can, the exploring section's answer to "who can do this?", lists the subjects a policy admits, which is an enumeration oracle, so it is never granted by the read permission. `@qadi/http` gains `whoCanRoute(permission, policy, options?)` and `WhoCanRouteOptions`: `GET /__who-can`, which answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else, whatever query it is sent. The route computes nothing and takes no subject, policy or resource. The decision is [ADR-QD-248](https://github.com/leaderiop/qadi/blob/main/spec/decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md).
+Who-can, the exploring section's answer to "who can do this?", lists the subjects a policy admits, which is an enumeration oracle, so it is never granted by the read permission. `@qadi/http` gains `whoCanRoute(permission, policy, options?)` and `WhoCanRouteOptions`: `GET /__who-can`, which answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a holder and the guard's `403` to everyone else, whatever query it is sent. The route computes nothing and takes no subject, policy or resource. The decision is that Exploring: a matrix and who-can in the sealed environment, port faults as scripted doubles, and a development-only sandbox.
 
 What breaks is one union: `DevtoolsRoute` gains `"whoCan"`, so a table keyed by it (`Record<DevtoolsRoute, …>`) or an exhaustive match gains a case. What a host adds to keep who-can is one option.
 
@@ -2147,7 +2214,7 @@ export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe
 
 `@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It has its own [Node requirement](/docs/packages/cli/#requirements) and brings its own `effect`, so it needs no host to supply one. How to run it is on [the `@qadi/cli` page](/docs/packages/cli/).
 
-Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag or an argument. Every command, flag, tool and exit code is on [the `@qadi/cli` page](/docs/packages/cli/). A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
+Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag or an argument. Every command, flag, tool and exit code is on [the `@qadi/cli` page](/docs/packages/cli/). A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are that beyond the browser: a CLI, a loopback proxy and a read-only MCP server over the same models, and that the CLI is an application: effect as a dependency, the runtime in one bin, and a bundled island.
 
 ### why-not has its own grant route
 
@@ -2335,19 +2402,16 @@ a `PortDescription` by hand (this is rare, because the registry of ports is clos
 exhaustive match over it needs a `"remote"` arm. If your host wrote its own routes and browser adapters
 for a re-check's ports, `portRoutesUnguarded` and `remotePortsLayer` (`@qadi/http`) replace them, and two
 behaviours change: a store outage is the port's own typed error and never `"Unknown"`, and a question
-about a subject other than the session's is a 403 instead of an answer about the session's subject. See
-[ADR-QD-107](https://github.com/leaderiop/qadi/blob/main/spec/decisions/107-a-port-is-answered-remotely-through-its-description.md).
+about a subject other than the session's is a 403 instead of an answer about the session's subject. The decision is that a port is answered remotely through its description.
 
 What a port's span says is stated on the description's `attributes`: `pose` for the question and
 `disclose(answer, request)` for the answer. `PortWire` carries no span projection, so a local and a served
 read of the same request leave the same span. A hand-built description (rare, because the registry is
-closed) states both. See
-[ADR-QD-109](https://github.com/leaderiop/qadi/blob/main/spec/decisions/109-a-ports-span-is-projected-once-and-every-read-is-one-body.md).
+closed) states both. The decision is that a port's span is projected once, and every read is one body.
 
 A hand-built description also states `serving` (`PortServingFacet`): the allowlist word for the port, the
 one name a request asks, and what a declaration admits and declares. `PortWire` no longer has `asked`; it is
-`serving.asked`. See
-[ADR-QD-114](https://github.com/leaderiop/qadi/blob/main/spec/decisions/114-a-port-states-what-it-serves.md).
+`serving.asked`. The decision is that a port states what it serves.
 
 It also states `asks` (`LeafRequests`): one `(leaf, site) => request` for each policy tag the port reads,
 where `site` is a `ReadSite`, the subject asking and the resource asked about. Every read builds its
@@ -2355,15 +2419,13 @@ request through it, and `servingFor` reads the name a leaf asks from the same re
 `leaves`: the unreleased `ServedLeaves` is replaced by `LeafRequests`. `PortDescription` takes the request as
 far as a site supplies it as a type parameter. A resource-scoped read whose resource has no string id now
 leaves only the port's own span, on every scoped port, instead of a nested `qadi.requireScopedResourceId`
-span on two of them. See
-[ADR-QD-134](https://github.com/leaderiop/qadi/blob/main/spec/decisions/134-a-resource-scoped-port-read-is-one-read.md).
+span on two of them. The decision is that a resource-scoped port read is one read, and a leaf's request is stated once.
 
 ### one per-port table builder
 
 `mapPorts` is removed from `@qadi/core`. `tabulatePorts(f)` takes the same visitor and returns the same
 record of layers (`PortLayers`), so replace `mapPorts(f)` with `tabulatePorts(f)`; `PortLayerVisitor` is
-unchanged. `tabulatePorts` also still takes a visitor that returns any one type for every port. See
-[ADR-QD-094](https://github.com/leaderiop/qadi/blob/main/spec/decisions/094-a-port-is-described-once.md).
+unchanged. `tabulatePorts` also still takes a visitor that returns any one type for every port. The decision is that a port is described once; its wrappers, default, environment and double are derived.
 
 ### `@qadi/devtools`' interface
 
@@ -2395,8 +2457,7 @@ and the simulation session's hooks.
 Eighty-seven of these names were in 0.11.0. The 21 `SimulationForm` codecs and
 three more were never released.
 
-The decision is the 2026-10-08 amendment to
-[ADR-QD-047](https://github.com/leaderiop/qadi/blob/main/spec/decisions/047-a-headless-devtools-model.md).
+The decision is the 2026-10-08 amendment to the headless devtools model.
 
 ### `guardApi` refuses an undeclared endpoint when it is built
 
@@ -2405,8 +2466,7 @@ longer answers 500 on every request. `guardApi`'s layer fails to build with
 `AccessNotDeclared`, naming the group and the endpoint, so the application does
 not start. Annotate every endpoint before you upgrade. A declaration on a group
 or on the API also fails the build, with `MisplacedAccessDeclaration`. An
-exhaustive match over `ApiGuardRefusal` needs an `AccessNotDeclared` arm. See
-[ADR-QD-118](https://github.com/leaderiop/qadi/blob/main/spec/decisions/118-guardapi-plans-access-from-the-api-value.md).
+exhaustive match over `ApiGuardRefusal` needs an `AccessNotDeclared` arm. The decision is that guardApi plans access from the API value.
 
 ### give `guardApi` the `HttpApi` value you serve
 
@@ -2432,8 +2492,7 @@ unprefixed ones.
 signature, and it was stored subject-wide, where a `hasSignature` check with
 `scope: "Any"` would then find it for every resource. Give the resource a string
 `id`, or ask the question without a resource if the signature really is
-subject-wide. See
-[ADR-QD-117](https://github.com/leaderiop/qadi/blob/main/spec/decisions/117-a-signature-ledger-is-a-keyed-store.md).
+subject-wide. The decision is that a signature ledger is a keyed store.
 
 ### `@qadi/http` no longer exports `frame`, `syncedFrame` or `decisionFrames`
 
@@ -2478,8 +2537,7 @@ receives none twice. A reader built on `decodeDecisionStream` (as
 `@qadi/devtools`' `sourceFromEventSource` is) still presents the backlog in
 decision order. A reader against a server older than 0.12 can still lose
 records on a reconnect during the backlog, because the order is the server's:
-upgrade the server. See
-[ADR-QD-097](https://github.com/leaderiop/qadi/blob/main/spec/decisions/097-a-decision-log-is-a-sink-and-its-own-history.md).
+upgrade the server. The decision is that a decision log is a sink and its own history.
 
 ### `dehydrateDecisions`' `onDropped` takes a `HydrationDrop`
 
@@ -2501,8 +2559,7 @@ parameter, defaulting to the hydrate side's reasons, so `HydrationDrop<A>` means
 what it meant. `DehydrationDropReason`, and so `HydrationDropReason`, gains
 `UnencodablePolicy`: an exhaustive `switch` or `Match` over either needs one more
 arm, and `qadi_hydration_dropped_total` has one more key. A reporter you supply
-that throws no longer changes the outcome: it is contained and announced. See
-[ADR-QD-052](https://github.com/leaderiop/qadi/blob/main/spec/decisions/052-hydration-is-counted-where-both-ends-can-see-it.md).
+that throws no longer changes the outcome: it is contained and announced. The decision is that hydration is counted, and the counter is declared where both ends can see it.
 
 ### the audit doubles answer from a script, and a store call has a deadline
 
@@ -2536,8 +2593,7 @@ A script also receives the entry and the call's 0-based index, and can answer
 `AuditDecisionSinkLive` now bounds each store call by `storeCallTimeout`,
 5 seconds by default. A store that is healthy but slower than that now fails its
 writes, which count toward the circuit breaker. Raise `storeCallTimeout` for it,
-or pass `Duration.infinity` to keep 0.11's unbounded wait. See
-[ADR-QD-126](https://github.com/leaderiop/qadi/blob/main/spec/decisions/126-an-audit-store-call-has-a-deadline.md).
+or pass `Duration.infinity` to keep 0.11's unbounded wait. The decision is that an audit store call has a deadline, and the audit doubles answer from a script.
 
 ### a port's request key is a `Result`
 
@@ -2569,8 +2625,7 @@ else refused.push(describeKeyRefusal(key.failure));
 `replyTable` and `signatureHistoryFromSignatures` fail a request whose key is refused with the port's own
 typed error. In `@qadi/devtools`, a what-if replay of a request its capture never saw now fails with the
 port's typed error on every port. It used to answer the port's default, which `not(...)` turned into an
-allow. See
-[ADR-QD-129](https://github.com/leaderiop/qadi/blob/main/spec/decisions/129-a-replay-miss-is-an-outage-on-every-port.md).
+allow. The decision is that a replay miss is an outage on every port.
 
 ### untrusted JSON is decoded through `untrustedDecoder`
 
@@ -2775,7 +2830,7 @@ export const describeBaseline = (baseline: Baseline): string =>
       : baseline.reason;
 ```
 
-The headless model that decides this is [ADR-QD-047](https://github.com/leaderiop/qadi/blob/main/spec/decisions/047-a-headless-devtools-model.md).
+The headless devtools model is what decides this.
 
 ## 0.11
 
@@ -2901,10 +2956,4 @@ prelude. It no longer treats a `message` frame that arrives before `synced` as a
 sign of an older server. Every server since 0.10 sends the prelude first, so
 such a frame is delivered live, and the backlog is still the prelude's.
 
-The decisions behind this release are the 2026-10-06 amendments to
-[ADR-QD-096](https://github.com/leaderiop/qadi/blob/main/spec/decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)
-(the record wire),
-[ADR-QD-097](https://github.com/leaderiop/qadi/blob/main/spec/decisions/097-a-decision-log-is-a-sink-and-its-own-history.md)
-(stored-record envelopes) and
-[ADR-QD-078](https://github.com/leaderiop/qadi/blob/main/spec/decisions/078-a-seed-is-its-own-type-and-the-payload-is-versioned.md)
-(the hydration payload).
+The decisions behind this release are the 2026-10-06 amendments to the record wire (it is versioned, its outcome is exclusive, and its envelope tolerates unknown keys), the stored-record envelopes (a decision log is a sink and its own history) and the hydration payload (a seed is its own type, and the payload is versioned).
