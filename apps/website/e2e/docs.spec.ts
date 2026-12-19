@@ -324,3 +324,125 @@ test.describe("the reading path (LEARN-03, LEARN-04)", () => {
     expect(scroll).toBe(inner);
   });
 });
+
+const UPGRADING = "/docs/reference/upgrading/";
+
+/** The six diff-marker colours `astro.config.mjs` configures (UI-SPEC S9), as written there. */
+const DIFF = { insBackground: "#00c0c21a", insBorder: "#00c0c2", insIndicator: "#1ad1d1", delBackground: "#ffffff0a", delBorder: "#7d8086", delIndicator: "#95989f" };
+
+test.describe("Upgrading (LEARN-07, NPMD-02)", () => {
+  test("LEARN-07: the 0.13 notice shows once, between the 0.13 and 0.12 headings, and nothing is under 0.12 or 0.11", async ({ page }) => {
+    await page.goto(UPGRADING);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Upgrading");
+    const versions = await page.locator(".sl-markdown-content h2").evaluateAll((all) => all.map((h) => h.textContent ?? ""));
+    expect(versions.filter((text) => /^0\.\d+$/.test(text))).toEqual(["0.13", "0.12", "0.11"]);
+    const notices = page.locator(".sl-markdown-content .starlight-aside--caution", { hasText: "Not on npm yet" });
+    await expect(notices).toHaveCount(1);
+    const order = await notices.evaluate((notice) => {
+      const heading = (text: string) => Array.from(document.querySelectorAll(".sl-markdown-content h2")).find((h) => h.textContent === text)!;
+      const after = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return [after(heading("0.13"), notice), after(notice, heading("0.12"))];
+    });
+    expect(order).toEqual([true, true]);
+  });
+
+  test("LEARN-07: the right rail lists an h2 and an h3, and every entry is reachable at 1440 by 900", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(UPGRADING);
+    const links = page.locator("starlight-toc nav a");
+    const depths = await links.evaluateAll((all) => all.map((a) => a.style.getPropertyValue("--depth") || (a.closest("li") as HTMLElement | null)?.style.getPropertyValue("--depth") || ""));
+    expect(depths).toContain("0");
+    expect(depths).toContain("1");
+    const scrolls = await page.locator("starlight-toc").evaluate((toc) => {
+      for (let node: Element | null = toc; node !== null; node = node.parentElement) {
+        const { overflowY } = getComputedStyle(node);
+        if ((overflowY === "auto" || overflowY === "scroll") && node.scrollHeight > node.clientHeight) return true;
+      }
+      return false;
+    });
+    expect(scrolls).toBe(true);
+    const last = links.last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+  });
+
+  test("LEARN-07: under 72rem the rail is the On this page disclosure, and it lists an h2 and an h3", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto(UPGRADING);
+    await page.locator("mobile-starlight-toc summary").click();
+    const depths = await page.locator("mobile-starlight-toc a").evaluateAll((all) => all.map((a) => a.style.getPropertyValue("--depth") || (a.closest("li") as HTMLElement | null)?.style.getPropertyValue("--depth") || ""));
+    expect(depths).toContain("0");
+    expect(depths).toContain("1");
+  });
+
+  test("LEARN-07: a diff line is teal or neutral, never green or red", async ({ page }) => {
+    await page.goto(UPGRADING);
+    const read = (kind: "ins" | "del") =>
+      page.locator(`.expressive-code .ec-line.${kind}`).first().evaluate((line, kindName) => {
+        // A colour as the browser resolves it, so `#00c0c21a` and the computed `rgba(...)` compare.
+        const resolve = (value: string, property: "backgroundColor" | "color") => {
+          const probe = document.createElement("span");
+          probe.style[property] = value;
+          document.body.append(probe);
+          const resolved = getComputedStyle(probe)[property];
+          probe.remove();
+          return resolved;
+        };
+        const code = line.querySelector(".code")!;
+        return {
+          background: resolve(getComputedStyle(line).backgroundColor, "backgroundColor"),
+          border: resolve(getComputedStyle(code).getPropertyValue("--ecLineBrdCol").trim(), "color"),
+          indicator: resolve(getComputedStyle(code, "::before").color, "color"),
+          kindName,
+        };
+      }, kind);
+    const resolveAll = (values: Array<string>, property: "backgroundColor" | "color") =>
+      page.evaluate(
+        ([list, name]) =>
+          (list as Array<string>).map((value) => {
+            const probe = document.createElement("span");
+            probe.style[name as "color"] = value;
+            document.body.append(probe);
+            const resolved = getComputedStyle(probe)[name as "color"];
+            probe.remove();
+            return resolved;
+          }),
+        [values, property] as const,
+      );
+    const [insBackground, insBorder, insIndicator, delBackground, delBorder, delIndicator] = [
+      ...(await resolveAll([DIFF.insBackground], "backgroundColor")),
+      ...(await resolveAll([DIFF.insBorder, DIFF.insIndicator], "color")),
+      ...(await resolveAll([DIFF.delBackground], "backgroundColor")),
+      ...(await resolveAll([DIFF.delBorder, DIFF.delIndicator], "color")),
+    ];
+    const ins = await read("ins");
+    const del = await read("del");
+    expect([ins.background, ins.border, ins.indicator]).toEqual([insBackground, insBorder, insIndicator]);
+    expect([del.background, del.border, del.indicator]).toEqual([delBackground, delBorder, delIndicator]);
+  });
+
+  for (const width of [360, 1440]) {
+    test(`LEARN-07: the copy buttons are 44px targets at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(UPGRADING);
+      const controls = page.locator(".expressive-code .copy button:visible");
+      expect(await controls.count()).toBeGreaterThan(0);
+      expect(await withoutHitArea44(controls), `at ${width}`).toEqual([]);
+    });
+  }
+
+  test("LEARN-07: at 320px every heading fits the column and diff blocks scroll inside themselves", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(UPGRADING);
+    const headings = await page.locator(".sl-markdown-content h2, .sl-markdown-content h3").evaluateAll((all) =>
+      all.filter((h) => h.getBoundingClientRect().right > window.innerWidth).map((h) => h.textContent),
+    );
+    expect(headings).toEqual([]);
+    const diffs = page.locator(".expressive-code:has(.ec-line.ins) pre");
+    expect(await diffs.count()).toBeGreaterThan(0);
+    const overflows = await diffs.evaluateAll((all) => all.map((pre) => getComputedStyle(pre).overflowX));
+    expect(overflows.every((overflow) => overflow === "auto" || overflow === "scroll")).toBe(true);
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll).toBe(inner);
+  });
+});
