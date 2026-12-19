@@ -80,7 +80,7 @@ export default defineConfig({
         PageTitle: "./src/components/PageTitle.astro",
       },
       sidebar: [
-        { label: "Getting Started", slug: "docs" },
+        { label: "Getting Started", items: [{ label: "Quickstart", slug: "docs" }] },
         {
           label: "Concepts",
           collapsed: true,
