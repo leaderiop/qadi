@@ -3,7 +3,7 @@ title: Migrating from OPA
 description: Map Open Policy Agent's Rego rules, REST queries and partial evaluation to Qadi policies, decisions and toPredicate, with each statement about OPA linked to the page of its docs it came from.
 ---
 
-Open Policy Agent (OPA) and Qadi both separate the rule from the code that enforces it, but they put the decision in
+Open Policy Agent (OPA) and Qadi both separate the rule from the code that enforces it, but they put the [decision](/docs/reference/glossary/#decision) in
 different places. This guide maps Rego rules, the way a service asks OPA, and OPA's data filtering to their Qadi
 equivalents. Every statement about OPA ends with the page of OPA's documentation it came from, the version that
 documentation was built for and the date it was read, so you can check it against the version you run. Rego is shown in
@@ -11,14 +11,14 @@ documentation was built for and the date it was read, so you can check it agains
 
 ## Where the decision runs
 
-OPA describes itself as a lightweight, general-purpose policy engine that can be co-located with your service, which you
+OPA describes itself as a lightweight, general-purpose [policy](/docs/reference/glossary/#policy) engine that can be co-located with your service, which you
 can integrate as a sidecar, a host-level daemon or a library, and that services offload decisions to by executing queries
 ([OPA 1.23.3 docs: Philosophy](https://www.openpolicyagent.org/docs/philosophy), read 2026-12-19). Outside Go, the
 integration page says to deploy OPA as a host-level daemon or sidecar container and query it over HTTP
 ([OPA 1.23.3 docs: Integrating OPA](https://www.openpolicyagent.org/docs/integration), read 2026-12-19). Qadi is the
 other shape: a library that runs in your process, in any JavaScript runtime. There is no daemon to deploy, no network
 hop per decision and no second service to keep available. It is also not a daemon that a service in another language
-can query over HTTP, so if several services in other languages need the same decisions, see how the two compare on
+can query over HTTP, so if several [services](/docs/reference/glossary/#service) in other languages need the same decisions, see how the two compare on
 [Compare](/compare/).
 
 ## Rego rules and Qadi policies
@@ -27,8 +27,8 @@ can query over HTTP, so if several services in other languages need the same dec
 | ------ | ------- |
 | A rule body is the AND of its expressions ([OPA 1.23.3 docs: Policy Language](https://www.openpolicyagent.org/docs/policy-language), read 2026-12-19) | `allOf([...])` |
 | A rule defined more than once is the OR of its definitions ([OPA 1.23.3 docs: Policy Language](https://www.openpolicyagent.org/docs/policy-language), read 2026-12-19) | `anyOf([...])` |
-| `default allow := false` ([OPA 1.23.3 docs: HTTP APIs](https://www.openpolicyagent.org/docs/http-api-authorization), read 2026-12-19) | Every default denies: a rule table in which no row applies answers `Deny`, and so does an empty one ([Rule tables](/docs/concepts/rule-tables/)) |
-| The query's `input` document, with the user, the method and the path ([OPA 1.23.3 docs: HTTP APIs](https://www.openpolicyagent.org/docs/http-api-authorization), read 2026-12-19) | The subject (`fromRoles`, `makeSubject`), the resource and the action, each supplied to the call |
+| `default allow := false` ([OPA 1.23.3 docs: HTTP APIs](https://www.openpolicyagent.org/docs/http-api-authorization), read 2026-12-19) | Every default denies: a [rule table](/docs/reference/glossary/#rule-table) in which no row applies answers `Deny`, and so does an empty one ([Rule tables](/docs/concepts/rule-tables/)) |
+| The query's `input` document, with the user, the method and the path ([OPA 1.23.3 docs: HTTP APIs](https://www.openpolicyagent.org/docs/http-api-authorization), read 2026-12-19) | The [subject](/docs/reference/glossary/#subject) (`fromRoles`, `makeSubject`), the resource and the action, each supplied to the call |
 | `POST /v1/data/<path>` with `{ "input": ... }`, one decision per rule ([OPA 1.23.3 docs: Integrating OPA](https://www.openpolicyagent.org/docs/integration), read 2026-12-19) | `decide`, `check` or `enforce` on a policy value, called in process |
 | A partially evaluated policy yielding a SQL filter ([OPA 1.23.3 docs: Data Filtering with OPA](https://www.openpolicyagent.org/docs/filtering), read 2026-12-19) | `toPredicate`, compiled by `@qadi/predicate-sql` or `@qadi/predicate-prisma` |
 
@@ -53,7 +53,7 @@ is_admin if "admin" in input.subject.groups
 ```
 
 The two `allow` definitions are an OR, the first with two ANDed expressions, and the administrator check is a named
-helper. In Qadi the helper is a role, the method is the action, and the path's user is an attribute of the resource
+helper. In Qadi the helper is a [role](/docs/reference/glossary/#role), the method is the action, and the path's user is an attribute of the resource
 compared with the subject's id:
 
 ```typescript
@@ -99,7 +99,7 @@ export const bobReadsHers = check(salaryPolicy, { resource: salary, action: "rea
 
 What the service asks differs too. A service asks OPA by sending the whole `input` document to a rule's path, and reads
 back the rule's value. A Qadi caller asks `check` for a boolean, or `decide` for an `Allow` or `Deny` that carries the
-reason, the visible fields and any obligations. A resolver that could not answer is neither: it is an `EvaluationError`
+reason, the visible fields and any [obligations](/docs/reference/glossary/#obligation). A [resolver](/docs/reference/glossary/#resolver) that could not answer is neither: it is an `EvaluationError`
 and never a `Deny`, and [Error handling](/docs/guides/error-handling/) says how to handle it.
 
 ## Partial evaluation and toPredicate

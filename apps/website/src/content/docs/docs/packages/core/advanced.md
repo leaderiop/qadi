@@ -10,10 +10,10 @@ for the full signatures.
 
 ## Obligations
 
-An obligation is a condition *on* a permission, not a restriction of what it
+An [obligation](/docs/reference/glossary/#obligation) is a condition *on* a [permission](/docs/reference/glossary/#permission), not a restriction of what it
 returns — "permit, provided the access is logged," or a step-up
 re-authentication before a sensitive write. `obliged` attaches one to a
-policy; it only ever reaches the decision when that policy allows, since a
+[policy](/docs/reference/glossary/#policy); it only ever reaches the [decision](/docs/reference/glossary/#decision) when that policy allows, since a
 denial permits nothing to condition. Enforcement (`enforce`, `assert`,
 `enforceProjected`, `filter`) refuses to run the guarded work when an `Allow`
 carries a binding obligation nobody discharged — it fails with
@@ -29,10 +29,10 @@ const mayPublish = obliged(obligation("audit.log"), hasRole("editor"));
 `permitWhen` or `denyWhen` — into a policy where exactly one row decides. This
 is the shape an operator ports out of a firewall or an API gateway: rows are
 addable without touching the rest, and an explicit deny doesn't have to be
-hoisted into a negated guard clause ahead of every permit. Three combining
-algorithms decide which row wins: `FirstApplicable` (the default), and the
+hoisted into a negated guard clause ahead of every permit. Three [combining
+algorithms](/docs/reference/glossary/#combining-algorithm) decide which row wins: `FirstApplicable` (the default), and the
 override algorithms `DenyOverrides`/`PermitOverrides`, which forfeit
-short-circuiting in one direction to make sure nothing was missed.
+[short-circuiting](/docs/reference/glossary/#short-circuiting) in one direction to make sure nothing was missed.
 
 ```ts
 const table = rules([denyWhen(hasAttribute("status", eq(literal("suspended")))),
@@ -56,7 +56,7 @@ const noReadUp = hasAttribute("clearance", dominates(resource("label")));
 ## Subject sets
 
 `decideSubjects`/`filterSubjects` are the transpose of `filter`: instead of
-running one policy across many resources for one subject, they run one policy
+running one policy across many resources for one [subject](/docs/reference/glossary/#subject), they run one policy
 across many *subjects* for one resource — "who can see this?", the question
 an access review or a leak investigation asks. Neither requires
 `CurrentSubject`; each subject in the list is evaluated as itself, and results
@@ -69,11 +69,11 @@ const whoCanRead = filterSubjects(canRead, staff, { resource: { id: "doc-1" } })
 ## Explanation
 
 `explain` turns a `Policy` into a structured `Explanation` tree with no
-subject or services involved — it describes what a rule requires of *anyone*,
+subject or [services](/docs/reference/glossary/#service) involved — it describes what a rule requires of *anyone*,
 which is safe to render on a screen listing policies the viewer may not
 satisfy. `renderTrace` is its counterpart on the decision side: it renders
 what actually happened to one subject, from the `Trace` a `Decision` carries. It
-holds for a trace of any depth: past `indentLimit` levels (64 by default) a line
+holds for a [trace](/docs/reference/glossary/#trace) of any depth: past `indentLimit` levels (64 by default) a line
 says its depth, `(depth 120) ✓ HasRole`, instead of indenting further, and
 `indentLimit: Infinity` restores full indentation for a caller who knows their depth.
 

@@ -9,7 +9,7 @@ import PackageInstall from "../../../../components/PackageInstall.astro";
 
 <PackageInstall pkg="@qadi/predicate-prisma" />
 
-One policy becomes one `WhereInput`:
+One [policy](/docs/reference/glossary/#policy) becomes one `WhereInput`:
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -52,7 +52,7 @@ Prisma refuses any filter that mentions `null` on a required field, and a plain
 `NOT` over a nullable column's comparison silently drops the NULL rows the
 evaluator admits, so the compiler needs this one schema fact. A wrong
 declaration can only lose rows or fail loudly; it never admits a row the
-predicate denies.
+[predicate](/docs/reference/glossary/#predicate) denies.
 
 ## Declare which columns hold floating-point numbers
 

@@ -3,14 +3,14 @@ title: Testing
 description: Test a policy the way it runs — one layer, ids and time that reproduce exactly, and the spans an evaluation emitted — with @qadi/testing.
 ---
 
-A policy test says who asks, what they ask and what the answer is. [`@qadi/testing`](/docs/packages/testing/) supplies
+A [policy](/docs/reference/glossary/#policy) test says who asks, what they ask and what the answer is. [`@qadi/testing`](/docs/packages/testing/) supplies
 the rest of the environment, so nothing in the test depends on a clock, a random id or a database. Install it as a
 development dependency; the install block on its page has the command.
 
 ## One layer, and every default denies
 
-`qadiTestLayer(subject)` provides the subject and every service an evaluation reads. Whatever you do not set up fails
-closed, so a test that forgets to grant something sees a denial and not an accidental allow:
+`qadiTestLayer(subject)` provides the [subject](/docs/reference/glossary/#subject) and every service an evaluation reads. Whatever you do not set up [fails
+closed](/docs/reference/glossary/#fail-closed), so a test that forgets to grant something sees a denial and not an accidental allow:
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -49,7 +49,7 @@ export const cleared = decide(hasAttribute("clearance", gte(3))).pipe(
 ## Ids that reproduce
 
 Evaluation ids come from the `EvaluationId` service and never from `crypto.randomUUID()`, so `qadiTestLayer` wires a
-sequential generator: the first decision is `eval-1`, the next `eval-2`. Provide the layer around the whole unit of
+sequential generator: the first [decision](/docs/reference/glossary/#decision) is `eval-1`, the next `eval-2`. Provide the [layer](/docs/reference/glossary/#layer) around the whole unit of
 work and the numbering runs across it. `idPrefix` changes the stem:
 
 ```typescript
@@ -107,8 +107,8 @@ export const traced = decide(hasRole("editor")).pipe(
 
 ## Proving the work that was done
 
-A decision says what the answer was. A test of short-circuiting or of a failing store needs more: which questions the
-evaluation put to its stores. `recordingPort` wraps a real port and keeps the requests it saw, and `scriptedPort`
+A decision says what the answer was. A test of [short-circuiting](/docs/reference/glossary/#short-circuiting) or of a failing store needs more: which questions the
+evaluation put to its stores. `recordingPort` wraps a real [port](/docs/reference/glossary/#port) and keeps the requests it saw, and `scriptedPort`
 answers or fails with the port's own error. Both are `@qadi/core`'s and are shown on the
 [`@qadi/testing`](/docs/packages/testing/#scripted-and-recording-ports) page. Script a broken store with
 `scriptedPort` and let it build the port's error, instead of writing the error by hand.

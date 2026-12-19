@@ -485,3 +485,57 @@ test.describe("Design records (LEARN-06)", () => {
     expect(scroll).toBe(inner);
   });
 });
+
+const POLICY_ADT = "/docs/concepts/policy-adt/";
+
+test.describe("Design notes and first-use glossary links (LEARN-06)", () => {
+  test("LEARN-06: a Design note has a 2px start line, no icon and a 13px uppercase title", async ({ page }) => {
+    await page.goto(POLICY_ADT);
+    const notes = page.locator('aside[aria-label="Design note"]');
+    expect(await notes.count()).toBe(2);
+    const note = notes.first();
+    const style = await note.evaluate((aside) => {
+      const css = getComputedStyle(aside);
+      const title = getComputedStyle(aside.querySelector(".starlight-aside__title") as Element);
+      const icon = aside.querySelector(".starlight-aside__icon");
+      return {
+        width: css.borderInlineStartWidth,
+        line: css.borderInlineStartStyle,
+        iconShown: icon !== null && getComputedStyle(icon).display !== "none",
+        size: title.fontSize,
+        transform: title.textTransform,
+        weight: title.fontWeight,
+      };
+    });
+    expect(style).toEqual({ width: "2px", line: "solid", iconShown: false, size: "13px", transform: "uppercase", weight: "600" });
+  });
+
+  test("LEARN-06: a Design note follows the teaching of its section", async ({ page }) => {
+    await page.goto(POLICY_ADT);
+    const afterTeaching = await page.locator('aside[aria-label="Design note"]').evaluateAll((all) =>
+      all.map((aside) => aside.previousElementSibling?.tagName === "P" || aside.previousElementSibling?.tagName === "FIGURE"),
+    );
+    expect(afterTeaching).toEqual([true, true]);
+  });
+
+  test("LEARN-06: a first-use glossary link is underlined and names an entry the glossary has", async ({ page }) => {
+    await page.goto(POLICY_ADT);
+    const links = page.locator('.sl-markdown-content a[href^="/docs/reference/glossary/#"]');
+    expect(await links.count()).toBeGreaterThan(0);
+    const first = links.first();
+    expect(await first.evaluate((a) => getComputedStyle(a).textDecorationLine)).toContain("underline");
+    const href = await first.getAttribute("href");
+    await page.goto(href as string);
+    await expect(page.locator(`#${(href as string).split("#")[1]}`)).toHaveCount(1);
+  });
+
+  for (const width of [360, 1440]) {
+    test(`LEARN-06: the copy buttons beside a Design note are 44px targets at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(POLICY_ADT);
+      const controls = page.locator(".expressive-code .copy button:visible");
+      expect(await controls.count()).toBeGreaterThan(0);
+      expect(await withoutHitArea44(controls), `at ${width}`).toEqual([]);
+    });
+  }
+});

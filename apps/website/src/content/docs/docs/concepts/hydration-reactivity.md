@@ -7,7 +7,7 @@ records:
   - ADR-QD-028
 ---
 
-`@qadi/react` answers every authorization question exactly once per policy,
+`@qadi/react` answers every authorization question exactly once per [policy](/docs/reference/glossary/#policy),
 shares that answer across every component asking it, and recomputes it only
 when something that could change the answer actually happens — a login, an
 invalidation, a grant revoked. That's a reactive graph, built on
@@ -65,7 +65,7 @@ running its own. The **atom registry** — one per `QadiProvider` — is what
 computes those atom values, tracks their dependencies, and disposes them once
 nothing is watching; because each provider owns its own registry, two
 authorization contexts in the same page are structurally unable to see each
-other's decisions.
+other's [decisions](/docs/reference/glossary/#decision).
 
 ```typescript
 import { DecisionOutcome, currentDecision, hasPermission, outcomeOf, permission } from "@qadi/core";
@@ -110,7 +110,7 @@ in production too.
 An `AsyncResult` that's re-checking carries a `waiting` flag, and the value
 it's waiting to replace can still be a `Success` — for most cached data
 that's stale-while-revalidate, a feature. For authorization it's an
-over-permission: the subject may have just signed out, had a grant revoked,
+over-permission: the [subject](/docs/reference/glossary/#subject) may have just signed out, had a grant revoked,
 or been swapped for a different subject whose decision is still in flight.
 Every convenience API in this package reads a waiting result as **not
 decided**, full stop — `outcomeOf` returns `Rechecking` and `currentDecision`
@@ -121,13 +121,13 @@ returns `undefined`, not the stale value. A failed re-check is the same: the
 **Invalidation** is what puts a decision into `waiting` on purpose: writing
 to `atoms.invalidate` discards every held decision and re-evaluates the
 mounted ones. It exists because authority changes independently of
-identity — a role granted server-side leaves the same subject id holding
+identity — a [role](/docs/reference/glossary/#role) granted server-side leaves the same subject id holding
 different powers, and nothing in the atom graph notices that on its own.
 
 ## Hydration is a seed, not an authority
 
 A server-rendered page has already answered every policy that needed no
-resolver, by the time `renderToString` finishes. `dehydrateDecisions` and
+[resolver](/docs/reference/glossary/#resolver), by the time `renderToString` finishes. `dehydrateDecisions` and
 `hydrateDecisions` carry that answer to the client so the first paint shows
 it directly instead of a `pending` flash — but the seed is a **first-paint
 cover**, read only until the client produces its own answer, never again
@@ -135,7 +135,7 @@ after. That's the same discipline as the waiting rule above, applied to the
 server's answer specifically: the server decided earlier, with its own
 resolvers, about a subject whose grants may already have changed. A payload
 is bound to a subject id and refused whole on a mismatch, and it carries no
-trace by default — a trace names a policy's internal structure and which
+[trace](/docs/reference/glossary/#trace) by default — a trace names a policy's internal structure and which
 branch a specific subject failed, which doesn't belong on the wire unasked.
 
 ```ts

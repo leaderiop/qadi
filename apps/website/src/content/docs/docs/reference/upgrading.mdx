@@ -145,7 +145,7 @@ The decision is that a handed-over value is decided through one module.
 
 ### the promise facade's filter takes no resource
 
-`@qadi/promise`'s `filter` and `filterProjected` now refuse `resource` in their options (`Omit<FacadeOptions, "resource">` with `resource?: never`, so a `FacadeOptions` variable is refused too), as `projected` does: each item is the resource of its own decision, so a second one cannot be written. Before:
+`@qadi/promise`'s `filter` and `filterProjected` now refuse `resource` in their options (`Omit<FacadeOptions, "resource">` with `resource?: never`, so a `FacadeOptions` variable is refused too), as `projected` does: each item is the resource of its own [decision](/docs/reference/glossary/#decision), so a second one cannot be written. Before:
 
 ```ts
 const admitted = await qadi.filter(alice, policy, docs, { resource: tenant });
@@ -193,7 +193,7 @@ The decision is that a seed's fields are the wire's, stated once.
 
 ### a breaker or audit sink option that cannot work is refused when it is built
 
-`AuditDecisionSinkLive`'s layer is now `Layer<DecisionSink, InvalidAuditSinkOption, AuditTrailPort>`, where its error was `never`. Building it with an option that cannot work fails with `InvalidAuditSinkOption`, naming the option and the value received. Refused: a `failureThreshold` that is not a positive safe integer (`NaN` built a breaker that never opened), a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, and a `storeCallTimeout` that is not a positive duration (zero timed every store call out at once). A plain-number `resetTimeoutMs` must be whole; a string or `Duration` form is read to the nanosecond, as `Duration` keeps it, and must come to whole milliseconds (`"1.5 millis"` is refused, `"1.5 seconds"` accepted). For `storeCallTimeout` only, `Duration.infinity` is still accepted as no deadline. This is also a runtime break: `failureThreshold: Infinity` (a breaker that never opens) and `resetTimeoutMs: Duration.infinity` (a breaker that never leaves Open; unlike `storeCallTimeout`, the cooldown has no infinite opt-out) were accepted and are now refused, as is any value past `Number.MAX_SAFE_INTEGER`. Pass `Number.MAX_SAFE_INTEGER` for either to keep the effect; the sink has no option to run without its breaker. A composition that passes no options, or valid ones, behaves as before, and for it only a type annotation on the layer, or on an `Effect` that provides it, that declares `never` stops compiling. Before:
+`AuditDecisionSinkLive`'s [layer](/docs/reference/glossary/#layer) is now `Layer<DecisionSink, InvalidAuditSinkOption, AuditTrailPort>`, where its error was `never`. Building it with an option that cannot work fails with `InvalidAuditSinkOption`, naming the option and the value received. Refused: a `failureThreshold` that is not a positive safe integer (`NaN` built a breaker that never opened), a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, and a `storeCallTimeout` that is not a positive duration (zero timed every store call out at once). A plain-number `resetTimeoutMs` must be whole; a string or `Duration` form is read to the nanosecond, as `Duration` keeps it, and must come to whole milliseconds (`"1.5 millis"` is refused, `"1.5 seconds"` accepted). For `storeCallTimeout` only, `Duration.infinity` is still accepted as no deadline. This is also a runtime break: `failureThreshold: Infinity` (a breaker that never opens) and `resetTimeoutMs: Duration.infinity` (a breaker that never leaves Open; unlike `storeCallTimeout`, the cooldown has no infinite opt-out) were accepted and are now refused, as is any value past `Number.MAX_SAFE_INTEGER`. Pass `Number.MAX_SAFE_INTEGER` for either to keep the effect; the [sink](/docs/reference/glossary/#sink) has no option to run without its breaker. A composition that passes no options, or valid ones, behaves as before, and for it only a type annotation on the layer, or on an `Effect` that provides it, that declares `never` stops compiling. Before:
 
 ```ts
 const sink: Layer.Layer<DecisionSink, never, AuditTrailPort> = AuditDecisionSinkLive(options);
@@ -224,7 +224,7 @@ The decision is that the breaker's rules are one transition function.
 
 ### a decision sink that fails is reported once
 
-Whatever a sink's `record` does that loses the record (a defect, a throw, including one before it returns an effect, a self-interruption, or a failure leaked through a type escape) was contained and never reported, and a throw before an effect was returned ended `evaluate`. The emitter now contains every one of them and logs it once at `Warn`: `qadi: a decision sink failed; the record was not delivered`, annotated `qadi.sink`, `qadi.record_tag`, `evaluationId` and `qadi.cause`. The decision is unchanged, and the line carries nothing about the subject, resource, policy or action.
+Whatever a sink's `record` does that loses the record (a defect, a throw, including one before it returns an effect, a self-interruption, or a failure leaked through a type escape) was contained and never reported, and a throw before an effect was returned ended `evaluate`. The emitter now contains every one of them and logs it once at `Warn`: `qadi: a decision sink failed; the record was not delivered`, annotated `qadi.sink`, `qadi.record_tag`, `evaluationId` and `qadi.cause`. The decision is unchanged, and the line carries nothing about the [subject](/docs/reference/glossary/#subject), resource, [policy](/docs/reference/glossary/#policy) or action.
 
 `DecisionSinkShape` gains an optional `name`, reported in `qadi.sink` (`unnamed` without one). `decisionSinkForwarding`, `decisionSinkAll`, the decision log's sink, the simulation shadow and `AuditDecisionSinkLive` name themselves, and `decisionSinkAll`'s member line gains `qadi.sink`, `qadi.record_tag` and `evaluationId`.
 
@@ -245,14 +245,14 @@ The decision is that the sink emitter reports what it contains.
 
 ### a port's defaulted state is read from the port, not its name
 
-`@qadi/devtools` used to decide that a port was its fail-closed default by parsing the display name `@qadi/core` composes for a wrapper (`"<inner> (<suffix>)"`). It now asks `@qadi/core`, which marks the default it builds and carries the mark through every wrapper it derives (`…Retrying`, `…Bounded`, `…TimingOut`, `recordingPort`, `decoratePorts`). `isPortDefault(description, service)` is the new, public reader. The mark is a symbol-keyed property, so `Object.keys`, JSON and a clone do not see it, and evaluation never reads it. Nothing is renamed or removed and no outcome changes.
+`@qadi/devtools` used to decide that a [port](/docs/reference/glossary/#port) was its [fail-closed](/docs/reference/glossary/#fail-closed) default by parsing the display name `@qadi/core` composes for a wrapper (`"<inner> (<suffix>)"`). It now asks `@qadi/core`, which marks the default it builds and carries the mark through every wrapper it derives (`…Retrying`, `…Bounded`, `…TimingOut`, `recordingPort`, `decoratePorts`). `isPortDefault(description, service)` is the new, public reader. The mark is a symbol-keyed property, so `Object.keys`, JSON and a clone do not see it, and evaluation never reads it. Nothing is renamed or removed and no outcome changes.
 
 A hand-written wrapper moves in two directions:
 
 - A wrapper that spreads `inner` now reads as defaulted, whatever it is called, including a wrapper with no name of its own. One that spreads the default and replaces its method still reads as defaulted, because the fact is that it was built from the default's shape, not that it answers like the default.
 - A wrapper that builds a fresh object, or delegates through `Object.create`, now reads as a real adapter, even when its name starts with a default's. A name no longer makes a service count as a default.
 
-The devtools wiring report and services panel show the difference, and nothing else about them changes. A wrapper that should keep the default's identity spreads `inner`:
+The devtools wiring report and [services](/docs/reference/glossary/#service) panel show the difference, and nothing else about them changes. A wrapper that should keep the default's identity spreads `inner`:
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -535,7 +535,7 @@ export const statuses = Effect.scoped(
 );
 ```
 
-A stop's `reason` is a `Cause.pretty` trace, with stack frames and checkout paths, for a developer in the host's own process. It must not cross a trust boundary: a shell that forwards status to a remote viewer sends the tag, not the reason.
+A stop's `reason` is a `Cause.pretty` [trace](/docs/reference/glossary/#trace), with stack frames and checkout paths, for a developer in the host's own process. It must not cross a [trust boundary](/docs/reference/glossary/#trust-boundary): a shell that forwards status to a remote viewer sends the tag, not the reason.
 
 The decision is that the devtools headless interface is its feeds.
 
@@ -765,7 +765,7 @@ export const traced = (inner: TimelineStore, log: (what: string) => void): Timel
 
 To change a feed's capacity, call `configure` rather than `feed.timeline.resize`. `configure` resizes the one store and then reads the source again, so the timeline refills at the new bound; `resize` alone empties the timeline and starts no read. An omitted capacity is `DEFAULT_TIMELINE_CAPACITY`, and a capacity the timeline refuses throws before anything moves, in the feed and in the dock.
 
-The dock refuses a capacity whole, and applies an interrupted one whole: when a timeline listener throws on the capacity change, the dock has applied its catalogue, roles, ports, gates, diagnostics and shown reading by the time the throw reaches the caller.
+The dock refuses a capacity whole, and applies an interrupted one whole: when a timeline listener throws on the capacity change, the dock has applied its catalogue, [roles](/docs/reference/glossary/#role), ports, gates, diagnostics and shown reading by the time the throw reaches the caller.
 
 The decision is that a timeline store owns its capacity.
 
@@ -1033,10 +1033,10 @@ The decision is that five small facts are each stated once, where they are read.
 
 ### a deny rule that cannot get an answer refuses
 
-A `Deny` row of a rule table whose condition cannot be established now applies, so the table refuses. Before, such a row was read as "does not apply", and a later `Permit` row won. A condition cannot be established when:
+A `Deny` row of a [rule table](/docs/reference/glossary/#rule-table) whose condition cannot be established now applies, so the table refuses. Before, such a row was read as "does not apply", and a later `Permit` row won. A condition cannot be established when:
 
-- `hasRelationship`, `hasActed` or `hasNotActed` is asked and nothing can answer it: no resolver or history is wired (`RelationshipResolverNever`, `DecisionHistoryUnknown`), or the one that is wired answers `"Unknown"`. Both polarities of an acted leaf refuse, because `"Unknown"` is neither answer.
-- `hasAttribute` or `hasResourceAttribute` compares against a reference that resolved to nothing (a value reference whose source is absent).
+- `hasRelationship`, `hasActed` or `hasNotActed` is asked and nothing can answer it: no [resolver](/docs/reference/glossary/#resolver) or history is wired (`RelationshipResolverNever`, `DecisionHistoryUnknown`), or the one that is wired answers `"Unknown"`. Both polarities of an acted leaf refuse, because `"Unknown"` is neither answer.
+- `hasAttribute` or `hasResourceAttribute` compares against a reference that resolved to nothing (a [value reference](/docs/reference/glossary/#value-reference) whose source is absent).
 - a comparison's value is present and has no order against the bound, as a string against `gte(3)`, or a `null` cell.
 
 This is the member example, and it is the one that changes. With no relationship resolver wired, the row asks a question nobody can answer:
@@ -1054,7 +1054,7 @@ export const memberUnlessBlocked = rules(
 //       trace's root carries `undetermined: true`.
 ```
 
-The reason names the row and never a cause: the library cannot know whether a port is unwired, down or answering `"Unknown"`. `DenyOverrides` and `FirstApplicable` stop at that row; under `PermitOverrides` an applying `Permit` row anywhere still wins, and when none applies the denial names the undetermined row instead of "no rule applied". An undetermined `Permit` row still does not apply, a refusal carries no fields or obligations, and a lookup that *fails* still fails the table instead of denying it.
+The reason names the row and never a cause: the library cannot know whether a port is unwired, down or answering `"Unknown"`. `DenyOverrides` and `FirstApplicable` stop at that row; under `PermitOverrides` an applying `Permit` row anywhere still wins, and when none applies the denial names the [undetermined](/docs/reference/glossary/#undetermined) row instead of "no rule applied". An undetermined `Permit` row still does not apply, a refusal carries no fields or [obligations](/docs/reference/glossary/#obligation), and a lookup that *fails* still fails the table instead of denying it.
 
 What does not change: a missing attribute and nothing on file are answers, and both still mean the row does not apply. `denyWhen(hasAttribute("locked", eq(literal(true))))` on a resource with no `locked` attribute is skipped, as is `denyWhen(hasSignature("legal-review"))` when nothing is signed. The [rule tables](/docs/concepts/rule-tables/) page states the rule.
 
@@ -1071,7 +1071,7 @@ export const resolver = relationshipResolverFromEdges([
 ]);
 ```
 
-For an attribute, compare the field directly where an absent value is meant to pass, and do not wrap it in a composite matcher that now carries the open answer out.
+For an attribute, compare the field directly where an absent value is meant to pass, and do not wrap it in a composite [matcher](/docs/reference/glossary/#matcher) that now carries the open answer out.
 
 #### not and composite matchers
 
@@ -1129,9 +1129,9 @@ The decision is that not(...) and a composite matcher keep an open answer open.
 - `Trace` gains `undetermined`, an optional `true` present only on a denying node whose answer could not be established. An established trace is byte-identical to what it was, and a decoded trace whose allowing node carries the mark is refused as malformed.
 - The public `DecisionWire` and `encodeDecision` carry the same optional `undetermined` field with no version of their own, so a reader that decodes them strictly must upgrade before a writer.
 - The sink wire writes **version 3** and reads versions 2 and 3. A retained version-2 audit row still decodes (as established, with no mark) and is written back as version 3. A reader of the previous release refuses a version-3 record as `UnsupportedVersion`, so upgrade readers before writers. `WIRE_VERSION` is `3` and `WIRE_VERSIONS` is `[2, 3]`. (Superseded before release: the wire is version 1, read alone; see [0.13: the decision wire is version 1](#the-decision-wire-is-version-1-and-records-written-before-this-release-are-not-readable).)
-- The hydration payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
+- The [hydration](/docs/reference/glossary/#hydration) payload is **version 3**, and `hydrateDecisions` reads only version 3. A page rendered by a version-2 server and hydrated by a version-3 client (or the reverse) drops its payload as `UnsupportedPayloadVersion` and the client re-decides, so deploy the server and the client together.
 - The `@qadi/http` response body for a refusal is still `AccessDeniedPublic`, which carries no trace, so the mark never reaches an HTTP caller.
-- `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old explanation text moves with it.
+- `diffTraces` gains `UndeterminedChanged`, for a change of the mark alone, and `renderTrace` writes "could not be established" on a marked node. `renderExplanation` adds one sentence to a table that has a `Deny` row: a `Deny` row whose condition cannot be established applies. A test that pins the old [explanation](/docs/reference/glossary/#explanation) text moves with it.
 - `toPredicate` and the SQL and Prisma renderers agree with `evaluate`. One shape is refused instead: a query that asks whether a column declared `NOT NULL` is present, for a reference that resolved absent, is `PredicateNotRenderable` with the reason `NullOnNonNullableColumn`, from Prisma and from `@qadi/predicate-sql` when its `nullable` option leaves the column out.
 - `@qadi/audit`'s `archiveVersion` stays `"1"`: it is the bundle's format, not the wire version of its entries.
 
@@ -1330,7 +1330,7 @@ import type { EvaluationOutcome } from "@qadi/core";
 export const tagOf = (outcome: EvaluationOutcome): string => outcome._tag;
 ```
 
-A gate that holds a server-rendered seed reads `Pending` while its subject changes, where it read `Rechecking`: the seed was decided for the previous subject, so it is dropped to a first ask until the new subject has its own answer. `outcomeOf` and `currentDecision` also take an optional second argument, the subject key to read a waiting seed for; a waiting seed reads as its verdict only when its own `subjectKey` and that key are both present and equal, and an absent key reads it `Pending`. `@qadi/react` passes none.
+A gate that holds a server-rendered seed reads `Pending` while its subject changes, where it read `Rechecking`: the seed was decided for the previous subject, so it is dropped to a first ask until the new subject has its own answer. `outcomeOf` and `currentDecision` also take an optional second argument, the subject key to read a [waiting seed](/docs/reference/glossary/#waiting) for; a waiting seed reads as its verdict only when its own `subjectKey` and that key are both present and equal, and an absent key reads it `Pending`. `@qadi/react` passes none.
 
 The decision is that the decision readers are core's, and a waiting seed is read by its subject key.
 
@@ -1559,7 +1559,7 @@ The decision is that the devtools source is fetch-based, states its connection a
 | `instance.policy` is a `Policy` | `instance.policy` is a `GatePolicy`: `Body` holding the policy (every React guard), or `Ref` holding the reference an Effect UI gate names |
 | `instance.element` is an `Element \| undefined` | `object \| undefined` (core compiles with no DOM) |
 
-A registry you build yourself reports nothing by default, because core has no console. An atom set's own registry keeps its development warnings, resolved from `onGateIdCollision` and `onGateListenerThrew`; a registry you pass as `QadiProvider`'s `gates` takes its reporters from you.
+A registry you build yourself reports nothing by default, because core has no console. An [atom](/docs/reference/glossary/#atom) set's own registry keeps its development warnings, resolved from `onGateIdCollision` and `onGateListenerThrew`; a registry you pass as `QadiProvider`'s `gates` takes its reporters from you.
 
 Before:
 
@@ -1787,7 +1787,7 @@ export const sink = server.layer;
 export const routes = server.routes;
 ```
 
-A route a production server does not name answers 404, and a named one still answers 403 to a reader without the permission. A host that guards its routes differently keeps the per-route constructors; they are public and unchanged.
+A route a production server does not name answers 404, and a named one still answers 403 to a reader without the [permission](/docs/reference/glossary/#permission). A host that guards its routes differently keeps the per-route constructors; they are public and unchanged.
 
 #### The React host
 

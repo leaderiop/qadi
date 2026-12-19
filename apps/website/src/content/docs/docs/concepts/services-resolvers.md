@@ -7,8 +7,8 @@ records:
   - INV-QD-007
 ---
 
-A policy can only compare values it has. `hasRole` reads the subject's own
-role set; `hasResourceAttribute` reads a field already on the resource
+A [policy](/docs/reference/glossary/#policy) can only compare values it has. `hasRole` reads the [subject](/docs/reference/glossary/#subject)'s own
+[role](/docs/reference/glossary/#role) set; `hasResourceAttribute` reads a field already on the resource
 object in hand. But two kinds of question can't be answered from what's
 already sitting in memory: "what is this subject's clearance level, from the
 directory service?" and "is this subject actually related to this resource,
@@ -101,7 +101,7 @@ This is also where **failure** stays a different thing from **denial**. A
 resolver whose `resolve` call itself fails — the directory service is down —
 propagates as a typed `AttributeResolveError`, not a `Deny`. Reporting an
 outage as "not authorized" sends whoever's debugging it toward the
-permissions table instead of the service that's actually broken.
+[permissions](/docs/reference/glossary/#permission) table instead of the service that's actually broken.
 
 ## `RelationshipResolver`, the graph counterpart
 
@@ -118,7 +118,7 @@ See it in the playground: [Unwired resolver denies](/playground/#preset=unwired-
 
 ## Answering a port from another process
 
-A client that re-checks a seeded decision has no stores of its own, so its ports are
+A client that re-checks a seeded [decision](/docs/reference/glossary/#decision) has no stores of its own, so its ports are
 answered by a server. Each port's description states what its question and answer look
 like on a wire, and two halves derive from that: `answerRemotely` on the answering side
 and `askRemotely` on the asking side. `@qadi/http` supplies the HTTP adapters:

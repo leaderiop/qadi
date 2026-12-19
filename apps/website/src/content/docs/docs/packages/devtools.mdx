@@ -4,12 +4,12 @@ description: A headless decision timeline for @qadi/core, plus the dock island t
 ---
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
-`@qadi/devtools` turns Qadi's decisions into something a person reads. Qadi
-decides authorization in whichever process holds the policy — a browser, a
+`@qadi/devtools` turns Qadi's [decisions](/docs/reference/glossary/#decision) into something a person reads. Qadi
+decides authorization in whichever process holds the [policy](/docs/reference/glossary/#policy) — a browser, a
 server, an edge worker, several replicas at once — and `@qadi/core`'s
 `DecisionSink` makes those decisions observable, with `@qadi/http`'s
 `/__decisions` making them reachable over the network. This package is the
-consumer: tracing spans, port metrics, and decision sinks, assembled into a
+consumer: tracing spans, [port](/docs/reference/glossary/#port) metrics, and decision [sinks](/docs/reference/glossary/#sink), assembled into a
 timeline and a set of panels.
 
 It is observability tooling. Nothing in it is wired into production
@@ -68,7 +68,7 @@ export const production = devtoolsServer({
 `redact`, `permission` and `deployment` are required, with no default, and `"production"` does not
 compile without a non-empty `allowInProduction`: a host writes `NO_REDACTION` to say it redacts nothing,
 and names each route it exposes. The list names exposure and never relaxes the guard: a named route still
-answers 403 to a reader without the permission. For a caller the types do not bind, the call throws an
+answers 403 to a reader without the [permission](/docs/reference/glossary/#permission). For a caller the types do not bind, the call throws an
 `Error` at once, naming the field and never echoing a value. `prefix` is where the routes mount, and the
 client's `url`. The router that serves `routes`, and the pairing with `<QadiDevtools url="/api" />`, are
 in [`@qadi/devtools-ui`](/docs/packages/devtools-ui/). `@qadi/http` is an optional peer of this package, used only by
@@ -81,7 +81,7 @@ Four options are required and have no default; the rest are optional, and each d
 | Option | Default | What it sets, and why |
 | ------ | ------- | --------------------- |
 | `environment` | required | The label the log writes on every record (as `makeDecisionLog` takes it), so a reader of several processes can tell whose decision a row is. |
-| `redact` | required | What every reader of the routes may see of a record's resource and subject attributes: `NO_REDACTION` or a `redaction(…)`. It has no default so that sending everything is a choice written in code, never an option left out. |
+| `redact` | required | What every reader of the routes may see of a record's resource and [subject](/docs/reference/glossary/#subject) attributes: `NO_REDACTION` or a `redaction(…)`. It has no default so that sending everything is a choice written in code, never an option left out. |
 | `permission` | required | The permission every mounted route is guarded by. It has no default because a route that serves authorization data is opened by a policy, never by an unset value. |
 | `deployment` | required | `"development"` mounts every route the options give; `"production"` mounts only the routes `allowInProduction` names. It is required so that no build reaches production behaviour, or development behaviour, by default. |
 | `allowInProduction` | required in production, refused in development | A non-empty list of routes, among `"decisions"`, `"backlog"`, `"permissions"`, `"diagnostics"`, `"remedies"`, `"whoCan"` and `"whyNot"`. It names exposure and never relaxes the guard, so a production server exposes nothing it did not name. |
@@ -93,7 +93,7 @@ Four options are required and have no default; the rest are optional, and each d
 | `whyNot` | absent: no `/__why-not` route, and [`qadi mcp`](/docs/packages/cli/#qadi-mcp)'s `explain` answers its why-not section `NotGranted` | `{ permission, policy? }`, the grant that lets an agent ask why a question was denied; the same default policy. Why-not shows what a policy requires, so an agent gets it only behind its own grant. The dock reads no grant for it: a reader of decisions already holds every record's policy. |
 | `cors` | absent: no CORS header is sent | `{ origins, credentials? }`, the exact origins that may read the routes from another origin, and whether a session cookie may cross with them. Absent, a page on another origin reads nothing, which is the safe default. |
 | `reauth` | every 60 seconds | `{ interval }`, or `"off"`. An open decision stream re-extracts its subject and re-checks the guard on that interval and ends when the check fails, so a revoked viewer's stream ends within a minute. |
-| `services` | absent: the diagnostics reading reports the wiring as not handed | The host's layer, whose wiring (which ports are provided, and by what) the diagnostics route reports. |
+| `services` | absent: the diagnostics reading reports the wiring as not handed | The host's [layer](/docs/reference/glossary/#layer), whose wiring (which ports are provided, and by what) the diagnostics route reports. |
 
 `remedies`, `whoCan` and `whyNot` each take a permission that must differ from the read `permission`: an equal one would give
 every reader the grant, so the call throws `@qadi/http`'s `DevtoolsPermissionShared`. In production each grant's route is
@@ -268,7 +268,7 @@ refuses an answer that carries the key: upgrade the server and its clients toget
 The browser half is one mount over the routes the server call mounted, and `url` is the whole preset: the base of those routes,
 the server's `prefix`. From it the mount builds every address itself with `devtoolsPath`, so a client and a route cannot disagree
 on a path: it streams `/__decisions` through `sourceFromStream`, polls `/__diagnostics` through `fetchDiagnostics`, and asks
-`/__remedies`, `/__who-can` and `/__why-not` for their grants through `fetchGrant`. It resolves the role graph from the
+`/__remedies`, `/__who-can` and `/__why-not` for their grants through `fetchGrant`. It resolves the [role](/docs/reference/glossary/#role) graph from the
 catalogue's roles itself. Every host reaches the same mount:
 
 - a page with no framework calls `mountDevtools(element, { url })` from `@qadi/devtools-ui`;
@@ -391,7 +391,7 @@ promises order, uniqueness, or completeness: a reconnecting `sourceFromStream`
 resumes after the last record it received and loses none, but one whose cursor
 the server no longer recognises reads the whole backlog again, so a record may
 arrive twice; merging two sources interleaves two
-clocks; and a decision's obligation outcome is emitted after `evaluate`
+clocks; and a decision's [obligation](/docs/reference/glossary/#obligation) outcome is emitted after `evaluate`
 already returned, so the two halves of one story can arrive out of sequence.
 `Timeline` absorbs all of that, so everything downstream may assume its
 entries are ordered, unique, and joined.
@@ -479,7 +479,7 @@ record from a server older than 0.10 is reported as a `Malformed` refusal, and a
 record of any other version, or with none, as `UnsupportedVersion`; see
 [Upgrading](/docs/reference/upgrading/#peers-on-09-or-earlier).
 
-A frame whose record is well-formed but contradicts itself (a decision that says allow beside a trace that says deny, or ids that are not the decision's) is reported as `Inconsistent`: it is neither version skew nor a malformed frame, and the log and the inspector would otherwise have read different copies of one evaluation.
+A frame whose record is well-formed but contradicts itself (a decision that says allow beside a [trace](/docs/reference/glossary/#trace) that says deny, or ids that are not the decision's) is reported as `Inconsistent`: it is neither version skew nor a malformed frame, and the log and the inspector would otherwise have read different copies of one evaluation.
 
 A frame that is not JSON, one that does not decode, or a server that
 disconnects each drops one row and reports why (an `onMalformed` callback, a `SourceState`),
@@ -493,13 +493,13 @@ refusal's tag.
 
 ## Keeping the Services and Guards panels current
 
-The wiring report, port activity, hydration counts and port calls are pulled,
+The wiring report, port activity, [hydration](/docs/reference/glossary/#hydration) counts and port calls are pulled,
 not pushed, so something has to read them again. That is the dock's job when
 handed `diagnostics`; a host hands over what it already owns and runs no Effect
 and no timer. Under a `QadiProvider`, `<QadiDevtools url="/api" />` already reads the
-provider's gates, questions, invalidate function and diagnostics layer itself
+provider's gates, questions, [invalidate function](/docs/reference/glossary/#invalidation) and diagnostics layer itself
 (`useProvidedDevtoolsFeed` in `@qadi/react`), and an explicit prop wins. To add a
-collector, `@qadi/react` hands over all of the atom set's half in one call:
+collector, `@qadi/react` hands over all of the [atom](/docs/reference/glossary/#atom) set's half in one call:
 
 ```tsx
 import { collectPortCalls } from "@qadi/devtools";
@@ -532,7 +532,7 @@ export const App = () => (
 `useDevtoolsFeed` returns `gates` (the provider's gate registry), `questions`
 (`atoms.asked`), `onInvalidate` and `diagnostics`, and `diagnostics` carries your
 `extras` plus the one field the feed owns there: a `layer` that is the provider's
-own built services. Because that layer is
+own built [services](/docs/reference/glossary/#service). Because that layer is
 the registry's own build, a service that keeps state in its constructor, such as
 `decisionCacheLayer`'s cache, is one instance shared by the decisions and the
 dock; nothing needs hoisting out of the atom set. Setting `layer` or `questions`
@@ -979,7 +979,7 @@ URL is the loopback link the operator opens.
 ### Evaluating without a dock: `simulate`, `runPins` and `remedyRunOf`
 
 Three names let a host with no dock ask what the dock asks, over fixtures and in the sealed environment, never through the
-host's resolvers:
+host's [resolvers](/docs/reference/glossary/#resolver):
 
 - `simulate(policy, input, options?)` runs one policy for one imagined subject and answers an `EvaluationOutcome`, never a
   failure: a broken fixture is a `Failed` outcome. `SimulationOptions` takes the source, the clock and the port faults the
@@ -1049,7 +1049,7 @@ simulation session, the wiring the dock takes, and the readings of a timeline.
   share one feed. A stop's or a failed read's `reason` (`Stopped`, `WiringRead.Failed`,
   `RegistryRead.Failed`, `AskedRead.Failed`) is a `Cause.pretty` trace, with stack
   frames and checkout paths, for a developer in the host's own process. It must not
-  cross a trust boundary: a shell that forwards a feed's readings to a remote
+  cross a [trust boundary](/docs/reference/glossary/#trust-boundary): a shell that forwards a feed's readings to a remote
   viewer sends the tag, not the reason.
 - **Inspection** (`inspect`, `flattenTree`) — walking a decision's evaluation
   tree, including nodes that never resolved or were truncated; with verdict

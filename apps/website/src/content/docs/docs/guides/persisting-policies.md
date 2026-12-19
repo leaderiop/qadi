@@ -3,9 +3,9 @@ title: Persisting policies
 description: Store a policy as JSON and read it back safely, name policies in a catalog, and know what a stored decision record's version means.
 ---
 
-A policy is data. Every node is a plain tagged object, so it can live in a database or a config store and be read back
-at startup or on a change. Roles are the other half and they live in code: a stored policy names a role as text
-(`hasRole("editor")`) and the role definition, with the permissions it grants, stays in your source. Change what an
+A [policy](/docs/reference/glossary/#policy) is data. Every node is a plain tagged object, so it can live in a database or a config store and be read back
+at startup or on a change. [Roles](/docs/reference/glossary/#role) are the other half and they live in code: a stored policy names a role as text
+(`hasRole("editor")`) and the role definition, with the [permissions](/docs/reference/glossary/#permission) it grants, stays in your source. Change what an
 editor may do by changing the role; change who is asked by changing the policy.
 
 ## Write and read JSON
@@ -84,7 +84,7 @@ unknown name or a stale hash. A caller that gets none treats it as a refusal.
 
 ## Stored decision records are versioned
 
-Policies carry no version, but the records a sink stores about a decision do. A record encoded with `encodeSinkRecord`, the form a
+Policies carry no version, but the records a [sink](/docs/reference/glossary/#sink) stores about a [decision](/docs/reference/glossary/#decision) do. A record encoded with `encodeSinkRecord`, the form a
 sink writes out of the process, carries `WIRE_VERSION`, and `decodeSinkRecord` reads only the versions in
 `WIRE_VERSIONS`. A record from a version the reader does not know is refused as `UnsupportedVersion` and is not guessed
 at. A change to what a record carries is a new version, so an old reader refuses a new record by its version and not by

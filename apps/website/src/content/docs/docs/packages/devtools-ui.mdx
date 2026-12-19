@@ -13,8 +13,8 @@ import PackageInstall from "../../../../components/PackageInstall.astro";
 The Qadi devtools dock as an island: one mount into an open shadow root on any element,
 drawn over the headless dock model of [`@qadi/devtools`](/docs/packages/devtools/).
 
-It is observability tooling, not enforcement. The dock shows the decisions a process made and
-the gates a page renders. It decides nothing, and a policy's outcome does not depend on whether
+It is observability tooling, not enforcement. The dock shows the [decisions](/docs/reference/glossary/#decision) a process made and
+the gates a page renders. It decides nothing, and a [policy](/docs/reference/glossary/#policy)'s outcome does not depend on whether
 it is installed, imported or mounted. The host decides whether to mount it at all, and every byte
 the dock shows comes through a route the server guards.
 
@@ -74,7 +74,7 @@ export const { handler } = HttpRouter.toWebHandler(
 ```
 
 The second is in the browser, and in React it is one element. Inside a `QadiProvider` it reads the
-provider's gates, questions and subject itself:
+provider's gates, questions and [subject](/docs/reference/glossary/#subject) itself:
 
 ```tsx
 import { QadiDevtools } from "@qadi/devtools-ui/react";
@@ -150,10 +150,10 @@ loads the other.
 | `headers` | An `Effect` of the request headers, run for every request to `url`: a refreshed token is the next request's. Hold it stable (module scope or `useMemo`): a new effect reopens the stream and restarts the poll |
 | `credentials` | `"omit"`, `"same-origin"` or `"include"` for every request to `url`, the probe included. `"include"` sends the session cookie to a `url` on another origin, which also needs the server's `cors` option with `credentials: true`. Absent, the fetch default sends cookies to the same origin only |
 | `source` | An in-process decision source, merged with `url`'s stream when both are given |
-| `catalogue` | The policy catalogue; the mount builds the role graph from its `roles` itself |
+| `catalogue` | The policy catalogue; the mount builds the [role](/docs/reference/glossary/#role) graph from its `roles` itself |
 | `gates`, `questions`, `questionsIntervalMillis` | The gate registry and the questions the Guards screen lists, and how often they are read |
-| `diagnostics`, `ports` | The in-process diagnostics sampling and the ports the Services screen lists |
-| `onInvalidate` | Usually the host's invalidate function |
+| `diagnostics`, `ports` | The in-process diagnostics sampling and the [ports](/docs/reference/glossary/#port) the Services screen lists |
+| `onInvalidate` | Usually the host's [invalidate function](/docs/reference/glossary/#invalidation) |
 | `capacity` | How many records the timeline keeps: 500 unless given, as the server's log. The oldest goes when a new one arrives past it |
 | `shell` | The dock's own options, below |
 | `subjectKey` | An opaque key for who is looking. A `configure` that changes it closes the dock's run and draws the next subject's over a fresh stream, so no record of one subject shows under the next. Key it on the subject's id, never on the subject object |
@@ -222,7 +222,7 @@ and probes at once, so a signed-out viewer's dock does not outlive the sign-out.
 nothing to `globalThis`, `window` or any other global object, and mints no `Symbol.for` key.
 
 On the server, `devtoolsServer` in production mounts only the routes the host names in
-`allowInProduction`, and every route stays guarded by the permission; the 200 the probe waits for
+`allowInProduction`, and every route stays guarded by the [permission](/docs/reference/glossary/#permission); the 200 the probe waits for
 is the server's own answer, made for this viewer, on every request.
 
 **The host's duty.** A toolchain that sets the `development` condition in a **production** build gets the
@@ -242,7 +242,7 @@ hidden by a flag: library code cannot read the build mode, and a flag defaults t
 | --------- | ------------------- | --------------------------- | ------------------------------------ |
 | `#mount` | The eager mount: the pill at once | The on-demand mount: nothing until the probe's exact 200 | No visitor pays for dock code before the server says they may read it |
 | `#sandbox` | The sandbox, its banner and the port-fault controls | No sandbox: the Sandbox tab is one sentence and no control, and no fault can be armed | The sandbox decides the page's own guards as another subject, and a fault changes what the dock's runs answer: tools for the page's developer |
-| `#timeTravel` | `devtoolsTimeTravel()` records the page and the Inspector offers `Pause page here` | `devtoolsTimeTravel()` is an empty layer: no recorder, no pause | The recorder holds the page's recent messages (1,000 by default) for a pause, which is a development tool |
+| `#timeTravel` | `devtoolsTimeTravel()` records the page and the Inspector offers `Pause page here` | `devtoolsTimeTravel()` is an empty [layer](/docs/reference/glossary/#layer): no recorder, no pause | The recorder holds the page's recent messages (1,000 by default) for a pause, which is a development tool |
 | `#joins` | The Inspector's trace-id chip and, on an Effect UI page with the recorder, the Log's `cause` column | Neither: the Log keeps nine columns | The joins point at Effect DevTools and at the Commands a development build records |
 
 The matrix and who-can run in production under their grants, because they are sealed reads; the pins a production dock keeps
@@ -279,7 +279,7 @@ The dock has eleven tabs, in this order, and every one works in both builds exce
 | `Policies` | The catalogue's policies as a tree or as JSON, a `Diff` against a draft or another revision, and coverage |
 | `Roles` | The role inheritance as a tree, every permission with the path that granted it, and `Never asked this session` |
 | `Services` | One card per port: what is behind it, whether anything reached it, and what a default means; a service that is not a port reads `not a port` |
-| `Simulator` | A policy run against a subject you describe, in the sealed environment, which reaches none of your ports, sinks or caches |
+| `Simulator` | A policy run against a subject you describe, in the sealed environment, which reaches none of your ports, [sinks](/docs/reference/glossary/#sink) or caches |
 | `Pins` | The questions you kept, each a re-runnable assertion; its count is the pins held |
 | `Access` | Who can do what: a matrix of candidates against actions and, under the who-can grant, a `Who can` view |
 | `Sandbox` | The page's own guards decided as another subject (development only; in production one sentence and no control); its count reads `on` while a sandbox runs |
@@ -312,7 +312,7 @@ for 600 ms. The outlines are drawn in a second host on `body`, with its own open
 popover and adds nothing to the page's accessibility tree; it exists only while something is drawn and leaves no listener
 behind.
 
-Picking a guard opens a non-modal popover, `Guard: {kind}`: the verdict, the policy's name, the top of its explanation and
+Picking a guard opens a non-modal popover, `Guard: {kind}`: the verdict, the policy's name, the top of its [explanation](/docs/reference/glossary/#explanation) and
 `Open in inspector`, which selects the decision the guard rendered and opens it in the Inspector. A guard whose decision the log
 does not hold offers `Open in Guards` instead, so the action is never a dead end. With a sandbox running in a React host, the
 popover also offers `Hold Pending`, `Hold Rechecking` and `Release hold`.
@@ -330,7 +330,7 @@ sub-views, moved with the arrow keys (wrapping), Home and End:
 
 | Sub-view | What it shows |
 | -------- | ------------- |
-| Why not | Only for a recorded denial, and the view a denial opens on: the blockers, then every branch that could have allowed, closest first, with the count of requirements each is away. A branch the trace never measured offers "Evaluate all branches", which states the number of evaluations and whether they reach your stores before it runs. For a viewer holding the remedies grant, it also offers verified remedies |
+| Why not | Only for a recorded denial, and the view a denial opens on: the blockers, then every branch that could have allowed, closest first, with the count of requirements each is away. A branch the [trace](/docs/reference/glossary/#trace) never measured offers "Evaluate all branches", which states the number of evaluations and whether they reach your stores before it runs. For a viewer holding the remedies grant, it also offers verified remedies |
 | Explanation | The explanation tree and the panels the dock had before, the view every other entry opens on |
 | Trace | A waterfall of the evaluation and its port calls, or the same numbers as a sequence of messages between lanes (the toggle is view state and is not stored) |
 | Raw JSON | The record as the sink received it, in a selectable block, with "Copy raw JSON" and "Select JSON". Where the Clipboard API is refused (an insecure context, a denied permission) the block is still there to select, and a record that cannot be encoded says why |
@@ -446,7 +446,7 @@ export const start = (host: Element) =>
 
 **The `Policies` tab's `Diff` view.** The tab's toolbar has a `Tree | JSON | Diff` segment. `Diff` needs a held draft or a second revision of the
 policy, and says why while it has neither. **Run the diff** (it states its cost first and stops with **Stop the diff**, which keeps the questions that finished and marks the lists partial) lists what the draft would
-newly allow, what it would no longer allow and what neither policy could answer, each row one branch with the subjects it reaches, a witness with
+newly allow, what it would no longer allow and what neither policy could answer, each row one branch with the subjects it reaches, a [witness](/docs/reference/glossary/#witness) with
 both explanations side by side, and the changed nodes on request. A subject is named by one phrase wherever it appears (`omar without role editor`,
 `omar with role reader`, `any subject holding role contractor`), so a row never names a subject its question did not ask about. The limits (the
 questions looked at, any left out, the clock fixed, a custom predicate answered by its default) are shown whenever a result is, and the dock never says

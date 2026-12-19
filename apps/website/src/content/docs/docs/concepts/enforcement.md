@@ -8,7 +8,7 @@ records:
 
 Every entry point built on `evaluate` falls on one side of a single line:
 **reporting versus enforcing**. A reporting call hands back an answer and runs
-nothing else, leaving any obligation on an `Allow` for the caller to notice and
+nothing else, leaving any [obligation](/docs/reference/glossary/#obligation) on an `Allow` for the caller to notice and
 discharge themselves. An enforcing call either runs work or hands back data, so
 it refuses to do that for an allow whose obligation nobody has discharged.
 
@@ -50,8 +50,8 @@ it refuses to do that for an allow whose obligation nobody has discharged.
 
 | Call | Use when | Returns | On denial |
 | ---- | -------- | ------- | --------- |
-| `decide` | You need the full decision — trace, visible fields, obligations — to inspect, log, or hand off. | `Decision` (`Allow \| Deny`) | Carried in the `Decision`, never thrown |
-| `check` | You need a plain yes/no, **and the policy carries no obligation**. | `boolean` | `false` |
+| `decide` | You need the full [decision](/docs/reference/glossary/#decision) — [trace](/docs/reference/glossary/#trace), visible fields, obligations — to inspect, log, or hand off. | `Decision` (`Allow \| Deny`) | Carried in the `Decision`, never thrown |
+| `check` | You need a plain yes/no, **and the [policy](/docs/reference/glossary/#policy) carries no obligation**. | `boolean` | `false` |
 | `assert` | You have no `Effect` to wrap — a standalone precondition before an otherwise-imperative block. | `void` | Fails with `AccessDenied` |
 | `enforce` | You have one `Effect` to guard, and its result should pass through unchanged. | `A`, the wrapped effect's own result | Fails with `AccessDenied`; the wrapped effect never runs |
 | `enforceProjected` | You have one `Effect` returning a record, and the caller on the other side should see only the fields the policy allows. | `Partial<A>` | Fails with `AccessDenied`; the wrapped effect never runs |
@@ -145,7 +145,7 @@ const guarded = deleteDocument("doc-1").pipe(
 
 `guard` doesn't sit on the report/enforce line the six calls above are built
 from. Rather than wrapping an existing `Effect`, `guard(permission, policy)(resource, handler)`
-hands your handler an `Authorized<P>` witness that the check already succeeded,
+hands your handler an `Authorized<P>` [witness](/docs/reference/glossary/#witness) that the check already succeeded,
 as a value — useful when downstream code needs proof of authorization rather
 than just an unblocked effect. See [Witness guard](/docs/concepts/witness-guard/).
 

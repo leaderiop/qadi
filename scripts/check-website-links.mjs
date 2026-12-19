@@ -11,9 +11,17 @@
  *
  * The `[head-asset]` family (D-19, D-22) reads the same pages: every page links an SVG icon and an apple-touch icon,
  * and each icon, `og:image` and `twitter:image` it names is a built file of the right type and size.
+ *
+ * `[glossary-first-use]` (D-33) reads the built `/docs/` pages and the built glossary: the first prose use of each glossary
+ * term on a page is a link to its entry, and `GLOSSARY_TERMS` has a row for every glossary `h3` and none without one.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  GLOSSARY_FIRST_USE_SELF_CHECK,
+  checkGlossaryFirstUse,
+  runGlossaryFirstUseSelfCheck,
+} from "./lib/glossary-first-use.mjs";
 import {
   HEAD_ASSET_SELF_CHECK,
   LINKS_SELF_CHECK,
@@ -69,6 +77,15 @@ for (const label of presetMisjudged) {
 if (presetMisjudged.length > 0) process.exit(1);
 console.log(`website-links: [playground-preset-link] self-check passed (${PRESET_COVERAGE_SELF_CHECK.length} cases)`);
 
+const glossaryMisjudged = runGlossaryFirstUseSelfCheck();
+for (const label of glossaryMisjudged) {
+  console.error(
+    `website-links  [glossary-first-use-self-check] planted case "${label}" was not judged as planted (${GLOSSARY_FIRST_USE_SELF_CHECK.length} cases)`,
+  );
+}
+if (glossaryMisjudged.length > 0) process.exit(1);
+console.log(`website-links: [glossary-first-use] self-check passed (${GLOSSARY_FIRST_USE_SELF_CHECK.length} cases)`);
+
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
   console.error(
@@ -111,4 +128,15 @@ console.log(
     `${reached} docs page(s) reached from the sidebar (floor ${LINK_FLOOR})`,
 );
 console.log(`website-links: [playground-preset-link] ${presets.linked} of ${presetIds.size} preset(s) are linked from a docs page`);
+const glossaryHtml = built.pages.get("/docs/reference/glossary/index.html");
+if (glossaryHtml === undefined) {
+  console.error("website-links  [glossary-first-use] the built glossary page /docs/reference/glossary/index.html is missing");
+  process.exit(1);
+}
+const firstUse = checkGlossaryFirstUse({ pages: built.pages, glossaryHtml });
+for (const problem of firstUse.problems) console.error(`website-links  ${problem}`);
+if (firstUse.problems.length > 0) process.exit(1);
+console.log(
+  `website-links: [glossary-first-use] ${firstUse.terms} term(s) link their first prose use on ${firstUse.read} docs page(s)`,
+);
 console.log(`website-links: [head-asset] ${head.checked} icon and preview reference(s) are real files of the right type and size`);

@@ -12,8 +12,8 @@ what the linked section already is.
 
 ## Tokens
 
-The vocabulary a policy is written against before any evaluation happens:
-`Permission` and `PermissionKey`, `Role` and role inheritance, `AuthSubject`,
+The vocabulary a [policy](/docs/reference/glossary/#policy) is written against before any evaluation happens:
+`Permission` and `PermissionKey`, `Role` and [role](/docs/reference/glossary/#role) inheritance, `AuthSubject`,
 and the branded `SubjectId`/`ResourceId` identity types. Building these is
 usually the first thing an application does with Qadi.
 
@@ -22,10 +22,10 @@ usually the first thing an application does with Qadi.
 ## Policy
 
 The policy ADT itself and everything used to build or inspect one:
-combinators (`hasPermission`, `hasRole`, `hasAttribute`, `hasRelationship`,
+[combinators](/docs/reference/glossary/#combinator) (`hasPermission`, `hasRole`, `hasAttribute`, `hasRelationship`,
 `hasAction`, `hasActed`, `hasCustom`, `hasSignature`, `allOf`, `anyOf`,
-`not`, and the rest), matchers (`eq`, `gte`, `someMatch`, …), security
-labels, obligations, the ordered rule-table constructors, the JSON codec,
+`not`, and the rest), [matchers](/docs/reference/glossary/#matcher) (`eq`, `gte`, `someMatch`, …), security
+labels, [obligations](/docs/reference/glossary/#obligation), the ordered rule-table constructors, the JSON codec,
 and the `explain`/`renderExplanation` pair that turns a policy tree into
 English.
 
@@ -33,23 +33,23 @@ English.
 
 ## Evaluation and enforcement
 
-`evaluate` itself, the `Decision` type (`Allow`/`Deny`) and its trace, and
+`evaluate` itself, the `Decision` type (`Allow`/`Deny`) and its [trace](/docs/reference/glossary/#trace), and
 the family of calls built on top of it — `decide`, `check`, `assert`,
 `enforce`, `enforceProjected`, `enforceLoaded`, `enforceProjectedLoaded`, `filter`,
 `filterProjected`, `guard`, their streamed siblings,
 and subject-set evaluation (`decideSubjects`, `filterSubjects`). This is
-where the "reporting versus enforcing" split lives, and where `toPredicate`
+where the "[reporting versus enforcing](/docs/reference/glossary/#enforce-versus-report)" split lives, and where `toPredicate`
 turns a policy into a row filter for query-side authorization.
 
 [View on GitHub →](https://github.com/leaderiop/qadi/blob/main/spec/overview.md#evaluation-and-enforcement)
 
 ## Services
 
-The `Context.Service` ports evaluation depends on — `CurrentSubject`,
+The `Context.Service` [ports](/docs/reference/glossary/#port) evaluation depends on — `CurrentSubject`,
 `AttributeResolver`, `RelationshipResolver`, `DecisionHistory`,
 `SignatureHistory`, `EvaluationId`, `CustomPredicate`, and the two optional
-services, `DecisionCache` and `DecisionSink`. Every default here fails
-closed. This section also covers the inspection helpers built on these
+[services](/docs/reference/glossary/#service), `DecisionCache` and `DecisionSink`. Every default here [fails
+closed](/docs/reference/glossary/#fail-closed). This section also covers the inspection helpers built on these
 services, like `policyDepth`, `permissionProvenance`, and `diffTraces`, and
 the stack-safe tree folds `foldPolicy`, `foldExplanation` and `foldMatcher`
 that `policyDepth`, `simplify` and `explain` are built on, with `fieldsOf`,

@@ -10,7 +10,7 @@ SQLite.
 
 <PackageInstall pkg="@qadi/predicate-sql" />
 
-One policy becomes one `WHERE` fragment:
+One [policy](/docs/reference/glossary/#policy) becomes one `WHERE` fragment:
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -52,7 +52,7 @@ On PostgreSQL and SQLite a `Gte`/`Lt` renders with a guard,
 them, and the evaluator admits none. The guard only removes rows. MySQL cannot
 store those values, so its ranges render without it. There is no option to turn
 the guard off: declaring a column finite when it is not would admit rows the
-predicate denies.
+[predicate](/docs/reference/glossary/#predicate) denies.
 
 ## Options
 

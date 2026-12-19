@@ -10,24 +10,24 @@ so it is the code the example runs, and each block links to its exact lines on G
 
 ## The domain
 
-Start with what can be asked. A permission is a token, not a string: `permission("article", "read")` builds one, and the
+Start with what can be asked. A [permission](/docs/reference/glossary/#permission) is a token, not a string: `permission("article", "read")` builds one, and the
 rest of the app passes the token around, so a typo is a compile error instead of a silent denial.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/permissions.ts" region="permissions" />
 
-Roles group permissions and inherit from each other. A reader may read, an author may also write, an editor may also
+[Roles](/docs/reference/glossary/#role) group permissions and inherit from each other. A reader may read, an author may also write, an editor may also
 read sources, and the chief editor may also publish. Inheritance is the `inherits` list, so a role holds what it grants
 plus everything it inherits. The [roles concept](/docs/concepts/roles/) covers the rules.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/roles.ts" region="roles" />
 
-A policy is a question built from those tokens. This one is true when the article is published, when you wrote it, or
-when you edit here. `anyOf` stops at the first branch that holds, and each branch is `labeled`, so an explanation reads
+A [policy](/docs/reference/glossary/#policy) is a question built from those tokens. This one is true when the article is published, when you wrote it, or
+when you edit here. `anyOf` stops at the first branch that holds, and each branch is `labeled`, so an [explanation](/docs/reference/glossary/#explanation) reads
 as sentences instead of a stack of tags.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/policies.ts" region="can-read-article" />
 
-Publishing is a rule table. Two rows deny and one permits, and `DenyOverrides` means the permit row cannot rescue an
+Publishing is a [rule table](/docs/reference/glossary/#rule-table). Two rows deny and one permits, and `DenyOverrides` means the permit row cannot rescue an
 embargoed or unreviewed article. See [rule tables](/docs/concepts/rule-tables/).
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/policies.ts" region="can-publish-article" />
@@ -38,21 +38,21 @@ worth hiding.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/resource.ts" region="article-resource" />
 
-Last, the subject, who is asking. An unknown id is not "the first user in the list". It is nobody, and nobody holds
+Last, the [subject](/docs/reference/glossary/#subject), who is asking. An unknown id is not "the first user in the list". It is nobody, and nobody holds
 nothing, so everything is denied.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/subjects.ts" region="anonymous-fallback" />
 
 ## The server
 
-The server decides. Everything an evaluation runs in is one layer: the three ports, the evaluation id, a decision cache
+The server decides. Everything an evaluation runs in is one [layer](/docs/reference/glossary/#layer): the three [ports](/docs/reference/glossary/#port), the evaluation id, a [decision](/docs/reference/glossary/#decision) cache
 and the devtools layer. The subject is not in it, because the subject travels with each request.
 
 <Excerpt file="examples/nextjs-newsroom/src/server/layer.ts" region="app-layer" />
 
 The ports are where Qadi asks your system for facts: a subject's attributes, who wrote what, what has already happened.
 Here each is wired the way a deployment wires it, with a deadline, a retry and a bound on concurrent calls on the
-attribute resolver. See [services and resolvers](/docs/concepts/services-resolvers/).
+attribute [resolver](/docs/reference/glossary/#resolver). See [services and resolvers](/docs/concepts/services-resolvers/).
 
 <Excerpt file="examples/nextjs-newsroom/src/server/ports.ts" region="ports" />
 
@@ -64,7 +64,7 @@ so "no such article" and "not yours" look the same to a caller probing for ids. 
 <Excerpt file="examples/nextjs-newsroom/src/server/api.ts" region="article-route" />
 
 A page decides every question it will render in one pass, then projects the answers into a payload the client seeds its
-atoms from. `decide`, not `check`, because the page needs the whole decision.
+[atoms](/docs/reference/glossary/#atom) from. `decide`, not `check`, because the page needs the whole decision.
 
 <Excerpt file="examples/nextjs-newsroom/src/server/decide.ts" region="decide-all" />
 
@@ -96,7 +96,7 @@ a field the reader may not see is absent from what is sent, not hidden behind a 
 
 <Excerpt file="examples/nextjs-newsroom/app/newsroom/page.tsx" region="project-content" />
 
-The decision it projects with is a policy whose `allOf` uses the `Intersection` field strategy. Branches that name a field
+The decision it projects with is a policy whose `allOf` uses the `Intersection` [field strategy](/docs/reference/glossary/#field-strategy). Branches that name a field
 set answer with what both allow, so adding a requirement can only narrow what is visible.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/policies.ts" region="view-article" />

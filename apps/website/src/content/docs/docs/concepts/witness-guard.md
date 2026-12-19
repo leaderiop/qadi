@@ -21,7 +21,7 @@ export type Authorized<P extends Permission> = Brand.Branded<
 >;
 ```
 
-`Authorized<P>` carries the exact permission it was checked for as a **real
+`Authorized<P>` carries the exact [permission](/docs/reference/glossary/#permission) it was checked for as a **real
 field**, not a phantom type parameter — which is what makes it a stronger
 guarantee than a `boolean` or a discarded `Decision`. A `boolean` says "a
 check happened, at some point, for something" once it's a few lines from the
@@ -107,7 +107,7 @@ that gap at the type level.
 
 ## Why not just `enforce`?
 
-`guard` shares `enforce`'s handover module — the same obligation discharge and
+`guard` shares `enforce`'s handover module — the same [obligation](/docs/reference/glossary/#obligation) discharge and
 denial handling, not a second enforcement path — but it's shaped
 differently on purpose. `enforce` wraps an *existing* `Effect` and hands back
 its result unchanged; `guard` takes a *resource* and a *handler function*,

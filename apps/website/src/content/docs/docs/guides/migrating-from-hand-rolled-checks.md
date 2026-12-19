@@ -5,7 +5,7 @@ description: Move an `if (user.role === ...)` check to a Qadi policy one route a
 
 A hand-rolled check is an `if` in a handler. It works, it is easy to read the first time, and it has no second place to
 look when someone asks "who can edit a draft?": the answer is every handler that happens to mention drafts. This guide
-moves one such check to a policy and says where each part of it goes. You change one route at a time, and nothing else
+moves one such check to a [policy](/docs/reference/glossary/#policy) and says where each part of it goes. You change one route at a time, and nothing else
 in the application needs to know.
 
 ## The shape you have
@@ -26,7 +26,7 @@ draft's own author), and what happens on failure (a thrown error nobody has clas
 
 ## The same rule as a policy
 
-The rule becomes a value. Roles and the resource's attributes are named in it, and nothing runs until you ask:
+The rule becomes a value. [Roles](/docs/reference/glossary/#role) and the resource's attributes are named in it, and nothing runs until you ask:
 
 ```typescript
 import {
@@ -43,7 +43,7 @@ export const canEditDraft = anyOf([
 ]);
 ```
 
-`hasResourceAttribute("authorId", eq(subjectId()))` says what `user.id !== draft.authorId` said, with the subject's id on
+`hasResourceAttribute("authorId", eq(subjectId()))` says what `user.id !== draft.authorId` said, with the [subject](/docs/reference/glossary/#subject)'s id on
 one side and the resource's field on the other. [Matchers](/docs/concepts/matchers/) lists the other comparisons.
 
 Then ask it where the `if` was. `check` answers with a boolean, and `enforce` wraps the work so it runs only when the
@@ -95,7 +95,7 @@ The handler no longer holds the rule. The route that edits a draft and the one t
 | In your code | In Qadi |
 | ------------ | ------- |
 | `user.role === "editor"` | `hasRole("editor")`, with the role defined once through `role({ name, permissions })` |
-| A permission string such as `"doc:read"` | `permission("doc", "read")`, held by a role and tested with `hasPermission` |
+| A [permission](/docs/reference/glossary/#permission) string such as `"doc:read"` | `permission("doc", "read")`, held by a role and tested with `hasPermission` |
 | A field of the record you loaded | `hasResourceAttribute("field", matcher)`, with the record passed as `resource` |
 | `user.id === draft.authorId` | `eq(subjectId())` against the resource's attribute |
 | `a && b`, `a \|\| b` | `allOf([a, b])`, `anyOf([a, b])` |
@@ -108,7 +108,7 @@ session or a token and decides on it ([the FAQ](/docs/guides/faq/#does-qadi-auth
 ## The failure path
 
 A hand-rolled `throw` mixes two different things: the user may not, and the check could not be made. A policy keeps them
-apart. A refusal is an `AccessDenied` or a `false`. A failure, such as a resolver that could not reach its store, is an
+apart. A refusal is an `AccessDenied` or a `false`. A failure, such as a [resolver](/docs/reference/glossary/#resolver) that could not reach its store, is an
 `EvaluationError` and is never reported as a refusal. Map each to its own response, and do not catch both and return
 "forbidden": [Error handling](/docs/guides/error-handling/) shows why, and how to map each to an HTTP status.
 

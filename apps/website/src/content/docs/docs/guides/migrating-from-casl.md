@@ -12,17 +12,17 @@ code shown for Qadi is complete and compiled.
 ## The two models side by side
 
 CASL describes itself as an authorization library that restricts what resources a given client is allowed to access, and
-says an ability depends on up to four parameters: a user action, a subject, fields and conditions
+says an ability depends on up to four parameters: a user action, a [subject](/docs/reference/glossary/#subject), fields and conditions
 ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19). In Qadi the same four things
-exist, but they are not one rule's arguments. A policy is a value you build once. The subject, the resource and the action
+exist, but they are not one rule's arguments. A [policy](/docs/reference/glossary/#policy) is a value you build once. The subject, the resource and the action
 are supplied each time you ask.
 
 | In CASL | In Qadi |
 | ------- | ------- |
-| `can('read', 'Article')`: an action on a subject type ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19) | `hasAction("read")` when the verb is an input of the call, or `permission("article", "read")` held by a role and tested with `hasPermission` |
+| `can('read', 'Article')`: an action on a subject type ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19) | `hasAction("read")` when the verb is an input of the call, or `permission("article", "read")` held by a [role](/docs/reference/glossary/#role) and tested with `hasPermission` |
 | A condition such as `{ authorId: user.id }`, which restricts an action to matched subjects ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19) | `hasResourceAttribute("authorId", eq(subjectId()))` |
-| An operator such as `$in` or `$lte`, from a subset of the MongoDB query language ([CASL 7 docs: Conditions in Depth](https://casl.js.org/v7/en/guide/conditions-in-depth/), read 2026-12-19) | A matcher: `inArray([...])`, `lt(...)`, `gte(...)`, `eq(...)` ([Matchers](/docs/concepts/matchers/)) |
-| `cannot(...)`, an inverted rule ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19) | A `denyWhen` row in a rule table ([Rule tables](/docs/concepts/rule-tables/)) |
+| An operator such as `$in` or `$lte`, from a subset of the MongoDB query language ([CASL 7 docs: Conditions in Depth](https://casl.js.org/v7/en/guide/conditions-in-depth/), read 2026-12-19) | A [matcher](/docs/reference/glossary/#matcher): `inArray([...])`, `lt(...)`, `gte(...)`, `eq(...)` ([Matchers](/docs/concepts/matchers/)) |
+| `cannot(...)`, an inverted rule ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19) | A `denyWhen` row in a [rule table](/docs/reference/glossary/#rule-table) ([Rule tables](/docs/concepts/rule-tables/)) |
 | A list of fields on a rule ([CASL 7 docs: Restricting fields access](https://casl.js.org/v7/en/guide/restricting-fields/), read 2026-12-19) | A `fields` option on a policy node, and `project` ([Field visibility](/docs/concepts/field-visibility/)) |
 | Raw rules as JSON objects ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19) | A policy encoded with `toJson` and decoded with `fromJson` ([Persisting policies](/docs/guides/persisting-policies/)) |
 | `accessibleBy(ability).ofType('Post')` ([CASL 7 docs: CASL Prisma](https://casl.js.org/v7/en/package/casl-prisma/), read 2026-12-19) | `toPredicate`, compiled by `@qadi/predicate-prisma` or `@qadi/predicate-sql` ([Predicates](/docs/concepts/predicates/)) |
@@ -108,7 +108,7 @@ can('read', 'Article');
 cannot('read', 'Article', { published: false });
 ```
 
-A Qadi rule table walks its rows under a combining algorithm you name, and `DenyOverrides` lets a deny row win wherever
+A Qadi rule table walks its rows under a [combining algorithm](/docs/reference/glossary/#combining-algorithm) you name, and `DenyOverrides` lets a deny row win wherever
 it sits, so the order that carries meaning in CASL carries none here
 ([Rule tables](/docs/concepts/rule-tables/)):
 
@@ -147,7 +147,7 @@ const fields = permittedFieldsOf(ability, 'update', ownArticle, options);
 const rawArticle = pick(reqBody, fields);
 ```
 
-A Qadi decision is always about the one resource you passed, so there is no "at least one article" answer to mistake for
+A Qadi [decision](/docs/reference/glossary/#decision) is always about the one resource you passed, so there is no "at least one article" answer to mistake for
 this one. The fields ride on the policy node and `project` applies them to a record, so the request body is cut down by
 the same decision that allowed it:
 
@@ -188,7 +188,7 @@ export const accepted = Effect.gen(function* () {
 
 CASL's Prisma package turns an ability into a Prisma `WhereInput` with `accessibleBy`, and the documentation says that
 when the user may access no record it returns a special empty condition that Prisma rejects unless the CASL client
-extension is added, so that denied access fails closed ([CASL 7 docs: CASL Prisma](https://casl.js.org/v7/en/package/casl-prisma/), read 2026-12-19):
+extension is added, so that denied access [fails closed](/docs/reference/glossary/#fail-closed) ([CASL 7 docs: CASL Prisma](https://casl.js.org/v7/en/package/casl-prisma/), read 2026-12-19):
 
 ```ts
 const accessiblePosts = await prisma.post.findMany({
@@ -238,7 +238,7 @@ returns a row the single-record check would have refused ([Predicates](/docs/con
 CASL's documentation builds an ability for each user, in a `defineAbilityFor(user)` function that returns the rules for
 that user ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19). Qadi has no
 such object. The subject is an argument of each call, so there is no per-user rule list to rebuild when a role changes,
-and one policy value is shared by every user. A failure is also a different thing from a refusal: a resolver that could
+and one policy value is shared by every user. A failure is also a different thing from a refusal: a [resolver](/docs/reference/glossary/#resolver) that could
 not answer is an `EvaluationError` and never a `Deny`, as [Error handling](/docs/guides/error-handling/) explains. If
 CASL's `can` and `cannot` list is the part of your code you want to move out of source,
 [Persisting policies](/docs/guides/persisting-policies/) shows a policy stored as JSON.

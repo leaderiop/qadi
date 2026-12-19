@@ -5,7 +5,7 @@ records:
   - ADR-QD-023
 ---
 
-[`allOf` and `anyOf`](/docs/concepts/policy-adt/) compose policies the way
+[`allOf` and `anyOf`](/docs/concepts/policy-adt/) compose [policies](/docs/reference/glossary/#policy) the way
 `&&` and `||` compose booleans — which means they inherit the same
 limitation. A boolean has exactly one bit
 per child: true or false. There's no way to say "this condition matched, and
@@ -27,9 +27,9 @@ export interface Rule {
 ## Applicability, not permission
 
 A row's `condition` is evaluated for **applicability**: does this row apply
-to this subject and resource, at all? Whether that's a good thing depends on
+to this [subject](/docs/reference/glossary/#subject) and resource, at all? Whether that's a good thing depends on
 the row's `effect`. Inside a `Deny` row, a condition that evaluates as
-*true* — "yes, this applies" — produces a **refusal**, not a permission. Read
+*true* — "yes, this applies" — produces a **refusal**, not a [permission](/docs/reference/glossary/#permission). Read
 `denyWhen(hasAttribute("locked", eq(literal(true))))` as "refuse when
 locked," not "check if refusing is allowed."
 
@@ -44,7 +44,7 @@ reconciled, because a rule table's own default already
 stops at the first applicable row rather than evaluating every one.
 
 Exactly one row decides under every algorithm, and that row alone supplies
-the decision's field set and obligations — never a merge across rows, the way
+the [decision](/docs/reference/glossary/#decision)'s field set and [obligations](/docs/reference/glossary/#obligation) — never a merge across rows, the way
 `allOf`/`anyOf` merge across children.
 
 <svg viewBox="0 0 660 300" width="100%" style="max-width: 660px" role="img" aria-label="Diagram: the same three-row rule table — row 1 permits owners, row 2 denies when locked, row 3 permits members — walked by three combining algorithms for a subject who is both owner and locked. FirstApplicable and PermitOverrides both land on row 1, Permit. DenyOverrides lands on row 2, Deny.">
@@ -99,7 +99,7 @@ row applying is a denial, same as an empty list. A caller who genuinely wants
 row, `permitWhen(allOf([]))`, rather than relying on an implicit fallthrough.
 
 A deny row's condition can also fail to get an answer: a relationship or a
-history that nothing can answer (no resolver wired, or one answering
+history that nothing can answer (no [resolver](/docs/reference/glossary/#resolver) wired, or one answering
 `"Unknown"`), a reference that resolved to nothing, or a value that has no order
 against the bound. A `Deny` row whose condition cannot be established
 *applies*, so it refuses where the condition's `false` would not. Under

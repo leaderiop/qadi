@@ -18,11 +18,11 @@ through `Effect.serviceOption`, error channel `never` by design — so
 `@qadi/core` itself gains zero new dependencies through this package
 existing. `@qadi/audit` is dependency-free too: it opens no connection,
 generates no key, and assumes no schema. Every capability that needs real
-storage, identity or cryptography is a caller-supplied port.
+storage, identity or cryptography is a caller-supplied [port](/docs/reference/glossary/#port).
 
 <PackageInstall pkg="@qadi/audit" />
 
-The smallest wiring is the assembled sink over one port. `AuditTrailPortTest` is the recording
+The smallest wiring is the assembled [sink](/docs/reference/glossary/#sink) over one port. `AuditTrailPortTest` is the recording
 double that stands in for your store:
 
 ```typescript

@@ -6,11 +6,11 @@ records:
   - INV-QD-004
 ---
 
-Authorization in Qadi isn't just a yes/no gate — a policy can also say *which
-fields* of an allowed record a subject may see. `hasPermission(perm, { fields:
+Authorization in Qadi isn't just a yes/no gate — a [policy](/docs/reference/glossary/#policy) can also say *which
+fields* of an allowed record a [subject](/docs/reference/glossary/#subject) may see. `hasPermission(perm, { fields:
 ["id", "title"] })` means "yes, and only these two fields." That set of
 visible fields is projected onto the record by `enforceProjected` (or, when
-the decision depends on the record itself, `enforceProjectedLoaded`), so
+the [decision](/docs/reference/glossary/#decision) depends on the record itself, `enforceProjectedLoaded`), so
 authorization becomes a projection, not just a boolean.
 
 The one rule that trips people up: **an absent field set means all fields**,
@@ -94,7 +94,7 @@ the default, narrowing visibility on every round trip with no error anywhere.
 `Intersection` keeps only what every allowing child agrees on — the default
 for `allOf`, and the least-privileged choice when two branches of a policy
 each restrict differently. `Union` merges every allowing child's fields,
-which is also the one case that forfeits short-circuiting: `evaluate` has to
+which is also the one case that forfeits [short-circuiting](/docs/reference/glossary/#short-circuiting): `evaluate` has to
 keep going after the first allowing child of an `anyOf` just to collect the
 rest of the fields, because narrowing would silently hide something a later
 child would have shown. `First` — the default for `anyOf` — takes the first

@@ -9,7 +9,7 @@ records:
 A `SecurityLabel` is `(level, compartments)` — a clearance like "Secret,
 cleared for CRYPTO and BIO" or a document's own classification. Qadi never
 constructs one: a label arrives as ordinary resolved data, through an
-attribute or a resource field, exactly like any other value a matcher
+attribute or a resource field, exactly like any other value a [matcher](/docs/reference/glossary/#matcher)
 compares.
 
 ```ts
@@ -62,7 +62,7 @@ export const labelDominates: (a: SecurityLabel, b: SecurityLabel) => boolean;
 
 `compareLabels` returns all four cases rather than a boolean, because
 "incomparable" collapsing into `false` is right for a test and wrong for an
-explanation — Qadi's answer to "why was this denied" is that the information
+[explanation](/docs/reference/glossary/#explanation) — Qadi's answer to "why was this denied" is that the information
 exists rather than has to be inferred. `labelDominates` derives the boolean
 from it, admitting only `"Equal"` and `"Dominates"`, and is reflexive: a
 label dominates itself, so acting at your own level is always permitted.
@@ -70,7 +70,7 @@ label dominates itself, so acting at your own level is always permitted.
 ## The matcher: `dominates`
 
 `dominates` is the first matcher to take a `ValueRef` instead of a plain
-value — dominance relates two *live* values (a subject's clearance, a
+value — dominance relates two *live* values (a [subject](/docs/reference/glossary/#subject)'s clearance, a
 resource's classification), which `gte`/`lt` can't express since they
 compare against a plain number. Both halves of Bell–LaPadula (a classic
 security model: no reading up, no writing down) reduce to this one

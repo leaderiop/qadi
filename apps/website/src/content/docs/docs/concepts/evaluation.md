@@ -34,10 +34,10 @@ relationship checks unreachable in practice. This library has one evaluator for 
 
 ## Short-circuit by default
 
-Children of a composite policy are evaluated sequentially, and evaluation stops
+Children of a composite [policy](/docs/reference/glossary/#policy) are evaluated sequentially, and evaluation stops
 as soon as the answer is known: `allOf` stops at its first denying child,
 `anyOf` at its first allowing one. An unevaluated branch triggers no attribute
-lookup, no relationship check — nothing. `HasAttribute` reads the subject's own
+lookup, no relationship check — nothing. `HasAttribute` reads the [subject](/docs/reference/glossary/#subject)'s own
 attributes before ever calling out to `AttributeResolver`, and even then, only
 at the node that actually needs the value.
 
@@ -55,10 +55,10 @@ be unnecessary.
 
 A broken attribute or relationship lookup is an error in `EvaluationError`,
 never a `Deny`. Reporting an outage as "not authorized" sends whoever's
-debugging it toward the permissions table instead of the backend that's
+debugging it toward the [permissions](/docs/reference/glossary/#permission) table instead of the backend that's
 actually down — so the two stay in different channels all the way through.
-This is also why an unwired resolver **denies**: `AttributeResolverNone`,
-`RelationshipResolverNever`, and the rest all answer with the fail-closed
+This is also why an unwired [resolver](/docs/reference/glossary/#resolver) **denies**: `AttributeResolverNone`,
+`RelationshipResolverNever`, and the rest all answer with the [fail-closed](/docs/reference/glossary/#fail-closed)
 default rather than throwing, so a wiring omission shows up as denials in
 testing rather than a silent grant in production.
 

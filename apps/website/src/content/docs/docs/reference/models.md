@@ -6,23 +6,23 @@ description: Which access control models Qadi ships today, which require only a 
 Qadi's design has been checked against a broad survey of published access
 control models, not just RBAC/ABAC/ReBAC. Every model below falls into one of
 three buckets: expressible today and tested, expressible today with a
-resolver you write yourself, or excluded because it's enforced by a
+[resolver](/docs/reference/glossary/#resolver) you write yourself, or excluded because it's enforced by a
 mechanism Qadi is not.
 
 ## Shipped
 
-Expressible with the current policy ADT and services, and covered by tests.
+Expressible with the current [policy](/docs/reference/glossary/#policy) ADT and [services](/docs/reference/glossary/#service), and covered by tests.
 
-- Role-based access control (RBAC₀, RBAC₁) — `hasRole`, `anyOfRoles`, the role DAG
+- Role-based access control (RBAC₀, RBAC₁) — `hasRole`, `anyOfRoles`, the [role](/docs/reference/glossary/#role) DAG
 - Attribute-based access control (ABAC) — `hasAttribute`, `hasResourceAttribute`
 - Relationship-based access control (ReBAC) — `hasRelationship`
-- Capability / permission tokens — `hasPermission`
-- Identity-based access control (IBAC) — the `subjectId()` value reference
+- Capability / [permission](/docs/reference/glossary/#permission) tokens — `hasPermission`
+- Identity-based access control (IBAC) — the `subjectId()` [value reference](/docs/reference/glossary/#value-reference)
 - Content-dependent access control — `hasResourceAttribute`
 - Field-level authorization — `fields` and `fieldStrategy`
-- Ordered rule tables (RuBAC) — `rules`, `permitWhen`, `denyWhen`
+- Ordered [rule tables](/docs/reference/glossary/#rule-table) (RuBAC) — `rules`, `permitWhen`, `denyWhen`
 - Separation of duty, dynamic
-- Purpose enforcement with obligations
+- Purpose enforcement with [obligations](/docs/reference/glossary/#obligation)
 - Task-based access control (TBAC)
 - Bell–LaPadula
 - Biba, strict and low-water-mark
@@ -62,7 +62,7 @@ Expressible today with a resolver implementation you write — no change to
 - Label-based access control (comparison only) — via `AttributeResolver`
 
 Two limits apply across this whole group: a resolver only ever sees the
-subject id, relation, resource id, and traversal depth — never another field
+[subject](/docs/reference/glossary/#subject) id, relation, resource id, and traversal depth — never another field
 of the resource — and only `eq`/`neq` accept a live value reference, so a
 comparison between two resolved values (a clearance against a resource's own
 level, an expiry against the current time) has to be derived inside the

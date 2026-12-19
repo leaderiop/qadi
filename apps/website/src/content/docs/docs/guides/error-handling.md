@@ -3,14 +3,14 @@ title: Error handling
 description: A denial is the policy's answer and a failure is a check that could not be made. How to tell them apart, handle each, and map them to HTTP statuses without turning an outage into a deny.
 ---
 
-An authorization call can end three ways: the policy allows, the policy refuses, or the check could not be made at
+An authorization call can end three ways: the [policy](/docs/reference/glossary/#policy) allows, the policy refuses, or the check could not be made at
 all. The first two are answers. The third is not, and treating it as a refusal is the mistake this guide exists to
-prevent: an attribute store that is down would lock every user out, silently, and look like a policy decision in your
+prevent: an attribute store that is down would lock every user out, silently, and look like a policy [decision](/docs/reference/glossary/#decision) in your
 logs.
 
 ## A denial is not a failure
 
-A refusal from the policy is an `AccessDenied`. A check that could not be made is an `EvaluationError`: a resolver or
+A refusal from the policy is an `AccessDenied`. A check that could not be made is an `EvaluationError`: a [resolver](/docs/reference/glossary/#resolver) or
 history store that failed, a resource the policy needed and did not get, or a policy tree past the depth bound.
 Enforcing calls (`assert`, `enforce`, `enforceLoaded`, `filter`) put both in the error channel as one
 `EnforcementError`, so you tell them apart by tag. Reporting calls (`decide`, `check`) carry a refusal in the answer
@@ -65,7 +65,7 @@ answer fails the evaluation instead of returning "not permitted".
 
 An `AccessDenied` holds the whole `trace`: every node the evaluation visited, the attribute values it read and the
 sentence for each refusal. That belongs in a log or a test failure and not in a response body. `toAccessDeniedPublic`
-returns the `AccessDeniedPublic` projection that keeps `subjectId`, `policyTag` and `reason` and drops the trace:
+returns the `AccessDeniedPublic` [projection](/docs/reference/glossary/#projection) that keeps `subjectId`, `policyTag` and `reason` and drops the [trace](/docs/reference/glossary/#trace):
 
 ```typescript
 import * as Effect from "effect/Effect";

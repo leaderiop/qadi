@@ -27,12 +27,12 @@ export const GLOSSARY_TERMS = Object.freeze([
   { anchor: "permission-key", forms: ["[Pp]ermission keys?"] },
   { anchor: "role", forms: ["(?<!client )(?<!server )[Rr]oles?"] },
   { anchor: "flattening", forms: ["[Ff]lattening", "[Ff]latten(?:s|ed)? (?:a |the )?roles?"] },
-  { anchor: "policy", forms: ["[Pp]olic(?:y|ies)"] },
+  { anchor: "policy", forms: ["(?<!Open )[Pp]olic(?:y|ies)(?! Agent)"] },
   { anchor: "combinator", forms: ["(?<!layer )[Cc]ombinators?"] },
   { anchor: "matcher", forms: ["[Mm]atchers?"] },
   { anchor: "value-reference", forms: ["[Vv]alue references?"] },
-  { anchor: "decision", forms: ["(?<!The )[Dd]ecisions?(?! is that\\b)"] },
-  { anchor: "trace", forms: ["[Tt]races?"] },
+  { anchor: "decision", forms: ["(?<!The )(?<!was a )(?<!not a )[Dd]ecisions?(?! is that\\b)"] },
+  { anchor: "trace", forms: ["(?<!evaluation, )[Tt]races?"] },
   { anchor: "short-circuiting", forms: ["[Ss]hort-circuit(?:ing|s|ed)?"] },
   { anchor: "rule-table", forms: ["[Rr]ule tables?"] },
   { anchor: "rule-effect", forms: ["[Rr]ule effects?"] },
@@ -50,9 +50,9 @@ export const GLOSSARY_TERMS = Object.freeze([
   { anchor: "rebac", forms: ["ReBAC"] },
   { anchor: "field-visibility", forms: ["[Ff]ield visibility"] },
   { anchor: "field-strategy", forms: ["[Ff]ield strateg(?:y|ies)"] },
-  { anchor: "projection", forms: ["[Ff]ield projections?", "[Pp]rojection that keeps"] },
-  { anchor: "service", forms: ["[Ss]ervices(?! screen)", "[Ee]ffect services?"] },
-  { anchor: "layer", forms: ["(?<!performance )(?<!state-management )[Ll]ayers?"] },
+  { anchor: "projection", forms: ["[Ff]ield projections?", "[Pp]rojection(?= that keeps)"] },
+  { anchor: "service", forms: ["(?<!that )[Ss]ervices(?! screen)", "[Ee]ffect services?"] },
+  { anchor: "layer", forms: ["(?<!performance )(?<!state-management )(?<!is a )[Ll]ayers?"] },
   { anchor: "current-subject", forms: ["[Cc]urrent subject"] },
   { anchor: "subject-set", forms: ["[Ss]ubject sets?"] },
   { anchor: "review-query", forms: ["[Rr]eview quer(?:y|ies)"] },
@@ -116,7 +116,7 @@ export const proseEvents = (html) => {
     const [, close, rawName, attrText, selfClose, text] = m;
     if (rawName === undefined) {
       if (!inside || text === undefined) continue;
-      const unescaped = unescapeText(text);
+      const unescaped = unescapeText(text).replace(/\s+/g, " ");
       if (link !== undefined) link.text += unescaped;
       else if (skipped === 0) events.push({ kind: "text", text: unescaped });
       continue;
@@ -196,7 +196,7 @@ export const glossaryEntries = (glossaryHtml) => {
 
 const compile = (term) => ({
   ...term,
-  re: new RegExp(`(?<![\\w-])(?:${term.forms.join("|")})(?![\\w-])`),
+  re: new RegExp(`(?<![\\w.-])(?:${term.forms.join("|")})(?![\\w-]|\\.\\w)`),
 });
 
 /**
@@ -301,6 +301,7 @@ export const GLOSSARY_FIRST_USE_SELF_CHECK = Object.freeze([
   planted("a term in a list item and a table cell", 2, [
     [X, doc("<ul><li>a permission key</li></ul>" + "<table><tr><td>a role</td></tr></table>")],
   ]),
+  planted("a two-word term broken across a line", 1, [[X, doc("<p>A permission\nkey names it.</p>")]]),
   planted("a form that is a longer word", 0, [[X, doc("<p>Rolex and permission keyboard.</p>")]]),
   planted("a capitalised form", 1, [[X, doc(`<p>${PERMISSION_KEY} and Roles.</p>`)]]),
   planted("a lower-case form of a capitalised-only term", 0, [

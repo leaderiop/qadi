@@ -8,13 +8,13 @@ import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/http` wires [`@qadi/core`](/docs/packages/core/) into Effect v4's two
 HTTP surfaces: the declarative `HttpApi`/`HttpApiEndpoint`/`HttpApiMiddleware`
-layer, and bare `HttpRouter`. Both adapters are thin wrappers over `@qadi/core`'s
+[layer](/docs/reference/glossary/#layer), and bare `HttpRouter`. Both adapters are thin wrappers over `@qadi/core`'s
 `guard` primitive — one enforcement path underneath two frameworks, never a
 second implementation.
 
 <PackageInstall pkg="@qadi/http" />
 
-The smallest use is an `HttpApi` whose one endpoint declares its permission, with `guardApi` building the enforcement:
+The smallest use is an `HttpApi` whose one endpoint declares its [permission](/docs/reference/glossary/#permission), with `guardApi` building the enforcement:
 
 ```typescript
 import * as HttpApi from "effect/http-api/HttpApi";
@@ -89,8 +89,8 @@ HttpApiEndpoint.get("read", "/documents").pipe((endpoint) =>
 `requiresPermission` throws if the endpoint already carries a
 `RequiredPermission` — never a silent overwrite (which could replace a
 requirement with a weaker one) and never automatic `allOf` composition (which
-would make the combinator's meaning depend on how many times it was called). A
-second permission on one endpoint is written as one `allOf([...])` policy.
+would make the [combinator](/docs/reference/glossary/#combinator)'s meaning depend on how many times it was called). A
+second permission on one endpoint is written as one `allOf([...])` [policy](/docs/reference/glossary/#policy).
 
 One `RequirePermission` middleware handles every annotated endpoint. `guardApi(Api)`
 reads each endpoint's declaration once, when it is built, and the middleware looks
@@ -163,7 +163,7 @@ const WriteRoute = addGuardedRoute(
 ## Building your own surface
 
 `authorizeRequest` is the one step every surface here goes through: it extracts
-the subject, loads the resource (none by default), guards it and logs a denial or
+the [subject](/docs/reference/glossary/#subject), loads the resource (none by default), guards it and logs a denial or
 an extraction failure once. A surface this package does not ship keeps only its
 own answer. It registers nothing: a surface that should appear in `/__permissions`
 registers with `PermissionRegistry.register` when its layer is built.
@@ -197,7 +197,7 @@ export interface SubjectExtractorShape {
 `extract` can fail, and a failure maps to 502, never 403 — a broken credential
 store is an outage, not a decision about the caller. A request carrying no
 credential at all is a different case and stays a success, resolving to
-`anonymous`, which holds no roles or permissions and so denies under any real
+`anonymous`, which holds no [roles](/docs/reference/glossary/#role) or permissions and so denies under any real
 policy. `subjectExtractorBearer` is the supplied `Authorization: Bearer …`
 implementation, matching the scheme case-insensitively per RFC 7235 §2.1.
 
@@ -245,7 +245,7 @@ The 403/502 split is the library's central rule carried to the wire: a broken
 attribute store must never be reported as "not permitted." The bare-route
 `toResponse` answers an empty body for every enforcement error. A route guarded by
 `RequirePermission` answers a redacted body that always carries `_tag` — and for a
-denial, only `subjectId`, `policyTag` and `reason`. Never the trace: it names every
+denial, only `subjectId`, `policyTag` and `reason`. Never the [trace](/docs/reference/glossary/#trace): it names every
 node and why it refused, and that detail is not for the caller.
 
 ## The permission registry
@@ -269,7 +269,7 @@ when the `guardApi(Api)` that provides its middleware is built, a bare
 `HttpRouter` route when `addGuardedRoute` adds it instead of a plain
 `HttpRouter.add`. A custom surface built on `authorizeRequest` registers with
 `PermissionRegistry.register`. It records the **permission**, not the policy, and
-does not participate in any decision — two endpoints reporting the same
+does not participate in any [decision](/docs/reference/glossary/#decision) — two endpoints reporting the same
 permission may enforce entirely unrelated rules, and it cannot answer what is
 *un*guarded at all.
 
@@ -355,7 +355,7 @@ export const grant = remediesRoute(verifier, mayVerify, { prefix: "/devtools" })
 route only when `allowInProduction` names `"remedies"` as well. The `cors` option's preflight answers the route's
 path like the others.
 
-The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a sink's redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
+The remedies permission does not hide the policy: every record a read viewer receives carries its policy (a [sink](/docs/reference/glossary/#sink)'s redaction never touches the policy body), and Why not's branches and the Simulator read it. To keep a policy's structure from a viewer, do not grant them the read permission.
 
 ### The who-can route
 
@@ -399,7 +399,7 @@ export const grant = whoCanRoute(explorer, mayAskWhoCan, { prefix: "/devtools" }
 exactly as the who-can route does: `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a
 permitted subject, the guard's `403` to everyone else, whatever query it is sent. Why-not says how a denied question could
 be allowed, which shows what a policy requires, so an agent served by `qadi mcp` (`@qadi/cli`) gets the why-not section of an
-explanation only behind this grant. The route is the grant and nothing more: the explanation is computed by the caller over
+[explanation](/docs/reference/glossary/#explanation) only behind this grant. The route is the grant and nothing more: the explanation is computed by the caller over
 the records it already reads, and no route takes a subject, a policy or a resource.
 
 `devtoolsRoutes` mounts it only when given the `whyNot` option, `{ permission, policy? }`, and the policy defaults to

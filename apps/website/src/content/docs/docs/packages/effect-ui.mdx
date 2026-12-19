@@ -4,8 +4,8 @@ description: The Effect UI binding for @qadi/core — decisions asked as queries
 ---
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
-`@qadi/effect-ui` binds Qadi to Effect UI (`effect/ui`). A decision is a query:
-it is keyed by a policy reference and the subject's key, answered by one layer,
+`@qadi/effect-ui` binds Qadi to Effect UI (`effect/ui`). A [decision](/docs/reference/glossary/#decision) is a query:
+it is keyed by a [policy](/docs/reference/glossary/#policy) reference and the [subject](/docs/reference/glossary/#subject)'s key, answered by one [layer](/docs/reference/glossary/#layer),
 shared by every component that asks the same question, and read through
 `@qadi/core`'s `outcomeOf`, so a decision being re-checked is never shown as a
 decision. **A decisions allow is presentation, never enforcement.** It decides
@@ -190,7 +190,7 @@ resource. Ask through the constructors, or place `Can` and `Cannot`.
 
 A view never reads a decision result's fields. It reads it through the readers,
 each pure and each taking the subject state last (`h.reads.qadiAsking`), because a
-hydrated seed counts as its verdict only for the subject key it was decided for.
+[hydrated](/docs/reference/glossary/#hydration) seed counts as its verdict only for the subject key it was decided for.
 A decision being re-checked, a first ask and an unknown subject all read as pending.
 
 `gate(result, arms, subject)` renders the arm a result selects. Only `allowed` is
@@ -201,7 +201,7 @@ required, and an omitted arm renders nothing:
 | a first ask, a re-check | `pending` |
 | a failed evaluation | `failed`, else `denied` |
 | a denial | `denied` |
-| an allow carrying a binding obligation | `obligated`, else `denied`, never a plain allow |
+| an allow carrying a binding [obligation](/docs/reference/glossary/#obligation) | `obligated`, else `denied`, never a plain allow |
 | any other allow | `allowed` |
 
 `isAllowed(result, subject)` is true only for an allow with nothing binding left.
@@ -345,7 +345,7 @@ export const developmentLayer = decisionLayer(catalog, {
 });
 ```
 
-**`disclose` is development-only.** It puts the decision's trace, the rules that
+**`disclose` is development-only.** It puts the decision's [trace](/docs/reference/glossary/#trace), the rules that
 were evaluated and what they read, into the page state a browser receives. Leave
 it off in production; the client role ignores it.
 
@@ -481,7 +481,7 @@ and enforces every action with `@qadi/http`.
 The dock's Sandbox tab (the [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/)) decides a page's guards as another subject without touching the
 page's own state, and for an Effect UI page it does so through a seam on the decision layer. Built with `decisionLayer(catalog, { gates })` in the client
 role, the layer registers a seam that can hold an override. While one is set, every `Can`, `Cannot` and `decision` entry is decided in the override's own
-services under a subject key minted for that activation, never through your `evaluate`, your decisions route or `SetSubject`. A hydration seed of the real
+[services](/docs/reference/glossary/#service) under a subject key minted for that activation, never through your `evaluate`, your decisions route or `SetSubject`. A hydration seed of the real
 subject is never read for it and the hydration counters do not move. The override ends when it is left, when the page's own subject changes and when
 the layer's scope closes.
 
@@ -503,7 +503,7 @@ const gates = makeGateRegistry();
 export const seam = sandboxSeamOf(gates);
 ```
 
-An Effect UI page that holds its subject as a key only (as the newsroom does) is refused `Yourself` (`KeyOnly`): start it as a declared role, a typed or a pinned subject. A page whose shared subject value carries the full subject can start as itself.
+An Effect UI page that holds its subject as a key only (as the newsroom does) is refused `Yourself` (`KeyOnly`): start it as a declared [role](/docs/reference/glossary/#role), a typed or a pinned subject. A page whose shared subject value carries the full subject can start as itself.
 The sandbox's key is made with Web Crypto, which a browser offers only in a secure context (`https` or `localhost`): a development page opened on a LAN address over plain `http` is refused with `KeyNotMinted`.
 `@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`, read only by its Effect UI wrapper.
 

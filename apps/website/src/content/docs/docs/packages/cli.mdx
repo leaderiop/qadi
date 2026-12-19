@@ -4,7 +4,7 @@ description: The qadi command — read a Qadi server's decisions from a terminal
 ---
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
-The `qadi` command reads a Qadi server's decisions from a terminal, a local devtools dock or an
+The `qadi` command reads a Qadi server's [decisions](/docs/reference/glossary/#decision) from a terminal, a local devtools dock or an
 agent. It reads what a server built with `devtoolsServer` (from
 [`@qadi/devtools/server`](/docs/packages/devtools/)) serves on its devtools routes, under the
 same guards the browser dock meets.
@@ -28,7 +28,7 @@ each time; adding it as a development dependency pins a version for a project, a
 
 ## Requirements
 
-- **Node `>=22.19.0`**, the floor `@effect/platform-node` sets for the bin's server layers.
+- **Node `>=22.19.0`**, the floor `@effect/platform-node` sets for the bin's server [layers](/docs/reference/glossary/#layer).
 - It depends on `effect` rather than peering it, so running it needs no host to supply one,
   and the CLI shares no Effect instance with your app.
 - A CLI of a release reads a server of the same release. The wire is decoded strictly, so a body
@@ -97,7 +97,7 @@ Every command ends with one of these, so a script can branch on the outcome:
 | 130 | Interrupted (Ctrl-C). |
 
 A server that could not answer now (exit 4) is never reported as a refusal (exit 3), and an
-outage is never read as a missing permission. `qadi mcp` exits 3, 4 or 5 only with
+outage is never read as a missing [permission](/docs/reference/glossary/#permission). `qadi mcp` exits 3, 4 or 5 only with
 `--dev-writes`, which reads the server once at startup; without it the server is first asked at
 a tool call, and the tool answers the failure instead.
 
@@ -128,11 +128,11 @@ exit code 130.
 | `--backlog <n>` | How many held records to print first. `0` prints none and no backlog sentence. |
 | `--verdict allow\|deny\|error` | Show only records with that verdict. |
 | `--environment <label>` | Show only records the server stamped with that environment, exactly as it is spelled. |
-| `--text <s>` | Show only records whose subject, action, resource, ids or environment contain `s`. |
-| `--json` | Write each record as one line of JSON (the stored-record envelope the server's sink writes), with no colour, no cap and no escaping beyond JSON's own. |
+| `--text <s>` | Show only records whose [subject](/docs/reference/glossary/#subject), action, resource, ids or environment contain `s`. |
+| `--json` | Write each record as one line of JSON (the stored-record envelope the server's [sink](/docs/reference/glossary/#sink) writes), with no colour, no cap and no escaping beyond JSON's own. |
 | `--header` | An extra request header, as `Name: value`. Never a credential: those come from the environment. |
 
-The filters are the dock's own. In the default mode they hide an entry, so an obligation outcome
+The filters are the dock's own. In the default mode they hide an entry, so an [obligation](/docs/reference/glossary/#obligation) outcome
 pairs with its decision before it is judged; with `--json` each record is judged on its own,
 because a line is one record.
 
@@ -158,14 +158,14 @@ qadi explain https://api.example.com/__qadi ev_7c1d2e9a40f84b1c
 token may read, reads the records the server still holds, and explains the one with that id.
 Nothing is evaluated on the server.
 
-Standard output is the explanation, in sections separated by one blank line:
+Standard output is the [explanation](/docs/reference/glossary/#explanation), in sections separated by one blank line:
 
 - the decision line (the same line `tail` prints) and a dim line of its ids (evaluation, trace,
   span, and what the server's redaction erased);
-- `Explanation`: the policy's requirements as a tree, a glyph and a word on each node: `✓ ALLOW`,
+- `Explanation`: the [policy](/docs/reference/glossary/#policy)'s requirements as a tree, a glyph and a word on each node: `✓ ALLOW`,
   `✕ DENY`, `! DENY` when the answer could not be established, `○ NOT REACHED`. A failed
   evaluation prints `! ERROR` and says a failure is not a denial;
-- `Trace`: the evaluation and each port call it made, in four columns (`step`, `starts`, `takes`,
+- `Trace`: the evaluation and each [port](/docs/reference/glossary/#port) call it made, in four columns (`step`, `starts`, `takes`,
   `outcome`), or the dock's sentence for why the calls are not held;
 - `Why not`, for a denial only: the branches that could have allowed, closest first, and the
   requirements blocking them;
@@ -183,8 +183,8 @@ remedies, on either stream, and runs no verification; a 5xx, a 408 or a 429 ther
 that could not answer now, and ends the run with exit code 4.
 
 **Remedies are verified by re-evaluation.** With the grant, each remedy is run on the whole policy
-in this process, over fixtures, and never reaches your resolvers. If the replay of the record does
-not reproduce its decision (a record does not carry roles, relationships or attributes), the
+in this process, over fixtures, and never reaches your [resolvers](/docs/reference/glossary/#resolver). If the replay of the record does
+not reproduce its decision (a record does not carry [roles](/docs/reference/glossary/#role), relationships or attributes), the
 section says so and lists which fields were not seeded, rather than measure a remedy against a run
 that disagrees.
 
@@ -235,7 +235,7 @@ script from another origin. Opening the link loads the dock at once, so there is
 Its title is `Qadi devtools`, or `Qadi devtools · 2 upstreams` with more than one, and with two or
 more the status strip reads `2 upstreams · grants from upstream 1 of 2`. Because the page is a
 production build, it has no sandbox (the Sandbox tab is one sentence and no control), no port-fault
-control, no page pause, and no trace chip or cause column.
+control, no page pause, and no [trace](/docs/reference/glossary/#trace) chip or cause column.
 
 **The proxy** reaches a server only through `GET /u/<index>/<route>`, where `<route>` is one of the
 seven devtools routes spelled exactly as the server mounts it and `<index>` is the upstream's place,

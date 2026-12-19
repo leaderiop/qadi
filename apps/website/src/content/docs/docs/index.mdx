@@ -10,7 +10,7 @@ import { readFacts, workspaceRoot } from "../../../../../../scripts/lib/website-
 
 export const facts = readFacts(workspaceRoot(process.cwd()));
 
-Qadi is an authorization library for TypeScript. By the end of this page you will have run one policy
+Qadi is an authorization library for TypeScript. By the end of this page you will have run one [policy](/docs/reference/glossary/#policy)
 against two people: an editor it allows and an anonymous visitor it denies.
 
 ## Requirements
@@ -137,13 +137,13 @@ anonymous: Deny
 
 ## What just happened
 
-A policy is a plain value. `canReadTitle` says who may read a document's title: someone with the `editor` role
-who also holds the `doc` `read` permission, and then only the `id` and `title` fields. Nothing runs when you build it.
+A policy is a plain value. `canReadTitle` says who may read a document's title: someone with the `editor` [role](/docs/reference/glossary/#role)
+who also holds the `doc` `read` [permission](/docs/reference/glossary/#permission), and then only the `id` and `title` fields. Nothing runs when you build it.
 
-Deciding is where the work happens. The editor holds the role and the permission, so the decision is an `Allow`. The
+Deciding is where the work happens. The editor holds the role and the permission, so the [decision](/docs/reference/glossary/#decision) is an `Allow`. The
 anonymous visitor holds neither, so it is a `Deny`. A denial is an ordinary answer you read, not an error you catch.
 
-The Effect tab hands the subject (who is asking) to the decision as a layer, as it would for any dependency in an
+The Effect tab hands the [subject](/docs/reference/glossary/#subject) (who is asking) to the decision as a [layer](/docs/reference/glossary/#layer), as it would for any dependency in an
 Effect program. The Promise tab passes the subject as an argument and awaits the answer. Both ask the same
 evaluator, so both print the same two lines.
 

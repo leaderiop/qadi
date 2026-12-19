@@ -5,13 +5,13 @@ description: Tokens, the policy ADT, matchers, the evaluator, and every enforcem
 import PackageInstall from "../../../../../components/PackageInstall.astro";
 
 `@qadi/core` is Qadi itself: everything else in this documentation — `@qadi/react`,
-`@qadi/http`, `@qadi/audit`, the predicate compilers — is a layer built on top
+`@qadi/http`, `@qadi/audit`, the [predicate](/docs/reference/glossary/#predicate) compilers — is a layer built on top
 of what this package exports, and nothing in those packages re-implements
 evaluation or enforcement.
 
 <PackageInstall pkg="@qadi/core" />
 
-The smallest use is one call: build a subject, ask whether a policy allows it.
+The smallest use is one call: build a [subject](/docs/reference/glossary/#subject), ask whether a [policy](/docs/reference/glossary/#policy) allows it.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -29,11 +29,11 @@ Inside it:
 - **Tokens** — `Permission`, `Role`, `AuthSubject`, the identity brands
   (`SubjectId`, `ResourceId`).
 - **The policy ADT** — `Policy`, the schema-derived recursive union every rule
-  is built from, and the matcher language (`Matcher`, `ValueRef`) that its
+  is built from, and the [matcher](/docs/reference/glossary/#matcher) language (`Matcher`, `ValueRef`) that its
   leaves compare against.
 - **The evaluator** — `evaluate`, which turns a `Policy` plus a subject,
   resource and action into a `Decision` carrying a full `Trace`.
-- **Enforcement** — every call that acts on a decision: `decide`, `check`,
+- **Enforcement** — every call that acts on a [decision](/docs/reference/glossary/#decision): `decide`, `check`,
   `assert`, `enforce`, `enforceProjected`, `enforceLoaded`,
   `enforceProjectedLoaded`, `filter`, `filterProjected`, `guard`, and their
   streamed siblings.
@@ -48,12 +48,12 @@ are the vocabulary the whole library, and this documentation, is written in.
 
 What *is* specific to `@qadi/core`, and covered in this section:
 
-- [Wiring Services & Resolvers](/docs/packages/core/services/) — the port
+- [Wiring Services & Resolvers](/docs/packages/core/services/) — the [port](/docs/reference/glossary/#port)
   architecture the evaluator depends on: `AttributeResolver`,
   `RelationshipResolver`, `DecisionHistory`, `EvaluationId`, `CurrentSubject`,
   and the optional `DecisionCache`/`DecisionSink`.
-- [Advanced Policy Features](/docs/packages/core/advanced/) — obligations,
-  rule tables, security labels, subject-set (reverse) queries, explanation,
+- [Advanced Policy Features](/docs/packages/core/advanced/) — [obligations](/docs/reference/glossary/#obligation),
+  [rule tables](/docs/reference/glossary/#rule-table), security labels, subject-set (reverse) queries, [explanation](/docs/reference/glossary/#explanation),
   and the decision cache.
 
 For the exhaustive, generated list of every export this package ships, see

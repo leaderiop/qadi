@@ -4,10 +4,10 @@ description: hasAction reads the verb of the current call; hasActed/hasNotActed 
 ---
 
 Two different questions get confused because they share a word. A
-**permission** is a grant the subject holds — `doc:write` means *may write*.
+**[permission](/docs/reference/glossary/#permission)** is a grant the [subject](/docs/reference/glossary/#subject) holds — `doc:write` means *may write*.
 An **action** is a property of the call happening right now — an action of
 `"write"` means *is writing*. `hasAction` asks the second question, never the
-first, and a policy that needs both writes both.
+first, and a [policy](/docs/reference/glossary/#policy) that needs both writes both.
 
 A third question is different again: not what's happening now, but what
 already happened. `hasActed`/`hasNotActed` ask that, by reading a
@@ -51,7 +51,7 @@ export const hasActed: (event: string, options?: HistoryOptions) => Policy;
 export const hasNotActed: (event: string, options?: HistoryOptions) => Policy;
 ```
 
-Both read through one port, `DecisionHistory.hasActed`, which answers a
+Both read through one [port](/docs/reference/glossary/#port), `DecisionHistory.hasActed`, which answers a
 `(subjectId, event, resourceId?)` query with **three** values, not two:
 
 <svg viewBox="0 0 520 260" width="100%" style="max-width: 520px" role="img" aria-label="Diagram: a grid showing how hasActed and hasNotActed each resolve against the three answers a DecisionHistory port can give. Acted: hasActed allows, hasNotActed denies. NotActed: hasActed denies, hasNotActed allows. Unknown, marked with a gold border: both hasActed and hasNotActed deny — the reason the port needs a third value instead of a boolean.">
@@ -81,7 +81,7 @@ That third value is why `hasNotActed` is its own variant rather than
 `not(hasActed(e))`. Under `"Unknown"`, `hasActed(e)`, `hasNotActed(e)` and
 `not(hasActed(e))` all refuse: `not` keeps a refusal that could not be
 established as a refusal, so an unwired port grants under none of them.
-`hasNotActed` is still required, because its trace and its reason name the
+`hasNotActed` is still required, because its [trace](/docs/reference/glossary/#trace) and its reason name the
 negative question ("has not done e"). The negated form says something else once
 a store answers, and its refusal names no question at all. That makes it a
 distinct policy variant and not a derived one, and the schema holds it where a
@@ -113,12 +113,12 @@ unanswered.
 
 A store that **is** wired but unreachable fails with
 `DecisionHistoryUnavailable` rather than answering `"Unknown"` — an outage is
-a failure, never a denial, the same split every resolver in this library
+a failure, never a denial, the same split every [resolver](/docs/reference/glossary/#resolver) in this library
 draws between absent information and a broken lookup.
 
 For the full requirement set — `MissingResourceId` on a resource-scoped query
 with no resource id, the observability span attribute, and the closed-world
-semantics of the in-memory test layer — see
+semantics of the in-memory test [layer](/docs/reference/glossary/#layer) — see
 [10 — The Action Dimension](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/10-actions.md)
 and
 [12 — Decision History](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/12-history.md).

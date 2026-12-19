@@ -5,7 +5,7 @@ records:
   - ADR-QD-058
 ---
 
-`hasSignature` answers one narrow question: *does this subject already have
+`hasSignature` answers one narrow question: *does this [subject](/docs/reference/glossary/#subject) already have
 a signature on file matching this meaning?* It is a `Policy` leaf like any
 other — schema-derived, JSON-round-trippable, explainable — backed by its
 own required service, `SignatureHistory`. This page is about that check.
@@ -55,12 +55,12 @@ meaning of `scope: "Any"` is not: for `hasSignature` it reads only the
 signatures on file subject-wide (recorded for no resource), whereas for
 `hasActed` it means any resource. The evaluator passes the
 `meaning` and `signerRole` a `HasSignature` node requires as context, so the
-port's span says what was asked, locally or when served; a store answers with
+[port](/docs/reference/glossary/#port)'s span says what was asked, locally or when served; a store answers with
 every signature on file whatever they say, and the evaluator does the matching. Its default,
 `SignatureHistoryNone`, answers with an empty list — no signatures on file, so
 `hasSignature` denies. Unlike `DecisionHistory`'s `ActedResult`, there's no
 third "unknown" value here, and `not(hasSignature(...))` grants on the empty
-list, as `not` of any denying leaf does. Wire the port wherever a policy
+list, as `not` of any denying leaf does. Wire the port wherever a [policy](/docs/reference/glossary/#policy)
 negates a signature requirement.
 
 The devtools simulator does not use that default for a signature request its
@@ -114,7 +114,7 @@ const program = doPublish.pipe(
 ## Decomposable, unlike `hasCustom`
 
 `hasSignature` and [`hasCustom`](/docs/concepts/custom-predicates/) are both
-escape-hatch-shaped — each depends on a service outside the closed matcher
+escape-hatch-shaped — each depends on a service outside the closed [matcher](/docs/reference/glossary/#matcher)
 vocabulary — but they land in different places:
 
 | | `hasCustom` | `hasSignature` |
@@ -123,7 +123,7 @@ vocabulary — but they land in different places:
 | `explain()` | names the check, can't see inside it | fully decomposes it, scope-aware |
 | `toPredicate` | refused — opaque, external logic | refused — external port, same shape as `hasRelationship`'s refusal, not `hasCustom`'s |
 
-Both end up outside the translatable subset `@qadi/predicate-sql`/
+Both end up outside the [translatable subset](/docs/reference/glossary/#translatable-subset) `@qadi/predicate-sql`/
 `@qadi/predicate-prisma` compile, but for different reasons: `hasCustom` is
 opaque by design, while `hasSignature`'s fields are public — it's refused
 because a signature lookup is keyed by subject/resource through an external
@@ -134,7 +134,7 @@ port and can't fold into a resource-independent expression, the same reason
 member — the ninth service overall, after the two optional ones,
 `DecisionCache` and `DecisionSink`. A wired-but-unreachable store fails with
 `SignatureHistoryUnavailable` rather than answering with an empty list —
-failure, not denial, same as every other resolver in this library.
+failure, not denial, same as every other [resolver](/docs/reference/glossary/#resolver) in this library.
 
 The full requirement set is in the design records below.
 For capture — how a `Signature` actually gets produced, and

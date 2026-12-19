@@ -3,14 +3,14 @@ title: Multi-tenancy
 description: Keep one tenant's data out of another's with one policy over a tenant attribute, pushed into the query as a row filter, with a decision cache that never shares an answer between tenants.
 ---
 
-In a multi-tenant service the question is always the same: may this subject touch this row, given that the row belongs
+In a multi-tenant service the question is always the same: may this [subject](/docs/reference/glossary/#subject) touch this row, given that the row belongs
 to a tenant? Qadi has no tenant concept, and needs none. The tenant is an attribute of the subject and an attribute of
 the resource, and "same tenant" is one comparison between them.
 
 ## The tenant is an attribute
 
-A subject carries `tenantId` in its attributes. A resource carries its own `tenant_id`. The policy compares the two with
-`eq(subject("tenantId"))`, where the matcher reads the subject's attribute on the other side:
+A subject carries `tenantId` in its attributes. A resource carries its own `tenant_id`. The [policy](/docs/reference/glossary/#policy) compares the two with
+`eq(subject("tenantId"))`, where the [matcher](/docs/reference/glossary/#matcher) reads the subject's attribute on the other side:
 
 ```typescript
 import { allOf, eq, hasResourceAttribute, hasRole, subject } from "@qadi/core";
@@ -94,7 +94,7 @@ key cannot see.
 ## Hierarchies are wiring you write
 
 Qadi does not know that one tenant contains another. A parent organization that may see its children's rows is a
-decision about your data, so say it where you build the policy: put the tenant ids the subject may see in a list and
+[decision](/docs/reference/glossary/#decision) about your data, so say it where you build the policy: put the tenant ids the subject may see in a list and
 compare against it. The policy stays a plain value, and `toPredicate` still compiles it:
 
 ```typescript

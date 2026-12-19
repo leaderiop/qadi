@@ -10,9 +10,9 @@ records:
 ---
 
 `evaluate` always does the same thing: it walks a `Policy` and returns a
-`Decision`. What happens *around* that call is opt-in. Two services sit next
+`Decision`. What happens *around* that call is opt-in. Two [services](/docs/reference/glossary/#service) sit next
 to the evaluator, both absent unless an application wires them, and neither
-can change what the decision was — one can only make the same question
+can change what the [decision](/docs/reference/glossary/#decision) was — one can only make the same question
 cheaper to ask twice, and the other can only watch.
 
 <svg viewBox="0 0 680 260" width="100%" style="max-width: 680px" role="img" aria-label="Diagram: evaluate checks the optional DecisionCache for this exact question. On a hit it skips recomputing the trace; on a miss it computes and stores one. Either way, the resulting Decision is handed to the optional DecisionSink, which fans out to a ring buffer, a forwarder, or an SSE feed. Nothing flows back from the sink into the decision.">
@@ -52,13 +52,13 @@ cheaper to ask twice, and the other can only watch.
 Absent by default: `evaluate` reads it through `Effect.serviceOption`, so it
 adds nothing to `EvaluationServices`, and an application that never provides
 one behaves exactly as if this didn't exist.
-When it *is* wired, the key is the **whole subject** — not just the subject's
-id — plus the policy, resource, and action. That's a security boundary, not
+When it *is* wired, the key is the **whole [subject](/docs/reference/glossary/#subject)** — not just the subject's
+id — plus the [policy](/docs/reference/glossary/#policy), resource, and action. That's a security boundary, not
 an implementation detail: an id-only key would serve one subject's allow to
 another subject sharing that id (a scoped token and a full token for the same
-user, say), the same class of bug an unbound hydration payload would be.
+user, say), the same class of bug an unbound [hydration](/docs/reference/glossary/#hydration) payload would be.
 
-What's cached is the **trace**, never the `Decision` itself. Every call —
+What's cached is the **[trace](/docs/reference/glossary/#trace)**, never the `Decision` itself. Every call —
 hit or miss — still mints its own evaluation id and stamps its own duration,
 so a cache hit is indistinguishable from a fresh evaluation except that it's
 faster. Concurrent identical asks coalesce: the first caller runs the

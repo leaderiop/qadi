@@ -11,8 +11,8 @@ of the repository, and compare runs of the same workload before and after a chan
 
 `anyOf` stops at the first branch that allows and `allOf` at the first that denies. Order is therefore the cheapest
 tuning there is: put the branch that is cheap and usually decisive first, and the one that asks a remote store last.
-A role check reads the subject already in hand and asks no store, so a policy such as this one never reaches the
-resolver for an administrator:
+A [role](/docs/reference/glossary/#role) check reads the [subject](/docs/reference/glossary/#subject) already in hand and asks no store, so a [policy](/docs/reference/glossary/#policy) such as this one never reaches the
+[resolver](/docs/reference/glossary/#resolver) for an administrator:
 
 ```typescript
 import { anyOf, eq, hasResourceAttribute, hasRole, subjectId } from "@qadi/core";
@@ -20,13 +20,13 @@ import { anyOf, eq, hasResourceAttribute, hasRole, subjectId } from "@qadi/core"
 export const canEdit = anyOf([hasRole("admin"), hasResourceAttribute("owner", eq(subjectId()))]);
 ```
 
-[`@qadi/testing`](/docs/guides/testing/) can prove it: a recording port shows exactly which questions an evaluation put
+[`@qadi/testing`](/docs/guides/testing/) can prove it: a recording [port](/docs/reference/glossary/#port) shows exactly which questions an evaluation put
 to its store.
 
 ## Cache the answer around the work
 
-`decisionCacheLayer` caches decisions for the unit of work it wraps. Provide it around the work and not around each
-evaluation, because a layer provided per call is built per call and caches nothing:
+`decisionCacheLayer` caches [decisions](/docs/reference/glossary/#decision) for the unit of work it wraps. Provide it around the work and not around each
+evaluation, because a [layer](/docs/reference/glossary/#layer) provided per call is built per call and caches nothing:
 
 ```typescript
 import * as Effect from "effect/Effect";

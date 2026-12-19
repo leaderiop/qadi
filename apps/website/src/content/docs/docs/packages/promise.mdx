@@ -43,7 +43,7 @@ export const grantIfEditor = async () => {
 ```
 
 :::note[Design note]
-The predecessor library shipped a second, undertested evaluation path that destroyed short-circuiting and left an entire
+The predecessor library shipped a second, undertested evaluation path that destroyed [short-circuiting](/docs/reference/glossary/#short-circuiting) and left an entire
 async API unreachable. That history is why the facade only forwards.
 :::
 
@@ -58,7 +58,7 @@ rejects:
 | ------- | ---------- |
 | Allowed | `check` resolves `true`; `decide` resolves an `Allow` |
 | **Denied** | `check` resolves **`false`**; `decide` resolves a `Deny` |
-| Resolver down, missing action, policy too deep | the promise **rejects** |
+| [Resolver](/docs/reference/glossary/#resolver) down, missing action, [policy](/docs/reference/glossary/#policy) too deep | the promise **rejects** |
 
 `assert` is the deliberate exception: there the caller has said "proceed only
 if permitted," so a denial rejects too, with the same `AccessDenied` the
@@ -66,7 +66,7 @@ Effect API fails with.
 
 ## The subject travels per call
 
-`CurrentSubject` is not part of the layer this facade takes — the subject is
+`CurrentSubject` is not part of the [layer](/docs/reference/glossary/#layer) this facade takes — the [subject](/docs/reference/glossary/#subject) is
 passed to every call instead:
 
 ```ts

@@ -4,10 +4,10 @@ description: The data-only comparison DSL that Policy leaves like hasAttribute e
 ---
 
 A `Matcher` is a comparison, expressed as data rather than a function. It
-describes how to compare *some value* — a subject attribute, a resource field —
+describes how to compare *some value* — a [subject](/docs/reference/glossary/#subject) attribute, a resource field —
 against a reference, without knowing yet what that value will turn out to be.
 Because a matcher contains no closures, it serializes right along with the
-policy that holds it, the same way `Policy` itself does.
+[policy](/docs/reference/glossary/#policy) that holds it, the same way `Policy` itself does.
 
 `Matcher` values don't appear on their own; they're the second argument to the
 `Policy` leaves that need a comparison — `hasAttribute(attribute, matcher)` and
@@ -135,7 +135,7 @@ const allLinesStocked = hasResourceAttribute(
 
 ## Composing at the policy level
 
-Matchers themselves don't have `allOf`/`anyOf`/`not` — those combinators live on
+Matchers themselves don't have `allOf`/`anyOf`/`not` — those [combinators](/docs/reference/glossary/#combinator) live on
 `Policy`, one level up, and combine whole leaves (`hasAttribute(...)`,
 `hasRole(...)`, and so on), not raw matchers:
 

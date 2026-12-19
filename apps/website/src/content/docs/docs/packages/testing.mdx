@@ -6,15 +6,15 @@ import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/testing` gives a test suite a complete, deterministic evaluation
 environment plus a handful of boring fixtures. The value is reproducibility:
-because Qadi treats time and evaluation identity as services rather than
+because Qadi treats time and evaluation identity as [services](/docs/reference/glossary/#service) rather than
 ambient globals (`Clock`, an `EvaluationId` service — never `Date.now()` or
-`crypto.randomUUID()` directly), a test's decisions come back with the exact
+`crypto.randomUUID()` directly), a test's [decisions](/docs/reference/glossary/#decision) come back with the exact
 same ids and durations every run, and that determinism is what this package
 wires up rather than a set of ad hoc test helpers.
 
 <PackageInstall pkg="@qadi/testing" />
 
-A test provides one layer, built from the subject it asks as:
+A test provides one [layer](/docs/reference/glossary/#layer), built from the [subject](/docs/reference/glossary/#subject) it asks as:
 
 ```typescript
 import { qadiTestLayer, subjectWith } from "@qadi/testing";
@@ -38,7 +38,7 @@ generator instead of `crypto.randomUUID()` — a decision's id is `eval-1`,
 field. The choice is `@qadi/core`'s `EvaluationClock`, the same word the devtools simulator uses.
 `qadiReviewLayer` is the subject-less half, for wiring the same
 determinism into a layer that supplies its own `CurrentSubject`. It does not
-shadow the decision sink or the cache, so a test's recording sink sees every record.
+shadow the decision [sink](/docs/reference/glossary/#sink) or the cache, so a test's recording sink sees every record.
 
 ## Defaults fail closed
 
@@ -70,10 +70,10 @@ about, not to model a realistic domain.
 
 ## Setting up a port
 
-Each port has one way to be set up, under `ports`, keyed by port name. The
+Each [port](/docs/reference/glossary/#port) has one way to be set up, under `ports`, keyed by port name. The
 value is either the port's fixture data, `{ answers }`, or a layer of its own
 service, `{ layer }`; giving both for one port is a type error. Every port you
-do not name stays at its fail-closed default.
+do not name stays at its [fail-closed](/docs/reference/glossary/#fail-closed) default.
 
 | Port | `answers` |
 | ---- | --------- |
@@ -84,7 +84,7 @@ do not name stays at its fail-closed default.
 | `CustomPredicate` | fixed verdicts by name, `{ isOwner: true }` |
 
 Each is built by `@qadi/core`'s fixture table, so it is the same fixture
-`@qadi/devtools` uses. A predicate that reads the subject or the resource is
+`@qadi/devtools` uses. A [predicate](/docs/reference/glossary/#predicate) that reads the subject or the resource is
 not data: give it as `{ layer: customPredicateFromRecord({ ... }) }`.
 
 ```typescript
@@ -111,7 +111,7 @@ rather than adding to it, and each is written once here.
 - `isolatedMetrics(effect)` runs `effect` against its own empty
   `MetricRegistry`, so counters a test reads start at zero and never reach the
   process-wide registry. It isolates what happens on the effect's fiber; a write
-  made off-fiber (as `@qadi/react`'s hydration counters are) lands in the default
+  made off-fiber (as `@qadi/react`'s [hydration](/docs/reference/glossary/#hydration) counters are) lands in the default
   registry whatever the fiber carries, so a test of those asserts a delta.
 - `collectingLogger()` returns `{ lines, layer }`: every log line, with its
   `message`, `level` and `annotations`, in `lines` after the effect has run.
@@ -124,7 +124,7 @@ work for every port alike: `scriptedPort` answers, fails with the port's own
 error, dies or throws per request, and `recordingPort` wraps a real port and
 keeps the requests it saw. Both return `{ layer, calls }`, which is the real
 reason to reach for them: a test can assert not just the decision but **the
-work done to reach it**, which is how short-circuiting is verified.
+work done to reach it**, which is how [short-circuiting](/docs/reference/glossary/#short-circuiting) is verified.
 
 ```typescript
 import {
@@ -166,4 +166,4 @@ the request — `(subjectId, attribute) => attribute === "x" ? PortReply.fail("d
 `attributeResolverFromRecord` is deliberately **subject-blind**: one flat table
 answers every subject, which is fine while a test names exactly one, and a
 cross-subject leak the moment a batch runs over several — a test that cares
-about subject-keyed answers scripts the resolver on its `subjectId` instead.
+about subject-keyed answers scripts the [resolver](/docs/reference/glossary/#resolver) on its `subjectId` instead.

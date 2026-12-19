@@ -6,7 +6,7 @@ records:
 ---
 
 Two operations over a `Policy`, and neither one evaluates it. `explain` reads
-a policy tree and describes what it *requires*, with no subject in sight.
+a [policy](/docs/reference/glossary/#policy) tree and describes what it *requires*, with no [subject](/docs/reference/glossary/#subject) in sight.
 `simplify` reads a policy tree and rewrites it to an equivalent, smaller one.
 Both leave the tree's meaning untouched; only `simplify` changes its shape.
 
@@ -22,7 +22,7 @@ export const explain: (policy: Policy) => Explanation;
 export const renderExplanation: (explanation: Explanation, options?: RenderOptions) => string;
 ```
 
-That's the load-bearing difference from a **trace**: a `Trace` is what one
+That's the load-bearing difference from a **[trace](/docs/reference/glossary/#trace)**: a `Trace` is what one
 evaluation *did*, for one subject, and it says which branches were actually
 taken. An `Explanation` that varied by subject would be a trace wearing a
 different name — and showing one on an admin screen would leak whether the
@@ -85,7 +85,7 @@ export const simplify: (policy: Policy) => Policy;
 
 `simplify` is an **opt-in** structural rewrite: it collapses a single-child
 composite and flattens a composite nested directly inside one of the same
-tag *and the same field strategy* — the structure that accumulates from
+tag *and the same [field strategy](/docs/reference/glossary/#field-strategy)* — the structure that accumulates from
 composing policies out of helper functions, and that carries no meaning of
 its own.
 
@@ -117,16 +117,16 @@ const tidy = simplify(verbose);
 
 Two rewrites, deliberately, and nothing cleverer: an equal-strategy nested
 composite gets flattened, and that's it. An `allOf`/`anyOf` nested under a
-**different** field strategy is left alone — flattening it would still
-preserve the verdict but change *which fields survive the merge*, and field
-visibility is the reason this library exists. An **empty** `allOf`/`anyOf`
+**different** field strategy is left alone — [flattening](/docs/reference/glossary/#flattening) it would still
+preserve the verdict but change *which fields survive the merge*, and [field
+visibility](/docs/reference/glossary/#field-visibility) is the reason this library exists. An **empty** `allOf`/`anyOf`
 is also left alone: one always allows and the other never does, so
 "simplifying" it away would replace it with a different policy, not a
 smaller one.
 
 `not(not(p))` is deliberately **not** rewritten to `p` here either — that's
 double negation, and it's unsound at this level: a `Not` node carries no
-field set and no obligations by design, so removing two of them can hand
+field set and no [obligations](/docs/reference/glossary/#obligation) by design, so removing two of them can hand
 back fields or obligations the original tree never exposed.
 
 **Nothing in the library calls `simplify` automatically** — not `evaluate`,

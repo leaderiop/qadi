@@ -23,7 +23,7 @@ they get persisted as JSON and reloaded, in both directions.
 Three separate artifacts kept by hand for this, a TypeScript union, a serializer
 and a deserializer, can drift. A serializer that never writes out `fieldStrategy`
 means a policy that was stored and reloaded silently reverts to the default merge
-strategy, narrowing field visibility with no error anywhere. The schema-derived
+strategy, narrowing [field visibility](/docs/reference/glossary/#field-visibility) with no error anywhere. The schema-derived
 policy ADT rules that defect out structurally: the type and the JSON codec are
 built from one definition, so they cannot independently drift.
 
@@ -44,7 +44,7 @@ than maintained alongside it.
 
 A `Policy` is a tree, not a flat list — `allOf`/`anyOf` are the branch nodes,
 everything else (`hasRole`, `hasPermission`, and the rest) is a leaf. Take a
-small policy requiring the `editor` role **and** read access to a document,
+small policy requiring the `editor` [role](/docs/reference/glossary/#role) **and** read access to a document,
 with only `id`/`title` visible:
 
 <svg viewBox="0 0 500 200" width="100%" style="max-width: 460px" role="img" aria-label="Diagram: a Policy tree. The root is an AllOf node with fieldStrategy Intersection, with two children — a HasRole leaf checking the editor role, and a HasPermission leaf checking doc:read with fields id and title.">
@@ -134,7 +134,7 @@ const roundTrip: Effect.Effect<Policy, SchemaError | PolicyNotJson | PolicyDecod
 ```
 
 Decoding validates untrusted input for free — an unknown `_tag` or a malformed
-permission segment fails rather than silently producing a policy nobody wrote.
+[permission](/docs/reference/glossary/#permission) segment fails rather than silently producing a policy nobody wrote.
 A property test in this library's own suite generates arbitrary policy trees and
 asserts `fromJson(toJson(p))` equals `p`, which is the guarantee this whole
 design exists to buy.

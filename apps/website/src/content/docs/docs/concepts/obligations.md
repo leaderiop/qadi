@@ -5,7 +5,7 @@ records:
   - ADR-QD-019
 ---
 
-`fields` restricts what a subject sees. It has no way to say "permit, but
+`fields` restricts what a [subject](/docs/reference/glossary/#subject) sees. It has no way to say "permit, but
 only if you also do this" — log the access, notify an owner, capture a
 reason. That's a different kind of condition: not a restriction on what comes
 back, but a duty the caller owes *in exchange for* the permit. That's an
@@ -19,8 +19,8 @@ export const Obligation = Schema.Struct({
 });
 ```
 
-`obliged(obligation, policy)` attaches one to a policy. The obligation only
-reaches the decision when the wrapped policy actually **allows** — a denied
+`obliged(obligation, policy)` attaches one to a [policy](/docs/reference/glossary/#policy). The obligation only
+reaches the [decision](/docs/reference/glossary/#decision) when the wrapped policy actually **allows** — a denied
 `obliged` policy carries no duty, because there's nothing being permitted in
 exchange for it.
 
@@ -71,7 +71,7 @@ an allow carrying one that nobody discharged.
 </svg>
 
 The handler runs **before** the guarded effect, on purpose: an obligation is
-a condition on the permission, not a follow-up to it, so if discharging it
+a condition on the [permission](/docs/reference/glossary/#permission), not a follow-up to it, so if discharging it
 fails, the protected work must never start.
 
 ```typescript

@@ -5,12 +5,12 @@ description: React bindings for @qadi/core — a binding over effect/reactivity,
 import PackageInstall from "../../../../../components/PackageInstall.astro";
 
 `@qadi/react` is a binding over [`@qadi/core`](/docs/packages/core/), built on
-`effect/reactivity` rather than on component state. Decisions live in
-atoms; React subscribes to them.
+`effect/reactivity` rather than on component state. [Decisions](/docs/reference/glossary/#decision) live in
+[atoms](/docs/reference/glossary/#atom); React subscribes to them.
 
 <PackageInstall pkg="@qadi/react" />
 
-One `makeQadiAtoms` at module scope, one `QadiProvider`, and a `Can` that renders what a policy allows:
+One `makeQadiAtoms` at module scope, one `QadiProvider`, and a `Can` that renders what a [policy](/docs/reference/glossary/#policy) allows:
 
 ```tsx
 import type { AuthSubject, Policy } from "@qadi/core";
@@ -41,14 +41,14 @@ It is not a state-management layer of its own. The React glue is a single
 `useSyncExternalStore` call in `QadiProvider`, and the package depends on
 nothing beyond `effect` and `react`. `@effect/atom-react`, the official Effect
 React binding, was considered and rejected for this — it supplies the same
-glue plus Suspense helpers, hydration and scoped atoms this package does not
+glue plus Suspense helpers, [hydration](/docs/reference/glossary/#hydration) and scoped atoms this package does not
 use, and fifty lines of binding were not judged worth an extra dependency and
 a `scheduler` peer.
 
 `makeQadiAtoms(layer)` builds one authorization context: a writable `subject`
 atom, an `Atom.family` of decisions keyed by policy (and a second keyed by
 policy *and* resource), and an `invalidate` function atom. `QadiProvider` owns
-one `AtomRegistry` for its life, seeds the subject into it at construction, and
+one `AtomRegistry` for its life, seeds the [subject](/docs/reference/glossary/#subject) into it at construction, and
 recycles it in place a macrotask after its last cleanup. Every hook is a read of
 an atom.
 
@@ -72,7 +72,7 @@ tenants.
 
 ## Server rendering
 
-`QadiProvider` renders under `renderToString`. A policy that needs no resolver
+`QadiProvider` renders under `renderToString`. A policy that needs no [resolver](/docs/reference/glossary/#resolver)
 decides during that first, synchronous pass; a policy that reaches a resolver
 cannot, however fast the resolver is, and renders its `pending` node instead.
 See [Server-Render Hydration](/docs/packages/react/hydration/) for closing that

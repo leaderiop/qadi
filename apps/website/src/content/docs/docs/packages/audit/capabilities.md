@@ -22,21 +22,21 @@ const AppLayer = AuditDecisionSinkLive({ failureThreshold: 5, resetTimeoutMs: 30
 );
 ```
 
-The layer fails with `InvalidAuditSinkOption` when an option cannot work: a `failureThreshold` that is not a positive safe integer, a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, or a `storeCallTimeout` that is not a positive duration.
+The [layer](/docs/reference/glossary/#layer) fails with `InvalidAuditSinkOption` when an option cannot work: a `failureThreshold` that is not a positive safe integer, a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, or a `storeCallTimeout` that is not a positive duration.
 
 **Audit trail** (`AuditTrailPort`) — one method, `write(entry): Effect<void, AuditWriteError>`.
 `AuditEntry` is a type that only the codec makes: `encodeAuditEntry` makes a row
 from a record and `decodeAuditEntry` makes one from what a store returns, so an
 object literal or a spread of a row is not an `AuditEntry`. The codec is built on
 `@qadi/core`'s own record codec rather than re-deriving `Policy`/`Trace`/`Obligation`
-a second time. An audit row's `record` is the same JSON the decision stream and
+a second time. An audit row's `record` is the same JSON the [decision](/docs/reference/glossary/#decision) stream and
 forwarding emit for that record (`encodeSinkRecord`'s output), so a store persists
 `JSON.stringify(entry)` as it is; read rows back with `decodeAuditEntry`, the
 depth-guarded reader, which is also the one route a store's sequence number
 reaches a row: `decodeAuditEntry({ record, sequenceNumber })`.
 
 Rows are versioned. A row's `record` carries a `version` and the decision's
-outcome as one tagged `outcome`. The wire is version 1 (the trace may carry
+outcome as one tagged `outcome`. The wire is version 1 (the [trace](/docs/reference/glossary/#trace) may carry
 `undetermined`), written and read alone: a row of any other version is refused as
 `UnsupportedVersion` with `supported: [1]`
 ([Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses)).
@@ -63,7 +63,7 @@ the caller's own reconciliation. An `AuditStagingError` from either method
 never blocks or fails the write that follows it; a `commit()` failure is
 still tracked, never silently swallowed.
 
-**Circuit breaker** — internal, no port and no public error type for a tripped breaker; a breaker whose options cannot work is never built (`InvalidAuditSinkOption`). It trips
+**Circuit breaker** — internal, no [port](/docs/reference/glossary/#port) and no public error type for a tripped breaker; a breaker whose options cannot work is never built (`InvalidAuditSinkOption`). It trips
 only on `AuditWriteError`, never on `AuditStagingError`, which the stage and commit breakers count. While open, `record()` still calls `stage()` if staging is wired
 (and the stage breaker is closed) but skips `write()` entirely. Every state transition is computed and written
 back in one atomic `Ref.modify`, since `filter`/`filterStream` evaluate items

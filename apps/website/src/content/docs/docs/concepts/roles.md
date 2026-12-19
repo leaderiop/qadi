@@ -5,7 +5,7 @@ records:
   - ADR-QD-015
 ---
 
-A `Role` names a set of permissions and may inherit from other roles. Holding a
+A `Role` names a set of [permissions](/docs/reference/glossary/#permission) and may inherit from other roles. Holding a
 role means holding every permission it grants directly, plus every permission
 granted by anything it inherits, transitively.
 
@@ -47,7 +47,7 @@ already ruled out.
 ## Flattening
 
 `flattenPermissions` walks a role and everything it inherits, returning the full
-set of permission keys reachable from it:
+set of [permission keys](/docs/reference/glossary/#permission-key) reachable from it:
 
 ```typescript
 import { flattenPermissions, permission, role } from "@qadi/core";
@@ -61,7 +61,7 @@ flattenPermissions(editor);
 
 The walk keeps a visited set, so a diamond — two parents sharing a grandparent —
 is visited once rather than exponentially. `flattenAll` does the same over a list
-of roles at once, which is what a subject's permission set is built from.
+of roles at once, which is what a [subject](/docs/reference/glossary/#subject)'s permission set is built from.
 `roleNames` returns the transitive set of role *names* the same way: a subject
 holding `admin`, which inherits `editor`, satisfies `hasRole("editor")` even
 though it never named `editor` directly.
