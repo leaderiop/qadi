@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed QD-136-05-PLAN.md
-last_updated: "2026-12-19T05:18:14.569Z"
+stopped_at: Completed 136-06-PLAN.md
+last_updated: "2026-12-19T05:25:41.101Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: e8f9d884e4235b022d4b3bcb0e75ebafcae8ed55
+state_head: 2b78d663799a064779e6834a01396e0bd4b6ce62
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 67
+  completed_plans: 68
   percent: 78
 ---
 
@@ -1389,6 +1389,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-136 P03 | 40min | 3 tasks | 11 files |
 | Phase QD-136 P04 | 60min | 3 tasks | 17 files |
 | Phase QD-136 P05 | 60min | 3 tasks | 6 files |
+| Phase QD-136 P06 | 9min | 3 tasks | 36 files |
 
 ## Accumulated Context
 
@@ -2728,6 +2729,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-134]: 134-11 re-approval - after the code review (WR-10) changed only two cited ids (11.10(b) now INV-QD-399; 11.10(e) now BEH-QD-183, BEH-QD-249) and the verb rule became a closed set with four pinned descriptive sentences, the owner chose "Approve both changes" on 2026-12-07
 - [Phase QD-136]: A bin-only package's Node floor is admitted by the claims gate only on that package's own /docs/packages/<dir>/ pages (decided autonomously)
 - [Phase QD-136]: 136-03: the install kind check lives in installBlockOf, beside the command builder, so joinPackages' tests are unchanged
+- [Phase QD-136]: 136-06: an Excerpt may name only a file under examples/; Excerpt.astro fails on any parser problem in the file it reads
 
 ### Pending Todos
 
@@ -2877,8 +2879,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T05:18:14.020Z
-Stopped at: Completed QD-136-05-PLAN.md
+Last session: 2026-12-19T05:25:40.577Z
+Stopped at: Completed 136-06-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

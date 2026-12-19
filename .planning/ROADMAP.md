@@ -877,7 +877,7 @@ Plans:
   4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
   5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
 
-**Plans:** 5/15 plans executed
+**Plans:** 6/15 plans executed
 **UI hint**: yes
 
 Plans:
@@ -886,7 +886,7 @@ Plans:
 - [x] 136-03-PLAN.md (W3): Facts `peers`, `installAs`, `PackageInstall`; site-wide tabs, frames and copy button; core and promise open with it
 - [x] 136-04-PLAN.md (W4): The other package pages; `[package-page-opening]`; `[unpublished-install]`; the NPMD-02 lines
 - [x] 136-05-PLAN.md (W5): The runnable quickstart; `[quickstart-run]` and `[quickstart-hero]`; the 0.12.0 run
-- [ ] 136-06-PLAN.md (W6): The example-app walkthrough from real regions; `Excerpt`; `[excerpt-region]`
+- [x] 136-06-PLAN.md (W6): The example-app walkthrough from real regions; `Excerpt`; `[excerpt-region]`
 - [ ] 136-07-PLAN.md (W7): Sidebar in teaching order; guides for error handling, testing, persisting policies, multi-tenancy, performance
 - [ ] 136-08-PLAN.md (W8): Migration guides (hand-rolled, CASL, OPA), the FAQ, `/compare/` links, `[playground-preset-link]`
 - [ ] 136-09-PLAN.md (W9): One unversioned Upgrading page split per version, `ReleaseStatus`, the 0.12 and 0.11 fences
@@ -925,5 +925,5 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
-| 136. Docs that teach | 5/15 | In Progress | - |
+| 136. Docs that teach | 6/15 | In Progress | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |
