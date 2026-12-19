@@ -14,8 +14,9 @@
  * repo root against tsconfig.base.json), not apps/website's local 6.0.3 pin —
  * that pin exists for Astro/Starlight tooling lag, not for what a reader
  * experiences copying a snippet into their own project. A snippet's job is to
- * prove it compiles against what a consumer installs: the ten public packages
- * packed from this commit (scripts/lib/pack-sandbox.mjs, NPMD-03), resolved
+ * prove it compiles against what a consumer installs: the public packages
+ * packed from this commit by the routine gate 14 (`node scripts/check-package-install.mjs`) packs with too
+ * (scripts/lib/pack-sandbox.mjs, NPMD-03), each gate into its own sandbox, resolved
  * through their `exports` maps from `.website-doc-examples/node_modules` with an
  * empty `paths` map, and never through `paths` into any package's `src` tree. spec/'s
  * checker (`node scripts/check-doc-examples.mjs`, step 9) stays on the sources,
@@ -156,9 +157,7 @@ const packed = packSandbox({ root: ROOT, sandbox: SANDBOX });
 for (const problem of packed.problems) console.error(`website-doc-examples  [pack] ${problem}`);
 if (packed.problems.length > 0) process.exit(1);
 console.log(
-  packed.reused === true
-    ? `website-doc-examples: reused ${packed.installed.length} package(s) packed from this HEAD`
-    : `website-doc-examples: packed ${packed.installed.length} package(s) into .website-doc-examples/node_modules (pnpm build, pnpm pack, tar; offline)`,
+  `website-doc-examples: packed ${packed.installed.length} package(s) into .website-doc-examples/node_modules (pnpm build, pnpm pack, tar; offline)`,
 );
 
 /**
