@@ -14,6 +14,9 @@
  *
  * `[glossary-first-use]` (D-33) reads the built `/docs/` pages and the built glossary: the first prose use of each glossary
  * term on a page is a link to its entry, and `GLOSSARY_TERMS` has a row for every glossary `h3` and none without one.
+ *
+ * `[llms-txt]` (D-43) reads the three `llms` files: `llms.txt` lists every built docs page exactly once and no page that is
+ * not built, and `llms-full.txt` holds no raw MDX component tag outside a fence.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +25,7 @@ import {
   checkGlossaryFirstUse,
   runGlossaryFirstUseSelfCheck,
 } from "./lib/glossary-first-use.mjs";
+import { LLMS_FILES, LLMS_TXT_SELF_CHECK, checkLlmsTxt, runLlmsTxtSelfCheck } from "./lib/llms-txt.mjs";
 import {
   HEAD_ASSET_SELF_CHECK,
   LINKS_SELF_CHECK,
@@ -86,6 +90,15 @@ for (const label of glossaryMisjudged) {
 if (glossaryMisjudged.length > 0) process.exit(1);
 console.log(`website-links: [glossary-first-use] self-check passed (${GLOSSARY_FIRST_USE_SELF_CHECK.length} cases)`);
 
+const llmsMisjudged = runLlmsTxtSelfCheck();
+for (const label of llmsMisjudged) {
+  console.error(
+    `website-links  [llms-txt-self-check] planted case "${label}" was not judged as planted (${LLMS_TXT_SELF_CHECK.length} cases)`,
+  );
+}
+if (llmsMisjudged.length > 0) process.exit(1);
+console.log(`website-links: [llms-txt] self-check passed (${LLMS_TXT_SELF_CHECK.length} cases)`);
+
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
   console.error(
@@ -138,5 +151,17 @@ for (const problem of firstUse.problems) console.error(`website-links  ${problem
 if (firstUse.problems.length > 0) process.exit(1);
 console.log(
   `website-links: [glossary-first-use] ${firstUse.terms} term(s) link their first prose use on ${firstUse.read} docs page(s)`,
+);
+const docsPages = new Set(
+  [...built.pages.keys()].filter((path) => path.startsWith("/docs/")).map((path) => path.replace(/index\.html$/, "")),
+);
+const llmsFiles = Object.fromEntries(
+  LLMS_FILES.map((name) => [name, built.files.has(`/${name}`) ? readFileSync(join(DIST, name), "utf8") : undefined]),
+);
+const llms = checkLlmsTxt({ files: llmsFiles, docsPages });
+for (const problem of llms.problems) console.error(`website-links  ${problem}`);
+if (llms.problems.length > 0) process.exit(1);
+console.log(
+  `website-links: [llms-txt] llms.txt lists each of ${docsPages.size} built docs page(s) once, and llms-full.txt holds no raw component tag`,
 );
 console.log(`website-links: [head-asset] ${head.checked} icon and preview reference(s) are real files of the right type and size`);
