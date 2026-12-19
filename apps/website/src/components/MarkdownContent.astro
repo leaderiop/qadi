@@ -1,0 +1,37 @@
+---
+// Starlight's `MarkdownContent`, then the page's "Design records" list (LEARN-06, D-29, UI-SPEC S6).
+//
+// A page names its records in frontmatter and this reads each one's title and link from `spec/`, so a row cannot name the
+// wrong decision. There is no try/catch: an unknown or repeated id throws, which fails the build. A page with no
+// `records` renders exactly what Starlight does. The `<h2>` is written here, not in Markdown, so it stays out of the
+// right-rail table of contents.
+import Default from "@astrojs/starlight/components/MarkdownContent.astro";
+import { recordsOf } from "../data/design-records.js";
+import { workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+
+const entry = Astro.locals.starlightRoute.entry;
+const records = entry.data.records;
+const rows = records === undefined ? [] : recordsOf(workspaceRoot(process.cwd()), records, entry.id);
+---
+
+<div class="sl-markdown-content">
+  <slot />
+  {
+    rows.length > 0 && (
+      <section class="design-records" data-design-records aria-labelledby="design-records">
+        <h2 id="design-records">Design records</h2>
+        <p>The records behind this page, in the specification on GitHub.</p>
+        <ul>
+          {rows.map((row) => (
+            <li>
+              <a href={row.href}>
+                <span class="design-record-id">{row.id}</span>
+                <span>{row.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</div>

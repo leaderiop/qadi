@@ -91,6 +91,7 @@ export default defineConfig({
         ThemeSelect: "./src/components/ThemeSelect.astro",
         MobileMenuFooter: "./src/components/MobileMenuFooter.astro",
         PageTitle: "./src/components/PageTitle.astro",
+        MarkdownContent: "./src/components/MarkdownContent.astro",
       },
       sidebar: [
         {

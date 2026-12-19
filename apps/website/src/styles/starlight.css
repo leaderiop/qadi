@@ -517,3 +517,48 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
   outline: 2px solid var(--qadi-seal-gold);
   outline-offset: 2px;
 }
+
+/*
+ * The design records list (MarkdownContent.astro): one 44px row per spec record, the id then its title, wrapping under
+ * the id when the title is long (UI-SPEC S6). Docs pages load only this sheet, so the values are literals and aliases.
+ */
+.design-records {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+.design-records > h2 {
+  margin-top: 0;
+}
+.design-records ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.design-records li {
+  margin: 0;
+  padding: 0;
+}
+.design-records a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-height: 44px;
+  color: var(--sl-color-accent-high); /* verdict teal, bright */
+  text-decoration: none;
+}
+/* The underline sits on the title: a decoration on the link would run under the id too, and a child cannot remove it. */
+.design-records a > span:not(.design-record-id) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.design-records .design-record-id {
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  color: oklch(0.72 0.01 260); /* testimony, bright */
+}
+.design-records a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
