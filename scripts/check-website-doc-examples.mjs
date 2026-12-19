@@ -29,6 +29,9 @@
  * --experimental-strip-types`, and what it prints must be what the page says it prints (`[quickstart-run]`). The
  * quickstart's `canReadTitle` must be the landing hero's (`[quickstart-hero]`, D-08).
  *
+ * It also refuses a ```ts fence that holds an import (`[uncompiled-program]`, D-23): such a fence looks like a program and
+ * nothing compiles it, so it is a ```typescript fence, or a fragment with no import, or a ```diff lang="ts" block.
+ *
  * It also refuses a raw read of a decision result in a fence that imports
  * `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, through the same `refuseRawDecisionReads` the spec checker
  * runs (ARCH-14, ADR-QD-093): compiling cannot tell a stale allow from a
@@ -68,6 +71,11 @@ import {
   runQuickstartSelfCheck,
 } from "./lib/quickstart-run.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
+import {
+  UNCOMPILED_PROGRAM_SELF_CHECK,
+  runUncompiledProgramSelfCheck,
+  uncompiledPrograms,
+} from "./lib/uncompiled-program.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -127,6 +135,21 @@ try {
   console.error(`website-facts: ${error.message}`);
   process.exit(1);
 }
+
+// A ```ts fence with an import is a program that nothing compiles (D-23): compile it as typescript, or show a fragment.
+// Planted cases first, then the docs sources as read; it needs no packages, so it runs before the pack.
+const uncompiledMisjudged = runUncompiledProgramSelfCheck();
+for (const label of uncompiledMisjudged) {
+  console.error(
+    `website-doc-examples  [uncompiled-program] [self-check] planted case "${label}" was not judged as planted (${UNCOMPILED_PROGRAM_SELF_CHECK.length} cases)`,
+  );
+}
+if (uncompiledMisjudged.length > 0) process.exit(1);
+console.log(`website-doc-examples: [uncompiled-program] self-check passed (${UNCOMPILED_PROGRAM_SELF_CHECK.length} cases)`);
+const uncompiled = uncompiledPrograms({ root: ROOT, files });
+for (const problem of uncompiled.problems) console.error(`website-doc-examples  ${problem}`);
+if (uncompiled.problems.length > 0) process.exit(1);
+console.log(`website-doc-examples: [uncompiled-program] ${uncompiled.fences} \`\`\`ts fence(s) read, none holds an import`);
 
 // Every package's overview page opens with its lede, its derived install block and a first example (D-27): the source's
 // order, so the rule reads the MDX and not the build. Planted pages first, so a rule that stopped refusing fails here.

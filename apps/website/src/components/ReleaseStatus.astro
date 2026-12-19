@@ -3,7 +3,7 @@
 //
 // It renders when `version` is newer than the last npm release, `readFacts(...).version`
 // (the changesets' fixed group, which the CHANGELOG heading confirms), and nothing
-// otherwise, so the release PR's version bump turns it off by itself. Step 36's
+// otherwise, so the release PR's version bump turns it off by itself. Step 36's (`node scripts/check-website-claims.mjs`)
 // `[unreleased-notice]` requires it under exactly the versions it renders under.
 import { Aside } from "@astrojs/starlight/components";
 import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";

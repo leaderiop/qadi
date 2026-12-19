@@ -2,7 +2,7 @@
 // A named region of a real example file, shown with its path and a link to the exact lines on GitHub (LEARN-02).
 //
 // `file` is workspace-relative and `region` the `// docs-excerpt: <name>` .. `// docs-excerpt: end` block to show. The
-// parser is the one the landing mirror and step 29 read through. There is no try/catch: a missing file or a region that
+// parser is the one the landing mirror and step 29 (`node scripts/check-website-doc-examples.mjs`) read through. There is no try/catch: a missing file or a region that
 // is missing, duplicated, unterminated, nested or empty throws, which fails the build, so no page ships without its
 // excerpt (D-15). The path is joined to the workspace root and must stay inside it (T-136-16).
 import { Code } from "@astrojs/starlight/components";
