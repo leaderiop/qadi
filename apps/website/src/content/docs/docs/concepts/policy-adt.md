@@ -110,15 +110,18 @@ different from that same policy after a round trip.
 `toJson`/`fromJson` (and their `*Value` counterparts for an already-parsed JSON
 value) are the codec derived from that schema:
 
-```ts
+```typescript
 import { fromJson, hasPermission, permission, toJson } from "@qadi/core";
-import type { Policy } from "@qadi/core";
+import type { Policy, PolicyDecodeTooDeep, PolicyNotJson } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type { SchemaError } from "effect/Schema";
 
 const policy: Policy = hasPermission(permission("doc", "read"), { fields: ["id"] });
 
-const roundTrip: Effect.Effect<Policy, SchemaError> = toJson(policy).pipe(Effect.flatMap(fromJson));
+// Encoding fails with a `SchemaError`; decoding can also refuse text that is not JSON or is nested too deeply.
+const roundTrip: Effect.Effect<Policy, SchemaError | PolicyNotJson | PolicyDecodeTooDeep> = toJson(policy).pipe(
+  Effect.flatMap(fromJson),
+);
 ```
 
 Decoding validates untrusted input for free — an unknown `_tag` or a malformed

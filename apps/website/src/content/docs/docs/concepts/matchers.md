@@ -13,7 +13,7 @@ policy that holds it, the same way `Policy` itself does.
 `Policy` leaves that need a comparison — `hasAttribute(attribute, matcher)` and
 `hasResourceAttribute(attribute, matcher)`:
 
-```ts
+```typescript
 import { eq, hasAttribute, subjectId } from "@qadi/core";
 
 // "the resource's owner attribute equals this subject's own id"
@@ -95,7 +95,7 @@ See it in the playground: [Author edits own draft](/playground/#preset=author-ed
 `fieldMatch`, `someMatch`, `everyMatch`, and `size` let a matcher look inside a
 nested value rather than comparing it whole:
 
-```ts
+```typescript
 import { fieldMatch, gte, size, someMatch } from "@qadi/core";
 
 // at least one item in the array has an "approvals" field of 1 or more
@@ -139,7 +139,7 @@ Matchers themselves don't have `allOf`/`anyOf`/`not` — those combinators live 
 `Policy`, one level up, and combine whole leaves (`hasAttribute(...)`,
 `hasRole(...)`, and so on), not raw matchers:
 
-```ts
+```typescript
 import { allOf, eq, hasAttribute, hasRole, not, subjectId } from "@qadi/core";
 
 const canEdit = allOf([

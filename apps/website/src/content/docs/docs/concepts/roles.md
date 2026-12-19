@@ -19,7 +19,7 @@ export interface Role<TName extends string = string> {
 
 `role()` takes its parents **by value**, not by name:
 
-```ts
+```typescript
 import { permission, role } from "@qadi/core";
 
 const readDoc = permission("doc", "read");
@@ -44,8 +44,11 @@ existed for a failure mode the by-value API had already ruled out (see
 `flattenPermissions` walks a role and everything it inherits, returning the full
 set of permission keys reachable from it:
 
-```ts
-import { flattenPermissions } from "@qadi/core";
+```typescript
+import { flattenPermissions, permission, role } from "@qadi/core";
+
+const viewer = role({ name: "viewer", permissions: [permission("doc", "read")] });
+const editor = role({ name: "editor", permissions: [permission("doc", "write")], inherits: [viewer] });
 
 flattenPermissions(editor);
 // ReadonlySet<PermissionKey> { "doc:write", "doc:read" }

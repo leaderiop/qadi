@@ -19,7 +19,7 @@ export const evaluate: (
 >;
 ```
 
-```ts
+```typescript
 import { evaluate, hasPermission, isAllowed, permission } from "@qadi/core";
 
 const decision = evaluate(hasPermission(permission("doc", "read")));
@@ -57,7 +57,7 @@ This is also why an unwired resolver **denies**: `AttributeResolverNone`,
 default rather than throwing, so a wiring omission shows up as denials in
 testing rather than a silent grant in production.
 
-```ts
+```typescript
 import { AccessDenied, AttributeResolveError } from "@qadi/core";
 // AttributeResolveError propagates as a typed failure.
 // AccessDenied is what an *enforcing* call raises on a legitimate Deny —

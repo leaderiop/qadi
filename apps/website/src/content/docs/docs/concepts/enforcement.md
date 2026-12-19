@@ -79,7 +79,7 @@ and `assert` hand over no value and keep `options.resource`. Because the loader 
 failures are visible to a caller who is then denied; gate it first with
 `enforce(canReadAny)` when that matters.
 
-```ts
+```typescript
 import * as Effect from "effect/Effect";
 import { enforce, enforceProjected, hasPermission, permission } from "@qadi/core";
 
@@ -125,7 +125,7 @@ so it belongs in a log or a thrown error, never in a response body —
 `RequirePermission` projects a denial down to `subjectId`, `policyTag` and `reason`,
 for exactly this reason.
 
-```ts
+```typescript
 import * as Effect from "effect/Effect";
 import { enforce, hasPermission, permission, renderTrace } from "@qadi/core";
 
