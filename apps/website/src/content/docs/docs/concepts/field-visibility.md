@@ -1,6 +1,9 @@
 ---
 title: Field Visibility
 description: Why an absent field set means everything, not nothing — and how a composite policy merges what its children agree a subject may see.
+records:
+  - ADR-QD-006
+  - INV-QD-004
 ---
 
 Authorization in Qadi isn't just a yes/no gate — a policy can also say *which
@@ -66,8 +69,7 @@ each names different fields. That's `fieldStrategy`, and it's a **required**
 field on the schema rather than an optional one: the predecessor library left
 it optional and never wrote it, so a policy that was stored and reloaded
 silently reverted to the default, narrowing visibility on every round trip
-with no error anywhere
-([ADR-QD-006](https://github.com/leaderiop/qadi/blob/main/spec/decisions/006-field-strategy-always-encoded.md)).
+with no error anywhere.
 
 <svg viewBox="0 0 620 200" width="100%" style="max-width: 620px" role="img" aria-label="Diagram: two allowing children with field sets id-title and id-body merged three ways — Intersection produces id only, Union produces id title body, First produces id title (the first child's set).">
   <text x="10" y="20" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-gray-2)">child A → { id, title }</text>
@@ -115,5 +117,4 @@ const restricted = allOf([
 ```
 
 For the encoding requirements and the `Union` short-circuit exception, see
-[07 — Enforcement](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/07-enforcement.md)
-and [INV-QD-004](https://github.com/leaderiop/qadi/blob/main/spec/invariants.md#inv-qd-004-field-visibility-is-a-lattice-with-undefined-at-the-top).
+[07 — Enforcement](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/07-enforcement.md).

@@ -1,6 +1,12 @@
 ---
 title: "@qadi/devtools-ui"
 description: The Qadi devtools dock as an island — one mount into an open shadow root on any host, over the headless dock model of @qadi/devtools.
+records:
+  - ADR-QD-242
+  - ADR-QD-245
+  - ADR-QD-251
+  - ADR-QD-252
+  - ADR-QD-253
 ---
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
@@ -593,16 +599,13 @@ A sandbox lane entry is never joined: it was decided in the sandbox, not by the 
 
 The Log draws only the rows in view, and every store the dock model holds is bounded, so a long session costs what `capacity`
 allows and no more. The dock was measured in Chromium on `examples/plain-page`, with a 5,000-record backlog and its capacity at
-10,000, against criteria committed before the harness existed
-([ADR-QD-251](https://github.com/leaderiop/qadi/blob/main/spec/decisions/251-verifying-the-devtools-keyboard-journeys-in-two-builds-axe-in-every-root-and-a-pre-registered-large-feed-benchmark.md)):
+10,000, against criteria committed before the harness existed:
 the chord to a focused tab in about 280 ms against a bound of 1,000; a frame p95 of 16.8 ms while 50 and 500 records a second
 arrive, against 33.4; 33 ms under a 4x CPU throttle at 50 a second, against 66.8; and every one of 60 key presses painted under
 that throttle at 500 a second. One criterion misses and is recorded as a known gap: after the 500-a-second phase the heap is
 1.57 times what it was after the backlog, against 1.5, because the log is still filling to the capacity it is allowed. Once the
-log is at capacity the heap stays flat
-([ADR-QD-252](https://github.com/leaderiop/qadi/blob/main/spec/decisions/252-the-docks-heap-is-flat-at-capacity-a-pre-registered-leak-measure.md)),
-and so does the live set a sampling heap profiler reads
-([ADR-QD-253](https://github.com/leaderiop/qadi/blob/main/spec/decisions/253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md)).
+log is at capacity the heap stays flat,
+and so does the live set a sampling heap profiler reads.
 These are one machine's numbers, not a promise for yours.
 
 ## Stability
@@ -620,7 +623,7 @@ them when the presets do not fit, not as the default.
 ## The renderer
 
 The dock renders with React 19. The renderer was chosen by a spike whose criteria were committed
-before any of its code ([ADR-QD-242](https://github.com/leaderiop/qadi/blob/main/spec/decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md)).
+before any of its code.
 `react` and `react-dom` are required peers for that reason, also for a plain page or an Effect UI
 host. `effect` is a peer at `~4.2.0`, a tilde range like [`@qadi/effect-ui`](/docs/packages/effect-ui/)'s, because `effect/ui` may
 change in a minor release of `effect`.
@@ -634,5 +637,4 @@ empty and what to do about it.
 `MountDevtoolsOptions` is now the explicit list above: `unknownParents` and `reading` are gone (the mount
 derives the role graph from `catalogue.roles`, and reads the diagnostics from `url`), `devtoolsMount`
 takes flat arguments in place of `{ options }`, and the production default is on demand. [Upgrading](/docs/reference/upgrading/#devtools-in-two-calls-and-the-dock-loads-on-demand-in-production)
-has the before and after, and the decision is
-[ADR-QD-245](https://github.com/leaderiop/qadi/blob/main/spec/decisions/245-devtools-in-two-calls-a-server-preset-a-client-preset-and-on-demand-production-loading.md).
+has the before and after.

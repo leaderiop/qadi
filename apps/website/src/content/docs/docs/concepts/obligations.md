@@ -1,6 +1,8 @@
 ---
 title: Obligations
 description: Permit, provided the access is logged — the duty fields can't express, and why an enforcing call refuses an allow nobody has discharged.
+records:
+  - ADR-QD-019
 ---
 
 `fields` restricts what a subject sees. It has no way to say "permit, but
@@ -140,6 +142,4 @@ the default.
 For the full combination rules — how obligations merge across `allOf`'s
 children (union, never intersection — narrowing here would be a quiet grant,
 not a restriction) and how `not` interacts with an obliged policy — see
-[11 — Obligations](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/11-obligations.md)
-and
-[ADR-QD-019](https://github.com/leaderiop/qadi/blob/main/spec/decisions/019-obligations.md).
+[11 — Obligations](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/11-obligations.md).

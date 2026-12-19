@@ -1,6 +1,8 @@
 ---
 title: The Policy ADT
 description: Why Policy is one schema-derived definition instead of a hand-written type and a separately maintained codec.
+records:
+  - ADR-QD-002
 ---
 
 A `Policy` is a value — a tagged-union tree describing what must be true for a
@@ -22,8 +24,7 @@ The predecessor library maintained three separate artifacts by hand for this: a
 TypeScript union, a serializer, and a deserializer. They drifted — the serializer
 never wrote out `fieldStrategy`, so a policy that was stored and reloaded
 silently reverted to the default merge strategy, narrowing field visibility with
-no error anywhere. That defect is what
-[ADR-QD-002](https://github.com/leaderiop/qadi/blob/main/spec/decisions/002-schema-derived-policy-adt.md)
+no error anywhere. That defect is what the schema-derived policy ADT
 exists to rule out structurally: the type and the JSON codec are built from one
 definition, so they cannot independently drift.
 

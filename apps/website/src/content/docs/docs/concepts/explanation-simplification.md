@@ -1,6 +1,8 @@
 ---
 title: Explanation & Simplification
 description: What a policy says versus what one evaluation did, and the opt-in rewrite that shrinks a policy tree without changing either.
+records:
+  - ADR-QD-030
 ---
 
 Two operations over a `Policy`, and neither one evaluates it. `explain` reads
@@ -131,8 +133,7 @@ back fields or obligations the original tree never exposed.
 not `check`, not `toPredicate`, not `explain`. A simplified policy produces a
 *shallower trace* than the one an author actually wrote, so applying it
 silently would make a denial's trace, and `explain`'s own rendering, describe
-a policy nobody stored
-([ADR-QD-030](https://github.com/leaderiop/qadi/blob/main/spec/decisions/030-policy-simplification.md)).
+a policy nobody stored.
 Reach for it only where the tree itself is the deliverable — building an
 admin UI over a policy, say — not on the evaluation path.
 

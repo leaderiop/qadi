@@ -1,6 +1,8 @@
 ---
 title: Custom Predicates
 description: hasCustom — the policy tree's one escape hatch for logic no built-in matcher expresses, and why an unregistered name errors instead of denying.
+records:
+  - ADR-QD-055
 ---
 
 Every other policy leaf is declarative: `hasAttribute`, `hasRelationship`,
@@ -116,6 +118,4 @@ which is the cost of the escape hatch, not a bug in it.
 
 For the full requirement set and the invariant backing the error-not-denial
 split, see
-[32 — Custom Predicates](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/32-custom-predicates.md)
-and
-[ADR-QD-055](https://github.com/leaderiop/qadi/blob/main/spec/decisions/055-a-named-registered-custom-predicate.md).
+[32 — Custom Predicates](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/32-custom-predicates.md).

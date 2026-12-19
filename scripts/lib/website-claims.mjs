@@ -773,3 +773,73 @@ export const runUnpublishedInstallSelfCheck = () =>
     : UNPUBLISHED_INSTALL_SELF_CHECK.filter(
         ({ input, expect }) => checkUnpublishedInstall(input).problems.length !== expect,
       ).map(({ label }) => label);
+
+// A spec record id: a decision, an invariant, a behaviour or a change request.
+const SPEC_ID = /\b(?:ADR|INV|BEH|CCR)-QD-\d{3,}\b/g;
+const CODE_BLOCK = /<pre\b[\s\S]*?<\/pre>/g;
+const RECORDS_SECTION = /<section\b[^>]*\bdata-design-records\b[\s\S]*?<\/section>/g;
+
+/**
+ * Finds every spec id in the prose of a built docs page (D-30, LEARN-06).
+ *
+ * A reader learns from the sentence, so a page states a decision in words and keeps the id in its "Design records"
+ * list. The visible text is read with every `<pre>` block and the records section removed; inline code inside a
+ * sentence is prose. A page outside `/docs/` is not read.
+ *
+ * @param {{ pages: Map<string, string> }} input
+ * @returns {{ problems: string[], read: number }}
+ */
+export const checkSpecIdsInProse = ({ pages }) => {
+  const problems = [];
+  let read = 0;
+  for (const [path, html] of [...pages].sort(([a], [b]) => compareCodeUnits(a, b))) {
+    if (!path.startsWith("/docs/")) continue;
+    read += 1;
+    const prose = html.replace(RECORDS_SECTION, " ").replace(CODE_BLOCK, " ");
+    for (const block of visibleBlocks(prose)) {
+      for (const [id] of block.matchAll(SPEC_ID)) problems.push(`[spec-id-in-prose] ${path}: ${id}`);
+    }
+  }
+  return { problems, read };
+};
+
+const specIdPlanted = (label, expect, body, path = "/docs/x/index.html") => ({
+  label,
+  input: { pages: new Map([[path, page("", body)]]) },
+  expect,
+});
+
+/** The planted pages `checkSpecIdsInProse` must judge as stated: `expect` is the count of problems each must give. */
+export const SPEC_ID_IN_PROSE_SELF_CHECK = Object.freeze([
+  specIdPlanted("a decision id in a paragraph", 1, paragraphs("The decision is ADR-QD-099.")),
+  specIdPlanted("an invariant id in a paragraph", 1, paragraphs("It holds INV-QD-007.")),
+  specIdPlanted("a behaviour id in a paragraph", 1, paragraphs("See BEH-QD-012.")),
+  specIdPlanted("a change request id in a paragraph", 1, paragraphs("Recorded in CCR-QD-123.")),
+  specIdPlanted("an id in inline code inside a paragraph", 1, "<p>The decision is <code>ADR-QD-099</code>.</p>"),
+  specIdPlanted("an id in a link's text", 1, '<p>See <a href="https://example.com">ADR-QD-099</a>.</p>'),
+  specIdPlanted("an id in a list item", 1, "<ul><li>ADR-QD-099</li></ul>"),
+  specIdPlanted("two ids in one paragraph", 2, paragraphs("ADR-QD-099 and INV-QD-001")),
+  specIdPlanted("an id in a code block", 0, '<pre><div class="ec-line">// ADR-QD-099</div></pre>'),
+  specIdPlanted(
+    "an id in the design records section",
+    0,
+    '<section class="design-records" data-design-records><ul><li><a href="x"><span>ADR-QD-099</span><span>A title</span></a></li></ul></section>',
+  ),
+  specIdPlanted(
+    "an id beside the design records section",
+    1,
+    '<p>ADR-QD-099</p><section class="design-records" data-design-records><ul><li>ADR-QD-099</li></ul></section>',
+  ),
+  specIdPlanted("an id beside a code block", 1, '<pre>ADR-QD-099</pre><p>INV-QD-001</p>'),
+  specIdPlanted("an id on a page outside the docs", 0, paragraphs("ADR-QD-099"), "/blog/x/index.html"),
+  specIdPlanted("a longer token that is not an id", 0, paragraphs("ADR-QD-09 and XADR-QD-099y")),
+  specIdPlanted("a docs page with no id", 0, paragraphs("The decision is that a seed is its own type.")),
+]);
+
+/** The labels of the planted pages that were not judged as stated; an emptied table is itself one. */
+export const runSpecIdInProseSelfCheck = () =>
+  SPEC_ID_IN_PROSE_SELF_CHECK.length === 0
+    ? ["no planted case"]
+    : SPEC_ID_IN_PROSE_SELF_CHECK.filter(({ input, expect }) => checkSpecIdsInProse(input).problems.length !== expect).map(
+        ({ label }) => label,
+      );

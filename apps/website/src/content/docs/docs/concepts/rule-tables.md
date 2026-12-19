@@ -1,6 +1,8 @@
 ---
 title: Rule Tables
 description: How an ordered list of rows lets a policy say "and if this matches, refuse" — something allOf and anyOf's boolean composition can't express.
+records:
+  - ADR-QD-023
 ---
 
 [`allOf` and `anyOf`](/docs/concepts/policy-adt/) compose policies the way
@@ -39,8 +41,7 @@ A subject can match more than one row. `Combining` decides which row's
 condition actually wins — and it's the only place in [the policy
 ADT](/docs/concepts/policy-adt/) more than one row's outcome has to be
 reconciled, because a rule table's own default already
-stops at the first applicable row rather than evaluating every one
-([ADR-QD-023](https://github.com/leaderiop/qadi/blob/main/spec/decisions/023-combining-algorithms.md)).
+stops at the first applicable row rather than evaluating every one.
 
 Exactly one row decides under every algorithm, and that row alone supplies
 the decision's field set and obligations — never a merge across rows, the way

@@ -1,6 +1,8 @@
 ---
 title: "@qadi/http"
 description: effect/http and httpapi bindings for @qadi/core — enforcement middleware, subject extraction, and a permission registry.
+records:
+  - ADR-QD-036
 ---
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
@@ -431,6 +433,5 @@ export const router = (log: DecisionLog) =>
   );
 ```
 
-See [ADR-QD-036](https://github.com/leaderiop/qadi/blob/main/spec/decisions/036-qadi-http-package-shape.md)
-and [behavior 23](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/23-http.md)
-for the full rationale and normative requirements.
+The package's shape is in the design records below, and [behavior 23](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/23-http.md)
+holds the normative requirements.

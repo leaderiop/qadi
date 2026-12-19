@@ -1,6 +1,12 @@
 ---
 title: Decision Lifecycle
 description: What happens to a Decision after evaluate returns — an optional cache that skips the recompute, and an optional, write-only sink that neither can see back into.
+records:
+  - ADR-QD-031
+  - ADR-QD-044
+  - ADR-QD-123
+  - ADR-QD-159
+  - INV-QD-035
 ---
 
 `evaluate` always does the same thing: it walks a `Policy` and returns a
@@ -45,8 +51,7 @@ cheaper to ask twice, and the other can only watch.
 
 Absent by default: `evaluate` reads it through `Effect.serviceOption`, so it
 adds nothing to `EvaluationServices`, and an application that never provides
-one behaves exactly as if this didn't exist
-([ADR-QD-031](https://github.com/leaderiop/qadi/blob/main/spec/decisions/031-decision-cache.md)).
+one behaves exactly as if this didn't exist.
 When it *is* wired, the key is the **whole subject** — not just the subject's
 id — plus the policy, resource, and action. That's a security boundary, not
 an implementation detail: an id-only key would serve one subject's allow to
@@ -75,15 +80,12 @@ const askTwice = Effect.gen(function* () {
 
 ## `DecisionSink` — write-only, and it cannot change a decision
 
-The ninth service, optional on the same terms as the cache
-([ADR-QD-044](https://github.com/leaderiop/qadi/blob/main/spec/decisions/044-an-optional-decision-sink.md)).
+The ninth service, optional on the same terms as the cache.
 `evaluate` hands it every completed evaluation and reads nothing back — its
 `record` method returns `Effect<void>` with no error channel, and the one
 emitter contains whatever a sink does anyway, a defect or a throw, and reports
-it once as a warning naming the sink (its optional `name`, or `unnamed`;
-[ADR-QD-159](https://github.com/leaderiop/qadi/blob/main/spec/decisions/159-the-sink-emitter-reports-what-it-contains.md)),
-so nothing a sink does can reach back and alter the decision it was just given
-([INV-QD-035](https://github.com/leaderiop/qadi/blob/main/spec/invariants.md#inv-qd-035-a-sink-cannot-change-a-decision)).
+it once as a warning naming the sink (its optional `name`, or `unnamed`),
+so nothing a sink does can reach back and alter the decision it was just given.
 A cache hit doesn't skip the sink either — the trace was reused, but the
 sink still receives a full record for that call.
 
@@ -103,7 +105,7 @@ Two implementations, composable through `decisionSinkAll`:
 - **`decisionSinkForwarding`** — projects each record onto the wire and
   hands it to a caller-supplied `send`. `send` must return promptly — it
   runs inside the evaluation itself — and a delivery failure is reported and
-  swallowed, never raised, for the same INV-QD-035 reason. The receiving
+  swallowed, never raised, for the same reason: nothing a sink does may alter a decision. The receiving
   process `ingest`s it into its own log, under the sender's label. The wire is
   version 1, written and read alone, so a sender on 0.9 or earlier, or on a build
   that wrote another version, is refused rather than read
@@ -130,8 +132,7 @@ const recordTwo = Effect.gen(function* () {
 Every evaluation also updates a few process-wide metrics, with no wiring beyond a
 `Metric.MetricRegistry` (or an exporter built on one). They are exported from
 `@qadi/core`, so a test or a host reads them by value rather than by matching an id
-string in a snapshot
-([ADR-QD-123](https://github.com/leaderiop/qadi/blob/main/spec/decisions/123-a-metric-is-declared-once.md)):
+string in a snapshot:
 
 - **`decisionsTotal`** — one counter series per decision, `.Allow` and `.Deny`.
 - **`denialsByPolicyTagTotal`** — denials, by the top-level policy tag asked.

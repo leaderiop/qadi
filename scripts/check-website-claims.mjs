@@ -49,6 +49,10 @@
  * `[gate-count-presence]` requires the built landing to render the merge-gate count in both places it states it, Status's `merge gate`
  * pair and Proof's `merge-gate steps` bar, each with the fact's number: the agreement family passes when a number vanishes (LAND-03).
  *
+ * `[spec-id-in-prose]` fails a built `/docs/` page whose visible text, with its code blocks and its "Design records" list removed,
+ * names an `ADR-QD-`, `INV-QD-`, `BEH-QD-` or `CCR-QD-` id: a reader learns from the sentence, and the list carries the records (D-30).
+ * Self-checked on planted pages on every run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
@@ -67,12 +71,15 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import {
   CLAIMS_SELF_CHECK,
   GATE_COUNT_PRESENCE_SELF_CHECK,
+  SPEC_ID_IN_PROSE_SELF_CHECK,
   UNPUBLISHED_INSTALL_SELF_CHECK,
   checkClaims,
   checkGateCountPresence,
+  checkSpecIdsInProse,
   checkUnpublishedInstall,
   runClaimsSelfCheck,
   runGateCountPresenceSelfCheck,
+  runSpecIdInProseSelfCheck,
   runUnpublishedInstallSelfCheck,
 } from "./lib/website-claims.mjs";
 import {
@@ -184,6 +191,15 @@ for (const label of unpublishedMisjudged) {
 }
 if (unpublishedMisjudged.length > 0) process.exit(1);
 console.log(`website-claims: [unpublished-install] self-check passed (${UNPUBLISHED_INSTALL_SELF_CHECK.length} cases)`);
+
+const specIdMisjudged = runSpecIdInProseSelfCheck();
+for (const label of specIdMisjudged) {
+  console.error(
+    `website-claims  [spec-id-in-prose] [spec-id-in-prose-self-check] planted case "${label}" was not judged as planted (${SPEC_ID_IN_PROSE_SELF_CHECK.length} cases)`,
+  );
+}
+if (specIdMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: [spec-id-in-prose] self-check passed (${SPEC_ID_IN_PROSE_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -414,6 +430,12 @@ if (unpublished.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [unpublished-install] ${built.pages.size} page(s) offer no command for ${unreleasedNames.length} unreleased package(s) (${unreleasedNames.join(", ")})`,
 );
+
+// A docs sentence states a decision in words; the id lives in the page's "Design records" list (D-30).
+const specIdProse = checkSpecIdsInProse({ pages: built.pages });
+for (const problem of specIdProse.problems) console.error(`website-claims  ${problem}`);
+if (specIdProse.problems.length > 0) process.exit(1);
+console.log(`website-claims: [spec-id-in-prose] ${specIdProse.read} docs page(s) name no spec id in their prose`);
 
 // The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
 const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;

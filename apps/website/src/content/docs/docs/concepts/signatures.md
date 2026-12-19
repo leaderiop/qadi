@@ -1,6 +1,8 @@
 ---
 title: Signatures
 description: hasSignature is the policy tree's own e-signature check, reading a SignatureHistory port — decomposable and explainable, unlike hasCustom, but still refused by toPredicate.
+records:
+  - ADR-QD-058
 ---
 
 `hasSignature` answers one narrow question: *does this subject already have
@@ -134,8 +136,7 @@ member — the ninth service overall, after the two optional ones,
 `SignatureHistoryUnavailable` rather than answering with an empty list —
 failure, not denial, same as every other resolver in this library.
 
-For the full requirement set, see
-[ADR-QD-058](https://github.com/leaderiop/qadi/blob/main/spec/decisions/058-hassignature-a-ninth-service-and-a-decomposable-leaf.md).
+The full requirement set is in the design records below.
 For capture — how a `Signature` actually gets produced, and
 `@qadi/audit`'s `SignatureCapturePort` — see
 [E-Signatures](/docs/packages/audit/signatures/).

@@ -1,6 +1,10 @@
 ---
 title: Hydration & Reactivity
 description: How a server's decisions survive the trip to the browser, and why a decision being re-checked is treated as not decided at all.
+records:
+  - ADR-QD-014
+  - ADR-QD-017
+  - ADR-QD-028
 ---
 
 `@qadi/react` answers every authorization question exactly once per policy,
@@ -112,7 +116,7 @@ Every convenience API in this package reads a waiting result as **not
 decided**, full stop — `outcomeOf` returns `Rechecking` and `currentDecision`
 returns `undefined`, not the stale value. A failed re-check is the same: the
 `Failure` keeps the last allow as `previousSuccess`, and `outcomeOf` reads it as
-`Failed`, carrying only the cause. See [ADR-QD-017](https://github.com/leaderiop/qadi/blob/main/spec/decisions/017-stale-decisions-are-not-decisions.md).
+`Failed`, carrying only the cause.
 
 **Invalidation** is what puts a decision into `waiting` on purpose: writing
 to `atoms.invalidate` discards every held decision and re-evaluates the
@@ -146,7 +150,5 @@ const initialValues = hydrateDecisions(atoms, payload, clientSubject);
 See the full request/response contract, the mismatch-reporting rules, and
 what gets dropped and why, in
 [Server-Render Hydration](../../packages/react/hydration/). The underlying
-spec: [ADR-QD-028](https://github.com/leaderiop/qadi/blob/main/spec/decisions/028-decision-hydration.md),
-[ADR-QD-014](https://github.com/leaderiop/qadi/blob/main/spec/decisions/014-react-via-atoms.md),
-[9 — React](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/09-react.md), and
+spec: [9 — React](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/09-react.md), and
 [19 — Hydration](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md).

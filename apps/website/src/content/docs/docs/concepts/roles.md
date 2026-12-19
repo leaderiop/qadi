@@ -1,6 +1,8 @@
 ---
 title: Roles
 description: The role inheritance DAG — construction that cannot fail, and the one place cycles become possible.
+records:
+  - ADR-QD-015
 ---
 
 A `Role` names a set of permissions and may inherit from other roles. Holding a
@@ -36,8 +38,7 @@ a graph whose arrows can't loop back on themselves) by construction, and `role()
 is total: there's no error channel to check. This is a deliberate correction of
 the predecessor library, which returned a `Result` from role construction to
 report cycles that were actually unreachable on that path — the cycle check
-existed for a failure mode the by-value API had already ruled out (see
-[ADR-QD-015](https://github.com/leaderiop/qadi/blob/main/spec/decisions/015-role-dag-acyclic-by-construction.md)).
+existed for a failure mode the by-value API had already ruled out.
 
 ## Flattening
 

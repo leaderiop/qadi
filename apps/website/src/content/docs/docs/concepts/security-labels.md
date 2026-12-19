@@ -1,6 +1,9 @@
 ---
 title: Security Labels
 description: SecurityLabel, dominance, and why join/meet exist even though the evaluator never calls them.
+records:
+  - ADR-QD-021
+  - ADR-QD-029
 ---
 
 A `SecurityLabel` is `(level, compartments)` — a clearance like "Secret,
@@ -118,8 +121,7 @@ export const meet: (a: SecurityLabel, b: SecurityLabel) => SecurityLabel;
 both inputs: the **maximum** level and the **union** of compartments. `meet`
 is the greatest lower bound: the minimum level and the **intersection**.
 Qadi's own evaluator never imports either — deriving a label is computing a
-classification, not deciding an access, and that line is deliberate
-([ADR-QD-021](https://github.com/leaderiop/qadi/blob/main/spec/decisions/021-label-lattice.md)).
+classification, not deciding an access, and that line is deliberate.
 
 They're exported anyway because the arithmetic fails silently by hand. The
 natural mistake is to take the higher level and carry *its* compartments —
@@ -146,5 +148,4 @@ const sharedFloor = meet(fromCrypto, fromBio);
 
 For the full order-law requirements (reflexivity, antisymmetry, transitivity,
 and the absorption laws `join`/`meet` must satisfy) see
-[13 — The Label Lattice](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/13-labels.md)
-and [ADR-QD-029](https://github.com/leaderiop/qadi/blob/main/spec/decisions/029-lattice-join-and-meet.md).
+[13 — The Label Lattice](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/13-labels.md).

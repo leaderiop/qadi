@@ -1,6 +1,9 @@
 ---
 title: Server-Render Hydration
 description: Why hydration rechecks a server-rendered decision on the client and reports mismatches, rather than trusting stale server output or re-deciding in silence.
+records:
+  - ADR-QD-017
+  - ADR-QD-217
 ---
 
 `QadiProvider` renders under `renderToString`. A policy needing no resolver
@@ -137,8 +140,7 @@ was reading that question at the time. A spent seed never comes back: not when t
 returns, not when the provider's registry is recycled, and not when a host calls
 `registry.refresh(atoms.subject)`, which keeps the current subject. Spending
 a seed this way is not a mismatch, so nothing is reported or counted: another
-subject's answer says nothing about the seed. See
-[ADR-QD-217](https://github.com/leaderiop/qadi/blob/main/spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md).
+subject's answer says nothing about the seed.
 
 Every other way `hydrateDecisions` can decline to seed an entry — a policy
 that no longer decodes, a payload naming the wrong subject or a `version` this
@@ -188,6 +190,5 @@ are carried regardless, since a UI that has to discharge one needs to know
 about it; a caller who has put something sensitive in an obligation attribute
 should not hydrate that policy.
 
-See [ADR-QD-017](https://github.com/leaderiop/qadi/blob/main/spec/decisions/017-stale-decisions-are-not-decisions.md)
-for the fuller argument, and [behavior 19](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md)
-for the normative requirements this page describes.
+The fuller argument is in the design records below, and [behavior 19](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md)
+holds the normative requirements this page describes.

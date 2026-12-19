@@ -1,6 +1,8 @@
 ---
 title: Predicates
 description: Compiling a policy into a filter over rows the caller hasn't loaded yet — and why a node that can't fold fails rather than being approximated.
+records:
+  - ADR-QD-024
 ---
 
 `evaluate` answers a question about a resource **already in hand**: is this
@@ -89,8 +91,7 @@ Each of these fails with `PolicyNotTranslatable` rather than being rendered
 as `True`. That distinction is the entire reason this feature is safe to
 ship: a node quietly treated as "always matches" would return rows the
 original policy actually denies, silently — the one failure mode worse than
-the feature not existing at all
-([ADR-QD-024](https://github.com/leaderiop/qadi/blob/main/spec/decisions/024-predicate-output.md)).
+the feature not existing at all.
 
 ## The reference interpreter
 

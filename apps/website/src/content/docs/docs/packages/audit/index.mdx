@@ -1,11 +1,12 @@
 ---
 title: "@qadi/audit"
 description: An optional, dependency-free companion package assembling an audit trail, staging, a circuit breaker, retention, and e-signature capture onto @qadi/core's DecisionSink.
+records:
+  - ADR-QD-016
 ---
 import PackageInstall from "../../../../../components/PackageInstall.astro";
 
-`@qadi/audit` is an optional companion package that narrows
-[ADR-QD-016](https://github.com/leaderiop/qadi/blob/main/spec/decisions/016-gxp-out-of-scope.md)'s
+`@qadi/audit` is an optional companion package that narrows the
 GxP-out-of-scope boundary: rather than a set of individually correct pieces
 that the real enforcement path never calls, it ships a real, assembled audit
 pipeline — audit trail write, best-effort staging, and an internal circuit

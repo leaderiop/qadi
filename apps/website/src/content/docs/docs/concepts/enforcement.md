@@ -1,14 +1,16 @@
 ---
 title: Enforcement
 description: The line between calls that report a decision and calls that enforce it — and why an obligation can only be ignored on the reporting side.
+records:
+  - ADR-QD-019
+  - ADR-QD-035
 ---
 
 Every entry point built on `evaluate` falls on one side of a single line:
 **reporting versus enforcing**. A reporting call hands back an answer and runs
 nothing else, leaving any obligation on an `Allow` for the caller to notice and
 discharge themselves. An enforcing call either runs work or hands back data, so
-it refuses to do that for an allow whose obligation nobody has discharged
-([ADR-QD-019](https://github.com/leaderiop/qadi/blob/main/spec/decisions/019-obligations.md)).
+it refuses to do that for an allow whose obligation nobody has discharged.
 
 ## Which one to call
 
@@ -145,8 +147,7 @@ const guarded = deleteDocument("doc-1").pipe(
 from. Rather than wrapping an existing `Effect`, `guard(permission, policy)(resource, handler)`
 hands your handler an `Authorized<P>` witness that the check already succeeded,
 as a value — useful when downstream code needs proof of authorization rather
-than just an unblocked effect. See
-[ADR-QD-035](https://github.com/leaderiop/qadi/blob/main/spec/decisions/035-witness-guard-primitive.md).
+than just an unblocked effect. See [Witness guard](/docs/concepts/witness-guard/).
 
 ```typescript
 import * as Effect from "effect/Effect";

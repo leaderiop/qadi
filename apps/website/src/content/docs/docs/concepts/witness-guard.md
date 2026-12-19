@@ -1,6 +1,8 @@
 ---
 title: Witness & Guard
 description: Authorized<P> as a compile-time proof a check succeeded, and guard as the only combinator that can produce one.
+records:
+  - ADR-QD-035
 ---
 
 Every other enforcing call ([`enforce`, `enforceProjected`, `filter` — see
@@ -116,8 +118,7 @@ proof of authorization, not merely unable to *run* without it — a
 distinction that matters most for a handler shared across several call
 sites, some of which might otherwise forget to guard it.
 
-See [ADR-QD-035](https://github.com/leaderiop/qadi/blob/main/spec/decisions/035-witness-guard-primitive.md)
-for the full rationale, including why a per-permission `Context.Service`
+The full rationale, including why a per-permission `Context.Service`
 registry was tried first and rejected (it needed an unsound cast at
-retrieval), and [Enforcement](/docs/concepts/enforcement/) for where `guard`
+retrieval), is in the design records below. [Enforcement](/docs/concepts/enforcement/) shows where `guard`
 sits relative to the six report/enforce calls.
