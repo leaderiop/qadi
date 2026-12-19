@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed QD-136-13-PLAN.md
-last_updated: "2026-12-19T06:31:02.934Z"
+stopped_at: Completed 136-14-PLAN.md
+last_updated: "2026-12-19T06:46:12.029Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: dc434bb01d6512b38750ff6f54176ae21ffa6f2c
+state_head: 10ced29a4d576cc629f6f552890ec261ac9db0cb
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 75
+  completed_plans: 76
   percent: 78
 ---
 
@@ -2889,8 +2889,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T06:31:02.115Z
-Stopped at: Completed QD-136-13-PLAN.md
+Last session: 2026-12-19T06:46:11.432Z
+Stopped at: Completed 136-14-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
