@@ -158,7 +158,7 @@ itself. The rest of the payload is written.
 Both ends' `onDropped` take the same record, `{ reason, entries, wholePayload }`
 (`HydrationDrop`), so one function can watch both:
 
-```ts
+```typescript
 import type { HydrationDrop } from "@qadi/react";
 import type { HydrationDropReason } from "@qadi/core";
 

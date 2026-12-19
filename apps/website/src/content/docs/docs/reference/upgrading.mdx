@@ -27,35 +27,22 @@ release is published.
 | `unsupported-version` | `UnsupportedVersion` |
 | `inconsistent` | `Inconsistent` |
 
-`not-a-record` named both a bare record and a record the wire does not describe; both are now `Malformed`. A bare record's `message` is the decoder's own, a missing `environment`, and a record the wire does not describe carries the record decoder's. Before:
+`not-a-record` named both a bare record and a record the wire does not describe; both are now `Malformed`. A bare record's `message` is the decoder's own, a missing `environment`, and a record the wire does not describe carries the record decoder's. The change:
 
-```ts
-import { sourceFromEventSource } from "@qadi/devtools";
-
-export const dropped: Array<string> = [];
-
-export const source = sourceFromEventSource({
-  url: "/__decisions",
-  onMalformed: (frame, reason) => {
-    dropped.push(`${reason}: ${frame.slice(0, 120)}`);
-  },
-});
-```
-
-After:
-
-```ts
-import { describeDecodeRefusal } from "@qadi/core";
-import { sourceFromEventSource } from "@qadi/devtools";
-
-export const dropped: Array<string> = [];
-
-export const source = sourceFromEventSource({
-  url: "/__decisions",
-  onMalformed: (frame, refusal) => {
-    dropped.push(`${describeDecodeRefusal(refusal)}: ${frame.slice(0, 120)}`);
-  },
-});
+```diff lang="ts"
++import { describeDecodeRefusal } from "@qadi/core";
+ import { sourceFromEventSource } from "@qadi/devtools";
+ 
+ export const dropped: Array<string> = [];
+ 
+ export const source = sourceFromEventSource({
+   url: "/__decisions",
+-  onMalformed: (frame, reason) => {
+-    dropped.push(`${reason}: ${frame.slice(0, 120)}`);
++  onMalformed: (frame, refusal) => {
++    dropped.push(`${describeDecodeRefusal(refusal)}: ${frame.slice(0, 120)}`);
+   },
+ });
 ```
 
 The decision is [ADR-QD-153](https://github.com/leaderiop/qadi/blob/main/spec/decisions/153-core-owns-describing-a-decode-refusal.md).
@@ -64,15 +51,15 @@ The decision is [ADR-QD-153](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 `LoadedEnforceOptions` is renamed `HandoverOptions`, with no alias, and is now the options type of all eight entry points that hand over a value: `enforceProjected`, `enforceLoaded`, `enforceProjectedLoaded`, `guard`, `filter`, `filterStream`, `filterProjected` and `filterStreamProjected`. So `guard` and the four `filter*` entry points no longer accept `options.resource`, which they used to drop silently: the positional resource, or the item, was always the one evaluated. `enforce` and `assert` hand over no value and keep `options.resource`. Before:
 
-```ts
-import { filter } from "@qadi/core";
-import type { LoadedEnforceOptions } from "@qadi/core";
-
-declare const tenant: { readonly id: string };
-
-export const options: LoadedEnforceOptions = { concurrency: 4 };
-
-export const admitted = filter(policy, items, { resource: tenant, concurrency: 4 });
+```diff lang="ts"
+-import { filter } from "@qadi/core";
+-import type { LoadedEnforceOptions } from "@qadi/core";
+-
+-declare const tenant: { readonly id: string };
+-
+-export const options: LoadedEnforceOptions = { concurrency: 4 };
+-
+-export const admitted = filter(policy, items, { resource: tenant, concurrency: 4 });
 ```
 
 After:
@@ -116,11 +103,11 @@ The decision is [ADR-QD-156](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 `SeededAllow`'s `visibleFields` is now an optional key, as it is on the decision's wire form: a seed rebuilt from a payload that sent no `visibleFields` has no `visibleFields` key, where it held `visibleFields: undefined`. Reading `seed.visibleFields` is unchanged (`undefined` still means every field), and building a `SeededAllow` with or without the key compiles. What breaks is assigning a `SeededAllow` to a type that requires `visibleFields`, and code that checks for the key (`"visibleFields" in seed`, `Object.keys`, or `Equal.equals` against a seed built with an explicit `undefined`). The payload's version and bytes are unchanged. Before:
 
-```ts
-import type { VisibleFields } from "@qadi/core";
-import type { SeededAllow } from "@qadi/react";
-
-export const fieldsOf = (seed: SeededAllow): { readonly visibleFields: VisibleFields } => seed;
+```diff lang="ts"
+-import type { VisibleFields } from "@qadi/core";
+-import type { SeededAllow } from "@qadi/react";
+-
+-export const fieldsOf = (seed: SeededAllow): { readonly visibleFields: VisibleFields } => seed;
 ```
 
 After:
@@ -271,25 +258,12 @@ The decision is [ADR-QD-161](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 `DevtoolsDock`'s `gates` prop takes the gate registry instead of an array of guard instances. The dock subscribes to the registry in its own scope for as long as it is mounted and pairs each asked question with the guards asking it at one moment, so a host no longer re-renders to feed it. `useDevtoolsFeed()`'s `gates` is the registry too (the provider's `gates` prop, else `atoms.gates`), so `<DevtoolsDock {...feed} />` needs no edit; code that read `feed.gates` as an array reads `feed.gates.instances()`. When no registry is handed over, the panel now says "Pass gates — usually atoms.gates, from @qadi/react — to list who is asking."
 
-Before:
+The change:
 
-```ts
-const Dock = () => <DevtoolsDock gates={useGateInstances()} />;
-```
-
-After:
-
-```ts
-import { createElement } from "react";
-import type { GateRegistry } from "@qadi/core";
-import { DevtoolsDock } from "@qadi/devtools/react";
-import type { QadiAtoms } from "@qadi/react";
-
-export const Dock = ({ atoms }: { readonly atoms: QadiAtoms }) => {
-  // The dock reads core's registry type, the one an atom set's `gates` already is.
-  const registry: GateRegistry = atoms.gates;
-  return createElement(DevtoolsDock, { gates: registry });
-};
+```diff lang="ts"
+-const Dock = () => <DevtoolsDock gates={useGateInstances()} />;
++// The dock reads core's registry type, the one an atom set's `gates` already is.
++const Dock = ({ atoms }: { readonly atoms: QadiAtoms }) => <DevtoolsDock gates={atoms.gates} />;
 ```
 
 The decision is [ADR-QD-162](https://github.com/leaderiop/qadi/blob/main/spec/decisions/162-gates-are-the-dock-models-eighth-store-and-their-states-are-stated-once.md).
@@ -360,10 +334,10 @@ The decision is [ADR-QD-196](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 `@qadi/core`'s `untrustedDecoder` now takes a required options object, and its `unknownKeys` is required: `UnknownKeyPolicy`, a new export, is `"refuse" | "ignore"`. It says what the decoder does with a top-level key its schema does not declare. A call that passed no options passes `{ unknownKeys: "refuse" }`, and a call that passed `unwalked` or `prepare` adds `unknownKeys: "refuse"` beside it. Both keep every answer they gave. Before:
 
-```ts
-import { untrustedDecoder } from "@qadi/core";
-
-export const decodeSettings = untrustedDecoder(Settings);
+```diff lang="ts"
+-import { untrustedDecoder } from "@qadi/core";
+-
+-export const decodeSettings = untrustedDecoder(Settings);
 ```
 
 After:
@@ -408,13 +382,13 @@ The decision is [ADR-QD-170](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 Before:
 
-```ts
-import { stampRecord, storedRecordOrder } from "@qadi/core";
-
-const stored = stampRecord(record, "Server");
-const kind = stored._tag;
-const where = stored.environment;
-const ordered = [a, b].toSorted(storedRecordOrder);
+```diff lang="ts"
+-import { stampRecord, storedRecordOrder } from "@qadi/core";
+-
+-const stored = stampRecord(record, "Server");
+-const kind = stored._tag;
+-const where = stored.environment;
+-const ordered = [a, b].toSorted(storedRecordOrder);
 ```
 
 After:
@@ -460,14 +434,14 @@ The decision is [ADR-QD-171](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 Before:
 
-```ts
-import { makeDiagnosticsStore, makeTimelineStore, runDiagnostics, runSource } from "@qadi/devtools";
-
-const diagnostics = makeDiagnosticsStore();
-yield* Effect.forkChild(runDiagnostics(diagnostics, { layer, schedule: Schedule.spaced("1 second") }));
-
-const timeline = makeTimelineStore();
-yield* Effect.forkChild(runSource(timeline, source));
+```diff lang="ts"
+-import { makeDiagnosticsStore, makeTimelineStore, runDiagnostics, runSource } from "@qadi/devtools";
+-
+-const diagnostics = makeDiagnosticsStore();
+-yield* Effect.forkChild(runDiagnostics(diagnostics, { layer, schedule: Schedule.spaced("1 second") }));
+-
+-const timeline = makeTimelineStore();
+-yield* Effect.forkChild(runSource(timeline, source));
 ```
 
 After:
@@ -666,22 +640,31 @@ The decision is [ADR-QD-190](https://github.com/leaderiop/qadi/blob/main/spec/de
 | `useTimelineStore` with a changed `capacity` | kept the capacity of its first render | empties the same store at the new bound, releases a pause and keeps the store |
 | `clear` after a resize | built the empty timeline from the options the store was made with | empties at the capacity the store holds |
 
-A host that wrapped a store a feed handed it names the new member. Before, the wrapper forwarded six:
+A host that wrapped a store a feed handed it names the new member. The wrapper forwarded six, and now forwards the rest, `resize` answered by the inner store:
 
-```ts
-import type { TimelineStore } from "@qadi/devtools";
-
-export const traced = (inner: TimelineStore, log: (what: string) => void): TimelineStore => ({
-  subscribe: inner.subscribe,
-  getSnapshot: inner.getSnapshot,
-  accept: (record) => {
-    log("accept");
-    inner.accept(record);
-  },
-  clear: inner.clear,
-  setPaused: inner.setPaused,
-  isPaused: inner.isPaused,
-});
+```diff lang="ts"
+ import type { TimelineStore } from "@qadi/devtools";
+ 
+ export const traced = (inner: TimelineStore, log: (what: string) => void): TimelineStore => ({
+   subscribe: inner.subscribe,
+   getSnapshot: inner.getSnapshot,
++  live: inner.live,
++  paired: inner.paired,
++  pairCount: inner.pairCount,
++  acceptMany: inner.acceptMany,
+   accept: (record) => {
+     log("accept");
+     inner.accept(record);
+   },
++  lost: inner.lost,
+   clear: inner.clear,
++  resize: (capacity) => {
++    log("resize");
++    return inner.resize(capacity);
++  },
+   setPaused: inner.setPaused,
+   isPaused: inner.isPaused,
+ });
 ```
 
 After, it forwards `resize` as well, and the answer is the inner store's:
@@ -735,22 +718,26 @@ The decision is [ADR-QD-191](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 A headless host that built its feeds with their inputs builds them bare and configures each:
 
-```ts
-import * as Effect from "effect/Effect";
-import { makeDecisionLog } from "@qadi/core";
-import { makeDiagnosticsFeed, makeTimelineFeed, type DiagnosticsOptions } from "@qadi/devtools";
-
-export const watch = Effect.fn("example.watch")(function* (
-  report: (line: string) => void,
-  options: DiagnosticsOptions | undefined,
-) {
-  const log = yield* makeDecisionLog({ environment: "Server", capacity: 512 });
-  const timeline = yield* makeTimelineFeed({ source: log });
-  const diagnostics = yield* makeDiagnosticsFeed(options);
-  timeline.timeline.subscribe(() => report(`${timeline.timeline.getSnapshot().entries.length} entries`));
-  diagnostics.subscribe(() => report(diagnostics.getSnapshot().status._tag));
-  return { timeline, diagnostics };
-});
+```diff lang="ts"
+ import * as Effect from "effect/Effect";
+ import { makeDecisionLog } from "@qadi/core";
+ import { makeDiagnosticsFeed, makeTimelineFeed, type DiagnosticsOptions } from "@qadi/devtools";
+ 
+ export const watch = Effect.fn("example.watch")(function* (
+   report: (line: string) => void,
+   options: DiagnosticsOptions | undefined,
+ ) {
+   const log = yield* makeDecisionLog({ environment: "Server", capacity: 512 });
+-  const timeline = yield* makeTimelineFeed({ source: log });
+-  const diagnostics = yield* makeDiagnosticsFeed(options);
++  const timeline = yield* makeTimelineFeed();
++  timeline.configure({ source: log });
++  const diagnostics = yield* makeDiagnosticsFeed();
++  diagnostics.configure(options);
+   timeline.timeline.subscribe(() => report(`${timeline.timeline.getSnapshot().entries.length} entries`));
+   diagnostics.subscribe(() => report(diagnostics.getSnapshot().status._tag));
+   return { timeline, diagnostics };
+ });
 ```
 
 After, it builds both bare and configures each before it subscribes, so the reader hears only what changes after it, and an absent `options` is the same `configure(undefined)` that leaves the diagnostics feed off:
@@ -792,13 +779,13 @@ The decision is [ADR-QD-192](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 A component that read `useQadiContext(...).instrument` reads the flag its host passed to `QadiProvider`'s `instrument` prop instead. Before:
 
-```ts
-import { useQadiContext } from "@qadi/react";
-
-export const InstrumentBadge = () => {
-  const { instrument } = useQadiContext("InstrumentBadge");
-  return <span>{instrument ? "instrumented" : "plain"}</span>;
-};
+```diff lang="ts"
+-import { useQadiContext } from "@qadi/react";
+-
+-export const InstrumentBadge = () => {
+-  const { instrument } = useQadiContext("InstrumentBadge");
+-  return <span>{instrument ? "instrumented" : "plain"}</span>;
+-};
 ```
 
 After, the host keeps its own flag, passes it to `QadiProvider` and to the component that needs it, and a component that reads the context takes `gates`:
@@ -1148,23 +1135,13 @@ Three things change for a consumer:
 - **There is a new option.** `decodeDecisionStream` and `sourceFromEventSource` take an optional `capacity`, defaulting to `DEFAULT_LOG_CAPACITY` (500), the server's own bound.
 - **A bad capacity throws.** Zero, a negative number, a fraction, `NaN` and `Infinity` throw when `decodeDecisionStream` is called or when `sourceFromEventSource` builds its source, never inside the stream.
 
-Before:
+The change:
 
-```ts
-// A reader that never pulled `live` kept every frame it was sent.
-export const source = sourceFromEventSource({ url: devtoolsPath("decisions", "/devtools") });
-```
-
-After:
-
-```ts
-import { sourceFromEventSource } from "@qadi/devtools";
-import { devtoolsPath } from "@qadi/http";
-
-export const source = sourceFromEventSource({
-  url: devtoolsPath("decisions", "/devtools"),
-  capacity: 1_000,
-});
+```diff lang="ts"
+ export const source = sourceFromEventSource({
+   url: devtoolsPath("decisions", "/devtools"),
++  capacity: 1_000,
+ });
 ```
 
 Omit `capacity` to keep `DEFAULT_LOG_CAPACITY`.
@@ -1181,19 +1158,23 @@ Three things change for a consumer:
 - **A request over the bound is refused.** A request whose text would pass 262,144 UTF-16 code units has no key. A history fixture and a scripted or tabled double fail it with the port's own typed error carrying the sentence, never a default answer. Devtools capture serves the live port and records nothing for it, and a replay of such a request fails naming the refusal. Within the bound, plain data keys to the same text as before. A host value that is not plain data, such as one that answers differently on different reads, may now key or refuse differently: a `Date` whose `getTime` or `toISOString` disagrees with its own time is refused as unkeyable; an array whose `length` is a bigint rather than a number is refused as unreadable; a `Map` whose iterator yields an entry that is not a key and value pair is refused as unreadable; a `Set` or `Map` whose size disagrees with its members, the number its iterator yields, is refused as unkeyable; and a proxy whose list of own keys changes from one listing to the next is keyed by the one list it gives first.
 - **A custom key never throws.** A custom predicate's key reads its subject inside the same guard, so a subject whose getter throws is refused as unreadable instead of throwing.
 
-A consumer that never matches `KeyRefusal` changes nothing. Before:
+A consumer that never matches `KeyRefusal` changes nothing. The change:
 
-```ts
-import * as Match from "effect/Match";
-import type { KeyRefusal } from "@qadi/core";
-
-export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
-  Match.tagsExhaustive({
-    Circular: () => "circular",
-    Unkeyable: () => "unkeyable",
-    Unreadable: () => "unreadable",
-  }),
-);
+```diff lang="ts"
+ import * as Match from "effect/Match";
+-import type { KeyRefusal } from "@qadi/core";
++import { describeKeyRefusal, type KeyRefusal } from "@qadi/core";
+ 
+ export const label: (self: KeyRefusal) => string = Match.type<KeyRefusal>().pipe(
+   Match.tagsExhaustive({
+     Circular: () => "circular",
+     Unkeyable: () => "unkeyable",
+     Unreadable: () => "unreadable",
++    TooLarge: (refusal) => `too large: more than ${refusal.limit} code units`,
+   }),
+ );
++
++export const sentence = (refusal: KeyRefusal): string => describeKeyRefusal(refusal);
 ```
 
 After:
@@ -1222,16 +1203,22 @@ The Questions tab reads two sources with two cadences. The diagnostics poll samp
 
 (The component these two snippets name was later replaced, see [0.13: the React dock is replaced by the island](#the-react-dock-is-replaced-by-the-island); the second is written against its replacement, with the same props.)
 
-A host that set `diagnostics.intervalMillis` to pace its questions sets `questionsIntervalMillis` instead. A host that set it to pace the poll changes nothing, and its questions are read every two seconds. Before:
+A host that set `diagnostics.intervalMillis` to pace its questions sets `questionsIntervalMillis` instead. A host that set it to pace the poll changes nothing, and its questions are read every two seconds. The change:
 
-```ts
-import { DevtoolsDock } from "@qadi/devtools/react";
-
-declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
-
-export const Dock = () => (
-  <DevtoolsDock diagnostics={{ intervalMillis: 500 }} questions={asked} />
-);
+```diff lang="ts"
+-import { DevtoolsDock } from "@qadi/devtools/react";
++import { QadiDevtools } from "@qadi/devtools-ui/react";
+ 
+ declare const asked: () => ReadonlyArray<{ readonly policy: import("@qadi/core").Policy }>;
+ 
+ export const Dock = () => (
+-  <DevtoolsDock diagnostics={{ intervalMillis: 500 }} questions={asked} />
++  <QadiDevtools
++    diagnostics={{ intervalMillis: 500 }}
++    questions={asked}
++    questionsIntervalMillis={500}
++  />
+ );
 ```
 
 After:
@@ -1262,10 +1249,10 @@ The decision is [ADR-QD-222](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 Before:
 
-```ts
-import type { DecisionOutcome } from "@qadi/core";
-
-export const tagOf = (outcome: DecisionOutcome): string => outcome._tag;
+```diff lang="ts"
+-import type { DecisionOutcome } from "@qadi/core";
+-
+-export const tagOf = (outcome: DecisionOutcome): string => outcome._tag;
 ```
 
 After:
@@ -1282,13 +1269,15 @@ The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 ### the seed records import from `@qadi/core`
 
-`SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`, `AllowDisclosure`, `DenyDisclosure`, `permits` and `isSeeded` moved from `@qadi/react` to `@qadi/core`, so a client binding that has no React can build and read seeds. `@qadi/react` no longer exports them and keeps no re-export; the records, their fields and the hydration payload are unchanged. Change the import. Before:
+`SeededAllow`, `SeededDeny`, `SeededDecision`, `ClientDecision`, `AllowDisclosure`, `DenyDisclosure`, `permits` and `isSeeded` moved from `@qadi/react` to `@qadi/core`, so a client binding that has no React can build and read seeds. `@qadi/react` no longer exports them and keeps no re-export; the records, their fields and the hydration payload are unchanged. Change the import:
 
-```ts
-import { permits } from "@qadi/react";
-import type { ClientDecision } from "@qadi/react";
-
-export const allowed = (decision: ClientDecision): boolean => permits(decision);
+```diff lang="ts"
+-import { permits } from "@qadi/react";
+-import type { ClientDecision } from "@qadi/react";
++import { permits } from "@qadi/core";
++import type { ClientDecision } from "@qadi/core";
+ 
+ export const allowed = (decision: ClientDecision): boolean => permits(decision);
 ```
 
 After:
@@ -1304,13 +1293,15 @@ The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 ### the decision readers import from `@qadi/core`
 
-`outcomeOf`, `currentDecision`, `DecisionOutcome` and `DecisionResult` moved from `@qadi/react` to `@qadi/core`, so a UI binding that has no React reads decisions through the same function. `@qadi/react` no longer exports them and keeps no re-export; they read a result exactly as before, and are now generic in the error with `EvaluationError` as the default. Change the import. Before:
+`outcomeOf`, `currentDecision`, `DecisionOutcome` and `DecisionResult` moved from `@qadi/react` to `@qadi/core`, so a UI binding that has no React reads decisions through the same function. `@qadi/react` no longer exports them and keeps no re-export; they read a result exactly as before, and are now generic in the error with `EvaluationError` as the default. Change the import:
 
-```ts
-import { outcomeOf } from "@qadi/react";
-import type { DecisionResult } from "@qadi/react";
-
-export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
+```diff lang="ts"
+-import { outcomeOf } from "@qadi/react";
+-import type { DecisionResult } from "@qadi/react";
++import { outcomeOf } from "@qadi/core";
++import type { DecisionResult } from "@qadi/core";
+ 
+ export const tag = (result: DecisionResult): string => outcomeOf(result)._tag;
 ```
 
 After:
@@ -1399,11 +1390,11 @@ What version 1 carries is the wire as it now is: a record's outcome is one tagge
 
 Re-encode any record you kept with this release's `encodeSinkRecord`, and upgrade every reader before a writer reaches it. A check that pins `supported` or a stored fixture to `2` or `3` pins `1` now. Before:
 
-```ts
-import { WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
-
-// WIRE_VERSIONS was [2]: a stored version-2 record still read.
-export const readable = (stored: unknown): boolean => WIRE_VERSIONS.includes(2) && decodeSinkRecord(stored)._tag === "Success";
+```diff lang="ts"
+-import { WIRE_VERSIONS, decodeSinkRecord } from "@qadi/core";
+-
+-// WIRE_VERSIONS was [2]: a stored version-2 record still read.
+-export const readable = (stored: unknown): boolean => WIRE_VERSIONS.includes(2) && decodeSinkRecord(stored)._tag === "Success";
 ```
 
 After:
@@ -1430,11 +1421,11 @@ An open decision stream is now re-authorized by default. `decisionStreamRoute`, 
 
 `reauth` is now a closed option: `{ interval }` for another interval, or `"off"`. `undefined` no longer means off, and a zero or negative interval still throws when the route is built. The recheck sees a revocation only when your `SubjectExtractor` consults a live store, at one lookup a minute per open connection; a static token that is still valid stays valid. To keep the previous behaviour, say so. Before:
 
-```ts
-import { decisionStreamRoute } from "@qadi/http";
-
-// No reauth: the stream was never re-checked.
-export const stream = (log, permission, policy) => decisionStreamRoute(permission, policy, log);
+```diff lang="ts"
+-import { decisionStreamRoute } from "@qadi/http";
+-
+-// No reauth: the stream was never re-checked.
+-export const stream = (log, permission, policy) => decisionStreamRoute(permission, policy, log);
 ```
 
 After:
@@ -1462,10 +1453,10 @@ The decision is [ADR-QD-236](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 `sourceFromEventSource` and `DecisionEventSource` are removed. `EventSource` cannot send an `Authorization` header and reports a refusal and a dropped connection as the same silent `error`, so a viewer could not tell "you were refused" from "the network blinked", and a token had nowhere to go but the URL. `sourceFromStream` fetches through your `HttpClient` layer (`FetchHttpClient.layer` in a browser), reads the frames with `effect/encoding/Sse` and decodes them through `@qadi/core`'s `decodeDecisionStream`, so the prelude, `syncTimeout`, `capacity` and merge rules are the old source's. Before:
 
-```ts
-import { sourceFromEventSource } from "@qadi/devtools";
-
-export const source = sourceFromEventSource({ url: "/__decisions" });
+```diff lang="ts"
+-import { sourceFromEventSource } from "@qadi/devtools";
+-
+-export const source = sourceFromEventSource({ url: "/__decisions" });
 ```
 
 After:
@@ -1505,10 +1496,10 @@ A registry you build yourself reports nothing by default, because core has no co
 
 Before:
 
-```ts
-import { makeGateRegistry } from "@qadi/react";
-
-export const gates = makeGateRegistry();
+```diff lang="ts"
+-import { makeGateRegistry } from "@qadi/react";
+-
+-export const gates = makeGateRegistry();
 ```
 
 After:
@@ -1662,10 +1653,10 @@ Two things read differently on screen. The tab that was called "React" is "Guard
 
 Before:
 
-```ts
-import { DevtoolsDock } from "@qadi/devtools/react";
-
-export const Dock = () => <DevtoolsDock {...feed} />;
+```diff lang="ts"
+-import { DevtoolsDock } from "@qadi/devtools/react";
+-
+-export const Dock = () => <DevtoolsDock {...feed} />;
 ```
 
 After, in React:

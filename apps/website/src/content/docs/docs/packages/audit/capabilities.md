@@ -11,8 +11,11 @@ it requires `AuditTrailPort` and reads `AuditStagingPort` optionally, via
 it. Every capability it composes is reached through `record()`, the one
 method `DecisionSink` exposes:
 
-```ts
-import { AuditDecisionSinkLive } from "@qadi/audit";
+```typescript
+import * as Layer from "effect/Layer";
+import { AuditDecisionSinkLive, AuditTrailPort } from "@qadi/audit";
+
+declare const myAuditTrailPortLive: Layer.Layer<AuditTrailPort>;
 
 const AppLayer = AuditDecisionSinkLive({ failureThreshold: 5, resetTimeoutMs: 30_000 }).pipe(
   Layer.provide(myAuditTrailPortLive),
@@ -198,8 +201,15 @@ bundle to long-term storage; read it back with `readAuditArchive`; `planPurge`
 against it and delete `purge`; then revoke signing keys and notify whoever your
 process requires.
 
-```ts
+```typescript
+import * as Effect from "effect/Effect";
+import * as Result from "effect/Result";
 import { archiveAuditTrail, planPurge, readAuditArchive } from "@qadi/audit";
+import type { AuditEntry } from "@qadi/audit";
+
+declare const entries: ReadonlyArray<AuditEntry>;
+declare const now: number;
+declare const store: { put: (text: string) => Promise<void>; get: () => Promise<string> };
 
 const bundle = await Effect.runPromise(archiveAuditTrail(entries, now));
 await store.put(JSON.stringify(bundle));

@@ -70,7 +70,8 @@ layer around — a request, or the whole process. It never caches the
 every call, hit or miss, so a hit and a miss remain distinguishable in your
 logs.
 
-```ts
+```typescript
+import * as Effect from "effect/Effect";
 import { decisionCacheLayer, evaluate, hasRole } from "@qadi/core";
 
 const program = evaluate(hasRole("editor")).pipe(Effect.provide(decisionCacheLayer()));
@@ -84,7 +85,7 @@ warning naming the sink. `@qadi/audit`'s
 `AuditDecisionSinkLive` is the assembled implementation of this seam; see
 [@qadi/audit](/docs/packages/audit/).
 
-```ts
+```typescript
 import * as Effect from "effect/Effect";
 import { makeDecisionLog } from "@qadi/core";
 

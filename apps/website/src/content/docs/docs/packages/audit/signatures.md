@@ -60,8 +60,16 @@ is wired through `Qadi.ts`'s `ObligationHandler` mechanism — the `onObligation
 option `enforce`/`assert`/`enforceProjected`/`filter` accept — never through
 `DecisionSink`:
 
-```ts
+```typescript
+import * as Effect from "effect/Effect";
+import { enforce } from "@qadi/core";
+import type { Policy } from "@qadi/core";
 import { signatureObligationHandler, SIGNATURE_MEANINGS } from "@qadi/audit";
+import type { SignatureCapturePortShape } from "@qadi/audit";
+
+declare const doPublish: Effect.Effect<void>;
+declare const mayPublish: Policy;
+declare const mySignaturePort: SignatureCapturePortShape;
 
 const program = doPublish.pipe(
   enforce(mayPublish, {
