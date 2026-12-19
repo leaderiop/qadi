@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ORIGIN, SITE_CARD_TITLE, cardFor, cardTitle, ogImageAlt, ogImageUrl, ogKey } from "../src/data/og-card.js";
+import { ORIGIN, SITE_CARD_TITLE, cardTitle, ogImageAlt, ogImageUrl, ogKey } from "../src/data/og-card.js";
 
 describe("the site origin is written once", () => {
   it("is the origin Astro builds the sitemap and canonical URLs on", () => {
@@ -26,12 +26,12 @@ describe("share card text (SUX-06)", () => {
     expect(cardTitle("Access-control models")).toBe("Access-control models");
   });
 
-  it("gives the landing's title the site card", () => {
-    expect(cardFor("Qadi — Effect-native authorization for TypeScript")).toEqual({ title: SITE_CARD_TITLE, site: false });
+  it("gives the landing's title the site card title", () => {
+    expect(cardTitle("Qadi — Effect-native authorization for TypeScript")).toBe(SITE_CARD_TITLE);
   });
 
-  it("gives a title with a digit the site card", () => {
-    expect(cardFor("Upgrading to 0.11")).toEqual({ title: SITE_CARD_TITLE, site: true });
+  it("refuses a title with a digit", () => {
+    expect(() => cardTitle("Upgrading to 0.11")).toThrow("never bakes a number");
   });
 
   it("throws on an empty title", () => {
@@ -53,14 +53,15 @@ describe("share card text (SUX-06)", () => {
     expect(ogImageUrl("/", "Qadi — Effect-native authorization for TypeScript")).toBe("https://qadi.dev/og/index.png");
   });
 
-  it("points a title with a digit at the site card", () => {
-    expect(ogImageUrl("/docs/reference/upgrading/", "Upgrading to 0.11")).toBe("https://qadi.dev/og/index.png");
+  it("refuses a title with a digit in the card URL", () => {
+    expect(() => ogImageUrl("/docs/reference/upgrading/", "Upgrading to 0.11")).toThrow("never bakes a number");
   });
 
-  it("never returns a card title with a digit", () => {
+  it("refuses every digit title in the card title, URL and alt text", () => {
     for (const title of ["Upgrading to 0.11", "404", "Qadi 2 — Qadi", "v1 | Qadi"]) {
-      expect(cardFor(title).title).not.toMatch(/\d/);
-      expect(ogImageAlt(title)).not.toMatch(/\d/);
+      expect(() => cardTitle(title)).toThrow("[og-card]");
+      expect(() => ogImageUrl("/x/", title)).toThrow("[og-card]");
+      expect(() => ogImageAlt(title)).toThrow("[og-card]");
     }
   });
 

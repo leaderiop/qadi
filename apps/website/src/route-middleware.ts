@@ -1,5 +1,5 @@
 /**
- * Two jobs for every route Starlight renders: the docs banner (NPMD-01) and the share-card tags (SUX-06, D-18).
+ * Two jobs for every route Starlight renders: the docs banner (NPMD-01) and the share-card tags (SUX-06).
  *
  * The banner is the "docs track main" line, set on every docs page from the repository's facts. Starlight's stock
  * `Banner` shows `entry.data.banner`, so no page carries banner frontmatter of its own. The facts are read at build time

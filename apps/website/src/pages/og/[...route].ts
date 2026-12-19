@@ -1,10 +1,10 @@
 /**
- * `/og/<key>.png`: every page's share card, rendered at build by `astro-og-canvas` on `canvaskit-wasm` (SUX-06, D-18).
+ * `/og/<key>.png`: every page's share card, rendered at build by `astro-og-canvas` on `canvaskit-wasm` (SUX-06).
  *
  * A card is the star mark, the card title and the wordmark line on Ink, with a Seal Gold line along the bottom edge. The
  * keys and titles come from `src/data/og-card.js`, the module the head tags and the claims gate's `[og-meta]` family also
- * read, so the card, the tag that points at it and the check cannot disagree. A title with a digit has no card of its own
- * (its page points at `/og/index.png`), so no card ever bakes a number.
+ * read, so the card, the tag that points at it and the check cannot disagree. A title with a digit fails the build
+ * (`cardTitle` refuses it), so no card ever bakes a number.
  *
  * The renderer's default `fonts` is a remote URL, so `fonts` is always passed: the build reads the same `@fontsource`
  * files as the page and fetches nothing. The renderer reads a logo from a file path and cannot read SVG, so the header
@@ -19,7 +19,7 @@ import { mkdirSync } from "node:fs";
 import { OGImageRoute } from "astro-og-canvas";
 import sharp from "sharp";
 import mark from "../../../public/favicon.svg?raw";
-import { cardFor, ogKey } from "../../data/og-card.js";
+import { cardTitle, ogKey } from "../../data/og-card.js";
 import { SITE_PAGES } from "../../data/site-pages.js";
 
 const CACHE = "./node_modules/.astro-og-canvas";
@@ -39,10 +39,8 @@ const titles: Array<[string, string]> = [
 
 const pages: Record<string, { title: string }> = {};
 for (const [key, title] of titles) {
-  const card = cardFor(title);
-  if (card.site && key !== "index") continue;
   if (key in pages) throw new Error(`[og] two pages share the card key "${key}"`);
-  pages[key] = { title: card.title };
+  pages[key] = { title: cardTitle(title) };
 }
 
 const FONTS = [
