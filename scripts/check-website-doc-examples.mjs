@@ -38,7 +38,7 @@
  * source of one fails here on every run, including where the site build is skipped.
  */
 import { cpSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { compileFencedExamples, compileScratch } from "./lib/extract-code-fences.mjs";
 import {
@@ -47,6 +47,12 @@ import {
   mirrorRegions,
   runLandingSamplesSelfCheck,
 } from "./lib/landing-samples.mjs";
+import {
+  EXCERPT_REGION_SELF_CHECK,
+  checkExcerptRegions,
+  collectExampleFiles,
+  runExcerptRegionSelfCheck,
+} from "./lib/excerpt-regions.mjs";
 import { PACK_SANDBOX_SELF_CHECK, packSandbox, runPackSandboxSelfCheck } from "./lib/pack-sandbox.mjs";
 import {
   PACKAGE_PAGE_OPENING_SELF_CHECK,
@@ -175,6 +181,26 @@ for (const problem of sampleProblems) console.error(`landing-samples  ${problem}
 if (sampleProblems.length > 0) process.exit(1);
 console.log(`landing-samples: ${Object.keys(samples).length} sample(s) match`);
 files.push(MIRROR);
+
+// The walkthrough's excerpts are named regions of the example files (D-14, D-15): every `<Excerpt>` names a region that
+// exists, and every `docs-excerpt` region under `examples/` is shown by a page. Planted cases first.
+const excerptMisjudged = runExcerptRegionSelfCheck();
+for (const label of excerptMisjudged) {
+  console.error(
+    `website-doc-examples  [excerpt-region] [self-check] planted case "${label}" was not judged as planted (${EXCERPT_REGION_SELF_CHECK.length} cases)`,
+  );
+}
+if (excerptMisjudged.length > 0) process.exit(1);
+console.log(`website-doc-examples: [excerpt-region] self-check passed (${EXCERPT_REGION_SELF_CHECK.length} cases)`);
+const excerptCheck = checkExcerptRegions({
+  docs: files.filter((file) => file !== MIRROR).map((path) => ({ path: relative(ROOT, path), source: readFileSync(path, "utf8") })),
+  examples: collectExampleFiles(ROOT),
+});
+for (const problem of excerptCheck.problems) console.error(`website-doc-examples  ${problem}`);
+if (excerptCheck.problems.length > 0) process.exit(1);
+console.log(
+  `website-doc-examples: [excerpt-region] ${excerptCheck.excerpts} excerpt(s) name ${excerptCheck.regions} region(s) of the example files, and every region is shown`,
+);
 
 // Before compiling: a fence that compiles can still render a stale allow, and
 // that is the defect this checker once let through (ARCH-14 C5, ADR-QD-093).

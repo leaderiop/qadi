@@ -166,3 +166,47 @@ test.describe("the quickstart (LEARN-01)", () => {
     }
   });
 });
+
+const WALKTHROUGH = "/docs/walkthrough/";
+const SOURCE_LINK = /^https:\/\/github\.com\/leaderiop\/qadi\/blob\/main\/examples\/.+#L\d+(?:-L\d+)?$/;
+
+test.describe("the example app (LEARN-02)", () => {
+  test("LEARN-02: every excerpt has one GitHub link to the lines it shows", async ({ page }) => {
+    await page.goto(WALKTHROUGH);
+    const excerpts = page.locator("figure.excerpt");
+    expect(await excerpts.count()).toBeGreaterThanOrEqual(10);
+    for (const excerpt of await excerpts.all()) {
+      const links = excerpt.getByRole("link");
+      await expect(links).toHaveCount(1);
+      await expect(links).toHaveAttribute("href", SOURCE_LINK);
+      await expect(links).toHaveText(/on GitHub$/);
+    }
+  });
+
+  test("LEARN-02: an excerpt's title is the file and its link names the same file", async ({ page }) => {
+    await page.goto(WALKTHROUGH);
+    const first = page.locator("figure.excerpt").first();
+    await expect(first.locator(".header .title")).toHaveText("examples/nextjs-newsroom/src/domain/permissions.ts");
+    await expect(first.getByRole("link")).toHaveAttribute("href", /\/examples\/nextjs-newsroom\/src\/domain\/permissions\.ts#L\d+-L\d+$/);
+  });
+
+  for (const width of [360, 1440]) {
+    test(`LEARN-02: the walkthrough's links, tabs and copy buttons are 44px targets at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(WALKTHROUGH);
+      const controls = page.locator('figure.excerpt a, starlight-tabs [role="tab"]:visible, .copy button:visible');
+      expect(await controls.count()).toBeGreaterThan(0);
+      expect(await withoutHitArea44(controls), `at ${width}`).toEqual([]);
+    });
+  }
+
+  test("LEARN-02: at 320px every code frame scrolls inside itself and the page does not scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(WALKTHROUGH);
+    const overflows = await page.locator("figure.excerpt pre").evaluateAll((all) => all.map((pre) => getComputedStyle(pre).overflowX));
+    expect(overflows.length).toBeGreaterThanOrEqual(10);
+    expect(overflows.every((overflow) => overflow === "auto" || overflow === "scroll")).toBe(true);
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll).toBe(inner);
+  });
+});
