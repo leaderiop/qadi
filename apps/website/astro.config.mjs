@@ -123,6 +123,8 @@ export default defineConfig({
             { label: "Persisting policies", slug: "docs/guides/persisting-policies" },
             { label: "Multi-tenancy", slug: "docs/guides/multi-tenancy" },
             { label: "Performance and caching", slug: "docs/guides/performance" },
+            { label: "Migrating from hand-rolled checks", slug: "docs/guides/migrating-from-hand-rolled-checks" },
+            { label: "Migrating from CASL", slug: "docs/guides/migrating-from-casl" },
           ],
         },
         {
