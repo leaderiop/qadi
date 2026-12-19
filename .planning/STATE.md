@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed 136-10-PLAN.md
-last_updated: "2026-12-19T05:57:57.508Z"
+stopped_at: Completed 136-11-PLAN.md
+last_updated: "2026-12-19T06:08:45.433Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 07eeb8cc465328dcf6a6955acf7360be9763eeb1
+state_head: 45c6f3b7ac8fab15240764d543660bf1e2864d9d
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 72
+  completed_plans: 73
   percent: 78
 ---
 
@@ -1394,6 +1394,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase 136 P08 | 40min | 3 tasks | 14 files |
 | Phase QD-136 P09 | 50min | 3 tasks | 12 files |
 | Phase QD-136 P10 | 50min | 3 tasks | 15 files |
+| Phase QD-136 P11 | 60min | 3 tasks | 30 files |
 
 ## Accumulated Context
 
@@ -2736,6 +2737,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-136]: 136-06: an Excerpt may name only a file under examples/; Excerpt.astro fails on any parser problem in the file it reads
 - [Phase QD-136]: 136-07: WIRE_VERSION is the sink record wire's version, so the persisting guide states policies carry no version
 - [Phase 136]: 08: CASL cited as 'CASL 7' and OPA as 'OPA 1.23.3' (the docs version each page names); the preset rule reads docs pages only
+- [Phase QD-136]: 136-11: MarkdownContent override renders Starlight's own wrapper (it carries the markdown stylesheet); spec ids live only in a page's records list
 
 ### Pending Todos
 
@@ -2885,8 +2887,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T05:57:56.937Z
-Stopped at: Completed 136-10-PLAN.md
+Last session: 2026-12-19T06:08:44.807Z
+Stopped at: Completed 136-11-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
