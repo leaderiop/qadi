@@ -877,11 +877,11 @@ Plans:
   4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
   5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
 
-**Plans:** 15 plans
+**Plans:** 1/15 plans executed
 **UI hint**: yes
 
 Plans:
-- [ ] 136-01-PLAN.md (W1): Baseline of the merged tree; the CLI floor, bin-only cases and gate-count presence
+- [x] 136-01-PLAN.md (W1): Baseline of the merged tree; the CLI floor, bin-only cases and gate-count presence
 - [ ] 136-02-PLAN.md (W2): Gate 14 on `scripts/lib/pack-sandbox.mjs`, output identical but for the sandbox path; the dead reuse branch goes
 - [ ] 136-03-PLAN.md (W3): Facts `peers`, `installAs`, `PackageInstall`; site-wide tabs, frames and copy button; core and promise open with it
 - [ ] 136-04-PLAN.md (W4): The other package pages; `[package-page-opening]`; `[unpublished-install]`; the NPMD-02 lines
@@ -925,5 +925,5 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
-| 136. Docs that teach | 0/TBD | Not started | - |
+| 136. Docs that teach | 1/15 | In Progress | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |

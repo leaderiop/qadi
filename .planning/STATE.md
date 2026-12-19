@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Phase QD-135 complete, ready to plan Phase 136
-last_updated: "2026-12-07T19:58:24.305Z"
+stopped_at: Completed QD-136-01-PLAN.md
+last_updated: "2026-12-19T04:51:16.298Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: c2515db681ac5c9d15923fe154c0e205ffd27e2e
+state_head: 1770fec9405e6e83d2c4f2d2bebce6d71ba63214
 progress:
   total_phases: 9
   completed_phases: 7
-  total_plans: 62
-  completed_plans: 62
+  total_plans: 77
+  completed_plans: 63
   percent: 78
 ---
 
@@ -1384,6 +1384,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-134 P07 | 1h | 3 tasks | 14 files |
 | Phase QD-134 P08 | 40min | 2 tasks | 15 files |
 | Phase QD-134 P10 | 90min | 2 tasks | 13 files |
+| Phase QD-136 P01 | 75min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -2721,6 +2722,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-134]: Plan 10: footer links meet 44 px inside the unchanged ceilings; the footer wordmark joins the closed type exception list; decorative pill borders are not rated as non-text cues
 - [Phase QD-134]: 134-11: LAND-07 owner approval - approved by the owner on 2026-12-07, verbatim: "approved"; table as shown at checkpoint (17 rows, 9 with support, eCFR 2026-12-03), no changes requested; LAND-07 stays unmarked until the phase regression gate
 - [Phase QD-134]: 134-11 re-approval - after the code review (WR-10) changed only two cited ids (11.10(b) now INV-QD-399; 11.10(e) now BEH-QD-183, BEH-QD-249) and the verb rule became a closed set with four pinned descriptive sentences, the owner chose "Approve both changes" on 2026-12-07
+- [Phase QD-136]: A bin-only package's Node floor is admitted by the claims gate only on that package's own /docs/packages/<dir>/ pages (decided autonomously)
 
 ### Pending Todos
 
@@ -2870,8 +2872,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-07T01:09:18.395Z
-Stopped at: Phase QD-135 complete, ready to plan Phase 136
+Last session: 2026-12-19T04:51:15.630Z
+Stopped at: Completed QD-136-01-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
