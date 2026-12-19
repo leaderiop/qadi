@@ -2,6 +2,7 @@
 title: "@qadi/devtools-ui"
 description: The Qadi devtools dock as an island — one mount into an open shadow root on any host, over the headless dock model of @qadi/devtools.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 The Qadi devtools dock as an island: one mount into an open shadow root on any element,
 drawn over the headless dock model of [`@qadi/devtools`](/docs/packages/devtools/).
@@ -11,14 +12,21 @@ the gates a page renders. It decides nothing, and a policy's outcome does not de
 it is installed, imported or mounted. The host decides whether to mount it at all, and every byte
 the dock shows comes through a route the server guards.
 
-```sh
-pnpm add @qadi/devtools-ui @qadi/devtools @qadi/core effect react react-dom
-```
+<PackageInstall pkg="@qadi/devtools-ui" />
 
 A host that serves the dock in production installs it as a regular dependency, because the dock
 loads from the host's own bundle on demand (see "Production"). A host that uses it only in
-development may install it with `-D`. `@qadi/react` is an optional peer, read only by the React
-wrapper.
+development may install it with `-D`. `@qadi/react` and `@qadi/effect-ui` are optional peers: the
+first is read only by the React wrapper, `@qadi/devtools-ui/react`, and the second only by the
+Effect UI one, `@qadi/devtools-ui/effect-ui`.
+
+The smallest use is one call on any element:
+
+```typescript
+import { mountDevtools } from "@qadi/devtools-ui";
+
+export const start = (host: Element) => mountDevtools(host, { url: "/api" }).unmount;
+```
 
 ## Two calls
 

@@ -2,6 +2,7 @@
 title: "@qadi/cli"
 description: The qadi command — read a Qadi server's decisions from a terminal, a local devtools dock or an MCP agent, with credentials taken from the environment only.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 The `qadi` command reads a Qadi server's decisions from a terminal, a local devtools dock or an
 agent. It reads what a server built with `devtoolsServer` (from
@@ -12,23 +13,23 @@ It is observability tooling, not enforcement. Every verdict it prints is the ser
 evaluated in its own process over data you give it; it decides nothing for your server and stores
 nothing on it.
 
+<PackageInstall pkg="@qadi/cli" />
+
+Once it is installed, `qadi --help` lists the four commands:
+
 ```sh
-npx @qadi/cli --help
+qadi --help
 ```
 
 It is an application, not a library: one bin, `qadi`, and no JavaScript entry point, so there is
-nothing to import. Its contract is its four commands and their flags. To pin a version for a
-project instead of fetching it each time, add it as a development dependency and run it with
-`pnpm exec qadi`:
-
-```sh
-pnpm add -D @qadi/cli
-```
+nothing to import. Its contract is its four commands and their flags. Running it once without installing fetches it
+each time; adding it as a development dependency pins a version for a project, and
+`pnpm exec qadi` runs that copy.
 
 ## Requirements
 
 - **Node `>=22.19.0`**, the floor `@effect/platform-node` sets for the bin's server layers.
-- It depends on `effect` rather than peering it, so `npx @qadi/cli` needs no host to supply one,
+- It depends on `effect` rather than peering it, so running it needs no host to supply one,
   and the CLI shares no Effect instance with your app.
 - A CLI of a release reads a server of the same release. The wire is decoded strictly, so a body
   from another release is refused (exit 5) and the sentence says the versions must match.

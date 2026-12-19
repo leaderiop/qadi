@@ -67,10 +67,13 @@ import { surfaceOf, workspacePackages } from "./lib/public-surface.mjs";
 import {
   CLAIMS_SELF_CHECK,
   GATE_COUNT_PRESENCE_SELF_CHECK,
+  UNPUBLISHED_INSTALL_SELF_CHECK,
   checkClaims,
   checkGateCountPresence,
+  checkUnpublishedInstall,
   runClaimsSelfCheck,
   runGateCountPresenceSelfCheck,
+  runUnpublishedInstallSelfCheck,
 } from "./lib/website-claims.mjs";
 import {
   BUNDLE_SELF_CHECK,
@@ -172,6 +175,15 @@ for (const label of presenceMisjudged) {
 }
 if (presenceMisjudged.length > 0) process.exit(1);
 console.log(`website-claims: [gate-count-presence] self-check passed (${GATE_COUNT_PRESENCE_SELF_CHECK.length} cases)`);
+
+const unpublishedMisjudged = runUnpublishedInstallSelfCheck();
+for (const label of unpublishedMisjudged) {
+  console.error(
+    `website-claims  [unpublished-install] [unpublished-install-self-check] planted case "${label}" was not judged as planted (${UNPUBLISHED_INSTALL_SELF_CHECK.length} cases)`,
+  );
+}
+if (unpublishedMisjudged.length > 0) process.exit(1);
+console.log(`website-claims: [unpublished-install] self-check passed (${UNPUBLISHED_INSTALL_SELF_CHECK.length} cases)`);
 
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
@@ -393,6 +405,15 @@ const presence = checkGateCountPresence({ html: built.pages.get("/index.html") ?
 for (const problem of presence.problems) console.error(`website-claims  ${problem}`);
 if (presence.problems.length > 0) process.exit(1);
 console.log(`website-claims: [gate-count-presence] the landing renders the merge-gate count (${facts.gateCount}) in both places`);
+
+// No page offers a command for a package npm does not have (D-28): code and prose of every built page.
+const unreleasedNames = facts.packages.filter((p) => !p.released).map((p) => p.name);
+const unpublished = checkUnpublishedInstall({ pages: built.pages, unreleased: unreleasedNames });
+for (const problem of unpublished.problems) console.error(`website-claims  ${problem}`);
+if (unpublished.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [unpublished-install] ${built.pages.size} page(s) offer no command for ${unreleasedNames.length} unreleased package(s) (${unreleasedNames.join(", ")})`,
+);
 
 // The landing's structure and motion (LAND-03): its HTML, the stylesheets it links and the scripts it runs.
 const landingBudget = (await import(pathToFileURL(join(ROOT, "apps/website/src/data/landing-budget.js")).href)).LANDING_BUDGET;

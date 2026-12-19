@@ -644,3 +644,78 @@ export const runGateCountPresenceSelfCheck = () =>
     : GATE_COUNT_PRESENCE_SELF_CHECK.filter(
         ({ input, expect }) => JSON.stringify(checkGateCountPresence(input).problems) !== JSON.stringify(expect),
       ).map(({ label }) => label);
+
+// A command that fetches or runs a package, whole: `pnpm i` is not the start of `pnpm install`, though both are commands.
+const INSTALL_COMMAND = /(?<![\w-])(?:(?:pnpm|npm|bun) (?:add|install|i(?![\w-]))|yarn add|npx|pnpm dlx|yarn dlx|bunx)(?![\w-])/;
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Finds every install or run command that names a package npm does not have yet (D-28, NPMD-02).
+ *
+ * A pasted command for a name the registry does not serve can resolve to someone else's package, so no page offers one.
+ * It reads the visible text of each page, code and prose, a block (a code line or a paragraph) at a time and a sentence
+ * at a time: a command word, then in the same sentence a token equal to an unreleased name, fails. A released name, a
+ * mention with no command and a longer name that starts with the unreleased one do not.
+ *
+ * @param {{ pages: Map<string, string>, unreleased: readonly string[] }} input
+ * @returns {{ problems: string[] }}
+ */
+export const checkUnpublishedInstall = ({ pages, unreleased }) => {
+  const named = unreleased.map((name) => [name, new RegExp(`(?<![\\w@/.-])${escapeRegExp(name)}(?![\\w-])`)]);
+  const problems = [];
+  for (const [path, html] of [...pages].sort(([a], [b]) => compareCodeUnits(a, b))) {
+    for (const block of visibleBlocks(html)) {
+      for (const sentence of block.split(/(?<=[.!?;])\s+/)) {
+        const command = INSTALL_COMMAND.exec(sentence);
+        if (command === null) continue;
+        const after = sentence.slice(command.index);
+        for (const [name, re] of named) {
+          if (re.test(after)) problems.push(`[unpublished-install] ${path}: "${after}" names ${name}, which is not on npm yet`);
+        }
+      }
+    }
+  }
+  return { problems };
+};
+
+const unpublishedPlanted = (label, expect, ...texts) => ({
+  label,
+  input: { pages: new Map([["/docs/x/index.html", page("", texts.map((t) => `<pre><div class="ec-line">${t}</div></pre>`).join(""))]]), unreleased: ["@qadi/cli", "@qadi/effect-ui"] },
+  expect,
+});
+const unpublishedProse = (label, expect, text) => ({
+  label,
+  input: { pages: new Map([["/docs/x/index.html", page("", paragraphs(text))]]), unreleased: ["@qadi/cli", "@qadi/effect-ui"] },
+  expect,
+});
+
+/** The planted pages `checkUnpublishedInstall` must judge as stated: `expect` is the count of problems each must give. */
+export const UNPUBLISHED_INSTALL_SELF_CHECK = Object.freeze([
+  unpublishedPlanted("a dev install of an unreleased package", 1, "pnpm add -D @qadi/cli"),
+  unpublishedPlanted("an npx run of an unreleased package", 1, "npx @qadi/cli tail https://x"),
+  unpublishedPlanted("pnpm i of an unreleased package", 1, "pnpm i @qadi/effect-ui"),
+  unpublishedPlanted("bunx of an unreleased package", 1, "bunx @qadi/cli"),
+  unpublishedPlanted("yarn dlx of an unreleased package", 1, "yarn dlx @qadi/cli"),
+  unpublishedPlanted("npm install of an unreleased package", 1, "npm install @qadi/cli"),
+  unpublishedPlanted("pnpm dlx of an unreleased package", 1, "pnpm dlx @qadi/cli"),
+  unpublishedPlanted("yarn add of an unreleased package", 1, "yarn add @qadi/cli"),
+  unpublishedPlanted("bun add of an unreleased package", 1, "bun add @qadi/cli"),
+  unpublishedPlanted("npm i of an unreleased package", 1, "npm i @qadi/cli"),
+  unpublishedPlanted("a released and an unreleased name on one line", 1, "pnpm add @qadi/core @qadi/effect-ui"),
+  unpublishedPlanted("an unreleased name with a version", 1, "pnpm add @qadi/cli@0.1.0"),
+  unpublishedProse("a command in prose", 1, "Run <code>npx @qadi/cli</code> to start."),
+  unpublishedPlanted("a released package", 0, "pnpm add @qadi/core"),
+  unpublishedPlanted("an unreleased name with no command", 0, "@qadi/cli reads a server's decisions"),
+  unpublishedPlanted("a bare qadi command", 0, "qadi tail https://x"),
+  unpublishedPlanted("a longer name that starts with the unreleased one", 0, "npx @qadi/clinic"),
+  unpublishedPlanted("a name inside a longer path", 0, "pnpm add @other/@qadi/cli-x"),
+  unpublishedProse("a command and the name in two sentences", 0, "Install it with npx. @qadi/cli is not on npm yet."),
+]);
+
+/** The labels of the planted pages that were not judged as stated; an emptied table is itself one. */
+export const runUnpublishedInstallSelfCheck = () =>
+  UNPUBLISHED_INSTALL_SELF_CHECK.length === 0
+    ? ["no planted case"]
+    : UNPUBLISHED_INSTALL_SELF_CHECK.filter(
+        ({ input, expect }) => checkUnpublishedInstall(input).problems.length !== expect,
+      ).map(({ label }) => label);

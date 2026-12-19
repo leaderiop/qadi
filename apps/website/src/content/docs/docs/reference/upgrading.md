@@ -1932,11 +1932,7 @@ The decision is [ADR-QD-228](https://github.com/leaderiop/qadi/blob/main/spec/de
 
 ## 0.13: a new package, @qadi/effect-ui
 
-`@qadi/effect-ui` is a new package: the Effect UI (`effect/ui`) binding for Qadi. Decisions are queries keyed by a policy reference and the subject's key, answered by `decisionLayer` and read through `@qadi/core`'s `outcomeOf`, with a headless `Can` and `Cannot`, `RecheckOnAdoption` for a hydrated page and `readPageState`, the one guarded reader of a server page's state. Nothing changes for an existing app. An app that wants it installs it beside `@qadi/core`; it peers `effect ~4.2.0`, a tilde range and not the caret the other packages use, because `effect/ui` is `@stability unstable` and may change in a minor release of `effect`.
-
-```sh
-pnpm add @qadi/effect-ui @qadi/core effect
-```
+`@qadi/effect-ui` is a new package: the Effect UI (`effect/ui`) binding for Qadi. Decisions are queries keyed by a policy reference and the subject's key, answered by `decisionLayer` and read through `@qadi/core`'s `outcomeOf`, with a headless `Can` and `Cannot`, `RecheckOnAdoption` for a hydrated page and `readPageState`, the one guarded reader of a server page's state. Nothing changes for an existing app. An app that wants it installs it beside `@qadi/core`, as [the `@qadi/effect-ui` page](/docs/packages/effect-ui/) shows; it peers `effect ~4.2.0`, a tilde range and not the caret the other packages use, because `effect/ui` is `@stability unstable` and may change in a minor release of `effect`.
 
 Two things a first app must do that nothing in the types forces. On a page that asks decisions only through `decision` or `decisions`, with no `Can` or `Cannot`, place `RecheckOnAdoption` once under the root, or its hydrated seeds are not re-checked when it is adopted (a gate re-checks by itself). And on a refused page state, call `container.replaceChildren()` before `BrowserHost.mountEffect`, or the page renders twice. Both are shown in [`@qadi/effect-ui`](/docs/packages/effect-ui/). The decision is [ADR-QD-230](https://github.com/leaderiop/qadi/blob/main/spec/decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md).
 
@@ -2764,12 +2760,7 @@ export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe
 
 ## 0.13: a new package, @qadi/cli
 
-`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It has its own [Node requirement](/docs/packages/cli/#requirements) and brings its own `effect`, so it runs with no install in the project:
-
-```sh
-read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history
-npx @qadi/cli tail https://api.example.com/__qadi
-```
+`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It has its own [Node requirement](/docs/packages/cli/#requirements) and brings its own `effect`, so it needs no host to supply one. How to run it is on [the `@qadi/cli` page](/docs/packages/cli/).
 
 Credentials come from `QADI_TOKEN` and `QADI_HEADERS` only, never from a flag or an argument. Every command, flag, tool and exit code is on [the `@qadi/cli` page](/docs/packages/cli/). A server it reads mounts the devtools routes (`devtoolsServer` from `@qadi/devtools/server`) and is of this release: the CLI decodes the devtools wire strictly. `qadi mcp` is read-only unless `--dev-writes` is given against a server whose diagnostics declare a development deployment; give an agent a token that holds the read permission and nothing more. The decisions are [ADR-QD-249](https://github.com/leaderiop/qadi/blob/main/spec/decisions/249-beyond-the-browser-a-cli-a-loopback-proxy-and-a-read-only-mcp-server-over-the-same-models.md) and [ADR-QD-250](https://github.com/leaderiop/qadi/blob/main/spec/decisions/250-the-cli-is-an-application-effect-as-a-dependency-the-runtime-in-one-bin-and-a-bundled-island.md).
 
