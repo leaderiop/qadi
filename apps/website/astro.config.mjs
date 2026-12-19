@@ -119,6 +119,8 @@ export default defineConfig({
           collapsed: true,
           items: [
             { label: "Error handling", slug: "docs/guides/error-handling" },
+            { label: "Testing", slug: "docs/guides/testing" },
+            { label: "Persisting policies", slug: "docs/guides/persisting-policies" },
           ],
         },
         {
