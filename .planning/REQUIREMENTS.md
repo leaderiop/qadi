@@ -122,7 +122,7 @@ Owner decisions:
 - [x] **LEARN-06**: Spec ids and predecessor history move out of user prose into design-note asides or footer links. Jargon links to the glossary on first use, and the missing entries (port, obligation, sink, enforce versus report) are added.
 - [x] **LEARN-07**: "Upgrading to 0.11" becomes an unversioned "Upgrading" page, split per version, with unreleased versions marked.
 - [x] **LEARN-08**: Gate 14 adopts the shared pack-sandbox library, so only one pack routine remains.
-- [ ] **LEARN-09**: `llms.txt` is generated from the docs at build time.
+- [x] **LEARN-09**: `llms.txt` is generated from the docs at build time.
 
 ## v2 Requirements
 
@@ -195,7 +195,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | LEARN-06 | Phase 136 | Complete |
 | LEARN-07 | Phase 136 | Complete |
 | LEARN-08 | Phase 136 | Complete |
-| LEARN-09 | Phase 136 | Pending |
+| LEARN-09 | Phase 136 | Complete |
 
 **Coverage:**
 - v1 requirements: 47 total
