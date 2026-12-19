@@ -1,12 +1,12 @@
 /**
  * Packs this commit's public packages into a sandbox a compiler can resolve, the way a consumer installs them.
  *
- * This is a knowingly temporary second copy, made 2026-12-05, of the build, pack, extract and link routine in
- * `scripts/check-package-install.mjs` (step 14, owned by the v1.16 milestone until Phase 136 unifies the two into
- * one module both gates import). It runs `pnpm build` first so a stale `lib/` is never packed, extracts each
- * tarball with `tar` and symlinks the third-party dependencies out of the repository's own `node_modules` rather
- * than installing from a registry: offline, for the same reason step 14 gives. It serves
- * `node scripts/check-website-doc-examples.mjs` (step 25, NPMD-03).
+ * This is the one build, pack, extract and link routine, called by both `node scripts/check-package-install.mjs`
+ * (gate 14, into `.package-sandbox`) and `node scripts/check-website-doc-examples.mjs` (step 29, into
+ * `.website-doc-examples`), each packing separately. It runs `pnpm build` first so a stale `lib/` is never packed,
+ * extracts each tarball with `tar` and symlinks the third-party dependencies out of the repository's own
+ * `node_modules` rather than installing from a registry: offline, because a gate that needs a registry fails when
+ * the registry does.
  *
  * It returns its problems instead of printing or exiting, so the caller decides what a failure costs.
  */
@@ -22,8 +22,8 @@ const DEPENDENCY_FIELDS = ["dependencies", "peerDependencies", "optionalDependen
 
 const why = (error) => failureCause(error, CHILD_TIMEOUT_MS);
 
-/** Sorted `packages/*` directories with a manifest, `private: true` skipped, as `node scripts/check-package-install.mjs` discovers them. */
-const publicPackagesOf = (root) => {
+/** Sorted `packages/*` directories with a manifest, `private: true` skipped, as `node scripts/check-package-install.mjs` discovers them (it calls this function too). */
+export const publicPackagesOf = (root) => {
   const packagesDir = join(root, "packages");
   const found = [];
   for (const entry of readdirSync(packagesDir).sort()) {
@@ -60,7 +60,9 @@ export const sandboxRefusal = (root, sandbox) => {
  * third-party dependencies the packed manifests name (and `@types/react`) from `<root>/node_modules`.
  *
  * `sandbox` must pass `sandboxRefusal`, or nothing is deleted and one problem comes back. Returns
- * `{ modules, installed, problems }`: `installed` is `[{ name, target }]`, `problems` a list of strings.
+ * `{ modules, installed, problems, link }`: `link(dependency, packageDir)` links one more dependency the same way and
+ * returns its problem or `undefined` (gate 14 links `happy-dom` out of the island's own devDependencies); `installed` is `[{ name, target, dir, source, packed }]` (`source` the workspace
+ * manifest discovery read, `packed` the extracted `package.json`, parsed once), `problems` a list of strings.
  */
 export const packSandbox = ({ root, sandbox }) => {
   const rootPath = resolve(root);
@@ -98,7 +100,7 @@ export const packSandbox = ({ root, sandbox }) => {
       const tarball = execFileSync("pnpm", ["pack", "--pack-destination", sandboxPath], {
         cwd: dir,
         encoding: "utf8",
-        stdio: "pipe",
+        stdio: ["ignore", "pipe", "inherit"],
         timeout: CHILD_TIMEOUT_MS,
       })
         .trim()
@@ -113,44 +115,46 @@ export const packSandbox = ({ root, sandbox }) => {
       mkdirSync(target, { recursive: true });
       execFileSync("tar", ["xzf", tarball, "-C", target, "--strip-components=1"], {
         cwd: sandboxPath,
-        stdio: "pipe",
+        stdio: ["ignore", "pipe", "inherit"],
         timeout: CHILD_TIMEOUT_MS,
       });
-      installed.push({ name: manifest.name, target, dir });
+      installed.push({ name: manifest.name, target, dir, source: manifest, packed: JSON.parse(readFileSync(join(target, "package.json"), "utf8")) });
     } catch (error) {
       problems.push(`${manifest.name}: pack or extract FAILED: ${why(error)}`);
     }
   }
 
   const linked = new Set();
+  // Returns the problem, or `undefined` when the dependency is linked or needs no link.
   const link = (dependency, packageDir) => {
-    if (dependency.startsWith("@qadi/") || linked.has(dependency)) return;
+    if (dependency.startsWith("@qadi/") || linked.has(dependency)) return undefined;
     // A dependency only one package declares (`@effect/platform-node` of the CLI, `react-dom` of the dock) is installed
     // under that package, not hoisted to the root.
-    const source = [join(rootPath, "node_modules", dependency), join(packageDir, "node_modules", dependency)].find((candidate) =>
-      existsSync(candidate),
-    );
-    if (source === undefined) {
-      problems.push(`${dependency} is not installed at the repository root, so the sandbox cannot resolve it`);
-      return;
-    }
+    const candidates = [join(rootPath, "node_modules", dependency)];
+    if (packageDir !== undefined) candidates.push(join(packageDir, "node_modules", dependency));
+    const source = candidates.find((candidate) => existsSync(candidate));
+    if (source === undefined) return `${dependency} is not installed at the repository root, so the sandbox cannot resolve it`;
     const destination = join(modules, dependency);
     mkdirSync(dirname(destination), { recursive: true });
     // A "junction" needs no elevation on win32, where a default file symlink to a directory does.
     symlinkSync(source, destination, process.platform === "win32" ? "junction" : undefined);
     linked.add(dependency);
+    return undefined;
+  };
+  const linkOrProblem = (dependency, packageDir) => {
+    const problem = link(dependency, packageDir);
+    if (problem !== undefined) problems.push(problem);
   };
 
-  for (const { target, dir } of installed) {
-    const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+  for (const { packed, dir } of installed) {
     for (const field of DEPENDENCY_FIELDS) {
-      for (const dependency of Object.keys(packed[field] ?? {})) link(dependency, dir);
+      for (const dependency of Object.keys(packed[field] ?? {})) linkOrProblem(dependency, dir);
     }
   }
   // `@types/react` is a devDependency of @qadi/react, not a dependency of its tarball; a tsx fence needs it.
-  link("@types/react", rootPath);
+  linkOrProblem("@types/react");
 
-  return { modules, installed, problems };
+  return { modules, installed, problems, link };
 };
 
 // Planted against a root that does not exist: a refusal returns before the build and before any filesystem call,

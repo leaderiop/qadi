@@ -114,6 +114,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, st
 import { dirname, join, resolve, sep } from "node:path";
 import { binNamesOf, commandsTableOf, isBinOnly } from "./lib/bin-only.mjs";
 import { declarationEscapes, entryPointsOf, ESCAPE_SELF_CHECK, runEscapeSelfCheck } from "./lib/declaration-escape.mjs";
+import { packSandbox, publicPackagesOf } from "./lib/pack-sandbox.mjs";
 import {
   failureCause,
   installedTypescriptVersion,
@@ -121,7 +122,7 @@ import {
 } from "./lib/typescript-server-child.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const SANDBOX = join(ROOT, ".package-check");
+const SANDBOX = join(ROOT, ".package-sandbox");
 
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -555,16 +556,7 @@ const DEPENDENCY_FIELDS = ["dependencies", "peerDependencies", "optionalDependen
 // published, so it has no tarball to check.
 // ---------------------------------------------------------------------------
 
-const packagesDir = join(ROOT, "packages");
-const publicPackages = [];
-
-for (const entry of readdirSync(packagesDir).sort()) {
-  const manifestPath = join(packagesDir, entry, "package.json");
-  if (!existsSync(manifestPath)) continue;
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-  if (manifest.private === true) continue;
-  publicPackages.push({ dir: join(packagesDir, entry), manifest });
-}
+const publicPackages = publicPackagesOf(ROOT);
 
 if (publicPackages.length === 0) {
   console.error("package-install: no public packages found — the checker is looking in the wrong place");
@@ -610,54 +602,23 @@ for (const { dir, manifest } of publicPackages) {
   }
 }
 
-// Build before packing, so the tarballs hold this commit's output rather than
-// whatever a previous command happened to leave in lib/.
-try {
-  execFileSync("pnpm", ["build"], { cwd: ROOT, encoding: "utf8", stdio: "pipe", timeout: CHILD_TIMEOUT_MS });
-} catch (error) {
-  console.error(why(error));
+// The one build, pack, extract and link routine (`scripts/lib/pack-sandbox.mjs`), which step 29 calls too: it builds
+// first, so the tarballs hold this commit's output rather than whatever a previous command left in lib/, packs with
+// `pnpm pack` and not `npm pack`, which is the point, and links the third-party dependencies out of this repository's
+// node_modules, so the sandbox resolves without a registry.
+const { modules, installed, problems, link } = packSandbox({ root: ROOT, sandbox: SANDBOX });
+if (installed.length === 0 && problems.length > 0) {
+  for (const problem of problems) console.error(problem);
   console.error("\npackage-install: pnpm build FAILED, so there is no artifact to check.");
   process.exit(1);
 }
-
-// ---------------------------------------------------------------------------
-// Pack and extract. `pnpm pack` and not `npm pack`, which is the point.
-// ---------------------------------------------------------------------------
-
-rmSync(SANDBOX, { recursive: true, force: true });
-const modules = join(SANDBOX, "node_modules");
-mkdirSync(modules, { recursive: true });
-
-const installed = [];
-
-for (const { dir, manifest } of publicPackages) {
-  const tarball = execFileSync("pnpm", ["pack", "--pack-destination", SANDBOX], {
-    cwd: dir,
-    encoding: "utf8",
-    timeout: CHILD_TIMEOUT_MS,
-  })
-    .trim()
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => line.endsWith(".tgz"));
-
-  if (tarball === undefined) {
-    fail(`${manifest.name}: pnpm pack produced no tarball`);
-    continue;
-  }
-
-  const target = join(modules, manifest.name);
-  mkdirSync(target, { recursive: true });
-  execFileSync("tar", ["xzf", tarball, "-C", target, "--strip-components=1"], { cwd: SANDBOX, timeout: CHILD_TIMEOUT_MS });
-  installed.push({ name: manifest.name, target, source: manifest });
-}
+for (const problem of problems) fail(problem);
 
 // ---------------------------------------------------------------------------
 // Check 1 — protocol. The defect that motivated the gate.
 // ---------------------------------------------------------------------------
 
-for (const { name, target } of installed) {
-  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+for (const { name, packed } of installed) {
   for (const field of DEPENDENCY_FIELDS) {
     for (const [dependency, range] of Object.entries(packed[field] ?? {})) {
       if (typeof range === "string" && UNRESOLVED.test(range)) {
@@ -686,9 +647,7 @@ const collectExportPaths = (node, out = []) => {
   return out;
 };
 
-for (const { name, target } of installed) {
-  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
-
+for (const { name, target, packed } of installed) {
   for (const path of collectExportPaths(packed.exports ?? {})) {
     if (!path.startsWith("./")) continue;
     const concrete = path.replaceAll("*", "index");
@@ -706,48 +665,6 @@ for (const { name, target } of installed) {
     }
   }
 }
-
-// ---------------------------------------------------------------------------
-// Link the third-party dependencies out of this repository's node_modules, so
-// the sandbox resolves without a registry.
-// ---------------------------------------------------------------------------
-
-const linked = new Set();
-
-// A dependency pnpm keeps out of the root's `node_modules` (`react-dom`, hoisted nowhere because only
-// `@qadi/devtools-ui` declares it) is read from the declaring package's own `node_modules`.
-const link = (dependency, packageDir) => {
-  if (dependency.startsWith("@qadi/") || linked.has(dependency)) return;
-  const own = packageDir === undefined ? undefined : join(packageDir, "node_modules", dependency);
-  const source = existsSync(join(ROOT, "node_modules", dependency)) ? join(ROOT, "node_modules", dependency) : own;
-  if (source === undefined || !existsSync(source)) {
-    fail(`${dependency} is not installed at the repository root, so the sandbox cannot resolve it`);
-    return;
-  }
-  const destination = join(modules, dependency);
-  mkdirSync(dirname(destination), { recursive: true });
-  // `fs.symlinkSync` with no `type` defaults to a "file" symlink on win32,
-  // which fails outright when the target is a directory (every dependency
-  // here is one) unless the process holds `SeCreateSymbolicLinkPrivilege` —
-  // granted only to admins or an account with Developer Mode enabled. A
-  // "junction" needs neither: it is a directory-only reparse point Windows
-  // resolves without elevation, so passing it explicitly on win32 is what
-  // lets this gate run on an ordinary, non-elevated contributor machine.
-  symlinkSync(source, destination, process.platform === "win32" ? "junction" : undefined);
-  linked.add(dependency);
-};
-
-for (const { name, target } of installed) {
-  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
-  const packageDir = publicPackages.find((candidate) => candidate.manifest.name === name)?.dir;
-  for (const field of DEPENDENCY_FIELDS) {
-    for (const dependency of Object.keys(packed[field] ?? {})) link(dependency, packageDir);
-  }
-}
-
-// `@types/react` is a devDependency of @qadi/react rather than a dependency of
-// the tarball, and check 4 needs it to type-check the fixture's react import.
-link("@types/react");
 
 // ---------------------------------------------------------------------------
 // Peer-range probe (ADR-QD-242). `effect/ui` is `@stability unstable`, so the island ships its own package with a
@@ -846,8 +763,7 @@ const libModules = (root, relative = "") =>
 const declaredSubpaths = [];
 const refusedSpecifiers = [];
 
-for (const { name, target, source } of installed) {
-  const packed = JSON.parse(readFileSync(join(target, "package.json"), "utf8"));
+for (const { name, target, source, packed } of installed) {
   // A bin-only package's `./package.json` is its manifest, metadata with no module to import.
   const declared = Object.keys(packed.exports ?? {}).filter((key) => key !== "." && !(isBinOnly(source) && key === "./package.json"));
   for (const key of declared) {
@@ -1023,7 +939,8 @@ const until = async (probe, ms = 5000) => {
 };
 `;
 
-link("happy-dom", publicPackages.find((candidate) => candidate.manifest.name === "@qadi/devtools-ui")?.dir);
+const happyDomProblem = link("happy-dom", publicPackages.find((candidate) => candidate.manifest.name === "@qadi/devtools-ui")?.dir);
+if (happyDomProblem !== undefined) fail(happyDomProblem);
 writeFileSync(
   join(SANDBOX, "probe-island.mjs"),
   `${HAPPY_DOM_WINDOW}
@@ -4567,7 +4484,7 @@ if (failures.length > 0) {
   console.error(
     `\npackage-install: ${failures.length} failure(s) across ${installed.length} package(s).`,
   );
-  console.error(`Sandbox kept in .package-check/ for inspection.`);
+  console.error(`Sandbox kept in .package-sandbox/ for inspection.`);
   process.exit(1);
 }
 
