@@ -208,7 +208,8 @@ const countPendingChanges = (root) => {
  *
  * @param {string} root repository root
  * @returns {{
- *   version: string, nodeFloor: string, applicationNodeFloors: string[], effectPeer: string,
+ *   version: string, nodeFloor: string, applicationNodeFloors: Array<{ name: string, dir: string, floor: string }>,
+ *   effectPeer: string,
  *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
  *   coverage: { workspace: number, core: number }, gateCount: number, pendingChanges: number,
  * }}
@@ -273,8 +274,13 @@ export const readFacts = (root) => {
   return {
     version: group.version,
     nodeFloor: range,
-    // The floors of the bin-only applications that state their own (the CLI's), so a page may name one beside the library floor.
-    applicationNodeFloors: [...new Set(manifests.filter(({ manifest }) => isBinOnly(manifest)).map(floorOf))].filter((floor) => floor !== range),
+    // The floors of the bin-only applications that state their own (the CLI's), each keyed by its package, so a page
+    // names one only where that package is the subject (LEARN-05).
+    applicationNodeFloors: manifests
+      .filter(({ manifest }) => isBinOnly(manifest))
+      .map((member) => ({ name: member.manifest.name, dir: member.dir, floor: floorOf(member) }))
+      .filter(({ floor }) => floor !== range)
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
     effectPeer,
     packages: manifests.map(({ dir, manifest }) => ({
       name: manifest.name,
@@ -421,6 +427,37 @@ const CONTROL_EXPECT = {
 };
 
 /**
+ * A public bin-only application beside the control's libraries (AGENTS.md section 13c): its own floor and its `effect`
+ * a regular dependency, with no peer.
+ */
+const binOnly = (extra = {}) =>
+  JSON.stringify({
+    name: "@fx/d",
+    version: "1.2.3",
+    bin: { fx: "./bin/fx.js" },
+    exports: { "./package.json": "./package.json" },
+    engines: { node: ">=22.19.0" },
+    dependencies: { effect: "~4.2.0" },
+    ...extra,
+  });
+
+const BIN_ONLY_FILES = { "packages/d/package.json": binOnly(), "packages/d/CHANGELOG.md": "# @fx/d\n\n## 1.2.3\n" };
+
+/** A planted case over the bin-only fixture that must still return: the control's facts plus `@fx/d`, then `patch`. */
+const returningBinOnly = (label, changes, patch) => ({
+  label,
+  files: planted({ ...BIN_ONLY_FILES, ...changes }),
+  expect: {
+    ...CONTROL_EXPECT,
+    returns: {
+      ...CONTROL_EXPECT.returns,
+      packages: [...CONTROL_EXPECT.returns.packages, { name: "@fx/d", dir: "d", effectPeer: "~4.2.0", released: true }],
+      ...patch,
+    },
+  },
+});
+
+/**
  * The positive control, fifteen planted bad inputs and one planted edge input (the empty
  * `.changeset/` folder), each judged by `runFactsSelfCheck`.
  *
@@ -465,6 +502,32 @@ export const FACTS_SELF_CHECK = Object.freeze([
     "vitest.config.ts",
   ),
   refused("an unparseable package.json", { "packages/b/package.json": "{" }, "packages/b/package.json"),
+  // The bin-only exemption (LEARN-05): its floor is its own, keyed by package, and no library gains the same latitude.
+  returningBinOnly(
+    "a bin-only package on its own Node floor",
+    {},
+    { applicationNodeFloors: [{ name: "@fx/d", dir: "d", floor: ">=22.19.0" }] },
+  ),
+  returningBinOnly(
+    "a bin-only package on the library's Node floor",
+    { "packages/d/package.json": binOnly({ engines: { node: ">=22.12.0" } }) },
+    { applicationNodeFloors: CONTROL_EXPECT.returns.applicationNodeFloors },
+  ),
+  refused(
+    "a bin-only package with no engines",
+    { ...BIN_ONLY_FILES, "packages/d/package.json": binOnly({ engines: undefined }) },
+    "packages/d/package.json",
+  ),
+  refused(
+    "a library package on another Node floor beside a bin-only one",
+    { ...BIN_ONLY_FILES, "packages/b/package.json": manifest("@fx/b", { engines: { node: ">=24.0.0" } }) },
+    "packages/b/package.json",
+  ),
+  returningBinOnly(
+    "a bin-only package's effect range read from dependencies.effect",
+    { "packages/d/package.json": binOnly({ dependencies: { effect: "catalog:peerUi" } }) },
+    { applicationNodeFloors: [{ name: "@fx/d", dir: "d", floor: ">=22.19.0" }] },
+  ),
 ]);
 
 /** Whether `formatDocsBanner(input)` gave `expected` (`"throws"` meaning it refused the input). */

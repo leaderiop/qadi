@@ -2764,7 +2764,7 @@ export const developmentOnly: (tab: TabId) => boolean = Match.type<TabId>().pipe
 
 ## 0.13: a new package, @qadi/cli
 
-`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It needs Node `>=22.19.0` and brings its own `effect`, so it runs with no install in the project:
+`@qadi/cli` is a new package: the `qadi` command, which reads a Qadi server's decisions from a terminal (`qadi tail`, `qadi explain`), a local dock served on loopback (`qadi devtools`) or an agent over MCP (`qadi mcp`). Nothing changes for an existing app, and it is one bin and no library, so there is nothing to import. It has its own [Node requirement](/docs/packages/cli/#requirements) and brings its own `effect`, so it runs with no install in the project:
 
 ```sh
 read -rs QADI_TOKEN && export QADI_TOKEN   # paste the token: it is not echoed and not kept in history

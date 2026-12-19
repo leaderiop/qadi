@@ -147,11 +147,13 @@ const count = (fact, raw, expected) => {
 };
 
 // The floor as the footer states it (`22.12`, a zero patch dropped) or whole (`22.12.0`).
-// An application's own floor (`applicationNodeFloors`, the CLI's) is also a floor a page may state.
-const nodeLiteral = (raw, { nodeFloor, applicationNodeFloors = [] }) => {
+// An application's own floor (`applicationNodeFloors`, the CLI's) is also a floor, but only on the pages of that
+// package (`/docs/packages/<dir>/`): anywhere else a stale or copied floor must be the library's (LEARN-05).
+const nodeLiteral = (raw, { nodeFloor, applicationNodeFloors = [] }, page = "") => {
   const expected = nodeFloor.slice(2);
   const agreesWith = (floor) => raw === floor.slice(2) || raw === formatNodeFloor(floor).slice(1);
-  return { fact: "nodeFloor", value: raw, expected, agrees: [nodeFloor, ...applicationNodeFloors].some(agreesWith) };
+  const own = applicationNodeFloors.filter(({ dir }) => page.startsWith(`/docs/packages/${dir}/`)).map(({ floor }) => floor);
+  return { fact: "nodeFloor", value: raw, expected, agrees: [nodeFloor, ...own].some(agreesWith) };
 };
 
 // The noun a gate count is written with. Families two and three share it, so a figure family
@@ -256,7 +258,7 @@ const FAMILIES = [
   {
     // A floor with an operator, or one precise to the minor: "Node 20" alone is a compatibility note.
     re: /(?<![\w.-])Node(?:\.js)?\s+(?:(?:>=|≥)\s*(\d+(?:\.\d+)*)|(\d+(?:\.\d+)+))(?!\w|\.\d)/g,
-    read: (m, facts) => [nodeLiteral(m[1] ?? m[2], facts)],
+    read: (m, facts, page) => [nodeLiteral(m[1] ?? m[2], facts, page)],
   },
   {
     // "Node 22 or later" states a major floor, read against the floor's major.
@@ -271,7 +273,7 @@ const FAMILIES = [
   },
   {
     re: /(?<![\w.-])node@(?:>=|≥|\^|~)?(\d+(?:\.\d+)*)(?!\w|\.\d)/g,
-    read: (m, facts) => [nodeLiteral(m[1], facts)],
+    read: (m, facts, page) => [nodeLiteral(m[1], facts, page)],
   },
 ];
 
@@ -279,7 +281,7 @@ const FAMILIES = [
  * Every problem with a built site's claims, and the counts the gate prints.
  *
  * `pages` is `Map<site path, html>`, `facts` is `{ version, nodeFloor, packageCount,
- * releasedCount, gateCount, pendingChanges, unreleasedDirs }`, `allowList` a set of whole sentences, and `floor` the fewest fact
+ * releasedCount, gateCount, pendingChanges, unreleasedDirs, applicationNodeFloors? }` (a family reads the page's path too), `allowList` a set of whole sentences, and `floor` the fewest fact
  * literals a real scan reads. A problem is `[tag] <page>: <detail>`, sorted by page and then by
  * position, so two runs print alike.
  *
@@ -359,7 +361,7 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
       const text = blocks.join("\n");
       for (const { re, read } of FAMILIES) {
         for (const m of text.matchAll(re)) {
-          for (const { fact, value, expected, agrees } of read(m, facts)) {
+          for (const { fact, value, expected, agrees } of read(m, facts, page)) {
             literals += 1;
             if (!agrees) {
               found.push({
@@ -470,6 +472,9 @@ const without = (path) => {
   return pages;
 };
 const withText = (...texts) => ({ body: paragraphs(...texts) });
+// An application with its own floor (the CLI's), and the site with `texts` added as the docs page at `path`.
+const CLI_FLOOR_FACTS = { ...FACTS, applicationNodeFloors: [{ name: "@fx/cli", dir: "cli", floor: ">=22.19.0" }] };
+const withDocsPage = (path, ...texts) => site().set(path, page("", paragraphs(BANNER, ...texts)));
 
 /**
  * One control that must pass and the planted pages, each with the tag the problems must
@@ -511,6 +516,31 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("a Node major below the floor, with a plus", "[fact-literal]", withText("The CLI needs Node 18+")),
   planted("a Node major below the floor, or later", "[fact-literal]", withText("Requires Node 20 or later")),
   planted("a node@ range of another major", "[fact-literal]", withText("node@20")),
+  planted(
+    "a bin-only package's floor and the library floor on that package's own page",
+    [],
+    withDocsPage("/docs/packages/cli/index.html", "Node ≥22.19", "Node ≥22.12"),
+    undefined,
+    1,
+    CLI_FLOOR_FACTS,
+  ),
+  planted("a bin-only package's floor on the landing", "[fact-literal]", withText("Node ≥22.19"), undefined, 1, CLI_FLOOR_FACTS),
+  planted(
+    "a bin-only package's floor on the upgrading page",
+    "[fact-literal]",
+    withDocsPage("/docs/reference/upgrading/index.html", "It needs Node ≥22.19"),
+    undefined,
+    1,
+    CLI_FLOOR_FACTS,
+  ),
+  planted(
+    "a bin-only package's floor on another package's page",
+    "[fact-literal]",
+    withDocsPage("/docs/packages/http/index.html", "Node ≥22.19"),
+    undefined,
+    1,
+    CLI_FLOOR_FACTS,
+  ),
   planted("a gate count one too many", "[fact-literal]", withText(`merge gate ${GATES + 1} steps`)),
   planted("a gate count in words", "[fact-literal]", withText("eight merge-gate steps")),
   planted("all N merge-gate steps, one off", "[fact-literal]", withText(`all ${GATES + 1} merge-gate steps`)),
