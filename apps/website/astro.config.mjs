@@ -2,6 +2,9 @@ import { defineConfig, fontProviders } from "astro/config";
 import starlight from "@astrojs/starlight";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
+import starlightLlmsTxt from "starlight-llms-txt";
+import { workspaceRoot } from "../../scripts/lib/website-facts.mjs";
+import { llmsDetails } from "./src/data/llms-details.js";
 
 // Fontsource 5.3.0's own latin `unicode-range`, the same on every Latin face below.
 const LATIN = (
@@ -68,6 +71,9 @@ export default defineConfig({
       favicon: "/favicon.svg",
       // `docs/404.md` is the 404: Starlight's own `/404` route would collide with the catch-all that lists that entry.
       disable404Route: true,
+      // `llms.txt`, `llms-full.txt` and `llms-small.txt`, built from the docs; the release state and the page list ride in
+      // `details`, derived from the same facts as the page chrome (D-41, D-42).
+      plugins: [starlightLlmsTxt({ details: llmsDetails(workspaceRoot(process.cwd())) })],
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.
