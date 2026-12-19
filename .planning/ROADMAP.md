@@ -877,7 +877,7 @@ Plans:
   4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
   5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
 
-**Plans:** 11/15 plans executed
+**Plans:** 12/15 plans executed
 **UI hint**: yes
 
 Plans:
@@ -892,7 +892,7 @@ Plans:
 - [x] 136-09-PLAN.md (W9): One unversioned Upgrading page split per version, `ReleaseStatus`, the 0.12 and 0.11 fences
 - [x] 136-10-PLAN.md (W10): `[uncompiled-program]` and every remaining import-bearing ` ```ts ` fence; the review's catches
 - [x] 136-11-PLAN.md (W11): Design records from the spec, spec ids out of the prose, `[spec-id-in-prose]`
-- [ ] 136-12-PLAN.md (W12): Design notes and `[predecessor-in-prose]`; four glossary entries; `[glossary-first-use]` and its links
+- [x] 136-12-PLAN.md (W12): Design notes and `[predecessor-in-prose]`; four glossary entries; `[glossary-first-use]` and its links
 - [ ] 136-13-PLAN.md (W13): `llms.txt` from the docs (`starlight-llms-txt` 0.12.0), `[llms-txt]`, the claims gate reads them
 - [ ] 136-14-PLAN.md (W14): The og card refuses a title with a digit (owner checkpoint first)
 - [ ] 136-15-PLAN.md (W15): DoD rows, Revision 1.40 and one CCR; all 36 steps run one by one on the final tree
@@ -925,5 +925,5 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
-| 136. Docs that teach | 11/15 | In Progress | - |
+| 136. Docs that teach | 12/15 | In Progress | - |
 | 137. Devtools showcase | 0/TBD | Not started | - |
