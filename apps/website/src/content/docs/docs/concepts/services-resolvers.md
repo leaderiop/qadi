@@ -111,6 +111,8 @@ distinct from a wired resolver's `"Unrelated"` so a denial can name what it
 actually checked rather than claiming a store answered when none was ever
 consulted.
 
+See it in the playground: [Unwired resolver denies](/playground/#preset=unwired-resolver-denies).
+
 ## Answering a port from another process
 
 A client that re-checks a seeded decision has no stores of its own, so its ports are

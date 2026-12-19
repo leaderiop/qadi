@@ -362,6 +362,67 @@ export const runLinksSelfCheck = () =>
         return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
       }).map(({ label }) => label);
 
+/**
+ * The `[playground-preset-link]` family (D-22): every preset is linked, as `/playground/#preset=<id>`, from at least
+ * one built docs page, so a preset nobody reads is a failure. The other half, a link to an id that is no preset, is
+ * `checkLinks`' `[missing-fragment]`.
+ *
+ * `pages` is `Map<site path, html>`; only keys under `/docs/` are read. `linked` is how many of `presetIds` some docs
+ * page links.
+ */
+export const checkPresetCoverage = ({ pages, presetIds }) => {
+  const seen = new Set();
+  for (const [key, html] of pages) {
+    if (!key.startsWith("/docs/")) continue;
+    for (const value of internalLinks(tagsOf(html))) {
+      const hash = value.indexOf("#");
+      if (hash < 0 || posix.normalize(value.slice(0, hash)) !== "/playground/") continue;
+      const wanted = decodeFragment(value.slice(hash + 1));
+      if (wanted.startsWith(PRESET_FRAGMENT)) seen.add(wanted.slice(PRESET_FRAGMENT.length));
+    }
+  }
+  const unlinked = [...presetIds].filter((id) => !seen.has(id)).sort(compareCodeUnits);
+  return {
+    problems: unlinked.map((id) => `[playground-preset-link] preset "${id}" is linked from no docs page`),
+    linked: presetIds.size - unlinked.length,
+  };
+};
+
+const presetSite = (patch) => {
+  const pages = new Map(Object.entries({ "/index.html": page("", ""), "/docs/a/index.html": page("", ""), ...patch }));
+  return { pages, presetIds: new Set(["known", "other"]) };
+};
+const presetLink = (id) => `<a href="/playground/#preset=${id}">x</a>`;
+
+/** Planted sites for `checkPresetCoverage`, shaped as `LINKS_SELF_CHECK` is. */
+export const PRESET_COVERAGE_SELF_CHECK = Object.freeze([
+  {
+    label: "every preset linked from a docs page",
+    input: presetSite({ "/docs/a/index.html": page("", presetLink("known") + presetLink("other")) }),
+    expect: [],
+  },
+  {
+    label: "a preset linked only from a page outside the docs",
+    input: presetSite({ "/index.html": page("", presetLink("known") + presetLink("other")), "/docs/a/index.html": page("", presetLink("known")) }),
+    expect: "[playground-preset-link]",
+  },
+  { label: "a preset linked from no page", input: presetSite({}), expect: "[playground-preset-link]" },
+  {
+    label: "a link in a script body is no link",
+    input: presetSite({ "/docs/a/index.html": page("", `${presetLink("known")}<script>var s='<a href="/playground/#preset=other">';</script>`) }),
+    expect: "[playground-preset-link]",
+  },
+]);
+
+/** The labels of the planted preset cases that were not judged as expected; an emptied table is itself one. */
+export const runPresetCoverageSelfCheck = () =>
+  PRESET_COVERAGE_SELF_CHECK.every(({ expect }) => Array.isArray(expect))
+    ? ["no planted case"]
+    : PRESET_COVERAGE_SELF_CHECK.filter(({ input, expect }) => {
+        const { problems } = checkPresetCoverage(input);
+        return Array.isArray(expect) ? problems.length !== 0 : !problems.some((p) => p.startsWith(expect));
+      }).map(({ label }) => label);
+
 // A PNG header as `pngSize` reads it: the signature, a 13-byte chunk length, `IHDR`, then width and height.
 const png = (width, height) => {
   const bytes = Buffer.alloc(24);

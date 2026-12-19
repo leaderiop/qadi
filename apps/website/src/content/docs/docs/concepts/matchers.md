@@ -88,6 +88,8 @@ from ever shadowing — or being shadowed by — the subject's identity. Paths a
 dot-separated and resolve to `undefined` at any missing step rather than
 throwing: an unset attribute is a legitimate answer, not a policy defect.
 
+See it in the playground: [Author edits own draft](/playground/#preset=author-edits-own-draft).
+
 ## Reaching into structure
 
 `fieldMatch`, `someMatch`, `everyMatch`, and `size` let a matcher look inside a

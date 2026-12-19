@@ -31,6 +31,8 @@ the row's `effect`. Inside a `Deny` row, a condition that evaluates as
 `denyWhen(hasAttribute("locked", eq(literal(true))))` as "refuse when
 locked," not "check if refusing is allowed."
 
+See it in the playground: [Suspended editor is denied](/playground/#preset=suspended-editor-refused).
+
 ## Combining algorithms
 
 A subject can match more than one row. `Combining` decides which row's

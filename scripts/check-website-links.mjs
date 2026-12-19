@@ -17,10 +17,13 @@ import { join } from "node:path";
 import {
   HEAD_ASSET_SELF_CHECK,
   LINKS_SELF_CHECK,
+  PRESET_COVERAGE_SELF_CHECK,
   checkHeadAssets,
   checkLinks,
+  checkPresetCoverage,
   runHeadAssetSelfCheck,
   runLinksSelfCheck,
+  runPresetCoverageSelfCheck,
 } from "./lib/website-links.mjs";
 import {
   astroFloor,
@@ -57,6 +60,15 @@ for (const label of headMisjudged) {
 if (headMisjudged.length > 0) process.exit(1);
 console.log(`website-links: [head-asset] self-check passed (${HEAD_ASSET_SELF_CHECK.length} cases)`);
 
+const presetMisjudged = runPresetCoverageSelfCheck();
+for (const label of presetMisjudged) {
+  console.error(
+    `website-links  [playground-preset-link-self-check] planted case "${label}" was not judged as planted (${PRESET_COVERAGE_SELF_CHECK.length} cases)`,
+  );
+}
+if (presetMisjudged.length > 0) process.exit(1);
+console.log(`website-links: [playground-preset-link] self-check passed (${PRESET_COVERAGE_SELF_CHECK.length} cases)`);
+
 const runtimeMisjudged = runRuntimeSelfCheck();
 for (const label of runtimeMisjudged) {
   console.error(
@@ -90,11 +102,13 @@ const presetIds = new Set(
   JSON.parse(readFileSync(join(ROOT, "apps/website/src/data/playground-presets.json"), "utf8")).map((preset) => preset.id),
 );
 const { problems, links, fragments, reached } = checkLinks({ ...built, floor: LINK_FLOOR, presetIds });
+const presets = checkPresetCoverage({ pages: built.pages, presetIds });
 const head = checkHeadAssets({ ...built, readAsset: (path) => readFileSync(join(DIST, path)) });
-for (const problem of [...problems, ...head.problems]) console.error(`website-links  ${problem}`);
-if (problems.length + head.problems.length > 0) process.exit(1);
+for (const problem of [...problems, ...presets.problems, ...head.problems]) console.error(`website-links  ${problem}`);
+if (problems.length + presets.problems.length + head.problems.length > 0) process.exit(1);
 console.log(
   `website-links: ${built.pages.size} page(s), ${links} internal link(s) resolve, ${fragments} fragment(s) found, ` +
     `${reached} docs page(s) reached from the sidebar (floor ${LINK_FLOOR})`,
 );
+console.log(`website-links: [playground-preset-link] ${presets.linked} of ${presetIds.size} preset(s) are linked from a docs page`);
 console.log(`website-links: [head-asset] ${head.checked} icon and preview reference(s) are real files of the right type and size`);
