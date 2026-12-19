@@ -24,6 +24,11 @@
  * no fallback to the sources, and the planted src-only case below proves a name
  * the sources have but the packed declarations lack cannot compile here.
  *
+ * It also runs the quickstart (`docs/index.mdx`) as its reader does (D-10): each tab's program is written to the file
+ * its fence names inside the packed sandbox and run with the command the page shows, `process.execPath
+ * --experimental-strip-types`, and what it prints must be what the page says it prints (`[quickstart-run]`). The
+ * quickstart's `canReadTitle` must be the landing hero's (`[quickstart-hero]`, D-08).
+ *
  * It also refuses a raw read of a decision result in a fence that imports
  * `@qadi/react`, `@qadi/core` or `@qadi/effect-ui`, through the same `refuseRawDecisionReads` the spec checker
  * runs (ARCH-14, ADR-QD-093): compiling cannot tell a stale allow from a
@@ -39,6 +44,7 @@ import { compileFencedExamples, compileScratch } from "./lib/extract-code-fences
 import {
   LANDING_SAMPLES_SELF_CHECK,
   compareLandingSamples,
+  mirrorRegions,
   runLandingSamplesSelfCheck,
 } from "./lib/landing-samples.mjs";
 import { PACK_SANDBOX_SELF_CHECK, packSandbox, runPackSandboxSelfCheck } from "./lib/pack-sandbox.mjs";
@@ -47,6 +53,14 @@ import {
   checkPackagePageOpenings,
   runPackagePageOpeningSelfCheck,
 } from "./lib/package-page-opening.mjs";
+import {
+  QUICKSTART_HERO_SELF_CHECK,
+  QUICKSTART_RUN_SELF_CHECK,
+  heroStatementProblems,
+  runQuickstart,
+  runQuickstartHeroSelfCheck,
+  runQuickstartSelfCheck,
+} from "./lib/quickstart-run.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -177,6 +191,25 @@ for (const label of sandboxMisjudged) {
 if (sandboxMisjudged.length > 0) process.exit(1);
 console.log(`pack-sandbox: self-check passed (${PACK_SANDBOX_SELF_CHECK.length} cases)`);
 
+// The quickstart's judgments are planted against before the pack, so a regression fails fast: each case is a tiny
+// program that needs no package, run in a scratch directory the pack below wipes.
+const quickstartMisjudged = runQuickstartSelfCheck({ sandbox: SANDBOX, node: process.execPath });
+for (const label of quickstartMisjudged) {
+  console.error(
+    `website-doc-examples  [quickstart-run] [self-check] planted case "${label}" was not judged as planted (${QUICKSTART_RUN_SELF_CHECK.length} cases)`,
+  );
+}
+if (quickstartMisjudged.length > 0) process.exit(1);
+console.log(`website-doc-examples: [quickstart-run] self-check passed (${QUICKSTART_RUN_SELF_CHECK.length} cases)`);
+const heroMisjudged = runQuickstartHeroSelfCheck(ROOT);
+for (const label of heroMisjudged) {
+  console.error(
+    `website-doc-examples  [quickstart-hero] [self-check] planted case "${label}" was not judged as planted (${QUICKSTART_HERO_SELF_CHECK.length} cases)`,
+  );
+}
+if (heroMisjudged.length > 0) process.exit(1);
+console.log(`website-doc-examples: [quickstart-hero] self-check passed (${QUICKSTART_HERO_SELF_CHECK.length} cases)`);
+
 const packed = packSandbox({ root: ROOT, sandbox: SANDBOX });
 for (const problem of packed.problems) console.error(`website-doc-examples  [pack] ${problem}`);
 if (packed.problems.length > 0) process.exit(1);
@@ -256,3 +289,26 @@ compileFencedExamples({
   label: "website-doc-examples",
   paths: {},
 });
+
+// Compiling proves the quickstart's types and nothing about what it prints: run each tab as the reader does (D-10),
+// and require its `canReadTitle` to be the hero's (D-08). Both exit 1 on a problem; the sandbox is left for inspection.
+const QUICKSTART = join(DOCS, "docs/index.mdx");
+const quickstartSource = readFileSync(QUICKSTART, "utf8");
+const quickstart = runQuickstart({
+  source: quickstartSource,
+  sandbox: SANDBOX,
+  node: process.execPath,
+  expectTabs: ["effect", "promise"],
+});
+for (const problem of quickstart.problems) console.error(`website-doc-examples  ${problem}`);
+if (quickstart.problems.length > 0) process.exit(1);
+console.log(
+  `website-doc-examples: [quickstart-run] ${quickstart.ran.map((tab) => `${tab.name} (${tab.lines} lines)`).join(" and ")} print what the page says, on Node ${process.versions.node}`,
+);
+const heroRegion = mirrorRegions(mirrorText).regions.get("hero");
+const heroProblems = heroStatementProblems({ root: ROOT, heroSource: heroRegion.join("\n"), source: quickstartSource });
+for (const problem of heroProblems) console.error(`website-doc-examples  ${problem}`);
+if (heroProblems.length > 0) process.exit(1);
+console.log("website-doc-examples: [quickstart-hero] the quickstart's canReadTitle is the landing hero's");
+rmSync(join(SANDBOX, "quickstart-effect"), { recursive: true, force: true });
+rmSync(join(SANDBOX, "quickstart-promise"), { recursive: true, force: true });

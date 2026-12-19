@@ -55,6 +55,32 @@ export const extractCodeFences = (source) => {
 };
 
 /**
+ * Every fence of a Markdown/MDX source, whatever its language: `{ lang, meta, source, startLine }`, `meta` being the
+ * info string after the language (`title="quickstart.mts" quickstart="effect"`), `startLine` as in `extractCodeFences`.
+ *
+ * `extractCodeFences` stays the compiled-fence view step 9 shares; this one reads the fences a checker pairs by their
+ * meta (the quickstart's program, run and output). An unterminated fence is dropped, as there.
+ */
+export const extractFences = (source) => {
+  const blocks = [];
+  let current = null;
+  for (const [index, line] of source.split("\n").entries()) {
+    const fence = /^[ \t]*```(\w*)(.*)$/.exec(line);
+    if (fence !== null) {
+      if (current === null) {
+        current = { lang: fence[1], meta: fence[2].trim(), lines: [], startLine: index + 2 };
+      } else {
+        blocks.push({ lang: current.lang, meta: current.meta, source: current.lines.join("\n"), startLine: current.startLine });
+        current = null;
+      }
+      continue;
+    }
+    if (current !== null) current.lines.push(line);
+  }
+  return blocks;
+};
+
+/**
  * Every public package's `src/index.ts` (and `@qadi/devtools`' React entry point), as a scratch-tsconfig `paths` map
  * relative to a scratch directory one level below repo root (e.g. `.doc-examples/`).
  * The one map both checkers use — adding a 10th package means editing this
