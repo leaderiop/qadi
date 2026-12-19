@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed 136-07-PLAN.md
-last_updated: "2026-12-19T05:32:56.388Z"
+stopped_at: Completed 136-08-PLAN.md
+last_updated: "2026-12-19T05:42:32.799Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 670d87f31fb8f7689ad1ac11aac4b2ed0dc43ee8
+state_head: 2c4a38965748dbd0f7c3cc70637124e50f2b68aa
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 69
+  completed_plans: 70
   percent: 78
 ---
 
@@ -1391,6 +1391,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-136 P05 | 60min | 3 tasks | 6 files |
 | Phase QD-136 P06 | 9min | 3 tasks | 36 files |
 | Phase QD-136 P07 | 40min | 3 tasks | 8 files |
+| Phase 136 P08 | 40min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -2732,6 +2733,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-136]: 136-03: the install kind check lives in installBlockOf, beside the command builder, so joinPackages' tests are unchanged
 - [Phase QD-136]: 136-06: an Excerpt may name only a file under examples/; Excerpt.astro fails on any parser problem in the file it reads
 - [Phase QD-136]: 136-07: WIRE_VERSION is the sink record wire's version, so the persisting guide states policies carry no version
+- [Phase 136]: 08: CASL cited as 'CASL 7' and OPA as 'OPA 1.23.3' (the docs version each page names); the preset rule reads docs pages only
 
 ### Pending Todos
 
@@ -2881,8 +2883,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T05:32:55.608Z
-Stopped at: Completed 136-07-PLAN.md
+Last session: 2026-12-19T05:42:32.218Z
+Stopped at: Completed 136-08-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
