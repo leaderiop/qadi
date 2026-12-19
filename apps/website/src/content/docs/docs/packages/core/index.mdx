@@ -2,11 +2,27 @@
 title: "@qadi/core"
 description: Tokens, the policy ADT, matchers, the evaluator, and every enforcement call — the foundation the rest of Qadi is built on.
 ---
+import PackageInstall from "../../../../../components/PackageInstall.astro";
 
 `@qadi/core` is Qadi itself: everything else in this documentation — `@qadi/react`,
 `@qadi/http`, `@qadi/audit`, the predicate compilers — is a layer built on top
 of what this package exports, and nothing in those packages re-implements
 evaluation or enforcement.
+
+<PackageInstall pkg="@qadi/core" />
+
+The smallest use is one call: build a subject, ask whether a policy allows it.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { EvaluationServicesNone, check, currentSubjectLayer, fromRoles, hasRole } from "@qadi/core";
+
+const program = check(hasRole("editor")).pipe(
+  Effect.provide(currentSubjectLayer(fromRoles({ id: "u1", roles: [] }))),
+  Effect.provide(EvaluationServicesNone),
+);
+// A subject with no `editor` role is denied: `program` succeeds with `false`.
+```
 
 Inside it:
 

@@ -142,18 +142,18 @@ export const modelGlossary = {
 };
 
 export const packages = [
-  { name: "@qadi/core", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
-  { name: "@qadi/testing", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
-  { name: "@qadi/react", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
-  { name: "@qadi/effect-ui", tag: "frontend", href: "/docs/packages/effect-ui/", desc: "The Effect UI binding: decisions asked as queries, a headless Can and Cannot, and a guarded reader for a server page's state." },
-  { name: "@qadi/promise", tag: "interop", href: "/docs/packages/promise/", desc: "A Promise-returning facade over @qadi/core, for callers who do not use Effect." },
-  { name: "@qadi/http", tag: "backend", href: "/docs/packages/http/", desc: "Effect v4 HttpApi/HttpApiMiddleware and HttpRouter enforcement, subject extraction, permission registry." },
-  { name: "@qadi/devtools", tag: "observability", href: "/docs/packages/devtools/", desc: "The headless devtools model: a decision timeline, why not, who can and simulation, and the server preset that feeds it." },
-  { name: "@qadi/devtools-ui", tag: "observability", href: "/docs/packages/devtools-ui/", desc: "The devtools dock as one mount into a shadow root, on a React, Effect UI or plain page." },
-  { name: "@qadi/cli", tag: "observability", href: "/docs/packages/cli/", desc: "The qadi command: read a server's decisions from a terminal, a local dock or an MCP agent." },
-  { name: "@qadi/predicate-sql", tag: "data", href: "/docs/packages/predicate-sql/", desc: "Compiles a core Predicate to a PostgreSQL, MySQL, or SQLite WHERE fragment. Authorize at the query, not after it." },
-  { name: "@qadi/predicate-prisma", tag: "data", href: "/docs/packages/predicate-prisma/", desc: "Compiles a core Predicate to a Prisma WhereInput for the same query-side enforcement." },
-  { name: "@qadi/audit", tag: "compliance", href: "/docs/packages/audit/", desc: "Audit trail, staging, circuit breaker, retention and e-signature capture, composed onto DecisionSink." },
+  { name: "@qadi/core", installAs: "dependency", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
+  { name: "@qadi/testing", installAs: "dev", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
+  { name: "@qadi/react", installAs: "dependency", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
+  { name: "@qadi/effect-ui", installAs: "dependency", tag: "frontend", href: "/docs/packages/effect-ui/", desc: "The Effect UI binding: decisions asked as queries, a headless Can and Cannot, and a guarded reader for a server page's state." },
+  { name: "@qadi/promise", installAs: "dependency", tag: "interop", href: "/docs/packages/promise/", desc: "A Promise-returning facade over @qadi/core, for callers who do not use Effect." },
+  { name: "@qadi/http", installAs: "dependency", tag: "backend", href: "/docs/packages/http/", desc: "Effect v4 HttpApi/HttpApiMiddleware and HttpRouter enforcement, subject extraction, permission registry." },
+  { name: "@qadi/devtools", installAs: "dependency", tag: "observability", href: "/docs/packages/devtools/", desc: "The headless devtools model: a decision timeline, why not, who can and simulation, and the server preset that feeds it." },
+  { name: "@qadi/devtools-ui", installAs: "dependency", tag: "observability", href: "/docs/packages/devtools-ui/", desc: "The devtools dock as one mount into a shadow root, on a React, Effect UI or plain page." },
+  { name: "@qadi/cli", installAs: "bin", tag: "observability", href: "/docs/packages/cli/", desc: "The qadi command: read a server's decisions from a terminal, a local dock or an MCP agent." },
+  { name: "@qadi/predicate-sql", installAs: "dependency", tag: "data", href: "/docs/packages/predicate-sql/", desc: "Compiles a core Predicate to a PostgreSQL, MySQL, or SQLite WHERE fragment. Authorize at the query, not after it." },
+  { name: "@qadi/predicate-prisma", installAs: "dependency", tag: "data", href: "/docs/packages/predicate-prisma/", desc: "Compiles a core Predicate to a Prisma WhereInput for the same query-side enforcement." },
+  { name: "@qadi/audit", installAs: "dependency", tag: "compliance", href: "/docs/packages/audit/", desc: "Audit trail, staging, circuit breaker, retention and e-signature capture, composed onto DecisionSink." },
 ];
 
 /**

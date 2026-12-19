@@ -1,0 +1,80 @@
+---
+// The install block of a package page, computed from the packed manifests and never typed (LEARN-05, NPMD-02).
+//
+// `pkg` names a public package. The command, the peers, the Node floor and the released state all come from
+// `readFacts`; the install kind comes from the package's card in `landing-content.js`, checked both ways against the
+// manifests. There is no try/catch: an unknown package or a card of the wrong kind fails the build.
+import { Code, TabItem, Tabs } from "@astrojs/starlight/components";
+import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+import { installBlockOf } from "../data/install-block.js";
+import { packages } from "../data/landing-content.js";
+
+interface Props {
+  pkg: string;
+}
+
+const block = installBlockOf(readFacts(workspaceRoot(process.cwd())), packages, Astro.props.pkg);
+// `@qadi/core` -> `install-qadi-core`: unique per package, so a page with two blocks has two group names.
+const id = `install-${block.name.replace("@", "").replace("/", "-")}`;
+const managers = block.commands === undefined ? [] : (["pnpm", "npm", "yarn", "bun"] as const);
+---
+
+<div class="pkg-install" role="group" aria-labelledby={id}>
+  <p id={id} class="pkg-install-caption">Install <code>{block.name}</code>{block.captionTail}</p>
+  {
+    block.commands !== undefined ? (
+      <Tabs syncKey="pkg-manager">
+        {managers.map((manager) => (
+          <TabItem label={manager}>
+            <Code code={block.commands![manager]} lang="sh" />
+          </TabItem>
+        ))}
+      </Tabs>
+    ) : (
+      <p class="pkg-install-unreleased">
+        <span class="pkg-install-diamond" aria-hidden="true" />
+        <code>{block.name}</code> is not on npm yet, so there is no command to copy. The command appears here with the next release.
+      </p>
+    )
+  }
+  {
+    block.run !== undefined && (
+      <>
+        <p>Or run it once without installing:</p>
+        <Code code={block.run} lang="sh" />
+      </>
+    )
+  }
+  {
+    block.floor !== undefined && (
+      <p>
+        Requires Node <code>{block.floor}</code>.
+      </p>
+    )
+  }
+  {
+    block.peers.length === 0 ? (
+      <p>No peer dependencies.</p>
+    ) : (
+      <table>
+        <caption>Peer dependencies</caption>
+        <thead>
+          <tr>
+            <th scope="col">Peer</th>
+            <th scope="col">Range</th>
+            <th scope="col">Needed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {block.peers.map((peer) => (
+            <tr>
+              <td><code>{peer.name}</code></td>
+              <td><code>{peer.range}</code></td>
+              <td>{peer.optional ? "optional" : "required"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
+  }
+</div>

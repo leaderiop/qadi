@@ -80,12 +80,12 @@ const blockUnder = (lines, header, headerIndent) => {
 };
 
 /**
- * A reader of `catalogs.<name>.effect` in pnpm-workspace.yaml, verbatim.
+ * A reader of `catalogs.<catalog>.<entry>` in pnpm-workspace.yaml, verbatim; `entry` defaults to `effect`.
  *
- * The catalog name is matched exactly: `peerUi` is not `peer`. Throws, naming the file,
- * when the file cannot be read or the catalog has no `effect` entry.
+ * The catalog name is matched exactly: `peerUi` is not `peer`. An entry's key may be quoted (`'@effect/atom-react'`).
+ * Throws, naming the file, when the file cannot be read or the catalog has no such entry.
  */
-const catalogEffectReader = (root) => {
+const catalogReader = (root) => {
   const rel = "pnpm-workspace.yaml";
   let text;
   try {
@@ -95,18 +95,20 @@ const catalogEffectReader = (root) => {
   }
   const lines = text.split("\n").map((line) => line.trimEnd());
   const catalogs = blockUnder(lines, "catalogs:", 0);
-  return (name) => {
+  return (name, entryName = "effect") => {
     const block = catalogs === undefined ? undefined : blockUnder(catalogs, `  ${name}:`, 2);
-    const entry = block?.map((line) => /^ {4}effect:\s+(\S.*)$/.exec(line)).find(Boolean);
+    const entry = block
+      ?.map((line) => /^ {4}(['"]?)(.+?)\1:\s+(\S.*)$/.exec(line))
+      .find((match) => match !== null && match[2] === entryName);
     if (entry === undefined) {
-      throw new Error(`${rel}  [facts] no catalogs.${name}.effect entry`);
+      throw new Error(`${rel}  [facts] no catalogs.${name}.${entryName} entry`);
     }
-    return entry[1].replace(/^(['"])(.*)\1$/, "$2");
+    return entry[3].replace(/^(['"])(.*)\1$/, "$2");
   };
 };
 
 /** The range a package's `peerDependencies.effect` asks for: a literal range, or the named catalog's entry. */
-const peerRangeOf = ({ dir, manifest }, catalogEffect) => {
+const peerRangeOf = ({ dir, manifest }, catalog) => {
   // A bin-only application has no host to supply `effect`, so it depends on it (AGENTS.md section 13c).
   const spec = manifest.peerDependencies?.effect ?? (isBinOnly(manifest) ? manifest.dependencies?.effect : undefined);
   const where = `packages/${dir}/package.json`;
@@ -118,8 +120,33 @@ const peerRangeOf = ({ dir, manifest }, catalogEffect) => {
   if (named[1] === "") {
     throw new Error(`${where}  [facts] peerDependencies.effect "catalog:" names no catalog`);
   }
-  return catalogEffect(named[1]);
+  return catalog(named[1]);
 };
+
+/**
+ * Every peer of a package as `{ name, range, optional }`, in manifest order (LEARN-05, NPMD-02).
+ *
+ * A `catalog:<name>` range is the workspace catalog's entry for that peer and `workspace:^` is the caret of the fixed
+ * version; any other `workspace:` form is refused, because it would publish an exact pin or an open range.
+ */
+const peersOf = ({ dir, manifest }, catalog, version) =>
+  Object.entries(manifest.peerDependencies ?? {}).map(([name, spec]) => {
+    const where = `packages/${dir}/package.json`;
+    const optional = manifest.peerDependenciesMeta?.[name]?.optional === true;
+    if (typeof spec !== "string") {
+      throw new Error(`${where}  [facts] peerDependencies.${name} is not a string`);
+    }
+    if (spec === "workspace:^") return { name, range: `^${version}`, optional };
+    if (spec.startsWith("workspace:")) {
+      throw new Error(`${where}  [facts] peerDependencies.${name} "${spec}" is not workspace:^`);
+    }
+    const named = /^catalog:(.*)$/.exec(spec);
+    if (named === null) return { name, range: spec, optional };
+    if (named[1] === "") {
+      throw new Error(`${where}  [facts] peerDependencies.${name} "catalog:" names no catalog`);
+    }
+    return { name, range: catalog(named[1], name), optional };
+  });
 
 const THRESHOLD_KEYS = ["lines", "functions", "branches", "statements"];
 
@@ -210,7 +237,10 @@ const countPendingChanges = (root) => {
  * @returns {{
  *   version: string, nodeFloor: string, applicationNodeFloors: Array<{ name: string, dir: string, floor: string }>,
  *   effectPeer: string,
- *   packages: Array<{ name: string, dir: string, effectPeer: string, released: boolean }>,
+ *   packages: Array<{
+ *     name: string, dir: string, effectPeer: string, released: boolean, binOnly: boolean,
+ *     peers: Array<{ name: string, range: string, optional: boolean }>,
+ *   }>,
  *   coverage: { workspace: number, core: number }, gateCount: number, pendingChanges: number,
  * }}
  */
@@ -259,8 +289,8 @@ export const readFacts = (root) => {
     }
   }
 
-  const catalogEffect = catalogEffectReader(root);
-  const effectPeer = catalogEffect("peer");
+  const catalog = catalogReader(root);
+  const effectPeer = catalog("peer");
 
   const rootManifest = readJson(root, "package.json");
   if (typeof rootManifest.scripts?.check !== "string") {
@@ -285,7 +315,9 @@ export const readFacts = (root) => {
     packages: manifests.map(({ dir, manifest }) => ({
       name: manifest.name,
       dir,
-      effectPeer: peerRangeOf({ dir, manifest }, catalogEffect),
+      effectPeer: peerRangeOf({ dir, manifest }, catalog),
+      peers: peersOf({ dir, manifest }, catalog, group.version),
+      binOnly: isBinOnly(manifest),
       released: isReleased(root, dir, group.version),
     })),
     coverage: readCoverage(root),
@@ -406,8 +438,14 @@ const CONTROL_EXPECT = {
     applicationNodeFloors: [],
     effectPeer: "^4.0.0",
     packages: [
-      { name: "@fx/a", dir: "a", effectPeer: "^4.0.0", released: true },
-      { name: "@fx/b", dir: "b", effectPeer: "~4.2.0", released: false },
+      {
+        name: "@fx/a", dir: "a", effectPeer: "^4.0.0",
+        peers: [{ name: "effect", range: "^4.0.0", optional: false }], binOnly: false, released: true,
+      },
+      {
+        name: "@fx/b", dir: "b", effectPeer: "~4.2.0",
+        peers: [{ name: "effect", range: "~4.2.0", optional: false }], binOnly: false, released: false,
+      },
     ],
     coverage: { workspace: 90, core: 95 },
     gateCount: 3,
@@ -451,8 +489,26 @@ const returningBinOnly = (label, changes, patch) => ({
     ...CONTROL_EXPECT,
     returns: {
       ...CONTROL_EXPECT.returns,
-      packages: [...CONTROL_EXPECT.returns.packages, { name: "@fx/d", dir: "d", effectPeer: "~4.2.0", released: true }],
+      packages: [
+        ...CONTROL_EXPECT.returns.packages,
+        { name: "@fx/d", dir: "d", effectPeer: "~4.2.0", peers: [], binOnly: true, released: true },
+      ],
       ...patch,
+    },
+  },
+});
+
+/** A planted case that must still return: the control's facts with the peers of the packages in `peers` (by dir) replaced. */
+const returningPackages = (label, changes, peers) => ({
+  label,
+  files: planted(changes),
+  expect: {
+    ...CONTROL_EXPECT,
+    returns: {
+      ...CONTROL_EXPECT.returns,
+      packages: CONTROL_EXPECT.returns.packages.map((entry) =>
+        peers[entry.dir] === undefined ? entry : { ...entry, peers: peers[entry.dir] },
+      ),
     },
   },
 });
@@ -527,6 +583,48 @@ export const FACTS_SELF_CHECK = Object.freeze([
     "a bin-only package's effect range read from dependencies.effect",
     { "packages/d/package.json": binOnly({ dependencies: { effect: "catalog:peerUi" } }) },
     { applicationNodeFloors: [{ name: "@fx/d", dir: "d", floor: ">=22.19.0" }] },
+  ),
+  // The install block's peer table (LEARN-05, NPMD-02): each range is resolved where its manifest says it lives.
+  returningPackages(
+    "a package peering two entries of the peer catalog and one literal range",
+    {
+      "packages/b/package.json": manifest("@fx/b", {
+        peerDependencies: { "@effect/atom-react": "catalog:peer", effect: "catalog:peerUi", react: ">=19.2.4" },
+      }),
+    },
+    {
+      b: [
+        { name: "@effect/atom-react", range: "^4.0.0", optional: false },
+        { name: "effect", range: "~4.2.0", optional: false },
+        { name: "react", range: ">=19.2.4", optional: false },
+      ],
+    },
+  ),
+  returningPackages(
+    "a workspace:^ peer is the caret of the fixed version, and an optional one says so",
+    {
+      "packages/a/package.json": manifest("@fx/a", {
+        peerDependencies: { "@fx/b": "workspace:^", effect: "catalog:peer", react: ">=19.2.4" },
+        peerDependenciesMeta: { "@fx/b": { optional: true } },
+      }),
+    },
+    {
+      a: [
+        { name: "@fx/b", range: "^1.2.3", optional: true },
+        { name: "effect", range: "^4.0.0", optional: false },
+        { name: "react", range: ">=19.2.4", optional: false },
+      ],
+    },
+  ),
+  refused(
+    "a workspace:* peer",
+    { "packages/a/package.json": manifest("@fx/a", { peerDependencies: { "@fx/b": "workspace:*", effect: "catalog:peer" } }) },
+    "packages/a/package.json",
+  ),
+  refused(
+    "a peer on a catalog that has no entry for it",
+    { "packages/a/package.json": manifest("@fx/a", { peerDependencies: { effect: "catalog:peer", nope: "catalog:peer" } }) },
+    "pnpm-workspace.yaml",
   ),
 ]);
 
