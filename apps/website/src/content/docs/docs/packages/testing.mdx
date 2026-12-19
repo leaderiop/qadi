@@ -2,6 +2,7 @@
 title: "@qadi/testing"
 description: Fixtures and deterministic layers for @qadi/core — Clock and EvaluationId as services, so decisions reproduce exactly under test.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/testing` gives a test suite a complete, deterministic evaluation
 environment plus a handful of boring fixtures. The value is reproducibility:
@@ -11,8 +12,16 @@ ambient globals (`Clock`, an `EvaluationId` service — never `Date.now()` or
 same ids and durations every run, and that determinism is what this package
 wires up rather than a set of ad hoc test helpers.
 
-```sh
-pnpm add -D @qadi/testing effect
+<PackageInstall pkg="@qadi/testing" />
+
+A test provides one layer, built from the subject it asks as:
+
+```typescript
+import { qadiTestLayer, subjectWith } from "@qadi/testing";
+
+export const layer = qadiTestLayer(subjectWith({ permissions: ["doc:read"] }), {
+  ports: { AttributeResolver: { answers: { clearance: 5 } } },
+});
 ```
 
 ## Deterministic by construction
@@ -22,14 +31,6 @@ generator instead of `crypto.randomUUID()` — a decision's id is `eval-1`,
 `eval-2`, … rather than a uuid nobody can assert on. Durations come from
 `Clock`, so they are reproducible under `TestClock`, which `@effect/vitest`'s
 `it.effect` already supplies.
-
-```ts
-import { qadiTestLayer, subjectWith } from "@qadi/testing";
-
-const layer = qadiTestLayer(subjectWith({ permissions: ["doc:read"] }), {
-  ports: { AttributeResolver: { answers: { clearance: 5 } } },
-});
-```
 
 `TestLayerOptions` takes `ports` (below), an `idPrefix`, and a `clock` of `"live"` (the default) or `"deterministic"` — set
 `"deterministic"` outside `it.effect`, where no ambient `TestClock` exists, to make

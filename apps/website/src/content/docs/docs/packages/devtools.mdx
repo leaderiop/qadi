@@ -2,6 +2,7 @@
 title: "@qadi/devtools"
 description: A headless decision timeline for @qadi/core, plus the dock island that renders it — observability tooling, not part of enforcement.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/devtools` turns Qadi's decisions into something a person reads. Qadi
 decides authorization in whichever process holds the policy — a browser, a
@@ -14,6 +15,8 @@ timeline and a set of panels.
 It is observability tooling. Nothing in it is wired into production
 enforcement — a policy's outcome does not depend on whether this package is
 installed, imported, or mounted.
+
+<PackageInstall pkg="@qadi/devtools" />
 
 Devtools is two calls. On the server, `devtoolsServer` owns the process's decision log, its
 port-call collector and the guarded routes that serve them. In the browser, one element or one

@@ -2,6 +2,7 @@
 title: "@qadi/http"
 description: effect/http and httpapi bindings for @qadi/core — enforcement middleware, subject extraction, and a permission registry.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/http` wires [`@qadi/core`](/docs/packages/core/) into Effect v4's two
 HTTP surfaces: the declarative `HttpApi`/`HttpApiEndpoint`/`HttpApiMiddleware`
@@ -9,8 +10,32 @@ layer, and bare `HttpRouter`. Both adapters are thin wrappers over `@qadi/core`'
 `guard` primitive — one enforcement path underneath two frameworks, never a
 second implementation.
 
-```sh
-pnpm add @qadi/http @qadi/core effect
+<PackageInstall pkg="@qadi/http" />
+
+The smallest use is an `HttpApi` whose one endpoint declares its permission, with `guardApi` building the enforcement:
+
+```typescript
+import * as HttpApi from "effect/http-api/HttpApi";
+import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
+import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import { hasPermission, permission } from "@qadi/core";
+import { RequiredPermission, RequirePermission, guardApi, requiresPermission } from "@qadi/http";
+
+const readPermission = permission("document", "read");
+
+const Documents = HttpApiGroup.make("documents").add(
+  HttpApiEndpoint.get("read", "/documents").pipe((endpoint) =>
+    endpoint.annotate(
+      RequiredPermission,
+      requiresPermission(endpoint, { permission: readPermission, policy: hasPermission(readPermission) }),
+    ),
+  ),
+);
+
+export const Api = HttpApi.make("app").add(Documents).middleware(RequirePermission);
+
+// Built from the API value the server serves: it enforces, and registers, every annotated endpoint.
+export const Enforcement = guardApi(Api);
 ```
 
 ## Authorization is declared, never inferred
