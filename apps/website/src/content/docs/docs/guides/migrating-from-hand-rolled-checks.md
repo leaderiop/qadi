@@ -103,7 +103,7 @@ The handler no longer holds the rule. The route that edits a draft and the one t
 | The user object itself | The subject, built with `fromRoles` or `makeSubject` and supplied per request |
 
 The subject is supplied, not looked up. Qadi does not authenticate: it takes the subject you already established from a
-session or a token and decides on it.
+session or a token and decides on it ([the FAQ](/docs/guides/faq/#does-qadi-authenticate-users) says more).
 
 ## The failure path
 

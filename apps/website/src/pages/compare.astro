@@ -114,6 +114,12 @@ const description = `Qadi next to ${columns
     </table>
     </div>
 
+    <p class="mono fit migrate">
+      Coming from another tool? Migration guides:{" "}
+      <a href="/docs/guides/migrating-from-casl/">CASL</a>, <a href="/docs/guides/migrating-from-opa/">OPA</a>,{" "}
+      <a href="/docs/guides/migrating-from-hand-rolled-checks/">hand-rolled checks</a>.
+    </p>
+
     {toolNotes.map((t) => (
       <p class="tool-note"><strong>{t.column}.</strong> {t.note}</p>
     ))}

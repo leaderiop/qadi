@@ -235,6 +235,7 @@ const CONCEPT_ORDER = [
 ];
 
 const GUIDE_ORDER = ["error-handling", "testing", "persisting-policies", "multi-tenancy", "performance"];
+const MIGRATION_ORDER = ["migrating-from-hand-rolled-checks", "migrating-from-casl", "migrating-from-opa", "faq"];
 
 /** Each top-level sidebar group's label, whether it is open, and its links' hrefs in document order. */
 const sidebarGroups = (page: Page) =>
@@ -266,6 +267,51 @@ test.describe("the reading path (LEARN-03, LEARN-04)", () => {
   test("LEARN-03: the next link of a guide is the next guide in the sidebar", async ({ page }) => {
     await page.goto("/docs/guides/error-handling/");
     await expect(page.locator("a[rel='next']").first()).toHaveAttribute("href", "/docs/guides/testing/");
+  });
+
+  test("LEARN-04: the Guides group ends with the three migrations and the FAQ", async ({ page }) => {
+    await page.goto("/docs/");
+    const guides = (await sidebarGroups(page)).find((group) => group.label === "Guides");
+    expect(guides?.hrefs.slice(GUIDE_ORDER.length)).toEqual(MIGRATION_ORDER.map((name) => `/docs/guides/${name}/`));
+  });
+
+  for (const width of [360, 1440]) {
+    test(`LEARN-04: the migration links on /compare/ reach their guides and are 44px targets at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/compare/");
+      const links = page.locator("#comparison .migrate a");
+      expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")))).toEqual(
+        ["migrating-from-casl", "migrating-from-opa", "migrating-from-hand-rolled-checks"].map((name) => `/docs/guides/${name}/`),
+      );
+      expect(await withoutHitArea44(links), `at ${width}`).toEqual([]);
+      for (const href of await links.evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""))) {
+        await page.goto(href);
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("Migrating from");
+      }
+    });
+  }
+
+  const LONGEST = "Migrating from hand-rolled checks";
+
+  test("LEARN-04: the longest sidebar label wraps inside the sidebar at 800px", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto("/docs/guides/migrating-from-hand-rolled-checks/");
+    const link = page.locator("nav.sidebar").getByRole("link", { name: LONGEST });
+    await expect(link).toBeVisible();
+    const sidebar = page.locator("nav.sidebar");
+    expect(await sidebar.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    expect(await link.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+
+  test("LEARN-04: the longest sidebar label wraps inside the mobile menu at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/docs/guides/migrating-from-hand-rolled-checks/");
+    await page.getByRole("button", { name: "Menu" }).click();
+    const link = page.locator("nav.sidebar").getByRole("link", { name: LONGEST });
+    await expect(link).toBeVisible();
+    expect(await link.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll).toBe(inner);
   });
 
   test("LEARN-04: at 320px a guide's code frames scroll inside themselves and the page does not scroll sideways", async ({ page }) => {

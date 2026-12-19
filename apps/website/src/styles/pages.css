@@ -686,6 +686,20 @@ h3.caps {
   text-decoration: underline;
 }
 
+/* The migration line under the comparison: `.fit`'s recipe, each link a 44px-tall target. */
+.migrate {
+  margin: 16px 0 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.migrate a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+}
+
 .closing {
   margin: 0;
   color: var(--text-muted);

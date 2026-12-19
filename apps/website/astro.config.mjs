@@ -125,6 +125,8 @@ export default defineConfig({
             { label: "Performance and caching", slug: "docs/guides/performance" },
             { label: "Migrating from hand-rolled checks", slug: "docs/guides/migrating-from-hand-rolled-checks" },
             { label: "Migrating from CASL", slug: "docs/guides/migrating-from-casl" },
+            { label: "Migrating from OPA", slug: "docs/guides/migrating-from-opa" },
+            { label: "FAQ", slug: "docs/guides/faq" },
           ],
         },
         {
