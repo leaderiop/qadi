@@ -108,7 +108,7 @@ none applies the denial names the undetermined row, as `rules[0] could not be
 established`, instead of "no rule applied". A `Permit` row whose condition
 cannot be established does not apply. This is not the case for a missing
 attribute or for nothing on file: those are answers, and a row that reads them
-still does not apply. See [Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses),
+still does not apply. See [Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses),
 which also shows how to keep the old reading where it is what you mean.
 
 For the full requirements and the interaction with obligations, see

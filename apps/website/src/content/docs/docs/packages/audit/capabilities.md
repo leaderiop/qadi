@@ -36,11 +36,11 @@ Rows are versioned. A row's `record` carries a `version` and the decision's
 outcome as one tagged `outcome`. The wire is version 1 (the trace may carry
 `undetermined`), written and read alone: a row of any other version is refused as
 `UnsupportedVersion` with `supported: [1]`
-([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+([Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses)).
 A row written before 0.10 has no
 `version` key, and `decodeAuditEntry` refuses it as `UnsupportedVersion`.
 Re-encode such rows with 0.10.x before upgrading; see
-[Upgrading to 0.11](/docs/reference/upgrading/#audit-rows-written-before-010).
+[Upgrading](/docs/reference/upgrading/#audit-rows-written-before-010).
 A row whose record contradicts itself, such as a decision that says allow beside a trace that says deny, is refused as `Inconsistent` by the same reader.
 `decodeAuditEntry` reads the row's envelope first, as untrusted, and then its record, so
 a row that is not an object, has no record or carries an undeclared top-level key is refused

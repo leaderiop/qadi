@@ -31,12 +31,12 @@ export const hydrateDecisions: (
 The payload carries `version: 3`, and that is the only version
 `hydrateDecisions` reads: the trace it may carry has gained `undetermined`, so
 deploy the server and the client together
-([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+([Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses)).
 Any other `version` is dropped as
 `UnsupportedPayloadVersion`, and so is a payload with no `version` at all, the
 format 0.9 and earlier wrote. That is what a page cached by one deploy and
 hydrated by the next looks like. 0.10 still read the version-less format; 0.11
-does not (see [Upgrading to 0.11](/docs/reference/upgrading/#hydration-payloads-from-older-servers)).
+does not (see [Upgrading](/docs/reference/upgrading/#hydration-payloads-from-older-servers)).
 
 A payload nested past the decode bound outside its entries is dropped as
 `PayloadTooDeep`, not `MalformedPayload`.

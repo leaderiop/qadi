@@ -71,7 +71,20 @@ export default defineConfig({
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.
-      expressiveCode: { styleOverrides: { codeFontFamily: "var(--font-plex-mono)" } },
+      expressiveCode: {
+        styleOverrides: {
+          codeFontFamily: "var(--font-plex-mono)",
+          // A diff is history, not a verdict: an inserted line is Verdict Teal and a deleted one neutral, never green or red (S9).
+          textMarkers: {
+            insBackground: "#00c0c21a",
+            insBorderColor: "#00c0c2",
+            insDiffIndicatorColor: "#1ad1d1",
+            delBackground: "#ffffff0a",
+            delBorderColor: "#7d8086",
+            delDiffIndicatorColor: "#95989f",
+          },
+        },
+      },
       components: {
         Head: "./src/components/Head.astro",
         Header: "./src/components/Header.astro",

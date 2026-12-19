@@ -107,7 +107,7 @@ Two implementations, composable through `decisionSinkAll`:
   process `ingest`s it into its own log, under the sender's label. The wire is
   version 1, written and read alone, so a sender on 0.9 or earlier, or on a build
   that wrote another version, is refused rather than read
-  ([Upgrading to 0.11](/docs/reference/upgrading/#peers-on-09-or-earlier)).
+  ([Upgrading](/docs/reference/upgrading/#peers-on-09-or-earlier)).
 
 ```typescript
 import * as Effect from "effect/Effect";

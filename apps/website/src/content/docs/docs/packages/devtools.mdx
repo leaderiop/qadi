@@ -477,7 +477,7 @@ be a `{ environment, record }` envelope whose record is wire version 1, the only
 read. A bare
 record from a server older than 0.10 is reported as a `Malformed` refusal, and a
 record of any other version, or with none, as `UnsupportedVersion`; see
-[Upgrading to 0.11](/docs/reference/upgrading/#peers-on-09-or-earlier).
+[Upgrading](/docs/reference/upgrading/#peers-on-09-or-earlier).
 
 A frame whose record is well-formed but contradicts itself (a decision that says allow beside a trace that says deny, or ids that are not the decision's) is reported as `Inconsistent`: it is neither version skew nor a malformed frame, and the log and the inspector would otherwise have read different copies of one evaluation.
 
