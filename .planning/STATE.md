@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed 136-06-PLAN.md
-last_updated: "2026-12-19T05:25:41.101Z"
+stopped_at: Completed 136-07-PLAN.md
+last_updated: "2026-12-19T05:32:56.388Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 2b78d663799a064779e6834a01396e0bd4b6ce62
+state_head: 670d87f31fb8f7689ad1ac11aac4b2ed0dc43ee8
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 68
+  completed_plans: 69
   percent: 78
 ---
 
@@ -1390,6 +1390,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-136 P04 | 60min | 3 tasks | 17 files |
 | Phase QD-136 P05 | 60min | 3 tasks | 6 files |
 | Phase QD-136 P06 | 9min | 3 tasks | 36 files |
+| Phase QD-136 P07 | 40min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -2730,6 +2731,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-136]: A bin-only package's Node floor is admitted by the claims gate only on that package's own /docs/packages/<dir>/ pages (decided autonomously)
 - [Phase QD-136]: 136-03: the install kind check lives in installBlockOf, beside the command builder, so joinPackages' tests are unchanged
 - [Phase QD-136]: 136-06: an Excerpt may name only a file under examples/; Excerpt.astro fails on any parser problem in the file it reads
+- [Phase QD-136]: 136-07: WIRE_VERSION is the sink record wire's version, so the persisting guide states policies carry no version
 
 ### Pending Todos
 
@@ -2879,8 +2881,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T05:25:40.577Z
-Stopped at: Completed 136-06-PLAN.md
+Last session: 2026-12-19T05:32:55.608Z
+Stopped at: Completed 136-07-PLAN.md
 Resume file: None
 
 ## Operator Next Steps
