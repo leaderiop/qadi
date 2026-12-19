@@ -17,15 +17,15 @@
  * id would take its place). Every list also holds one search control: a `site-search` with one `button[data-open-modal]`, or on
  * `/playground/` exactly one `a[data-search-link]` to `/docs/#search` and no `site-search` (D-15, D-15a). The gate imports the list and the rule from the module the pages do, so it cannot drift.
  *
- * `[og-meta]` (SUX-06, D-18, D-19) holds every built page's share preview: `og:type`, `og:site_name`, `og:title`, `og:url`,
+ * `[og-meta]` (SUX-06, D-19) holds every built page's share preview: `og:type`, `og:site_name`, `og:title`, `og:url`,
  * `og:image`, its size (1200 by 630) and alt, `twitter:card` (`summary_large_image`), `twitter:image` and its alt, each once;
  * the image and url absolute on `https://qadi.dev/`; `twitter:image` equal to `og:image`; and `og:image` equal to the URL
  * `src/data/og-card.js` derives from the page's path and `og:title`, the module the card route and the tags also read. The
- * card title that URL stands for has no digit, because a title with one is sent to the site card. Self-checked on planted
+ * card title that URL stands for has no digit, because `cardTitle` refuses one (reported as `[og-card]`). Self-checked on planted
  * pages on every run, before the stated skip.
  */
 
-import { ORIGIN, cardFor, ogImageAlt, ogImageUrl } from "../../apps/website/src/data/og-card.js";
+import { ORIGIN, ogImageAlt, ogImageUrl } from "../../apps/website/src/data/og-card.js";
 import { NAV_LINKS, activeHref } from "../../apps/website/src/data/site-nav.js";
 import { linkedStyleHrefs, stripComments, tagsOf } from "./website-landing.mjs";
 
@@ -402,7 +402,6 @@ const ogProblems = (key, html) => {
     try {
       expectValue("og:image", ogImageUrl(path, title));
       expectValue("og:image:alt", ogImageAlt(title));
-      if (/\d/.test(cardFor(title).title)) problems.push(fail(`the card title "${cardFor(title).title}" has a digit`));
     } catch (error) {
       problems.push(fail(error instanceof Error ? error.message : String(error)));
     }
@@ -459,18 +458,11 @@ const UPGRADING = "/docs/reference/upgrading/index.html";
 export const OG_META_SELF_CHECK = Object.freeze([
   plantedOg("a clean standalone page", [], "/compare/index.html", "Compare — Qadi"),
   plantedOg("a clean docs page whose title has an ampersand", [], "/docs/concepts/subject-sets/index.html", "Subject Sets & Review Queries"),
-  plantedOg("a clean 404 on the site card", [], "/404.html", "404"),
-  plantedOg("a clean versioned title on the site card", [], UPGRADING, "Upgrading to 0.11"),
+  plantedOg("a 404 titled with a number", "[og-meta] /404: [og-card]", "/404.html", "Compare — Qadi", { "og:title": "404" }),
   plantedOg("a relative og:image", '[og-meta] /compare/: og:image "/og/compare.png" is not absolute', "/compare/index.html", "Compare — Qadi", {
     "og:image": "/og/compare.png",
   }),
-  plantedOg(
-    "a versioned title with its own card",
-    '[og-meta] /docs/reference/upgrading/: og:image is "https://qadi.dev/og/docs/reference/upgrading.png"',
-    UPGRADING,
-    "Upgrading to 0.11",
-    { "og:image": "https://qadi.dev/og/docs/reference/upgrading.png" },
-  ),
+  plantedOg("a versioned title", "[og-meta] /docs/reference/upgrading/: [og-card]", UPGRADING, "Compare — Qadi", { "og:title": "Upgrading to 0.11" }),
   plantedOg(
     "another page's card",
     '[og-meta] /compare/: og:image is "https://qadi.dev/og/features.png"',
