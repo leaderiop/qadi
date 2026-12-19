@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed QD-136-02-PLAN.md
-last_updated: "2026-12-19T04:58:00.298Z"
+stopped_at: Completed QD-136-03-PLAN.md
+last_updated: "2026-12-19T05:04:17.625Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 27ad1d3fef79ffed7a9ed7b8bc948000ad8b3a47
+state_head: 1bab5ff6cc478489cc84beb409a21545cd87030f
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 64
+  completed_plans: 65
   percent: 78
 ---
 
@@ -1386,6 +1386,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-134 P10 | 90min | 2 tasks | 13 files |
 | Phase QD-136 P01 | 75min | 3 tasks | 5 files |
 | Phase QD-136 P02 | 35min | 2 tasks | 4 files |
+| Phase QD-136 P03 | 40min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -2724,6 +2725,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-134]: 134-11: LAND-07 owner approval - approved by the owner on 2026-12-07, verbatim: "approved"; table as shown at checkpoint (17 rows, 9 with support, eCFR 2026-12-03), no changes requested; LAND-07 stays unmarked until the phase regression gate
 - [Phase QD-134]: 134-11 re-approval - after the code review (WR-10) changed only two cited ids (11.10(b) now INV-QD-399; 11.10(e) now BEH-QD-183, BEH-QD-249) and the verb rule became a closed set with four pinned descriptive sentences, the owner chose "Approve both changes" on 2026-12-07
 - [Phase QD-136]: A bin-only package's Node floor is admitted by the claims gate only on that package's own /docs/packages/<dir>/ pages (decided autonomously)
+- [Phase QD-136]: 136-03: the install kind check lives in installBlockOf, beside the command builder, so joinPackages' tests are unchanged
 
 ### Pending Todos
 
@@ -2873,8 +2875,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T04:57:59.824Z
-Stopped at: Completed QD-136-02-PLAN.md
+Last session: 2026-12-19T05:04:17.133Z
+Stopped at: Completed QD-136-03-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

@@ -48,7 +48,7 @@ Owner decisions:
 ### Docs versus npm (NPMD)
 
 - [x] **NPMD-01**: Every docs page shows a "docs track main" banner. It gives the last npm release (the fixed-group version) and the number of pending changes (changeset count), and it disappears when that number is zero. It makes no registry call.
-- [ ] **NPMD-02**: Wholly unreleased pages (`@qadi/effect-ui`, unreleased upgrade notes) carry an "unreleased" notice and no copy-paste install line that would 404.
+- [x] **NPMD-02**: Wholly unreleased pages (`@qadi/effect-ui`, unreleased upgrade notes) carry an "unreleased" notice and no copy-paste install line that would 404.
 - [x] **NPMD-03**: Compiled doc examples type-check against the packed tarballs of the commit, not against `packages/*/src`.
 - [x] **NPMD-04**: The gap between the docs and npm 0.12.0 is measured once, by compiling the Getting Started examples against `@qadi/core@0.12.0`, and the result is recorded.
 
@@ -115,7 +115,7 @@ Owner decisions:
   - testing
   - migration from hand-rolled checks, CASL or OPA
   - an FAQ
-- [ ] **LEARN-05**: Docs examples and package pages are fixed:
+- [x] **LEARN-05**: Docs examples and package pages are fixed:
   - every wrong example from the review is corrected
   - runnable-looking ` ```ts ` blocks become compiled examples
   - every package page has an install line with peer ranges and opens with a minimal example
@@ -159,7 +159,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | SGATE-02 | Phase 130 | Complete |
 | SGATE-03 | Phase 130 | Complete |
 | NPMD-01 | Phase 131 | Complete |
-| NPMD-02 | Phase 131 (package pages), Phase 136 (upgrade notes, install-line rule) | Pending |
+| NPMD-02 | Phase 131 (package pages), Phase 136 (upgrade notes, install-line rule) | Complete |
 | NPMD-03 | Phase 131 | Complete |
 | NPMD-04 | Phase 131 | Complete |
 | PLAY-01 | Phase 132 | Complete |
@@ -191,7 +191,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | LEARN-02 | Phase 136 | Pending |
 | LEARN-03 | Phase 136 | Pending |
 | LEARN-04 | Phase 136 | Pending |
-| LEARN-05 | Phase 136 | Pending |
+| LEARN-05 | Phase 136 | Complete |
 | LEARN-06 | Phase 136 | Pending |
 | LEARN-07 | Phase 136 | Pending |
 | LEARN-08 | Phase 136 | Complete |
