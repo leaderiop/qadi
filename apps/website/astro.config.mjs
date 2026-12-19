@@ -90,7 +90,36 @@ export default defineConfig({
         {
           label: "Concepts",
           collapsed: true,
-          items: [{ autogenerate: { directory: "docs/concepts" } }],
+          // The teaching order, so Starlight's prev/next is a reading path (D-18).
+          items: [
+            { slug: "docs/concepts/tokens-permissions" },
+            { slug: "docs/concepts/roles" },
+            { slug: "docs/concepts/policy-adt" },
+            { slug: "docs/concepts/matchers" },
+            { slug: "docs/concepts/evaluation" },
+            { slug: "docs/concepts/enforcement" },
+            { slug: "docs/concepts/services-resolvers" },
+            { slug: "docs/concepts/field-visibility" },
+            { slug: "docs/concepts/rule-tables" },
+            { slug: "docs/concepts/obligations" },
+            { slug: "docs/concepts/witness-guard" },
+            { slug: "docs/concepts/decision-lifecycle" },
+            { slug: "docs/concepts/explanation-simplification" },
+            { slug: "docs/concepts/predicates" },
+            { slug: "docs/concepts/subject-sets" },
+            { slug: "docs/concepts/actions-history" },
+            { slug: "docs/concepts/signatures" },
+            { slug: "docs/concepts/security-labels" },
+            { slug: "docs/concepts/custom-predicates" },
+            { slug: "docs/concepts/hydration-reactivity" },
+          ],
+        },
+        {
+          label: "Guides",
+          collapsed: true,
+          items: [
+            { label: "Error handling", slug: "docs/guides/error-handling" },
+          ],
         },
         {
           label: "Packages",

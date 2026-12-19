@@ -224,6 +224,17 @@ are imported from `@qadi/core`, not from `@qadi/http`.
 | `AttributeResolveError`, `RelationshipResolveError`, `DecisionHistoryUnavailable`, `CustomPredicateError`, `SignatureHistoryUnavailable` | 502 | a dependency of this service broke |
 | `MissingAction`, `MissingResource`, `MissingResourceId`, `PolicyTooDeep` | 500 | a wiring mistake in this service |
 
+The statuses come from `HTTP_STATUS_BY_CLASS`, and this fence assigns each to its literal type, so it stops compiling if
+the table above and the code disagree:
+
+```typescript
+import { HTTP_STATUS_BY_CLASS } from "@qadi/http";
+
+export const denied: 403 = HTTP_STATUS_BY_CLASS.denied;
+export const outage: 502 = HTTP_STATUS_BY_CLASS.outage;
+export const wiringMistake: 500 = HTTP_STATUS_BY_CLASS.wiringMistake;
+```
+
 Subject extraction failing outright (no credential, or a malformed one the
 extractor rejects) is handled separately from this table — it isn't a member
 of `EnforcementError`, since it happens before enforcement runs at all.
