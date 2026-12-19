@@ -22,6 +22,14 @@ describe("the editor project's testIgnore (IN-04)", () => {
   });
 });
 
+describe("the editor project's testIgnore and the docs spec (LEARN-05)", () => {
+  it("skips docs.spec.ts under a relative and an absolute path, and no spec that merely ends in docs", () => {
+    expect((ignore as RegExp).test("docs.spec.ts")).toBe(true);
+    expect((ignore as RegExp).test("/repo/apps/website/e2e/docs.spec.ts")).toBe(true);
+    expect((ignore as RegExp).test("/repo/apps/website/e2e/subdocs.spec.ts")).toBe(false);
+  });
+});
+
 describe("the cross-engine projects' testMatch (SUX-04)", () => {
   for (const project of ["firefox", "webkit"]) {
     const match = config.projects?.find((p) => p.name === project)?.testMatch;

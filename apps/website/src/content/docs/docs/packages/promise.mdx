@@ -2,12 +2,23 @@
 title: "@qadi/promise"
 description: A Promise-returning facade over @qadi/core for callers who do not use Effect — every method forwards to the core evaluator, no second decision path.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/promise` is a Promise-returning facade over
 [`@qadi/core`](/docs/packages/core/), for callers who do not use Effect.
 
-```sh
-pnpm add @qadi/promise @qadi/core effect
+<PackageInstall pkg="@qadi/promise" />
+
+The smallest use is one awaited call:
+
+```typescript
+import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
+import { makeQadi } from "@qadi/promise";
+
+const qadi = makeQadi(EvaluationServicesNone);
+const subject = makeSubject({ id: "u-1", roles: ["editor"] });
+
+export const isEditor = () => qadi.check(subject, hasRole("editor"));
 ```
 
 ## One rule, and it is the whole package
@@ -20,14 +31,18 @@ destroyed short-circuiting and left an entire async API unreachable. That
 history is why this package carries exactly one rule instead of a feature
 list.
 
-```ts
+```typescript
+import { EvaluationServicesNone, hasRole, makeSubject } from "@qadi/core";
 import { makeQadi } from "@qadi/promise";
 
-const qadi = makeQadi(layer);
+const qadi = makeQadi(EvaluationServicesNone);
+const subject = makeSubject({ id: "u-1", roles: ["editor"] });
 
-if (await qadi.check(subject, policy)) {
-  // ...
-}
+export const grantIfEditor = async () => {
+  if (await qadi.check(subject, hasRole("editor"))) {
+    // ...
+  }
+};
 ```
 
 ## A denial resolves; a failure rejects
