@@ -210,3 +210,71 @@ test.describe("the example app (LEARN-02)", () => {
     expect(scroll).toBe(inner);
   });
 });
+
+const CONCEPT_ORDER = [
+  "tokens-permissions",
+  "roles",
+  "policy-adt",
+  "matchers",
+  "evaluation",
+  "enforcement",
+  "services-resolvers",
+  "field-visibility",
+  "rule-tables",
+  "obligations",
+  "witness-guard",
+  "decision-lifecycle",
+  "explanation-simplification",
+  "predicates",
+  "subject-sets",
+  "actions-history",
+  "signatures",
+  "security-labels",
+  "custom-predicates",
+  "hydration-reactivity",
+];
+
+const GUIDE_ORDER = ["error-handling", "testing", "persisting-policies", "multi-tenancy", "performance"];
+
+/** Each top-level sidebar group's label, whether it is open, and its links' hrefs in document order. */
+const sidebarGroups = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll("nav.sidebar ul.top-level > li > details")).map((group) => ({
+      label: group.querySelector("summary .large")?.textContent ?? "",
+      open: (group as HTMLDetailsElement).open,
+      hrefs: Array.from(group.querySelectorAll("a")).map((link) => link.getAttribute("href") ?? ""),
+    })),
+  );
+
+test.describe("the reading path (LEARN-03, LEARN-04)", () => {
+  test("LEARN-03: the sidebar has the five groups in order, Concepts in the teaching order, Guides as written", async ({ page }) => {
+    await page.goto("/docs/");
+    const groups = await sidebarGroups(page);
+    expect(groups.map((group) => group.label)).toEqual(["Getting Started", "Concepts", "Guides", "Packages", "Reference"]);
+    const byLabel = new Map(groups.map((group) => [group.label, group]));
+    expect(byLabel.get("Concepts")?.hrefs).toEqual(CONCEPT_ORDER.map((name) => `/docs/concepts/${name}/`));
+    expect(byLabel.get("Guides")?.hrefs.slice(0, GUIDE_ORDER.length)).toEqual(GUIDE_ORDER.map((name) => `/docs/guides/${name}/`));
+    expect(groups.map((group) => [group.label, group.open])).toEqual([
+      ["Getting Started", true],
+      ["Concepts", false],
+      ["Guides", false],
+      ["Packages", false],
+      ["Reference", true],
+    ]);
+  });
+
+  test("LEARN-03: the next link of a guide is the next guide in the sidebar", async ({ page }) => {
+    await page.goto("/docs/guides/error-handling/");
+    await expect(page.locator("a[rel='next']").first()).toHaveAttribute("href", "/docs/guides/testing/");
+  });
+
+  test("LEARN-04: at 320px a guide's code frames scroll inside themselves and the page does not scroll sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto("/docs/guides/performance/");
+    const overflows = await page.locator(".expressive-code pre").evaluateAll((all) => all.map((pre) => getComputedStyle(pre).overflowX));
+    expect(overflows.length).toBeGreaterThanOrEqual(4);
+    expect(overflows.every((overflow) => overflow === "auto" || overflow === "scroll")).toBe(true);
+    const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    expect(scroll).toBe(inner);
+  });
+});

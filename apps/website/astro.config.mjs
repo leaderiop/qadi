@@ -121,6 +121,8 @@ export default defineConfig({
             { label: "Error handling", slug: "docs/guides/error-handling" },
             { label: "Testing", slug: "docs/guides/testing" },
             { label: "Persisting policies", slug: "docs/guides/persisting-policies" },
+            { label: "Multi-tenancy", slug: "docs/guides/multi-tenancy" },
+            { label: "Performance and caching", slug: "docs/guides/performance" },
           ],
         },
         {

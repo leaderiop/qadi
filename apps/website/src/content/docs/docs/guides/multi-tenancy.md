@@ -1,0 +1,109 @@
+---
+title: Multi-tenancy
+description: Keep one tenant's data out of another's with one policy over a tenant attribute, pushed into the query as a row filter, with a decision cache that never shares an answer between tenants.
+---
+
+In a multi-tenant service the question is always the same: may this subject touch this row, given that the row belongs
+to a tenant? Qadi has no tenant concept, and needs none. The tenant is an attribute of the subject and an attribute of
+the resource, and "same tenant" is one comparison between them.
+
+## The tenant is an attribute
+
+A subject carries `tenantId` in its attributes. A resource carries its own `tenant_id`. The policy compares the two with
+`eq(subject("tenantId"))`, where the matcher reads the subject's attribute on the other side:
+
+```typescript
+import { allOf, eq, hasResourceAttribute, hasRole, subject } from "@qadi/core";
+
+const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+
+export const canReadInvoice = allOf([hasRole("member"), sameTenant]);
+```
+
+A resource with no `tenant_id`, or a subject with no `tenantId`, does not match: an absent value on either side of an
+`eq` denies. A row that was never stamped with a tenant is therefore refused rather than shown to everyone.
+
+## One policy, also as a row filter
+
+Checking one document you already loaded is `decide`. Listing the documents a tenant may see is a different question,
+and asking it once per row means loading every tenant's rows first. `toPredicate` compiles the policy into a filter over
+rows you have not loaded: the subject's side of the comparison folds to a value up front, and only the resource's column
+survives. [`@qadi/predicate-sql`](/docs/packages/predicate-sql/) turns that into a parameterized fragment:
+
+```typescript
+import * as Effect from "effect/Effect";
+import {
+  currentSubjectLayer,
+  eq,
+  fromRoles,
+  hasResourceAttribute,
+  subject,
+  toPredicate,
+} from "@qadi/core";
+import { compileSql } from "@qadi/predicate-sql";
+
+const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+
+export const where = toPredicate(sameTenant).pipe(
+  Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
+  Effect.provide(currentSubjectLayer(fromRoles({ id: "u1", roles: [], attributes: { tenantId: "t-1" } }))),
+);
+// Succeeds with a fragment such as { text: '"tenant_id" = $1', params: ["t-1"] }.
+```
+
+The value travels as a parameter and is never written into the SQL text. The page on [predicates](/docs/concepts/predicates/)
+says which nodes translate and which are refused, and why a node that cannot be translated fails rather than being
+approximated: a filter that dropped a condition would return another tenant's rows.
+
+## The cache never shares an answer between tenants
+
+[`DecisionCache`](/docs/guides/performance/) keys an answer on a snapshot of the whole question: the subject, the
+policy, the resource, the action and the depth limit. Two subjects of different tenants are different questions, so one
+cache can serve both and neither reads the other's entry:
+
+```typescript
+import * as Effect from "effect/Effect";
+import {
+  EvaluationServicesNone,
+  currentSubjectLayer,
+  decide,
+  decisionCacheLayer,
+  eq,
+  fromRoles,
+  hasResourceAttribute,
+  subject,
+} from "@qadi/core";
+
+const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+const invoice = { id: "inv-1", tenant_id: "t-1" };
+const as = (tenantId: string) =>
+  currentSubjectLayer(fromRoles({ id: "u1", roles: [], attributes: { tenantId } }));
+
+export const both = Effect.gen(function* () {
+  const own = yield* decide(sameTenant, { resource: invoice }).pipe(Effect.provide(as("t-1")));
+  const other = yield* decide(sameTenant, { resource: invoice }).pipe(Effect.provide(as("t-2")));
+  return [own._tag, other._tag];
+}).pipe(Effect.provide(decisionCacheLayer({ capacity: 500 })), Effect.provide(EvaluationServicesNone));
+// Succeeds with ["Allow", "Deny"].
+```
+
+Scope the cache to a request when you can. A cache that outlives a request is safe against a token downgrade, since the
+reduced subject is a different key, and unsafe against a revocation made only in a store the evaluation reads, which the
+key cannot see.
+
+## Hierarchies are wiring you write
+
+Qadi does not know that one tenant contains another. A parent organization that may see its children's rows is a
+decision about your data, so say it where you build the policy: put the tenant ids the subject may see in a list and
+compare against it. The policy stays a plain value, and `toPredicate` still compiles it:
+
+```typescript
+import { hasResourceAttribute, inArray } from "@qadi/core";
+
+// `visibleTenants` is yours to compute: the subject's own tenant and every tenant beneath it.
+export const inScope = (visibleTenants: ReadonlyArray<string>) =>
+  hasResourceAttribute("tenant_id", inArray(visibleTenants));
+```
+
+Compute the list from your own store once per request and build the policy with it. Qadi decides the comparison; which
+tenants belong in the list is the part this guide cannot decide for you.
