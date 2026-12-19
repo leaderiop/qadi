@@ -1,0 +1,65 @@
+{
+  "name": "@qadi/cli",
+  "version": "0.12.0",
+  "type": "module",
+  "license": "MIT",
+  "author": "Mohammad AL Mechkor",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/leaderiop/qadi.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/leaderiop/qadi/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/leaderiop/qadi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "The qadi command: read a Qadi server's decisions from a terminal, a local dock or an agent",
+  "bin": {
+    "qadi": "./lib/bin/qadi.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "island-dist",
+    "src",
+    "bin",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.json",
+    "build:island": "vite build --config island/vite.config.ts && node ../../scripts/check-bundle-sentinel.mjs island-dist",
+    "prepack": "pnpm -w run build",
+    "typecheck": "tsc -b tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@effect/platform-node": "4.2.0",
+    "@qadi/core": "workspace:^",
+    "@qadi/devtools": "workspace:^",
+    "@qadi/http": "workspace:^",
+    "effect": "~4.2.0"
+  },
+  "devDependencies": {
+    "@effect/vitest": "4.2.0",
+    "@qadi/devtools-ui": "workspace:^",
+    "fast-check": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite": "8.1.5",
+    "vitest": "catalog:"
+  },
+  "keywords": [
+    "authorization",
+    "cli",
+    "devtools",
+    "qadi"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

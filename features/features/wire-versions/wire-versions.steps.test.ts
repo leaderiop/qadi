@@ -7,10 +7,10 @@
  *
  * Only the public interface is used — `encodeSinkRecordString`,
  * `decodeSinkRecordString` and `@qadi/audit`'s `decodeAuditEntry` — and the
- * version-1 bytes are literals, written the way a release before 0.10 wrote
- * them: nothing has written version 1 since 0.10, and nothing reads it since
+ * pre-0.10 bytes are literals, written the way a release before 0.10 wrote
+ * them: nothing has written them since 0.10, and nothing reads them since
  * 0.11.0 (ADR-QD-096's 2026-10-06 amendment), so they appear here only as the
- * input of refusals.
+ * input of refusals. The one wire version is 1 (ADR-QD-238).
  */
 import { describeFeature, loadFeature } from "@effect-cucumber/vitest";
 import assert from "node:assert/strict";
@@ -48,24 +48,20 @@ const sent: SinkRecord = new DecisionRecord({
 });
 
 const POLICY = '{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}}';
-const ENVELOPE_V1 = `"_tag":"Decision","evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY}`;
+const ENVELOPE_PRE_010 = `"_tag":"Decision","evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY}`;
 const FAILED = '{"_tag":"MissingResource","attribute":"owner"}';
 const DECIDED =
   '{"_tag":"Deny","evaluationId":"g","subjectId":"u1","durationMillis":2,"trace":{"policyTag":"HasPermission","allowed":false,"reason":"no","children":[],"obligations":[]},"obligations":[],"reason":"no"}';
 
-/** `sent`, as a release before 0.10 wrote it: wire version 1, no `version`. */
-const SENT_V1 = `{${ENVELOPE_V1},"failed":${FAILED}}`;
-/** `sent`, as wire version 2. */
-const SENT_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Failed","error":${FAILED}}}`;
-/** `sent`, as wire version 3: only the version differs, since its trace carries no mark. */
-const SENT_V3 = SENT_V2.replace('"version":2', '"version":3');
-/** A denial as wire version 2 (a retained row): its trace carries no mark. */
-const DENIED_V2 = `{"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Decided","decision":${DECIDED}}}`;
-/** A `Rules` table whose one `Deny` row could not be asked, as wire version 3: root and condition marked. */
-const SENT_V3_UNDETERMINED =
-  '{"_tag":"Decision","version":3,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRelationship","relation":"owner"},"effect":"Deny"}],"combining":"FirstApplicable"},"outcome":{"_tag":"Decided","decision":{"_tag":"Deny","evaluationId":"g","subjectId":"u1","durationMillis":2,"trace":{"policyTag":"Rules","allowed":false,"undetermined":true,"reason":"rules[0] could not be established","children":[{"policyTag":"HasRelationship","allowed":false,"undetermined":true,"reason":"no relationship resolver could confirm the \'owner\' relation to \'doc-1\'","children":[],"obligations":[]}],"obligations":[]},"obligations":[],"reason":"rules[0] could not be established"}}}';
-/** A version-2 decision's envelope with no `outcome`. */
-const ENVELOPE_V2 = `"_tag":"Decision","version":2,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY}`;
+/** `sent`, as a release before 0.10 wrote it: no `version`, the failure under `failed`. */
+const SENT_PRE_010 = `{${ENVELOPE_PRE_010},"failed":${FAILED}}`;
+/** `sent`, as wire version 1, the version this library writes and reads. */
+const SENT = `{"_tag":"Decision","version":1,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY},"outcome":{"_tag":"Failed","error":${FAILED}}}`;
+/** A `Rules` table whose one `Deny` row could not be asked, as wire version 1: root and condition marked. */
+const UNDETERMINED =
+  '{"_tag":"Decision","version":1,"evaluationId":"g","at":1,"subjectId":"u1","policy":{"_tag":"Rules","rules":[{"condition":{"_tag":"HasRelationship","relation":"owner"},"effect":"Deny"}],"combining":"FirstApplicable"},"outcome":{"_tag":"Decided","decision":{"_tag":"Deny","evaluationId":"g","subjectId":"u1","durationMillis":2,"trace":{"policyTag":"Rules","allowed":false,"undetermined":true,"reason":"rules[0] could not be established","children":[{"policyTag":"HasRelationship","allowed":false,"undetermined":true,"reason":"no relationship resolver could confirm the \'owner\' relation to \'doc-1\'","children":[],"obligations":[]}],"obligations":[]},"obligations":[],"reason":"rules[0] could not be established"}}}';
+/** A version-1 decision's envelope with no `outcome`. */
+const ENVELOPE = `"_tag":"Decision","version":1,"evaluationId":"g","at":1,"subjectId":"u1","policy":${POLICY}`;
 
 /** A JSON object's text with one more top-level field. */
 const withField = (text: string, key: string, value: unknown): string =>
@@ -130,20 +126,16 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
   // Given
   // -------------------------------------------------------------------------
 
+  Given("a failed decision record written before 0.10, with no version", function* () {
+    yield* patch(() => ({ text: SENT_PRE_010 }));
+  });
+
   Given("a failed decision record carried as wire version 1", function* () {
-    yield* patch(() => ({ text: SENT_V1 }));
+    yield* patch(() => ({ text: SENT }));
   });
 
-  Given("a failed decision record carried as wire version 2", function* () {
-    yield* patch(() => ({ text: SENT_V2 }));
-  });
-
-  Given("a denied decision record carried as wire version 2", function* () {
-    yield* patch(() => ({ text: DENIED_V2 }));
-  });
-
-  Given("a denied decision record carried as wire version 3 whose trace could not be established", function* () {
-    yield* patch(() => ({ text: SENT_V3_UNDETERMINED }));
+  Given("a denied decision record carried as wire version 1 whose trace could not be established", function* () {
+    yield* patch(() => ({ text: UNDETERMINED }));
   });
 
   Given("a failed decision record", function* () {
@@ -158,22 +150,22 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     yield* patch((s) => ({ text: withField(s.text, "version", version) }));
   });
 
-  Given("a decision record carried as wire version 1 naming both outcomes", function* () {
-    yield* patch(() => ({ text: `{${ENVELOPE_V1},"decided":${DECIDED},"failed":${FAILED}}` }));
+  Given("a decision record written before 0.10, with no version, naming both outcomes", function* () {
+    yield* patch(() => ({ text: `{${ENVELOPE_PRE_010},"decided":${DECIDED},"failed":${FAILED}}` }));
   });
 
-  Given("a decision record carried as wire version 2 naming no outcome", function* () {
-    yield* patch(() => ({ text: `{${ENVELOPE_V2}}` }));
+  Given("a decision record carried as wire version 1 naming no outcome", function* () {
+    yield* patch(() => ({ text: `{${ENVELOPE}}` }));
   });
 
   Given("an audit row written by an earlier release, whose error still carries its code", function* () {
     yield* patch(() => ({
-      text: JSON.stringify({ record: JSON.parse(SENT_V1.replace('"attribute":"owner"', '"attribute":"owner","code":"ACL004"')) }),
+      text: JSON.stringify({ record: JSON.parse(SENT_PRE_010.replace('"attribute":"owner"', '"attribute":"owner","code":"ACL004"')) }),
     }));
   });
 
-  Given("an audit row whose record is wire version 2", function* () {
-    yield* patch(() => ({ text: JSON.stringify({ record: JSON.parse(SENT_V2), sequenceNumber: 1 }) }));
+  Given("an audit row whose record is wire version 1", function* () {
+    yield* patch(() => ({ text: JSON.stringify({ record: JSON.parse(SENT), sequenceNumber: 1 }) }));
   });
 
   // -------------------------------------------------------------------------
@@ -202,11 +194,6 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     const read = yield* readResult();
     assert.ok(Result.isSuccess(read), "the record was refused");
     assert.deepStrictEqual(read.success, sent);
-  });
-
-  Then("it is read as a denial no node of whose trace is marked undetermined", function* () {
-    const trace = yield* deniedTraceOf();
-    assert.ok(!JSON.stringify(trace).includes("undetermined"), JSON.stringify(trace));
   });
 
   Then(
@@ -247,13 +234,13 @@ describeFeature(feature, World.layer, ({ Before, Given, When, Then }) => {
     assert.strictEqual(read.failure.refusal._tag, "UnsupportedVersion");
   });
 
-  Then("the bytes are wire version 3, naming the outcome {string}", function* (tag: string) {
+  Then("the bytes are wire version 1, naming the outcome {string}", function* (tag: string) {
     const { text } = yield* readState();
     const bytes: unknown = JSON.parse(text);
-    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 3);
+    assert.ok(Predicate.hasProperty(bytes, "version") && bytes.version === 1);
     assert.ok(Predicate.hasProperty(bytes, "outcome") && Predicate.hasProperty(bytes.outcome, "_tag"));
     assert.strictEqual(bytes.outcome._tag, tag);
     assert.ok(!Object.hasOwn(bytes, "decided") && !Object.hasOwn(bytes, "failed"));
-    assert.strictEqual(text, SENT_V3);
+    assert.strictEqual(text, SENT);
   });
 });

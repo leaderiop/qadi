@@ -18,7 +18,8 @@
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 - ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
 - ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
-- 🚧 **v1.17 Website — Value and Truth** — Phases 129-137 (in progress; branch `website` off `main`, worktree `../qadi-website`; runs in parallel with v1.16 Devtools Enhancement on `devtools`, which owns phases 120-128)
+- ✅ **v1.16 Devtools Enhancement** — Phases 120-128 (completed 2026-12-17; branch `devtools`; not merged, not released) — [archive](milestones/v1.16-ROADMAP.md)
+- 🚧 **v1.17 Website — Value and Truth** — Phases 129-137 (in progress; branch `website` off `main`, worktree `../qadi-website`; v1.16 Devtools Enhancement, phases 120-128, is merged in from `main`)
 
 ## Phases
 
@@ -528,13 +529,32 @@ Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requ
 
 </details>
 
+<details>
+<summary>✅ v1.16 Devtools Enhancement (Phases 120-128) — COMPLETED 2026-12-17 (not released)</summary>
+
+- [x] Phase 120: Data plane (18/18 plans) — completed 2026-12-05
+- [x] Phase 121: Model (20/20 plans) — completed 2026-12-05
+- [x] Phase 122: Dock island (35/35 plans) — completed 2026-12-06
+- [x] Phase 123: Presets and production (21/21 plans) — completed 2026-12-07
+- [x] Phase 124: Explaining (28/28 plans) — completed 2026-12-08
+- [x] Phase 125: Policy work (34/34 plans) — completed 2026-12-09
+- [x] Phase 126: Exploring (38/38 plans) — completed 2026-12-11
+- [x] Phase 127: Beyond the browser (38/38 plans) — completed 2026-12-14
+- [x] Phase 128: Verification (40/40 plans) — completed 2026-12-16
+
+Full details: [milestones/v1.16-ROADMAP.md](milestones/v1.16-ROADMAP.md) · requirements:
+[milestones/v1.16-REQUIREMENTS.md](milestones/v1.16-REQUIREMENTS.md) · audit:
+[milestones/v1.16-MILESTONE-AUDIT.md](milestones/v1.16-MILESTONE-AUDIT.md)
+
+</details>
+
 ## 🚧 v1.17 Website — Value and Truth (Phases 129-137)
 
 ### Overview
 
 A developer who lands on qadi.dev learns within the hero what problem Qadi removes for them, can run a working authorized request from the docs (or a live playground) in minutes, and never meets a claim, version or code sample that is false against what npm ships. The milestone has four strands: a truth pass (every fact has one reader, and gates check the built site against it), a value pass (outcome-led landing, full inventory, an honest comparison, a Part 11 table), a live in-browser policy playground running the real `@qadi/core` build, and a docs pass that teaches. The 47 requirements are in `.planning/REQUIREMENTS.md`, with the owner's decisions of 2026-12-05 at its head; the research is `.planning/research/SUMMARY.md`.
 
-Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) in parallel with v1.16 Devtools Enhancement on branch `devtools`, which owns phases QD-120..128. Phases start at 129 so ids never collide; never reuse 120-128 on this branch. No push, merge, release or publish without the owner's request.
+Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) alongside v1.16 Devtools Enhancement (phases QD-120..128, now merged in from `main`). Phases start at 129 so ids never collide; never reuse 120-128 on this branch. No push, merge, release or publish without the owner's request.
 
 **Execution order: numeric (129 → 137), with one relaxation and one hard gate.**
 - 131 (docs versus npm) and 132 (playground core) do not depend on each other and may swap.

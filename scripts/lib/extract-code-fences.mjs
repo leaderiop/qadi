@@ -68,8 +68,14 @@ export const PACKAGE_PATHS = {
   "@qadi/promise": ["../packages/promise/src/index.ts"],
   "@qadi/http": ["../packages/http/src/index.ts"],
   "@qadi/devtools": ["../packages/devtools/src/index.ts"],
+  "@qadi/devtools-ui": ["../packages/devtools-ui/src/index.ts"],
+  // Two distinct entry points on purpose (AGENTS.md section 1): a wrapper per host framework, so an example can use either.
+  "@qadi/devtools-ui/react": ["../packages/devtools-ui/src/react/index.ts"],
+  "@qadi/devtools-ui/effect-ui": ["../packages/devtools-ui/src/effect-ui/index.ts"],
   // A distinct entry point on purpose (AGENTS.md §1), so an example can render the dock.
   "@qadi/devtools/react": ["../packages/devtools/src/react/index.ts"],
+  // The server preset's own entry point (ADR-QD-245), so a fence can show the server call.
+  "@qadi/devtools/server": ["../packages/devtools/src/server/index.ts"],
   "@qadi/predicate-sql": ["../packages/predicate-sql/src/index.ts"],
   "@qadi/predicate-prisma": ["../packages/predicate-prisma/src/index.ts"],
   "@qadi/audit": ["../packages/audit/src/index.ts"],
@@ -103,6 +109,11 @@ export const compileScratch = ({ root, outDir, sources, paths = PACKAGE_PATHS })
         compilerOptions: {
           noEmit: true,
           composite: false,
+          // An example is never emitted, so no declaration is written for it. Left on, TS2883 ("cannot be named without a
+          // reference to ...") fires on every inferred export that mentions a package-private type of a workspace package
+          // another package links in its node_modules (`@qadi/effect-ui` under `@qadi/devtools-ui`, an optional peer).
+          declaration: false,
+          declarationMap: false,
           // Examples are illustrative: an unused import in a snippet is not a
           // defect, but an unresolved one is.
           noUnusedLocals: false,

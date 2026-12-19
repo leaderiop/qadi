@@ -26,4 +26,5 @@ export { decisionAt, gate, isAllowed, isVisible, visibleOf } from "./Reading.ts"
 export type { DeniedOutcome, GateArms } from "./Reading.ts";
 export { RecheckDecisions, RecheckOnAdoption } from "./Recheck.ts";
 export type { HydrationMarker, StartupRecheck } from "./Recheck.ts";
+export { sandboxSeamOf } from "./SandboxReach.ts";
 export { QadiSubject, SetSubject, SubjectState, qadiReads, subjectInitialValue } from "./Subject.ts";

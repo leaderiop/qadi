@@ -1,5 +1,6 @@
 # Build output and what Playwright writes; never committed.
 dist/
 dist-e2e/
+dist-dev/
 playwright-report/
 test-results/

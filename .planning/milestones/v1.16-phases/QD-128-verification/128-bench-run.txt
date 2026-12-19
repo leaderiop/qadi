@@ -1,0 +1,242 @@
+# The plain page's large-feed benchmark, pnpm --filter @qadi/example-plain-page bench < /dev/null; every line the reader (scripts/bench/criteria.mjs --measures) printed, verbatim.
+# Host: Apple M3 Pro, 12 cores, 36 GB; macOS 26.6.2. The host is shared: the load average is given per scope as the harness logged it (1, 5 and 15 min).
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 1 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 22.66 57.37 58.37
+# load: production rate_50: load average 22.66 57.37 58.37
+# load: production rate_500: load average 27.97 56.89 58.18
+# load: production cpu_4x_rate_50: load average 30.61 56.53 58.04
+# load: production cpu_4x_rate_500: load average 26.21 54.30 57.22
+# load: development dev_backlog_5000: load average 18.87 50.31 55.69
+# load: development dev_rate_50: load average 18.87 50.31 55.69
+# load: development dev_rate_500: load average 16.50 48.76 55.08
+F1	frame_p95_ms	33.30000000000018	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	47	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.40000000000009	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	66.60000002384186	<=	100	PASS	rate_500
+F1	longest_task_ms	63	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	482.39999997615814	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7342557640102867	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.60000000000036	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	117.79999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	150	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	25.200000047683716	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	224.19999992847443	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	33.19999999999891	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	49.300000071525574	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.400000000001455	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	71.20000004768372	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	84	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.5983345055224034	-	-	RECORDED	dev_rate_500
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 2 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 14.42 45.72 53.80
+# load: production rate_50: load average 14.42 45.72 53.80
+# load: production rate_500: load average 15.70 44.46 53.21
+# load: production cpu_4x_rate_50: load average 16.64 43.72 52.85
+# load: production cpu_4x_rate_500: load average 17.06 42.05 52.04
+# load: development dev_backlog_5000: load average 15.31 40.02 51.07
+# load: development dev_rate_50: load average 15.31 40.02 51.07
+# load: development dev_rate_500: load average 14.22 38.57 50.36
+F1	frame_p95_ms	33.29999999999927	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	42.799999952316284	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.400000000000546	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	68.69999992847443	<=	100	PASS	rate_500
+F1	longest_task_ms	79	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	300.2000000476837	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7162670011294283	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.69999999999891	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	127.10000002384186	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	150	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	23.799999952316284	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	226.09999990463257	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	33.19999999999982	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.799999952316284	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	50	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	91.89999997615814	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	90	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.433806460066301	-	-	RECORDED	dev_rate_500
+# run 1 a836e424f067bba5c748b87c6a15085f23a45ea4 repeat 3 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a836e424f067bba5c748b87c6a15085f23a45ea4; feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 19.43 38.46 50.11
+# load: production rate_50: load average 19.40 38.14 49.93
+# load: production rate_500: load average 18.87 37.41 49.53
+# load: production cpu_4x_rate_50: load average 18.43 36.40 48.96
+# load: production cpu_4x_rate_500: load average 17.16 35.25 48.33
+# load: development dev_backlog_5000: load average 13.25 33.18 47.28
+# load: development dev_rate_50: load average 13.25 33.18 47.28
+# load: development dev_rate_500: load average 11.63 31.84 46.56
+F1	frame_p95_ms	16.80000000000109	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	43.89999997615814	<=	100	PASS	rate_50
+F1	longest_task_ms	122	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	33.40000000000009	<=	33.4	MISS	rate_500
+F1	keypress_to_paint_p95_ms	59	<=	100	PASS	rate_500
+F1	longest_task_ms	64	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	393.09999990463257	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	3.7817319932502445	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	116.69999999999982	<=	66.8	MISS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	104.69999992847443	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	133.29999999999927	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	20.799999952316284	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	196.29999995231628	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.800000000000182	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.5	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	58.200000047683716	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	63	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	3.6797425160999455	-	-	RECORDED	dev_rate_500
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 1 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 71.10 79.08 66.23
+# load: production rate_50: load average 71.10 79.08 66.23
+# load: production rate_500: load average 60.79 76.61 65.51
+# load: production cpu_4x_rate_50: load average 48.67 73.15 64.46
+# load: production cpu_4x_rate_500: load average 41.65 70.84 63.75
+# load: development dev_backlog_5000: load average 33.01 67.50 62.68
+# load: development dev_rate_50: load average 33.01 67.50 62.68
+# load: development dev_rate_500: load average 41.83 67.67 62.81
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	37.300000071525574	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	33.5	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	324.40000009536743	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.54577688199851	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	50.09999999999991	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	69.60000002384186	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	99.90000000000055	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	121.19999992847443	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	206.89999997615814	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	37.700000047683716	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	53.800000071525574	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	73	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5262689838752832	-	-	RECORDED	dev_rate_500
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 2 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 62.55 70.91 64.05
+# load: production rate_50: load average 62.55 70.91 64.05
+# load: production rate_500: load average 66.34 71.37 64.34
+# load: production cpu_4x_rate_50: load average 57.12 69.23 63.66
+# load: production cpu_4x_rate_500: load average 49.92 67.28 63.03
+# load: development dev_backlog_5000: load average 42.58 63.98 61.95
+# load: development dev_rate_50: load average 42.58 63.98 61.95
+# load: development dev_rate_500: load average 46.58 63.68 61.88
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	33.5	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	35	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	335	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.5417679669042321	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	66.70000000000073	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	90.79999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	116.69999999999891	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	23.899999976158142	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	231.30000007152557	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	38.199999928474426	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	58	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	68	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.5243845094212716	-	-	RECORDED	dev_rate_500
+# run 2 a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 repeat 3 of 3; 2026-12-14; Darwin arm64; node v26.13.0; Chromium 158.0.8127.18; Playwright 1.65.0; HEAD a3e448c69f5cffd33b3bbf7a8dca6abf9c1422e5 (the fix: policiesSeen matches each held policy once); feed.criteria.json f606771c7248ddd7086e63e895e8fcf812f37a7c
+# load: production backlog_5000: load average 42.85 62.00 61.31
+# load: production rate_50: load average 42.85 62.00 61.31
+# load: production rate_500: load average 52.42 62.94 61.64
+# load: production cpu_4x_rate_50: load average 84.48 69.29 63.91
+# load: production cpu_4x_rate_500: load average 113.84 76.42 66.55
+# load: development dev_backlog_5000: load average 178.44 95.37 73.74
+# load: development dev_rate_50: load average 189.85 99.11 75.18
+# load: development dev_rate_500: load average 202.93 106.65 78.30
+F1	frame_p95_ms	16.700000000000728	<=	33.4	PASS	rate_50
+F1	keypress_to_paint_p95_ms	36.5	<=	100	PASS	rate_50
+F1	longest_task_ms	0	<=	200	PASS	rate_50
+F1	max_row_elements	24	<=	100	PASS	rate_50
+F1	focus_kept	true	==	true	PASS	rate_50
+F1	frame_p95_ms	16.799999999999272	<=	33.4	PASS	rate_500
+F1	keypress_to_paint_p95_ms	36.800000071525574	<=	100	PASS	rate_500
+F1	longest_task_ms	0	<=	200	PASS	rate_500
+F1	max_row_elements	24	<=	100	PASS	rate_500
+F1	focus_kept	true	==	true	PASS	rate_500
+F2	open_to_interactive_ms	344	<=	1000	PASS	backlog_5000
+F3	heap_growth_ratio	1.9284037702284575	<=	1.5	MISS	rate_500
+F4	frame_p95_ms	66.70000000000073	<=	66.8	PASS	cpu_4x_rate_50
+F4	keypress_to_paint_p95_ms	82.29999995231628	<=	200	PASS	cpu_4x_rate_50
+F4	focus_kept	true	==	true	PASS	cpu_4x_rate_50
+F5	presses_painted	60	==	60	PASS	cpu_4x_rate_500
+F5	focus_kept	true	==	true	PASS	cpu_4x_rate_500
+F5	frame_p95_ms	100.09999999999854	-	-	RECORDED	cpu_4x_rate_500
+F5	keypress_to_paint_p95_ms	121.89999997615814	-	-	RECORDED	cpu_4x_rate_500
+F2	open_to_interactive_ms	757.8000000715256	-	-	RECORDED	dev_backlog_5000
+F1	frame_p95_ms	16.799999999999272	-	-	RECORDED	dev_rate_50
+F1	keypress_to_paint_p95_ms	36.299999952316284	-	-	RECORDED	dev_rate_50
+F1	longest_task_ms	0	-	-	RECORDED	dev_rate_50
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_50
+F1	focus_kept	true	-	-	RECORDED	dev_rate_50
+F1	frame_p95_ms	33.399999999999636	-	-	RECORDED	dev_rate_500
+F1	keypress_to_paint_p95_ms	61.200000047683716	-	-	RECORDED	dev_rate_500
+F1	longest_task_ms	59	-	-	RECORDED	dev_rate_500
+F1	max_row_elements	24	-	-	RECORDED	dev_rate_500
+F1	focus_kept	true	-	-	RECORDED	dev_rate_500
+F3	heap_growth_ratio	1.497491521631363	-	-	RECORDED	dev_rate_500

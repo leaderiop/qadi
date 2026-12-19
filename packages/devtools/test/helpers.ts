@@ -10,17 +10,14 @@
  */
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
-import { DiagnosticsStatus } from "../src/model/DiagnosticsFeed.ts";
-import { noStops } from "../src/model/StopLedger.ts";
 import type { Parent } from "../src/model/ExternalStore.ts";
-import type { GateInstanceLike } from "../src/model/Gates.ts";
-import type { DiagnosticsNoticeProps } from "../src/react/DiagnosticsNotice.tsx";
 import {
   Allow,
   Decided,
   DecisionRecord,
   Deny,
   Failed,
+  GatePolicy,
   hasPermission,
   makeResourceId,
   makeSubjectId,
@@ -33,6 +30,8 @@ import type {
   AllowingTrace,
   DenyingTrace,
   EvaluationError,
+  GateInstance,
+  GateState,
   ObligationOutcome,
   Policy,
   Resource,
@@ -105,6 +104,8 @@ export const decisionRecord = (options?: {
   readonly action?: string;
   readonly resource?: Record<string, unknown>;
   readonly cache?: DecisionRecord["cache"];
+  readonly erased?: DecisionRecord["erased"];
+  readonly policyRef?: string;
   readonly outcome?: DecisionRecord["outcome"];
 }): StoredRecord =>
   new StoredRecord({
@@ -117,6 +118,8 @@ export const decisionRecord = (options?: {
       ...(options?.resource === undefined ? {} : { resource: options.resource }),
       ...(options?.action === undefined ? {} : { action: options.action }),
       ...(options?.cache === undefined ? {} : { cache: options.cache }),
+      ...(options?.erased === undefined ? {} : { erased: options.erased }),
+      ...(options?.policyRef === undefined ? {} : { policyRef: options.policyRef }),
       outcome:
         options?.outcome ?? new Decided({ decision: allow({ evaluationId: options?.evaluationId ?? "ev-1" }) }),
     }),
@@ -190,14 +193,25 @@ export const tick = Effect.gen(function* () {
 export const guard = (
   id: string,
   policy: Policy,
-  fields?: { readonly state?: string; readonly resource?: Resource | undefined },
-): GateInstanceLike => ({
+  fields?: { readonly state?: GateState; readonly resource?: Resource | undefined },
+): GateInstance => ({
   id,
+  binding: "react",
   kind: "Can",
-  policy,
+  policy: GatePolicy.Body({ policy }),
   state: fields?.state ?? "Allowed",
+  decisionId: undefined,
   resource: fields?.resource,
+  element: undefined,
 });
+
+/**
+ * An instance whose state is outside core's union: a registry from a newer core than the
+ * dock was built against. Core keeps the `Unrecognised` row for it, so the tests that feed one
+ * build it here, by intersection and with no cast.
+ */
+export const skewedState = (instance: GateInstance, state: string): GateInstance =>
+  Object.assign({}, instance, { state });
 
 /** A counter of one store's notifications, subscribed from now on. */
 export const heardOn = (store: Parent) => {
@@ -216,13 +230,6 @@ export const thrownBy = (run: () => void): { readonly threw: boolean; readonly t
   } catch (thrown) {
     return { threw: true, thrown };
   }
-};
-
-/** The binding for a panel rendered on its own, in a live poll. */
-export const liveNotice: DiagnosticsNoticeProps = {
-  status: DiagnosticsStatus.Live(),
-  onRestart: () => undefined,
-  announced: { ledger: noStops, record: () => undefined },
 };
 
 /**

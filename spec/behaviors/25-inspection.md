@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-25                                    |
-> | Revision       | 1.47                                           |
+> | Revision       | 1.52                                           |
 > | Effective Date | 2026-10-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.47 (2026-12-03): the page-state refusal frequency row in the metric table (BEH-QD-896, CCR-QD-511)<br>1.46 (2026-12-03): The metric table gains the decision fetcher's subject-key mismatch counter of @qadi/effect-ui (BEH-QD-891, ADR-QD-123, CCR-QD-511)<br>1.45 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.44 (2026-11-29): the stage and commit breakers' transitions metrics replace the staging breaker's (ADR-QD-219, CCR-QD-499)<br>1.43 (2026-11-28): the staging breaker's transitions metric is listed; the trail's export is named for its breaker (ADR-QD-219, CCR-QD-499)<br>1.42 (2026-11-28): BEH-QD-189: a question the cache's key cannot read reports `miss` (ADR-QD-216, CCR-QD-495)<br>1.41 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.40 (2026-11-19): BEH-QD-190 names the walk in flight, not a caller's compute (ARCH-108, CCR-QD-452)<br>1.39 (2026-11-19): the envelope's projection is the decoder's stated policy (ADR-QD-170)<br>1.38 (2026-11-16): BEH-QD-592: a fixed-size Many arm returns a non-literal array (ARCH-98, review iteration 1 IN-04)<br>1.37 (2026-11-16): BEH-QD-591, BEH-QD-592 and BEH-QD-594: every policy tag has one arity, stated once; LeafPolicy's listing shows the derived type (ARCH-98, CCR-QD-442)<br>1.36 (2026-11-16): BEH-QD-571: marked in place when the object accepts the property, otherwise copied; a shared result keeps the mark (ARCH-94 review WR-01, IN-01)<br>1.35 (2026-11-16): BEH-QD-571: an extensible shape is marked in place, a non-extensible one copied (ARCH-94 review WR-01)<br>1.34 (2026-11-16): BEH-QD-571: decoratePorts marks by the slot, so a decorator that replaces a default still reads defaulted (ARCH-94 review IN-02)<br>1.33 (2026-11-16): BEH-QD-572: the mark's key cannot be minted but can be read off a default; it guards nothing (ARCH-94 review IN-01)<br>1.32 (2026-11-16): BEH-QD-571: the never-marked list is pinned for every port (ARCH-94 review WR-04)<br>1.31 (2026-11-16): BEH-QD-571: marking keeps the shape's prototype and descriptors (ARCH-94 review WR-03)<br>1.30 (2026-11-16): BEH-QD-571: the reader's totality names a throwing or revoked proxy (ARCH-94 review WR-02)<br>1.29 (2026-11-16): BEH-QD-571 and BEH-QD-572 new: a port's fail-closed default is a fact its service carries, kept by a spread; BEH-QD-196's composed name is display only (ARCH-94, CCR-QD-438)<br>1.28 (2026-11-14): BEH-QD-536 and BEH-QD-537 new: core describes a decode refusal, and one strict decode gives a record and its JSON form (ADR-QD-153, CCR-QD-431)<br>1.27 (2026-11-14): BEH-QD-199 listing restated: WIRE_VERSION added, WIRE_VERSIONS is readonly [2] (CCR-QD-429)<br>1.26 (2026-11-12): BEH-QD-198 restated: a seed is not lost to a registry's idle removal (CCR-QD-427)<br>1.25 (2026-11-12): The sweep runs within a few macrotasks of the pressure, not one: after an unmount the registry removes its node a macrotask later and only then does the book signal (CCR-QD-426)<br>1.24 (2026-11-12): BEH-QD-511 new (an atom set holds its own bound wherever it runs); BEH-QD-198 restated: the atom set's own sweep, one macrotask after the pressure (ARCH-83, CCR-QD-426)<br>1.23 (2026-11-12): the record wire decodes through untrustedDecoder, not an exported options constant (ARCH-78, CCR-QD-421)<br>1.22 (2026-11-11): BEH-QD-450 added: a record's wire envelope is its fields plus a version, stated once; the BEH-QD-195 note names decisionRecordFor (ARCH-71, ADR-QD-135, CCR-QD-413)<br>1.21 (2026-11-10): BEH-QD-400 added: the role walk (roleWalk, RoleStep) visits each reachable role once, by identity, pre-order, first path wins, revisits reported; BEH-QD-192's diamond sentence names it (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.20 (2026-11-10): BEH-QD-368 added — every `qadi_*` metric is declared once and read through its export, and the metric table lists all 22 (ADR-QD-123, ARCH-61, CCR-QD-401)<br>1.19 (2026-11-09): BEH-QD-195 note — the obligation projection is made once before the handler runs (obligationRecordFor; ARCH-54, CCR-QD-393)<br>1.18 (2026-11-09): BEH-QD-195 — an obligation record is projected by obligationRecord (SinkEmit.ts) from the question its allow answered, beside the decision record's projections (ARCH-54, CCR-QD-393)<br>1.17 (2026-10-08): BEH-QD-199 — `decodeSinkRecord` refuses a decision that contradicts its own trace, or a record whose ids or policy tag contradict its decision, as `Inconsistent` naming the first disagreement; BEH-QD-200 unchanged (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.16 (2026-10-08): BEH-QD-195 — the handler receives one `ObligationDischarge` (the question and the allow), and the `ObligationRecord` names `subjectId`, `action` and `resourceId` (ADR-QD-105, CCR-QD-220)<br>1.15 (2026-10-08): BEH-QD-194 — a field change is judged by the lattice (`sameVisibleFields`), not by text (ARCH-45, CCR-QD-264)<br>1.14 (2026-10-07): BEH-QD-198 — `asked` MUST NOT list one question twice, MUST bound itself to `maxTrackedQuestions` cold questions, MUST NOT drop a question any reader holds open (including across a recompute), and a question asked again after eviction reappears; the question book (`QuestionBook.ts`) is its home, and a collection no longer splits one question into two (ADR-QD-103, INV-QD-105, CCR-QD-201)<br>1.13 (2026-10-07): BEH-QD-194 — `diffTraces` is stack-safe, and `tracePathKey` is a path's one text form (ADR-QD-101, CCR-QD-191)<br>1.12 (2026-10-07): BEH-QD-318 added — `foldPolicyCases`, each arm receiving its children in the tag's own shape; BEH-QD-300's closing sentence names which consumers use which form (ADR-QD-090 amendment, CCR-QD-190)<br>1.11 (2026-10-06): BEH-QD-199 — version 2 only: a record with no `version` (version 1) or any other is refused as `UnsupportedVersion`, `SinkRecordJson` is the version-2 encoded type, `WireVersion`/`WIRE_VERSIONS` are `2`/`[2]`; BEH-QD-200 — "both outcomes" is only sayable in refused version-1 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.10 (2026-10-05): BEH-QD-199 — the wire is versioned: version 1 read for good, version 2 carries one tagged `outcome` and is what the encoder writes, any other version refused as `UnsupportedVersion`; the reader ignores an unknown top-level envelope key and still refuses one at any nested position (GH-01, ADR-QD-096); BEH-QD-200 — a decision record naming neither outcome, or both, is refused rather than given an invented `MissingResource` or a silently chosen `decided` (tickets 96, 155, CCR-QD-180)<br>1.9 (2026-10-05): BEH-QD-199 — the record wire is one operation each way (`encodeSinkRecord`/`encodeSinkRecordString`, `decodeSinkRecord`/`decodeSinkRecordString`), and the error requirement no longer claims a wire-carried code; BEH-QD-200 — `cause` crosses through `Schema.Defect()` on every path, and the sender refuses, with a path, whatever would not round-trip (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-05): BEH-QD-196's wrapper-naming requirement covers every derived wrapper, for all five ports; BEH-QD-197: `qadi_port_retries_total` and `qadi_port_timeouts_total` are keyed by all five ports, each preregistered (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-04): BEH-QD-191 restated — `policyDepth` is exact in both directions, counts matcher nesting, and is stack-safe; BEH-QD-300–302 added (`foldPolicy`, `fieldsOf`, `POLICY_TAGS`) (ADR-QD-090, CCR-QD-170)<br>1.6 (2026-10-04): BEH-QD-197 — a second metric requirement: `qadi_predicate_port_calls_total` counts `toPredicate`'s port calls by port, and `qadi_port_calls_total` keeps counting the evaluator's only (ADR-QD-077, CCR-QD-153)<br>1.5 (2026-09-08): BEH-QD-199 gains an explicit requirement that `decodeRecord` reject an excess property inside its embedded `Policy` — `decodeSinkRecordWireUnknown` decoded with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points (issue #78, CCR-QD-139)<br>1.4 (2026-09-08): BEH-QD-199's `decodeRecord` signature corrected to `Effect<SinkRecord, PolicyDecodeTooDeep \| SchemaIssue>` — the depth guard's error was missing from the doc entirely — and the untrusted-decode discussion gained a note on that guard (CCR-QD-134)<br>1.3 (2026-09-07): BEH-QD-194 gains an explicit requirement that `ObligationsChanged` compare by the whole duty, not `id` alone — `diffTraces` compared by `id` only, contradicting `Obligation.ts`'s own "not an identity" note (issue 45, CCR-QD-114)<br>1.2 (2026-08-24): BEH-QD-199–200 — the record's wire form (CCR-QD-063)<br>1.1 (2026-08-24): BEH-QD-195–198 — the obligation gate, port identity, port activity, and the questions an atom set was asked (CCR-QD-062)<br>1.0 (2026-08-24): Initial release (CCR-QD-061) |
+> | Change History | 1.52 (2026-12-06): BEH-QD-196 notes the dock model's explanation and connection stores as readers of the wiring report (CCR-QD-547)<br>1.51 (2026-12-05): the effect-ui page-state refusals metric row is removed; a refused page state is a hydration drop (ADR-QD-240, CCR-QD-536)<br>1.50 (2026-12-05): BEH-QD-915's listing states the code's names: DiagnosticsReadOptions and core's UntrustedRefusal (CCR-QD-530)<br>1.49 (2026-12-05): BEH-QD-195, BEH-QD-199, BEH-QD-200 and BEH-QD-450 say the wire is version 1, written and read alone, every other version refused (ADR-QD-238, CCR-QD-531)<br>1.48 (2026-12-05): BEH-QD-915 new (the diagnostics wire carries no reason text and projects every port-call row); BEH-QD-450 amended: versions 2, 3 and 4 share one struct (CCR-QD-529)<br>1.47 (2026-12-03): the page-state refusal frequency row in the metric table (BEH-QD-896, CCR-QD-511)<br>1.46 (2026-12-03): The metric table gains the decision fetcher's subject-key mismatch counter of @qadi/effect-ui (BEH-QD-891, ADR-QD-123, CCR-QD-511)<br>1.45 (2026-12-03): the sink's outcome type is named EvaluationOutcome (ADR-QD-228, CCR-QD-509)<br>1.44 (2026-11-29): the stage and commit breakers' transitions metrics replace the staging breaker's (ADR-QD-219, CCR-QD-499)<br>1.43 (2026-11-28): the staging breaker's transitions metric is listed; the trail's export is named for its breaker (ADR-QD-219, CCR-QD-499)<br>1.42 (2026-11-28): BEH-QD-189: a question the cache's key cannot read reports `miss` (ADR-QD-216, CCR-QD-495)<br>1.41 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.40 (2026-11-19): BEH-QD-190 names the walk in flight, not a caller's compute (ARCH-108, CCR-QD-452)<br>1.39 (2026-11-19): the envelope's projection is the decoder's stated policy (ADR-QD-170)<br>1.38 (2026-11-16): BEH-QD-592: a fixed-size Many arm returns a non-literal array (ARCH-98, review iteration 1 IN-04)<br>1.37 (2026-11-16): BEH-QD-591, BEH-QD-592 and BEH-QD-594: every policy tag has one arity, stated once; LeafPolicy's listing shows the derived type (ARCH-98, CCR-QD-442)<br>1.36 (2026-11-16): BEH-QD-571: marked in place when the object accepts the property, otherwise copied; a shared result keeps the mark (ARCH-94 review WR-01, IN-01)<br>1.35 (2026-11-16): BEH-QD-571: an extensible shape is marked in place, a non-extensible one copied (ARCH-94 review WR-01)<br>1.34 (2026-11-16): BEH-QD-571: decoratePorts marks by the slot, so a decorator that replaces a default still reads defaulted (ARCH-94 review IN-02)<br>1.33 (2026-11-16): BEH-QD-572: the mark's key cannot be minted but can be read off a default; it guards nothing (ARCH-94 review IN-01)<br>1.32 (2026-11-16): BEH-QD-571: the never-marked list is pinned for every port (ARCH-94 review WR-04)<br>1.31 (2026-11-16): BEH-QD-571: marking keeps the shape's prototype and descriptors (ARCH-94 review WR-03)<br>1.30 (2026-11-16): BEH-QD-571: the reader's totality names a throwing or revoked proxy (ARCH-94 review WR-02)<br>1.29 (2026-11-16): BEH-QD-571 and BEH-QD-572 new: a port's fail-closed default is a fact its service carries, kept by a spread; BEH-QD-196's composed name is display only (ARCH-94, CCR-QD-438)<br>1.28 (2026-11-14): BEH-QD-536 and BEH-QD-537 new: core describes a decode refusal, and one strict decode gives a record and its JSON form (ADR-QD-153, CCR-QD-431)<br>1.27 (2026-11-14): BEH-QD-199 listing restated: WIRE_VERSION added, WIRE_VERSIONS is readonly [2] (CCR-QD-429)<br>1.26 (2026-11-12): BEH-QD-198 restated: a seed is not lost to a registry's idle removal (CCR-QD-427)<br>1.25 (2026-11-12): The sweep runs within a few macrotasks of the pressure, not one: after an unmount the registry removes its node a macrotask later and only then does the book signal (CCR-QD-426)<br>1.24 (2026-11-12): BEH-QD-511 new (an atom set holds its own bound wherever it runs); BEH-QD-198 restated: the atom set's own sweep, one macrotask after the pressure (ARCH-83, CCR-QD-426)<br>1.23 (2026-11-12): the record wire decodes through untrustedDecoder, not an exported options constant (ARCH-78, CCR-QD-421)<br>1.22 (2026-11-11): BEH-QD-450 added: a record's wire envelope is its fields plus a version, stated once; the BEH-QD-195 note names decisionRecordFor (ARCH-71, ADR-QD-135, CCR-QD-413)<br>1.21 (2026-11-10): BEH-QD-400 added: the role walk (roleWalk, RoleStep) visits each reachable role once, by identity, pre-order, first path wins, revisits reported; BEH-QD-192's diamond sentence names it (ADR-QD-128, ARCH-64, CCR-QD-406)<br>1.20 (2026-11-10): BEH-QD-368 added — every `qadi_*` metric is declared once and read through its export, and the metric table lists all 22 (ADR-QD-123, ARCH-61, CCR-QD-401)<br>1.19 (2026-11-09): BEH-QD-195 note — the obligation projection is made once before the handler runs (obligationRecordFor; ARCH-54, CCR-QD-393)<br>1.18 (2026-11-09): BEH-QD-195 — an obligation record is projected by obligationRecord (SinkEmit.ts) from the question its allow answered, beside the decision record's projections (ARCH-54, CCR-QD-393)<br>1.17 (2026-10-08): BEH-QD-199 — `decodeSinkRecord` refuses a decision that contradicts its own trace, or a record whose ids or policy tag contradict its decision, as `Inconsistent` naming the first disagreement; BEH-QD-200 unchanged (ADR-QD-106, INV-QD-170, CCR-QD-301)<br>1.16 (2026-10-08): BEH-QD-195 — the handler receives one `ObligationDischarge` (the question and the allow), and the `ObligationRecord` names `subjectId`, `action` and `resourceId` (ADR-QD-105, CCR-QD-220)<br>1.15 (2026-10-08): BEH-QD-194 — a field change is judged by the lattice (`sameVisibleFields`), not by text (ARCH-45, CCR-QD-264)<br>1.14 (2026-10-07): BEH-QD-198 — `asked` MUST NOT list one question twice, MUST bound itself to `maxTrackedQuestions` cold questions, MUST NOT drop a question any reader holds open (including across a recompute), and a question asked again after eviction reappears; the question book (`QuestionBook.ts`) is its home, and a collection no longer splits one question into two (ADR-QD-103, INV-QD-105, CCR-QD-201)<br>1.13 (2026-10-07): BEH-QD-194 — `diffTraces` is stack-safe, and `tracePathKey` is a path's one text form (ADR-QD-101, CCR-QD-191)<br>1.12 (2026-10-07): BEH-QD-318 added — `foldPolicyCases`, each arm receiving its children in the tag's own shape; BEH-QD-300's closing sentence names which consumers use which form (ADR-QD-090 amendment, CCR-QD-190)<br>1.11 (2026-10-06): BEH-QD-199 — version 2 only: a record with no `version` (version 1) or any other is refused as `UnsupportedVersion`, `SinkRecordJson` is the version-2 encoded type, `WireVersion`/`WIRE_VERSIONS` are `2`/`[2]`; BEH-QD-200 — "both outcomes" is only sayable in refused version-1 bytes (ADR-QD-096 amendment, CCR-QD-182)<br>1.10 (2026-10-05): BEH-QD-199 — the wire is versioned: version 1 read for good, version 2 carries one tagged `outcome` and is what the encoder writes, any other version refused as `UnsupportedVersion`; the reader ignores an unknown top-level envelope key and still refuses one at any nested position (GH-01, ADR-QD-096); BEH-QD-200 — a decision record naming neither outcome, or both, is refused rather than given an invented `MissingResource` or a silently chosen `decided` (tickets 96, 155, CCR-QD-180)<br>1.9 (2026-10-05): BEH-QD-199 — the record wire is one operation each way (`encodeSinkRecord`/`encodeSinkRecordString`, `decodeSinkRecord`/`decodeSinkRecordString`), and the error requirement no longer claims a wire-carried code; BEH-QD-200 — `cause` crosses through `Schema.Defect()` on every path, and the sender refuses, with a path, whatever would not round-trip (ADR-QD-095, CCR-QD-179)<br>1.8 (2026-10-05): BEH-QD-196's wrapper-naming requirement covers every derived wrapper, for all five ports; BEH-QD-197: `qadi_port_retries_total` and `qadi_port_timeouts_total` are keyed by all five ports, each preregistered (ADR-QD-094, CCR-QD-177)<br>1.7 (2026-10-04): BEH-QD-191 restated — `policyDepth` is exact in both directions, counts matcher nesting, and is stack-safe; BEH-QD-300–302 added (`foldPolicy`, `fieldsOf`, `POLICY_TAGS`) (ADR-QD-090, CCR-QD-170)<br>1.6 (2026-10-04): BEH-QD-197 — a second metric requirement: `qadi_predicate_port_calls_total` counts `toPredicate`'s port calls by port, and `qadi_port_calls_total` keeps counting the evaluator's only (ADR-QD-077, CCR-QD-153)<br>1.5 (2026-09-08): BEH-QD-199 gains an explicit requirement that `decodeRecord` reject an excess property inside its embedded `Policy` — `decodeSinkRecordWireUnknown` decoded with no `ParseOptions` at all, unlike every one of `Policy.ts`'s own untrusted entry points (issue #78, CCR-QD-139)<br>1.4 (2026-09-08): BEH-QD-199's `decodeRecord` signature corrected to `Effect<SinkRecord, PolicyDecodeTooDeep \| SchemaIssue>` — the depth guard's error was missing from the doc entirely — and the untrusted-decode discussion gained a note on that guard (CCR-QD-134)<br>1.3 (2026-09-07): BEH-QD-194 gains an explicit requirement that `ObligationsChanged` compare by the whole duty, not `id` alone — `diffTraces` compared by `id` only, contradicting `Obligation.ts`'s own "not an identity" note (issue 45, CCR-QD-114)<br>1.2 (2026-08-24): BEH-QD-199–200 — the record's wire form (CCR-QD-063)<br>1.1 (2026-08-24): BEH-QD-195–198 — the obligation gate, port identity, port activity, and the questions an atom set was asked (CCR-QD-062)<br>1.0 (2026-08-24): Initial release (CCR-QD-061) |
 
 _Previous: [24 — The Decision Sink](./24-decision-sink.md)_
 
@@ -630,10 +630,14 @@ REQUIREMENT: The record MUST name the question's subject (`subjectId`) and, when
              twice to every sink.
 ```
 
-The three keys are optional envelope keys under wire versions 2 and 3 (the rule for the
-future in ADR-QD-096, first used here), so a row written before they existed
+The three keys are optional envelope keys under wire version 1 (the rule for the
+future in ADR-QD-096, first used here), so a row written without them
 decodes with them absent and re-encodes byte-identically. They let an obligation
 row whose decision never arrived say whom it concerns.
+
+> **Amended in CCR-QD-531.** The sentence read "under wire versions 2 and 3 ... so a row
+> written before they existed decodes with them absent": the wire is renumbered to version 1 and
+> read alone ([ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)).
 
 The gap this closes is a fidelity gap in the log, not a decoration: a binding
 obligation nobody discharges turns an **allow** into a refusal at the
@@ -656,6 +660,14 @@ enforcement result than it can a decision
 obligations are the caller's to read off the decision.
 
 ## BEH-QD-196: A port says which implementation it is
+
+> **Amended 2026-12-06 (ADR-QD-242, CCR-QD-547).** The wiring report built from these names is read by the dock model's
+> `explanation` store, which tells a sink that is absent from a dock that is merely silent
+> ([BEH-QD-947](./36-devtools-island.md#beh-qd-947-a-dock-with-nothing-to-show-explains-why-in-one-ranked-sentence-with-its-fix)),
+> and shown by the status strip beside the `connection` store's view of the source
+> ([BEH-QD-946](./36-devtools-island.md#beh-qd-946-the-dock-model-states-what-its-source-is-doing)).
+> The report carries no environment name, so the model names the page's own report `browser` and a reading a host
+> supplies `server`; nothing in a port's `name` changes.
 
 ```
 REQUIREMENT: Every port Shape MUST carry an optional `name`, and every
@@ -930,7 +942,6 @@ package-private one is reachable only from that package's own tests.
 | `qadi_predicate_sql_compiled_total` | Counter | `outcome`: `compiled`, `refused` | `packages/predicate-sql/src/CompileMetrics.ts` | package-private: `compiledTotal` |
 | `qadi_predicate_prisma_compiled_total` | Counter | `outcome`: `compiled`, `refused` | `packages/predicate-prisma/src/CompileMetrics.ts` | package-private: `compiledTotal` |
 | `qadi_effect_ui_subject_mismatches_total` | Counter | one series | `packages/effect-ui/src/BindingMetrics.ts` | package-private: `subjectMismatchesTotal` |
-| `qadi_effect_ui_page_state_refusals_total` | Frequency | the `PageStateRefusal` tag | `packages/effect-ui/src/BindingMetrics.ts` | package-private: `pageStateRefusalsTotal` |
 
 ## BEH-QD-198: An atom set records the questions it was asked
 
@@ -1010,18 +1021,18 @@ on the second view (`@qadi/devtools`'s lens), not dropped.
 ## BEH-QD-199: A record has a wire form, encoded and decoded by one operation each way
 
 ```ts
-export const SinkRecordJson: Schema.Codec<…>; // version-3 bytes: the wire schema's encoded side
+export const SinkRecordJson: Schema.Codec<…>; // version-1 bytes: the wire schema's encoded side
 export type SinkRecordJson = …;
-export const WIRE_VERSION: 3; // the version encodeSinkRecord writes, stated once
-export const WIRE_VERSIONS: readonly [2, 3]; // [2, WIRE_VERSION]: what decodeSinkRecord reads
-export type WireVersion = 2 | 3; // (typeof WIRE_VERSIONS)[number]
-export const encodeSinkRecord: (record: SinkRecord) => Result<SinkRecordJson, SinkRecordNotEncodable>; // writes version 3
+export const WIRE_VERSION: 1; // the version encodeSinkRecord writes, stated once
+export const WIRE_VERSIONS: readonly [1]; // [WIRE_VERSION]: what decodeSinkRecord reads
+export type WireVersion = 1; // (typeof WIRE_VERSIONS)[number]
+export const encodeSinkRecord: (record: SinkRecord) => Result<SinkRecordJson, SinkRecordNotEncodable>; // writes version 1
 export const encodeSinkRecordString: (record: SinkRecord) => Result<string, SinkRecordNotEncodable>;
 export const decodeSinkRecord: (input: unknown) => Result<SinkRecord, SinkRecordNotDecodable>;
 export const decodeSinkRecordString: (text: string) => Result<SinkRecord, SinkRecordNotDecodable>;
 // SinkRecordNotDecodable.refusal: NotJson | TooDeep | Malformed | Inconsistent { disagreement } | UnsupportedVersion { version, supported }
 // Inconsistent.disagreement: the first DecisionDisagreement found (BEH-QD-039)
-// UnsupportedVersion.version: the value sent, or undefined when the record names none (version 1)
+// UnsupportedVersion.version: the value sent, or undefined when the record names none (a pre-0.10 record)
 ```
 
 ```
@@ -1040,16 +1051,23 @@ REQUIREMENT: `decodeSinkRecord` MUST refuse a decision record whose decision
 ```
 
 ```
-REQUIREMENT: `decodeSinkRecord` MUST read wire versions 2 and 3 (`version: 2`,
-             `version: 3`), and only them. It MUST refuse an object whose
-             `version` is anything else, or absent, as `UnsupportedVersion`,
-             naming the version sent (`undefined` when absent) and the versions
-             it reads, never as `Malformed`, and MUST NOT upgrade, repair or
-             partly decode such a record. A version-2 record's trace carries no
-             `undetermined` mark, and it reads as established.
+REQUIREMENT: `decodeSinkRecord` MUST read wire version 1 (`version: 1`), and only it.
+             It MUST refuse an object whose `version` is anything else, or absent,
+             as `UnsupportedVersion`, naming the version sent (`undefined` when
+             absent) and the versions it reads (`[1]`), never as `Malformed`, and
+             MUST NOT upgrade, repair or partly decode such a record. A trace
+             carrying no `undetermined` mark reads as established.
 REQUIREMENT: A change to the wire's content is a new version.
-REQUIREMENT: `encodeSinkRecord` MUST write version 3.
+REQUIREMENT: `encodeSinkRecord` MUST write version 1.
 ```
+
+> **Amended in CCR-QD-531 (ADR-QD-238).** The first requirement read: "`decodeSinkRecord` MUST
+> read wire versions 2 and 3 (`version: 2`, `version: 3`), and only them", and the third:
+> "`encodeSinkRecord` MUST write version 3." The wire is renumbered to version 1 and read alone
+> before first release, because nothing is stored at an earlier version, so every other version
+> (0, 2, 3, 4, 5, a numeric string, any other value) and a missing `version` is `UnsupportedVersion`
+> with `supported: [1]`. A pre-0.10 record that carries `"version":1` is read as the current wire and
+> is `Malformed`, naming `outcome`, never upgraded.
 
 > **Amended in CCR-QD-182 (0.11.0).** The first requirement read: "`decodeSinkRecord`
 > MUST read wire version 1 (no `version` key) and wire version 2 (`version: 2`),
@@ -1072,22 +1090,32 @@ REQUIREMENT: `encodeSinkRecord` MUST write version 3.
 
 The wire is versioned
 ([ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md)).
-Version 2 carries `version: 2` and the decision's outcome as one tagged value,
-`outcome: { _tag: "Decided", decision } | { _tag: "Failed", error }`, the same
-closed union `DecisionRecord.outcome` is. Version 3 is version 2 with one added
-thing, the optional `undetermined` mark on a denying trace node whose rule could
-not be established (ADR-QD-214): an established record's version-3 bytes equal its
-version-2 bytes with only `"version":3` changed. This release writes version 3 and
-reads versions 2 and 3, and a version-2 trace, which carries no mark, reads as
-established. Version 1 — every `@qadi/core` before 0.10 — has no
-`version` key and carries the outcome as two optional fields, `decided` and
-`failed`; 0.10.x reads it, 0.11.0 refuses it. A record naming no version is
-refused for its version, with `version: undefined`, rather than as malformed,
-because its fix is a release, not a sender bug: an audit row is re-encoded with
-0.10.x (which reads version 1 and writes version 2) before the store's readers
-upgrade, and a 0.9 sender upgrades. An unknown newer version has the other
-release-shaped fix — upgrade the reader. A JSON value that is not an object is
-not a record of any version, and is `Malformed`.
+Version 1 carries `version: 1` and the decision's outcome as one tagged value,
+`outcome: { _tag: "Decided", decision } | { _tag: "Failed", error } | { _tag: "Withheld", kept }`, the
+same closed union `DecisionRecord.outcome` is, and the trace's optional `undetermined` mark on a
+denying node whose rule could not be established (ADR-QD-214): a record carrying none of the optional
+keys writes the same bytes as the record without them always did. This release writes version 1 and
+reads version 1 alone ([ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)).
+A pre-0.10 record, which carries no `version` key and the outcome as two optional fields, `decided` and
+`failed`, is refused for its version, with `version: undefined`, rather than as malformed, because its
+fix is a build, not a sender bug: an audit row is re-encoded with 0.10.x before the store's readers
+upgrade, and a 0.9 sender upgrades. A record of any other version has the same fix: read it with a build
+that reads that version, or have its sender write a version this reader reads. A JSON value that is not
+an object is not a record of any version, and is `Malformed`.
+
+> **Superseded in CCR-QD-531.** Version 2 carries `version: 2` and the decision's outcome as one tagged
+> value, `outcome: { _tag: "Decided", decision } | { _tag: "Failed", error }`, the same closed union
+> `DecisionRecord.outcome` is. Version 3 is version 2 with one added thing, the optional `undetermined`
+> mark on a denying trace node whose rule could not be established (ADR-QD-214): an established record's
+> version-3 bytes equal its version-2 bytes with only `"version":3` changed. This release writes version 3
+> and reads versions 2 and 3, and a version-2 trace, which carries no mark, reads as established. Version 1
+> — every `@qadi/core` before 0.10 — has no `version` key and carries the outcome as two optional fields,
+> `decided` and `failed`; 0.10.x reads it, 0.11.0 refuses it. A record naming no version is refused for
+> its version, with `version: undefined`, rather than as malformed, because its fix is a release, not a
+> sender bug: an audit row is re-encoded with 0.10.x (which reads version 1 and writes version 2) before
+> the store's readers upgrade, and a 0.9 sender upgrades. An unknown newer version has the other
+> release-shaped fix — upgrade the reader. A JSON value that is not an object is not a record of any
+> version, and is `Malformed`.
 
 An in-memory sink hands a consumer real objects. Anything crossing a process
 boundary — a socket to a devtools page, a replica forwarding to a shared store, a
@@ -1202,7 +1230,7 @@ export const obligationRecordFields: Schema.Struct<{
 
 ```
 REQUIREMENT: Each sink record's envelope fields MUST be stated once, and the
-             record type and the wire envelope (versions 2 and 3 share one struct) MUST both derive from
+             record type and the wire envelope (the one version's struct) MUST both derive from
              that one statement, so a field cannot be on one and not the other.
 REQUIREMENT: `encodeSinkRecord` MUST add only `version` (and, for a decision,
              the outcome in its wire form) to the record's own fields, and
@@ -1220,6 +1248,16 @@ the wire, the projection and the rebuild follow, and the generated every-shape r
 `SinkCodec.test.ts` (both tags, every optional key absent, present and `undefined`) is where
 the new key's slot is listed. The wire did not change when this requirement was written
 (ADR-QD-135): the goldens are the bytes of version 2 as before, and no version moved.
+
+> **Amended in CCR-QD-529.** Versions 2, 3 and 4 share the one struct, and version 4 writes the keys the
+> struct gained (`traceId`, `spanId`, `policyRef`, `erased`) after `cache` and `resourceId`, absent unless
+> stated ([BEH-QD-905](./24-decision-sink.md#beh-qd-905-the-sink-wire-is-written-and-read-at-version-1)).
+
+> **Amended in CCR-QD-531.** The wire has one version, 1, and the one struct reads it and no other: it
+> writes the keys the struct gained after `cache` and `resourceId`, absent unless stated, and the goldens
+> are the bytes of version 1 (`fixtures/sinkWireV1.ts`). The two amendments above name the versions this
+> sentence replaces
+> ([ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)).
 
 ## BEH-QD-200: What the wire cannot carry, the sender refuses and names
 
@@ -1265,9 +1303,9 @@ hazard: JSON drops the key and decode reads it as absent. A valid `Date` in
 and the `cause` normalisation above, are the only ways a decoded record differs
 from the one encoded ([INV-QD-096](../invariants.md#inv-qd-096-whatever-the-record-codec-emits-it-accepts)).
 
-In wire versions 2 and 3 a record cannot name both outcomes or neither: `outcome` is
+In wire version 1 a record cannot name both outcomes or neither: `outcome` is
 one tagged value, and a missing or doubled one is a schema failure like any
-other (`Malformed`). Only version-1 bytes could say "both" or "neither", and
+other (`Malformed`). Only pre-0.10 bytes (no `version` key) could say "both" or "neither", and
 since 0.11.0 those are refused as `UnsupportedVersion` before any outcome is
 read. A record is not something to be repaired at the receiver: no outcome is
 invented and none is chosen.
@@ -1408,6 +1446,58 @@ export const askThree = () => {
 Source: `packages/react/src/QadiAtoms.ts`, `packages/react/src/QuestionBook.ts`,
 `packages/react/src/SweepScheduler.ts`. Tests: `packages/react/test/QadiAtoms.sweep.test.ts`
 (S1, S2, S4).
+
+## BEH-QD-915: The diagnostics wire carries no reason text and projects every port-call row
+
+> **Invariant:** [INV-QD-467](../invariants.md#inv-qd-467-a-sink-receives-only-records-its-redaction-projected)
+>
+> **See:** [ADR-QD-236](../decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md),
+> [ADR-QD-235](../decisions/235-a-record-is-redacted-for-its-audience-at-the-one-delivery.md),
+> [BEH-QD-914](./23-http.md#beh-qd-914-the-diagnostics-reading-is-a-guarded-devtools-route)
+
+```ts
+// @qadi/devtools (DiagnosticsWire.ts), exported from its root
+export const DiagnosticsWire: Schema.Codec<DiagnosticsWire>;
+export const makeDiagnosticsRead: (
+  options?: DiagnosticsReadOptions, // the handed layer, the collector, a Redaction (default NO_REDACTION)
+) => Effect.Effect<Effect.Effect<Schema.Json>, never, Scope.Scope>;
+// UntrustedRefusal is @qadi/core's closed NotJson | TooDeep | Malformed
+export const decodeDiagnostics: (text: string) => Result.Result<DiagnosticsWire, UntrustedRefusal>;
+```
+
+```
+REQUIREMENT: `DiagnosticsWire` MUST carry the wiring read (`NotHanded`, `Failed` or
+             `Read{ report }`), the port activity rows and, when a collector was handed
+             over, the port-call rows with their `dropped`, `capacity` and
+             `evictedThrough`.
+REQUIREMENT: A failed wiring build MUST cross as `Failed` with no reason text.
+REQUIREMENT: Every port-call row MUST be projected by the audience's `Redaction`, through
+             core's `redactPortRow`, before it is encoded, and a row the redaction has not
+             projected MUST NOT be encoded.
+REQUIREMENT: A port-call row MUST be a closed struct of its port name, `span`, `at`,
+             `durationMillis` (absent while the call is in flight), `traceId`, `spanId`,
+             `parentSpanId` (optional) and `fields`, whose values are span values only: a
+             string, a number or a boolean.
+REQUIREMENT: The client MUST decode through core's `untrustedDecoder`, refusing an
+             undeclared key. A body that is not valid MUST be a typed refusal, a failed
+             `Result`, never a thrown defect, and the decode MUST add no decode site to
+             `@qadi/devtools`.
+REQUIREMENT: `makeDiagnosticsRead` MUST build the handed layer once, in the caller's scope,
+             and each read MUST project afresh.
+```
+
+The in-process wiring read keeps the failure's text (`WiringRead.Failed.reason`, a `Cause.pretty`
+trace) for the host's own process, and that text **must not cross a trust boundary**: it can
+quote anything the host's layer touched, a connection string or an attribute value included. The
+wire therefore has the failure and not its words, and a viewer is told that the wiring failed and
+to look at the host's logs.
+
+A port-call row carries the resource id of a scoped question (`resourceId`) and is shown in the
+dock and served here, so it is the fourth of the six exits of one projection
+([BEH-QD-908](./24-decision-sink.md#beh-qd-908-one-projection-covers-six-exits)): the body
+carries no value planted in an erased position, and an allowlisted value (a port name, an attribute
+name) survives. The route that serves it is
+[BEH-QD-914](./23-http.md#beh-qd-914-the-diagnostics-reading-is-a-guarded-devtools-route)'s.
 
 ---
 

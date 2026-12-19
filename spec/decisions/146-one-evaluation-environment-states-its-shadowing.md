@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-146                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-11-12                                     |
-> | Status         | Accepted — amends ADR-QD-050                   |
+> | Status         | Accepted — amends ADR-QD-050; amended 2026-12-09 (ADR-QD-248: the sealed arm) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-11-12): Initial (ARCH-81, CCR-QD-424) |
+> | Change History | 1.1 (2026-12-09): Amendment: the seal is `"sealed"` and also shadows the metric registry, the tracer and the log level, with the off-fiber caveat (ADR-QD-248, CCR-QD-565)<br>1.0 (2026-11-12): Initial (ARCH-81, CCR-QD-424) |
 
 ---
 
@@ -60,6 +60,46 @@ assembles the environment and makes its shadowing a required, closed choice.** (
   word to a layer in one place (`clockLayer`). Their public `clock` options stay optional with a
   live default.
 
+## Amendment (2026-12-09, ADR-QD-248): the seal also shadows metrics, spans and log lines
+
+The shadowing was written for the two services a simulation could write to by name, the sink and the cache. Scouting Phase 126
+found three more things an evaluation inside it still did: it wrote core's six evaluation metrics on the evaluating fiber (with no
+`MetricRegistry` provided, into the host's default registry), it opened `qadi.evaluate` and port spans on the ambient tracer, and it
+emitted the denial log line. A 2,000-cell matrix, a who-can sweep or a sandboxed page would have counted as 2,000 real decisions and
+traced and logged as the chosen subject (the phase threat model's T-126-07). Pins, the diff and replay already did.
+
+**`EvaluationShadowing` is now `"none" | "sealed"`**, a full-union edit with no third member kept for compatibility, and the
+`"sinkAndCache"` member is renamed, not kept beside it. The sealed arm shadows five services, each a `Layer` of effect's own, so core
+builds nothing new:
+
+- the discarding `DecisionSink` and the private `decisionCacheLayer()`, as before;
+- `Layer.sync(Metric.MetricRegistry, () => new Map())`, a fresh registry per layer build, the mechanism `@qadi/testing`'s
+  `isolatedMetrics` uses;
+- `Layer.succeed(References.TracerEnabled, false)`, so no span is registered on the host's tracer;
+- `Layer.succeed(References.MinimumLogLevel, "None")`, so the denial line is filtered and not emitted.
+
+`none` still installs nothing, so the review layer's decisions stay real.
+
+**The caveat.** A metric write made off the evaluating fiber ignores the fiber's registry and lands in the default registry. Every
+metric `evaluate` writes is on-fiber (`EvaluationMetrics.ts`: "a `MetricRegistry` provided to that fiber receives them"), so the
+fresh registry seals an evaluation's metrics; a metric written off-fiber, such as a binding's hydration counts (ADR-QD-052), is not
+produced by an evaluation and is outside the seal.
+
+**Callers.** `simulationLayer`, `exportTest`'s run and the text the export writes pass `"sealed"`; `qadiReviewLayer` and core's test
+helpers still pass `"none"`.
+
+**Rejected.** Keeping `"sinkAndCache"` and adding `"sealed"`: two seals, one of them leaky, is the defect INV-QD-042 exists for.
+Shadowing only in the new runs: the seal is one concept and `simulate` is the one place every devtools run goes through.
+`Logger.layer([])` in place of the minimum level: it replaces the host's loggers rather than silencing the sealed run's own lines.
+
+Superseded by this amendment, kept as written:
+
+> `shadow: EvaluationShadowing = "none" | "sinkAndCache"`, dispatched with `Match.exhaustive` (a third choice is a compile error at the
+> one dispatch). `sinkAndCache` installs a discarding `DecisionSink` and a private `decisionCacheLayer()`, built fresh per layer build,
+> so an imagined decision neither reaches the application's sink nor reads or fills its cache.
+
+> `simulationLayer` passes `shadow: "sinkAndCache"` and `idPrefix: "sim"`, and adds the panel's subject.
+
 ## Cost
 
 Breaking for `@qadi/testing` (`TestLayerOptions.clock: "test"` becomes `"deterministic"`) and for
@@ -106,6 +146,7 @@ accepted: the only callers are the three in-repo builders, each of which derives
 
 [ADR-QD-050](./050-a-simulation-is-sealed.md),
 [ADR-QD-022](./022-subject-set-evaluation.md),
+[ADR-QD-248](./248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md),
 [ADR-QD-094](./094-a-port-is-described-once.md),
 [INV-QD-042](../invariants.md),
 [INV-QD-311](../invariants.md),

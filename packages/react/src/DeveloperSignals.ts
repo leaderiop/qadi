@@ -38,7 +38,7 @@
  * `no-ambient-console` rule now fails any other package source file that reaches
  * for either.
  */
-import type { ClientHydrationDropReason, Decision, DehydrationDropReason, SeededDecision } from "@qadi/core";
+import type { ClientHydrationDropReason, Decision, DehydrationDropReason, GateBinding, SeededDecision } from "@qadi/core";
 import { hydrationDropMeaning, permits, thrownMessage } from "@qadi/core";
 import * as Data from "effect/Data";
 import * as Match from "effect/Match";
@@ -74,7 +74,8 @@ type DeveloperSignal = Data.TaggedEnum<{
    * member is named for the event.
    */
   SeedSuperseded: { readonly mismatch: HydrationMismatch };
-  GateIdCollision: { readonly id: string };
+  /** Two live gates of one registry minted one id; `binding` is the later one's, whose advice differs. */
+  GateIdCollision: { readonly id: string; readonly binding: GateBinding };
   /** A listener of a gate registry threw; every other listener still ran, and the write stands. */
   GateListenerThrew: { readonly error: unknown };
   /** `dehydrateDecisions` left entries out of a payload, for one reason. */
@@ -127,6 +128,25 @@ const namedLine = (error: unknown): string | undefined => {
 const errorLine = (error: unknown): string => namedLine(error) ?? thrownMessage(error);
 
 /**
+ * What a colliding gate id means for each binding, keyed by the closed binding union.
+ *
+ * React mints ids with `useId`, so two roots collide and `identifierPrefix` is the fix. An
+ * Effect UI gate takes its id from a counter its decision layer owns, so two layers over one
+ * registry collide by design and there is nothing to fix.
+ */
+const collisionAdvice: { readonly [B in GateBinding]: (id: string) => string } = {
+  react: (id) =>
+    `[qadi] two React roots minted the gate id "${id}" for one gate registry. ` +
+    `Both guards are kept, the second under a disambiguated panel id. Give each ` +
+    `root a distinct \`identifierPrefix\` in its hydrateRoot/createRoot options ` +
+    `to fix the cause.`,
+  "effect-ui": (id) =>
+    `[qadi] an Effect UI gate minted the gate id "${id}" while a live gate in the same ` +
+    `registry already held it, as two decision layers sharing one registry do. Both ` +
+    `gates are kept, the second under a disambiguated panel id; nothing needs fixing.`,
+};
+
+/**
  * What to say about each signal.
  *
  * Built once at module scope (AGENTS.md §5a) and exhaustive, so a signal without
@@ -158,11 +178,7 @@ const describeSignal: (signal: DeveloperSignal) => string = Match.type<Developer
         `This client's answer is the one in effect.`
       );
     },
-    GateIdCollision: ({ id }) =>
-      `[qadi] two React roots minted the gate id "${id}" for one gate registry. ` +
-      `Both guards are kept, the second under a disambiguated panel id. Give each ` +
-      `root a distinct \`identifierPrefix\` in its hydrateRoot/createRoot options ` +
-      `to fix the cause.`,
+    GateIdCollision: ({ id, binding }) => collisionAdvice[binding](id),
     GateListenerThrew: ({ error }) =>
       `[qadi] a listener of a gate registry threw (${errorLine(error)}). Every other ` +
       `listener was still told and the guard's registration stands; a registry says ` +
@@ -358,20 +374,14 @@ export const SIGNALS = {
   GateIdCollision: {
     speaks: "Development",
     often: "PerEvent",
-    says: (id: string) => say(DeveloperSignal.GateIdCollision({ id })),
-    entries: {
-      makeQadiAtoms: { option: "onGateIdCollision" },
-      makeGateRegistry: { option: "onIdCollision" },
-    },
+    says: (id: string) => say(DeveloperSignal.GateIdCollision({ id, binding: "react" })),
+    entries: { makeQadiAtoms: { option: "onGateIdCollision" } },
   },
   GateListenerThrew: {
     speaks: "Development",
     often: "PerEvent",
     says: (error: unknown) => say(DeveloperSignal.GateListenerThrew({ error })),
-    entries: {
-      makeQadiAtoms: { option: "onGateListenerThrew" },
-      makeGateRegistry: { option: "onListenerThrew" },
-    },
+    entries: { makeQadiAtoms: { option: "onGateListenerThrew" } },
   },
   DehydrationDropped: {
     speaks: "Development",
@@ -465,6 +475,32 @@ export const reporterFor = <Told, Entry extends string, A extends Told>(
   supplied: ((told: A) => void) | undefined,
 ): ((told: A) => void) | undefined =>
   supplied === undefined ? defaultOf(row) : contain(row.entries[entry].option, supplied);
+
+/**
+ * The reporter an atom set hands its registry for a colliding gate id, told the binding of the gate that collided.
+ *
+ * A supplied `onGateIdCollision` is told every collision, as before. The default says the React advice
+ * for a React gate and the Effect UI words for an Effect UI one, because `identifierPrefix` cannot fix
+ * an id no React root minted. Absent where the row does not speak and nothing was supplied.
+ */
+export const gateIdCollisionReporter = (
+  supplied: ((id: string) => void) | undefined,
+): ((id: string, binding: GateBinding) => void) | undefined => {
+  const forReact = reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", supplied);
+  const forEffectUi =
+    supplied === undefined
+      ? holdsHere(SIGNALS.GateIdCollision)
+        ? (id: string) => say(DeveloperSignal.GateIdCollision({ id, binding: "effect-ui" }))
+        : undefined
+      : forReact;
+  const by: { readonly [B in GateBinding]: ((id: string) => void) | undefined } = {
+    react: forReact,
+    "effect-ui": forEffectUi,
+  };
+  return by.react === undefined && by["effect-ui"] === undefined
+    ? undefined
+    : (id, binding) => by[binding]?.(id);
+};
 
 /**
  * What `QadiProvider` can tell a developer.

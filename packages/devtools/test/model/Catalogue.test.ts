@@ -27,8 +27,11 @@ import {
 import type { Policy } from "@qadi/core";
 import {
   catalogueOf,
+  declaredNameOf,
   policiesSeen,
   policyLabel,
+  policyNamed,
+  policyNameOf,
   sameSighting,
   sightingFor,
   type PolicySighting,
@@ -62,6 +65,21 @@ const denied = (options: { readonly evaluationId: string; readonly at: number; r
 
 const labels = (sightings: ReadonlyArray<{ readonly label: string }>) =>
   sightings.map((s) => s.label);
+
+/** A policy equal to `hasPermission(read)` whose `permission` field counts each time a comparison or a hash reads it. */
+const counted = (reads: { count: number }): Policy => {
+  const base = hasPermission(read);
+  const permission: unknown = Object.getOwnPropertyDescriptor(base, "permission")?.value;
+  const policy = { ...base };
+  Object.defineProperty(policy, "permission", {
+    enumerable: true,
+    get: () => {
+      reads.count += 1;
+      return permission;
+    },
+  });
+  return policy;
+};
 
 describe("the assumption this module rests on", () => {
   it("Effect compares policies structurally, not by reference", () => {
@@ -223,6 +241,41 @@ describe("policiesSeen", () => {
 
     assert.strictEqual(policiesSeen(timeline)[0]?.lastAt, 700);
   });
+
+  it("reports when a policy first decided, however often it decided since", () => {
+    const policy = hasPermission(read);
+    const timeline = fold([
+      allowed({ evaluationId: "a", at: 100, policy }),
+      allowed({ evaluationId: "b", at: 700, policy }),
+      allowed({ evaluationId: "c", at: 400, policy }),
+    ]);
+
+    assert.strictEqual(policiesSeen(timeline)[0]?.firstAt, 100);
+    assert.strictEqual(policiesSeen(timeline)[0]?.lastAt, 700);
+  });
+
+  /**
+   * The rail is recomputed on every frame that changes the log, over every held record. A walk that compared each
+   * held policy with this walk's own newest one did a deep comparison per held record per frame, and Effect's equality
+   * cache kept every pair it compared for as long as both policies lived: at 500 records/s on a 10,000-record log that
+   * was most of the dock's frame and about 27 MB the large-feed benchmark found held after the run (ADR-QD-251).
+   */
+  it("a recompute after one new record compares none of the policies it already matched", () => {
+    const reads = { count: 0 };
+    const held = fold(
+      Array.from({ length: 100 }, (_, i) => allowed({ evaluationId: `e${String(i)}`, at: i, policy: counted(reads) })),
+    );
+    assert.strictEqual(policiesSeen(held)[0]?.count, 100);
+
+    reads.count = 0;
+    const seen = policiesSeen(ingestAll(held, [allowed({ evaluationId: "e100", at: 100, policy: counted(reads) })]));
+    assert.deepStrictEqual(
+      seen.map((sighting) => sighting.count),
+      [101],
+    );
+    // The new record's policy is hashed and matched once; none of the hundred held before it is read again.
+    assert.isBelow(reads.count, 10);
+  });
 });
 
 describe("catalogueOf", () => {
@@ -238,6 +291,7 @@ describe("catalogueOf", () => {
     // Absent, not zero: "never decided" is a different fact from "decided at
     // the epoch".
     assert.isUndefined(catalogue[0]?.lastAt);
+    assert.isUndefined(catalogue[0]?.firstAt);
   });
 
   // E1.7 — matched structurally, exactly as two observed occurrences are.
@@ -306,6 +360,7 @@ describe("choosing a sighting", () => {
     denies: 0,
     errors: 0,
     lastAt: 1,
+    firstAt: 1,
   });
 
   it("sameSighting compares the policy by value, not the label or the tally", () => {
@@ -330,6 +385,36 @@ describe("choosing a sighting", () => {
       denies: 0,
       errors: 0,
       lastAt: undefined,
+      firstAt: undefined,
     });
+  });
+});
+
+describe("policyNamed", () => {
+  const declared = { canEdit: hasRole("editor") };
+
+  it("is the inverse of policyNameOf over the declared policies", () => {
+    assert.strictEqual(policyNamed(declared, "canEdit"), declared.canEdit);
+    assert.strictEqual(policyNameOf(declared, declared.canEdit), "canEdit");
+  });
+
+  it("answers nothing for a name the catalogue lacks, for no catalogue, and for a name only the prototype has", () => {
+    assert.isUndefined(policyNamed(declared, "canPublish"));
+    assert.isUndefined(policyNamed(undefined, "canEdit"));
+    assert.isUndefined(policyNamed(declared, "toString"));
+    assert.isUndefined(policyNamed(declared, "__proto__"));
+  });
+});
+
+describe("declaredNameOf", () => {
+  const declared = { canEdit: hasRole("editor") };
+  const labelled = labeled("review", hasRole("reviewer"));
+
+  it("is the declared half of policyNameOf: a labeled root's label is a name only policyNameOf gives", () => {
+    assert.strictEqual(declaredNameOf(declared, declared.canEdit), "canEdit");
+    assert.strictEqual(policyNameOf(declared, declared.canEdit), "canEdit");
+    assert.isUndefined(declaredNameOf(declared, labelled));
+    assert.isUndefined(declaredNameOf(undefined, declared.canEdit));
+    assert.strictEqual(policyNameOf(declared, labelled), "review");
   });
 });

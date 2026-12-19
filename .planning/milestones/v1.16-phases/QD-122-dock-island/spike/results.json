@@ -1,0 +1,585 @@
+{
+  "effect-ui": {
+    "dev_vs_prod": {
+      "dev_build_has_dev_marker": true,
+      "prod_build_has_dev_marker": false,
+      "behaviour_changing_diffs": 0
+    },
+    "notes": {
+      "dev_marker_count": 17,
+      "literals_shared_with_other_modules": [
+        "./queryCore.js",
+        " places its slot ",
+        " twice, in the view it gives ",
+        "preventDefault",
+        " on one element",
+        "[effect/ui] "
+      ],
+      "dev_markers_found": {
+        "effect-ui-element-development.js": [
+          ": two siblings share the key ",
+          " renders a child at ",
+          ", which it binds",
+          ": a part of ",
+          " was applied outside its view",
+          ": two owners set the ",
+          " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+          " places the slot ",
+          ", and is a root",
+          " in a component with a view and bind that one in its parent's children",
+          "bind it in its parent's children with Component.child",
+          " unmounted and mounted again in the same flush, as a new instance",
+          ". Its Model was reset, and these Commands were stopped: ",
+          ". To keep the work, ",
+          ", or issue the Commands from a component that stays mounted.",
+          " If these are two different children, give each its own key."
+        ],
+        "effect-ui-mount-development.js": [
+          ": two siblings share the key ",
+          " renders a child at ",
+          ", which it binds",
+          ": a part of ",
+          " was applied outside its view",
+          ": two owners set the ",
+          " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+          " places the slot ",
+          ", and is a root",
+          " in a component with a view and bind that one in its parent's children",
+          "bind it in its parent's children with Component.child",
+          " unmounted and mounted again in the same flush, as a new instance",
+          ". Its Model was reset, and these Commands were stopped: ",
+          ". To keep the work, ",
+          ", or issue the Commands from a component that stays mounted.",
+          " If these are two different children, give each its own key."
+        ],
+        "effect-ui-size-development.js": [
+          ": two siblings share the key ",
+          " renders a child at ",
+          ", which it binds",
+          ": a part of ",
+          " was applied outside its view",
+          ": two owners set the ",
+          " isn't available, because a Layer above it is still building or failed. Pass `fallback`.",
+          " places the slot ",
+          ", and is a root",
+          " in a component with a view and bind that one in its parent's children",
+          "bind it in its parent's children with Component.child",
+          " unmounted and mounted again in the same flush, as a new instance",
+          ". Its Model was reset, and these Commands were stopped: ",
+          ". To keep the work, ",
+          ", or issue the Commands from a component that stays mounted.",
+          " If these are two different children, give each its own key."
+        ]
+      },
+      "prod_markers_found": {
+        "effect-ui-element-production.js": [],
+        "effect-ui-mount-production.js": [],
+        "effect-ui-size-production.js": []
+      },
+      "tracer_row_elements": 16,
+      "tracer_page_errors": [],
+      "stories_missing_names": [],
+      "plays_failing_names": [],
+      "floor_effect_ui_kb": 104,
+      "floor_react_kb": 89,
+      "bundle_file": "spike/dist/effect-ui-size-production.js",
+      "bundle_bytes": 704051,
+      "bundle_gzip_bytes": 203716,
+      "mount_entry_with_traffic_file": "spike/dist/effect-ui-mount-production.js",
+      "mount_entry_with_traffic_bytes": 674683,
+      "mount_entry_with_traffic_gzip_kb": 189.57,
+      "c4_mountEffect_in_shadow_root": {
+        "steps": [
+          {
+            "name": "tab_to_pill",
+            "ok": true,
+            "detail": "the first Tab lands on the pill; focus: button[data-focus=pill] \"◆ qadi✓ 3,956✕ 660! 384⌥⇧Q\" outline solid 2px"
+          },
+          {
+            "name": "enter_opens",
+            "ok": false,
+            "detail": "the dock opened: true; focus on a tab (the selected one, per the spec): false; focus: no active element in the dock"
+          },
+          {
+            "name": "arrows_across_tabs",
+            "ok": false,
+            "detail": "tabs visited: none, none, none, none; started on \"\", ended on \"\"; focus: no active element in the dock"
+          },
+          {
+            "name": "tab_into_grid",
+            "ok": true,
+            "detail": "reached a grid row after 9 Tab presses: true; focus: div[role=row]#4984 \"Serveruser-23readdoc-37ALLOW8ev-4984\" outline solid 2px"
+          },
+          {
+            "name": "arrow_down_x5",
+            "ok": true,
+            "detail": "row index 4984 to 4989 (expected 4989); focus: div[role=row]#4989 \"Serveruser-28readdoc-42ALLOW4ev-4989\" outline solid 2px"
+          },
+          {
+            "name": "enter_inspects",
+            "ok": true,
+            "detail": "the selected tab is \"Inspector\"; focus: div[role=tabpanel][data-focus=panel]#1 \"Inspector panel\" outline solid 2px"
+          },
+          {
+            "name": "escape_returns",
+            "ok": true,
+            "detail": "the dock is still open: true; focus: div[role=tabpanel][data-focus=panel]#1 \"Inspector panel\" outline solid 2px"
+          }
+        ],
+        "axe": [
+          {
+            "at": "collapsed pill",
+            "rules": [
+              "label-content-name-mismatch"
+            ],
+            "nodes": 1
+          },
+          {
+            "at": "open dock, log tab, grid focused",
+            "rules": [
+              "aria-allowed-attr",
+              "aria-required-parent"
+            ],
+            "nodes": 3
+          },
+          {
+            "at": "open dock, inspector tab",
+            "rules": [],
+            "nodes": 0
+          }
+        ],
+        "rows_after_path": 0,
+        "page_errors": []
+      },
+      "c4_defineElement_shadow": {
+        "steps": [
+          {
+            "name": "tab_to_pill",
+            "ok": true,
+            "detail": "the first Tab lands on the pill; focus: button[data-focus=pill] \"◆ qadi✓ 3,956✕ 660! 384⌥⇧Q\" outline solid 2px"
+          },
+          {
+            "name": "enter_opens",
+            "ok": false,
+            "detail": "the dock opened: true; focus on a tab (the selected one, per the spec): false; focus: no active element in the dock"
+          },
+          {
+            "name": "arrows_across_tabs",
+            "ok": false,
+            "detail": "tabs visited: none, none, none, none; started on \"\", ended on \"\"; focus: no active element in the dock"
+          },
+          {
+            "name": "tab_into_grid",
+            "ok": true,
+            "detail": "reached a grid row after 9 Tab presses: true; focus: div[role=row]#4984 \"Serveruser-23readdoc-37ALLOW8ev-4984\" outline solid 2px"
+          },
+          {
+            "name": "arrow_down_x5",
+            "ok": true,
+            "detail": "row index 4984 to 4989 (expected 4989); focus: div[role=row]#4989 \"Serveruser-28readdoc-42ALLOW4ev-4989\" outline solid 2px"
+          },
+          {
+            "name": "enter_inspects",
+            "ok": true,
+            "detail": "the selected tab is \"Inspector\"; focus: div[role=tabpanel][data-focus=panel]#1 \"Inspector panel\" outline solid 2px"
+          },
+          {
+            "name": "escape_returns",
+            "ok": true,
+            "detail": "the dock is still open: true; focus: div[role=tabpanel][data-focus=panel]#1 \"Inspector panel\" outline solid 2px"
+          }
+        ],
+        "axe": [
+          {
+            "at": "collapsed pill",
+            "rules": [
+              "label-content-name-mismatch"
+            ],
+            "nodes": 1
+          },
+          {
+            "at": "open dock, log tab, grid focused",
+            "rules": [
+              "aria-allowed-attr",
+              "aria-required-parent"
+            ],
+            "nodes": 3
+          },
+          {
+            "at": "open dock, inspector tab",
+            "rules": [],
+            "nodes": 0
+          }
+        ],
+        "rows_after_path": 0,
+        "page_errors": []
+      },
+      "c1_raw_rate_50": {
+        "rate": 50,
+        "throttle": false,
+        "run_millis": 10249,
+        "frames": 613,
+        "frame_p50_ms": 16.699999999999818,
+        "frame_max_ms": 16.80000000000109,
+        "presses_measured": 60,
+        "long_tasks": 0,
+        "focus_from_index": 701,
+        "focus_to_index": 761,
+        "page_errors": []
+      },
+      "c1_raw_rate_500": {
+        "rate": 500,
+        "throttle": false,
+        "run_millis": 12247,
+        "frames": 656,
+        "frame_p50_ms": 16.699999999999818,
+        "frame_max_ms": 33.5,
+        "presses_measured": 60,
+        "long_tasks": 0,
+        "focus_from_index": 701,
+        "focus_to_index": 761,
+        "page_errors": []
+      },
+      "c5_steps": 9,
+      "c5_dev_marker_exit": 0,
+      "c5_diffs": [],
+      "c5_production_trace": [
+        {
+          "step": "loaded",
+          "elements": 13,
+          "text": "◆ qadi✓ 3,956✕ 660! 384⌥⇧Q",
+          "live": [
+            "status: ",
+            "alert: "
+          ],
+          "focus": null,
+          "console_lines": 0
+        },
+        {
+          "step": "switched_to_refused_stream",
+          "elements": 13,
+          "text": "◆ qadi✓ 3,956✕ 660! 384⌥⇧QThe decision stream refused this viewer (403).",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": null,
+          "console_lines": 1
+        },
+        {
+          "step": "tab_to_pill",
+          "elements": 13,
+          "text": "◆ qadi✓ 3,956✕ 660! 384⌥⇧QThe decision stream refused this viewer (403).",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": "button ◆ qadi✓ 3,956✕ 660! 384⌥⇧Q",
+          "console_lines": 0
+        },
+        {
+          "step": "enter_opens",
+          "elements": 209,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": null,
+          "console_lines": 0
+        },
+        {
+          "step": "arrows_across_tabs",
+          "elements": 209,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": null,
+          "console_lines": 0
+        },
+        {
+          "step": "tab_into_grid",
+          "elements": 300,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": "div[row] Serveruser-23readdoc-37ALLOW8ev-4984",
+          "console_lines": 0
+        },
+        {
+          "step": "arrow_down_x5",
+          "elements": 290,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": "div[row] Serveruser-28readdoc-42ALLOW4ev-4989",
+          "console_lines": 0
+        },
+        {
+          "step": "enter_inspects",
+          "elements": 38,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": "div[tabpanel] Inspector panel",
+          "console_lines": 0
+        },
+        {
+          "step": "escape_returns",
+          "elements": 38,
+          "text": "◆ qadiLog5,000InspectorPoliciesRolesServicesSimulatorGuards⌖ LensTheme: system⇨ Right—stream · refused 403sink unknownport calls unknownno g",
+          "live": [
+            "status: ",
+            "alert: The decision stream refused this viewer (403)."
+          ],
+          "focus": "div[tabpanel] Inspector panel",
+          "console_lines": 0
+        }
+      ]
+    },
+    "story_play": {
+      "stories_missing": 0,
+      "plays_failing": 0
+    },
+    "bundle": {
+      "effect_ui_gzip_kb": 198.94
+    },
+    "mountEffect_in_shadow_root": {
+      "keyboard_path_ok": false,
+      "axe_violations": 3
+    },
+    "defineElement_shadow": {
+      "keyboard_path_ok": false,
+      "axe_violations": 3
+    },
+    "rate_50": {
+      "frame_p95_ms": 16.700000000000728,
+      "keypress_to_paint_p95_ms": 30.200000047683716,
+      "long_task_max_ms": 0,
+      "row_elements_max": 25,
+      "focus_kept": true
+    },
+    "rate_500": {
+      "frame_p95_ms": 33.399999999999636,
+      "keypress_to_paint_p95_ms": 62.60000002384186,
+      "long_task_max_ms": 0,
+      "row_elements_max": 25,
+      "focus_kept": true
+    },
+    "cpu_4x": {
+      "cpu_throttle_4x": {
+        "rate_50": {
+          "frame_p95_ms": 66.79999999999927,
+          "keypress_to_paint_p95_ms": 169,
+          "long_task_max_ms": 92,
+          "row_elements_max": 25,
+          "focus_kept": true,
+          "raw": {
+            "rate": 50,
+            "throttle": true,
+            "run_millis": 17025,
+            "frames": 288,
+            "frame_p50_ms": 66.59999999999854,
+            "frame_max_ms": 100.10000000000036,
+            "presses_measured": 60,
+            "long_tasks": 210,
+            "focus_from_index": 701,
+            "focus_to_index": 761,
+            "page_errors": []
+          }
+        },
+        "rate_500": {
+          "frame_p95_ms": 133.29999999999927,
+          "keypress_to_paint_p95_ms": 10579,
+          "long_task_max_ms": 149,
+          "row_elements_max": 27,
+          "focus_kept": true,
+          "raw": {
+            "rate": 500,
+            "throttle": true,
+            "run_millis": 20023,
+            "frames": 226,
+            "frame_p50_ms": 83.39999999999964,
+            "frame_max_ms": 183.29999999999927,
+            "presses_measured": 60,
+            "long_tasks": 208,
+            "focus_from_index": 701,
+            "focus_to_index": 143,
+            "page_errors": []
+          }
+        }
+      }
+    }
+  },
+  "react": {
+    "notes": {
+      "tracer_row_elements": 16,
+      "tracer_page_errors": [],
+      "floor_effect_ui_kb": 104,
+      "floor_react_kb": 89,
+      "bundle_file": "spike/dist/react-size-production.js",
+      "bundle_bytes": 805689,
+      "bundle_gzip_bytes": 219062,
+      "mount_entry_with_traffic_file": "spike/dist/react-mount-production.js",
+      "mount_entry_with_traffic_bytes": 775800,
+      "mount_entry_with_traffic_gzip_kb": 204.42,
+      "c4_route": {
+        "keyboard_path_ok": false,
+        "axe_violations": 2,
+        "steps": [
+          {
+            "name": "tab_to_pill",
+            "ok": true,
+            "detail": "the first Tab lands on the pill; focus: button[data-focus=pill] \"◆ qadi✓ 3,956✕ 660! 384⌥⇧Q\" outline solid 2px"
+          },
+          {
+            "name": "enter_opens",
+            "ok": false,
+            "detail": "the dock opened: true; focus on a tab (the selected one, per the spec): false; focus: no active element in the dock"
+          },
+          {
+            "name": "arrows_across_tabs",
+            "ok": false,
+            "detail": "tabs visited: none, none, none, none; started on \"\", ended on \"\"; focus: no active element in the dock"
+          },
+          {
+            "name": "tab_into_grid",
+            "ok": true,
+            "detail": "reached a grid row after 7 Tab presses: true; focus: div[role=row]#4984 \"Serveruser-23readdoc-37ALLOW8ev-4984\" outline solid 2px"
+          },
+          {
+            "name": "arrow_down_x5",
+            "ok": true,
+            "detail": "row index 4984 to 4989 (expected 4989); focus: div[role=row]#4989 \"Serveruser-28readdoc-42ALLOW4ev-4989\" outline solid 2px"
+          },
+          {
+            "name": "enter_inspects",
+            "ok": false,
+            "detail": "the selected tab is \"Inspector\"; focus: no active element in the dock"
+          },
+          {
+            "name": "escape_returns",
+            "ok": false,
+            "detail": "the dock is still open: true; focus: no active element in the dock"
+          }
+        ],
+        "axe": [
+          {
+            "at": "collapsed pill",
+            "rules": [
+              "label-content-name-mismatch"
+            ],
+            "nodes": 1
+          },
+          {
+            "at": "open dock, log tab, grid focused",
+            "rules": [
+              "aria-required-children"
+            ],
+            "nodes": 1
+          },
+          {
+            "at": "open dock, inspector tab",
+            "rules": [],
+            "nodes": 0
+          }
+        ],
+        "rows_after_path": 0,
+        "page_errors": []
+      },
+      "c1_raw_rate_50": {
+        "rate": 50,
+        "throttle": false,
+        "run_millis": 10093,
+        "frames": 604,
+        "frame_p50_ms": 16.699999999999818,
+        "frame_max_ms": 16.80000000000109,
+        "presses_measured": 60,
+        "long_tasks": 0,
+        "focus_from_index": 701,
+        "focus_to_index": 761,
+        "page_errors": []
+      },
+      "c1_raw_rate_500": {
+        "rate": 500,
+        "throttle": false,
+        "run_millis": 11331,
+        "frames": 654,
+        "frame_p50_ms": 16.699999999999818,
+        "frame_max_ms": 33.400000000001455,
+        "presses_measured": 60,
+        "long_tasks": 0,
+        "focus_from_index": 701,
+        "focus_to_index": 761,
+        "page_errors": []
+      },
+      "cpu_throttle_4x": {
+        "rate_50": {
+          "frame_p95_ms": 66.80000000000018,
+          "keypress_to_paint_p95_ms": 129,
+          "long_task_max_ms": 105,
+          "row_elements_max": 24,
+          "focus_kept": true,
+          "raw": {
+            "rate": 50,
+            "throttle": true,
+            "run_millis": 14564,
+            "frames": 280,
+            "frame_p50_ms": 50,
+            "frame_max_ms": 100,
+            "presses_measured": 60,
+            "long_tasks": 120,
+            "focus_from_index": 701,
+            "focus_to_index": 761,
+            "page_errors": []
+          }
+        },
+        "rate_500": {
+          "frame_p95_ms": 116.60000000000036,
+          "keypress_to_paint_p95_ms": 5786.300000071526,
+          "long_task_max_ms": 126,
+          "row_elements_max": 25,
+          "focus_kept": false,
+          "raw": {
+            "rate": 500,
+            "throttle": true,
+            "run_millis": 18326,
+            "frames": 228,
+            "frame_p50_ms": 83.30000000000018,
+            "frame_max_ms": 133.40000000000146,
+            "presses_measured": 44,
+            "long_tasks": 202,
+            "focus_from_index": 701,
+            "focus_to_index": null,
+            "page_errors": []
+          }
+        }
+      }
+    },
+    "bundle": {
+      "react_gzip_kb": 213.93
+    },
+    "rate_50": {
+      "frame_p95_ms": 16.799999999999272,
+      "keypress_to_paint_p95_ms": 26.700000047683716,
+      "long_task_max_ms": 0,
+      "row_elements_max": 24,
+      "focus_kept": true
+    },
+    "rate_500": {
+      "frame_p95_ms": 16.800000000000182,
+      "keypress_to_paint_p95_ms": 58.300000071525574,
+      "long_task_max_ms": 0,
+      "row_elements_max": 24,
+      "focus_kept": true
+    }
+  }
+}

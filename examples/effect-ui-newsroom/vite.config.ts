@@ -18,13 +18,23 @@ import { defineConfig } from "vite";
  * Vite dev-server integration were rejected: the first runs source, not a build, and the second renders pages
  * through its own handler, which is the shared-service-set handler the app's per-request one replaces.
  *
- * Nothing here sets `NODE_ENV`; Vite builds in its own default mode, and no script or config of the example
- * exports the variable.
+ * Vite resolves the package `imports` conditions of `@qadi/devtools-ui` (`#sandbox`, `#joins`, `#timeTravel`, `#mount`)
+ * from its own `development|production` placeholder, which reads `NODE_ENV` (vite `resolveConfig`, `isProduction`, then
+ * `getConditions`), so a shell that exports `NODE_ENV=development` would give a production build, server bundle included,
+ * the live sandbox. The conditions are therefore set here from the build's mode: `development` only under
+ * `--mode development`, `production` under every other mode (the production build and `--mode e2e`), whatever the
+ * environment says. The browser and server lists restate Vite's own defaults less the placeholder.
  *
  * Vitest reads `vitest.config.ts` before this file, so the tests are not configured here.
  */
-export default defineConfig(({ isSsrBuild }) =>
-  isSsrBuild
-    ? { build: { outDir: "dist/server", rolldownOptions: { output: { entryFileNames: "[name].js" } } } }
-    : { build: { outDir: "dist/client", manifest: true, rolldownOptions: { input: "src/client/main.ts" } } },
-);
+export default defineConfig(({ isSsrBuild, mode }) => {
+  const conditions = ["module", isSsrBuild ? "node" : "browser", mode === "development" ? "development" : "production"];
+  // The server's environment reads `ssr.resolve.conditions`, not `resolve.conditions`, so both are set.
+  return {
+    resolve: { conditions },
+    ssr: { resolve: { conditions } },
+    ...(isSsrBuild
+      ? { build: { outDir: "dist/server", rolldownOptions: { output: { entryFileNames: "[name].js" } } } }
+      : { build: { outDir: "dist/client", manifest: true, rolldownOptions: { input: "src/client/main.ts" } } }),
+  };
+});

@@ -24,7 +24,7 @@ import { MAX_DECODE_DEPTH, untrustedDecoder } from "../src/UntrustedDecode.ts";
 const unsupported = (version: unknown) => DecodeRefusal.UnsupportedVersion({ version, supported: WIRE_VERSIONS });
 
 const versionSentence = (shown: string): string =>
-  `a record of wire version ${shown}, which this reader does not read (it reads 2, 3): upgrade the reader if the version is newer, or the sender if it has none`;
+  `a record of wire version ${shown}, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads`;
 
 const MALFORMED = "not a record this reader can read, so the sender and this reader disagree about the wire form: ";
 
@@ -61,16 +61,25 @@ describe("describeDecodeRefusal gives one sentence per refusal", () => {
 
   it("UnsupportedVersion names the version and what the reader reads", () => {
     assert.strictEqual(
-      describeDecodeRefusal(unsupported(4)),
-      "a record of wire version 4, which this reader does not read (it reads 2, 3): upgrade the reader if the version is newer, or the sender if it has none",
+      describeDecodeRefusal(unsupported(5)),
+      "a record of wire version 5, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads",
     );
   });
 
   it("UnsupportedVersion joins a longer read set with a comma and a space", () => {
     assert.strictEqual(
-      describeDecodeRefusal(DecodeRefusal.UnsupportedVersion({ version: 4, supported: [2, 2] })),
-      "a record of wire version 4, which this reader does not read (it reads 2, 2): upgrade the reader if the version is newer, or the sender if it has none",
+      describeDecodeRefusal(DecodeRefusal.UnsupportedVersion({ version: 5, supported: [1, 1] })),
+      "a record of wire version 5, which this reader does not read (it reads 1, 1): read it with a build that reads that version, or have its sender write a version this reader reads",
     );
+  });
+
+  it("UnsupportedVersion names each version this reader does not read: 2, 3, 4 and 5", () => {
+    for (const version of [2, 3, 4, 5]) {
+      assert.strictEqual(
+        describeDecodeRefusal(unsupported(version)),
+        `a record of wire version ${version}, which this reader does not read (it reads 1): read it with a build that reads that version, or have its sender write a version this reader reads`,
+      );
+    }
   });
 });
 
@@ -81,8 +90,8 @@ describe("describeDecodeRefusal shows any version without calling it", () => {
   revoked.revoke();
 
   const rows: ReadonlyArray<readonly [string, unknown, string]> = [
-    ["a number", 4, "4"],
-    ["a numeric string, quoted", "4", '"4"'],
+    ["a number", 5, "5"],
+    ["a numeric string, quoted", "5", '"5"'],
     ["undefined", undefined, "none"],
     ["null", null, "null"],
     ["true", true, "true"],
@@ -182,7 +191,7 @@ describe("decodeRefusalAnnotations says which refusal, never what was sent", () 
     DecodeRefusal.TooDeep({ maxDepth: 64 }),
     DecodeRefusal.Malformed({ message: "Missing key" }),
     DecodeRefusal.Inconsistent({ disagreement: "Verdict" }),
-    unsupported(4),
+    unsupported(5),
   ];
 
   it("each refusal gives its tag under the one key", () => {
@@ -241,7 +250,7 @@ describe("decodeRefusalOf is the one mapping", () => {
   });
 
   it("a version refusal passes through as the same object", () => {
-    const refusal = unsupported(4);
+    const refusal = unsupported(5);
     assert.strictEqual(decodeRefusalOf(refusal), refusal);
   });
 });

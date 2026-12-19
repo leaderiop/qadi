@@ -11,16 +11,25 @@
  * dock was mounted, and nothing else in the suite would notice.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Cause from "effect/Cause";
+import * as Deferred from "effect/Deferred";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Tracer from "effect/Tracer";
+import * as TestClock from "effect/testing/TestClock";
 import {
   anyOf,
   AttributeResolver,
   AttributeResolverNone,
   currentSubjectLayer,
   CustomPredicate,
+  DEFAULT_LOG_CAPACITY,
+  decisionCacheLayer,
+  DecisionRecord,
+  DecisionSink,
   customPredicateFromRecord,
   CustomPredicateNone,
   decisionHistoryFromEvents,
@@ -50,7 +59,12 @@ import {
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
 import { collectingTracer } from "@qadi/testing";
-import { DEFAULT_PORT_CALL_CAPACITY, collectPortCalls } from "../../src/model/PortCalls.ts";
+import {
+  DEFAULT_PORT_CALL_CAPACITY,
+  RecordCalls,
+  callsOf,
+  collectPortCalls,
+} from "../../src/model/PortCalls.ts";
 import type { ActedCall, AttributeCall, CustomPredicateCall, PortCall, RelationshipCall } from "../../src/model/PortCalls.ts";
 
 const alice = makeSubject({ id: "alice", roles: ["editor"], permissions: [], attributes: {} });
@@ -573,6 +587,458 @@ describe("which interpreter asked", () => {
       assert.deepStrictEqual(
         calls.map((call) => call.interpreter),
         [undefined, undefined],
+      );
+    }));
+});
+
+/**
+ * Joining a call to its decision (BEH-QD-917): evaluations here run under a collector and a
+ * sink, so the record carries the `spanId` of the span the collector saw, and each port row
+ * names that span as its parent.
+ */
+type Collector = ReturnType<typeof collectPortCalls>;
+
+/** A sink that keeps each decision record it is handed. */
+const sinkInto = (records: Array<DecisionRecord>) =>
+  Layer.succeed(DecisionSink, {
+    record: (record) =>
+      Effect.sync(() => {
+        if (record instanceof DecisionRecord) records.push(record);
+      }),
+  });
+
+/** Evaluates `policy` once under `collector` and a sink keeping each decision record. */
+const evaluateUnder = (
+  policy: Policy,
+  collector: Collector,
+  records: Array<DecisionRecord>,
+  layers?: Overrides,
+) =>
+  evaluate(policy).pipe(
+    Effect.provide(Layer.mergeAll(services(layers), collector.layer, sinkInto(records))),
+  );
+
+const recordAt = (records: ReadonlyArray<DecisionRecord>, index: number): DecisionRecord => {
+  const found = records[index];
+  if (found === undefined) throw new Error(`no record at ${index} among ${records.length}`);
+  return found;
+};
+
+describe("a record's calls, joined by span (beh-portcall-join)", () => {
+  it.effect("a port row names its own span and its parent, the record's evaluate span", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasAttribute("tier", gte(3)), collector, records, {
+        attributes: resolverOf({ tier: 5 }),
+      });
+      const log = yield* collector.snapshot;
+
+      const call = only(log.calls, "AttributeResolver");
+      const record = recordAt(records, 0);
+      assert.isAbove(call.traceId.length, 0);
+      assert.isAbove(call.spanId.length, 0);
+      assert.strictEqual(call.parentSpanId, record.spanId);
+      assert.strictEqual(call.traceId, record.traceId);
+    }));
+
+  it.effect("callsOf joins the record to its one call", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasAttribute("tier", gte(3)), collector, records, {
+        attributes: resolverOf({ tier: 5 }),
+      });
+      const log = yield* collector.snapshot;
+
+      const answer = callsOf(recordAt(records, 0), log);
+      assert.deepStrictEqual(answer, RecordCalls.Calls({ calls: log.calls }));
+      assert.strictEqual(log.calls.length, 1);
+    }));
+
+  it.effect("an evaluation that read no port is Calls with none, not a missing answer", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasRole("editor"), collector, records);
+
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), yield* collector.snapshot),
+        RecordCalls.Calls({ calls: [] }),
+      );
+    }));
+
+  it.effect("a record this collector never saw is not collected, not empty", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      yield* evaluateUnder(hasRole("editor"), collectPortCalls(), records);
+
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), yield* collectPortCalls().snapshot),
+        RecordCalls.NotRetained({ reason: "NotCollected" }),
+      );
+    }));
+
+  it.effect("a record evaluated with no collector wired has no span and is not collected", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      yield* evaluate(hasRole("editor")).pipe(
+        Effect.provide(Layer.mergeAll(services(), sinkInto(records))),
+      );
+      const record = recordAt(records, 0);
+
+      assert.isUndefined(record.spanId);
+      assert.deepStrictEqual(
+        callsOf(record, yield* collectPortCalls().snapshot),
+        RecordCalls.NotRetained({ reason: "NotCollected" }),
+      );
+    }));
+
+  // INV-QD-473: capacity 1 and three calls in the first evaluation push two out, and the
+  // second evaluation's own call pushes the third out, all at the same instant as the first.
+  it.effect("a record that started at the newest evicted call's time is Evicted, adjacency included", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls({ capacity: 1 });
+      const three = anyOf([
+        hasAttribute("first", gte(99)),
+        hasAttribute("second", gte(99)),
+        hasAttribute("third", gte(99)),
+      ]);
+      yield* evaluateUnder(three, collector, records, { attributes: resolverOf({}) });
+      const log = yield* collector.snapshot;
+
+      assert.strictEqual(log.evictedThrough, recordAt(records, 0).at);
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), log),
+        RecordCalls.NotRetained({ reason: "Evicted" }),
+      );
+    }));
+
+  it.effect("a later record with its own retained call is Calls, past the eviction", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls({ capacity: 1 });
+      const two = anyOf([hasAttribute("first", gte(99)), hasAttribute("second", gte(99))]);
+      yield* evaluateUnder(two, collector, records, { attributes: resolverOf({}) });
+      yield* TestClock.adjust("10 millis");
+      yield* evaluateUnder(hasAttribute("later", gte(99)), collector, records, {
+        attributes: resolverOf({}),
+      });
+      const log = yield* collector.snapshot;
+
+      assert.strictEqual(log.evictedThrough, 0);
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), log),
+        RecordCalls.NotRetained({ reason: "Evicted" }),
+      );
+      const later = callsOf(recordAt(records, 1), log);
+      assert.deepStrictEqual(later, RecordCalls.Calls({ calls: log.calls }));
+      assert.strictEqual(log.calls.length, 1);
+    }));
+
+  it.effect("a log that evicted nothing states no evictedThrough", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      yield* evaluateUnder(hasAttribute("tier", gte(3)), collector, records, {
+        attributes: resolverOf({ tier: 5 }),
+      });
+
+      assert.isUndefined((yield* collector.snapshot).evictedThrough);
+    }));
+
+  it.effect("an evaluation the decision cache answered reads CacheHit, never an empty list", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      const policy = hasAttribute("tier", gte(3));
+
+      yield* Effect.gen(function* () {
+        yield* evaluate(policy);
+        yield* evaluate(policy);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            services({ attributes: resolverOf({ tier: 5 }) }),
+            collector.layer,
+            sinkInto(records),
+            decisionCacheLayer(),
+          ),
+        ),
+      );
+      const log = yield* collector.snapshot;
+
+      assert.deepStrictEqual(
+        records.map((record) => record.cache),
+        ["miss", "hit"],
+      );
+      assert.deepStrictEqual(callsOf(recordAt(records, 0), log), RecordCalls.Calls({ calls: log.calls }));
+      assert.strictEqual(log.calls.length, 1);
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 1), log),
+        RecordCalls.NotRetained({ reason: "CacheHit" }),
+      );
+    }));
+});
+
+/**
+ * The coalesced path (BEH-QD-917): two concurrent identical evaluations under one cache share
+ * one compute, and that compute runs under the claimant's span, so the waiter's own span has
+ * no calls to show. Which fiber claims is the scheduler's business, so each record is told by
+ * its `cache` field rather than by the order it was forked in.
+ */
+describe("a coalesced waiter's calls are the claimant's (BEH-QD-917, INV-QD-473)", () => {
+  const twoAsks = (policy: Policy, joinAfterFirstRead: boolean) =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      const gate = yield* Deferred.make<void>();
+      const gated = Layer.succeed(AttributeResolver, {
+        name: "gated",
+        resolve: (_subjectId: string, attribute: string) =>
+          attribute === "second" ? Deferred.await(gate).pipe(Effect.as(0)) : Effect.succeed(0),
+      });
+      const turns = Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+
+      yield* Effect.gen(function* () {
+        const first = yield* Effect.forkChild(evaluate(policy));
+        // After the claimant's first read the second is parked on the gate, so the waiter
+        // joins a compute that has already made a call; otherwise it joins an unstarted one.
+        if (joinAfterFirstRead) yield* turns;
+        const second = yield* Effect.forkChild(evaluate(policy));
+        yield* turns;
+        yield* Deferred.succeed(gate, undefined);
+        yield* Fiber.join(first);
+        yield* Fiber.join(second);
+      }).pipe(
+        Effect.provide(
+          Layer.mergeAll(
+            services({ attributes: gated }),
+            collector.layer,
+            sinkInto(records),
+            decisionCacheLayer(),
+          ),
+        ),
+      );
+      return { records, log: yield* collector.snapshot };
+    });
+
+  const settled = (records: ReadonlyArray<DecisionRecord>) => {
+    const claimant = records.find((record) => record.cache === "miss");
+    const waiter = records.find((record) => record.cache === "coalesced");
+    if (claimant === undefined || waiter === undefined) {
+      throw new Error(`expected one miss and one coalesced, saw ${records.map((r) => r.cache).join()}`);
+    }
+    return { claimant, waiter };
+  };
+
+  const arrivals = [
+    ["before the claimant's first read", false, hasAttribute("second", gte(99))],
+    [
+      "after the claimant's first read",
+      true,
+      anyOf([hasAttribute("first", gte(99)), hasAttribute("second", gte(99))]),
+    ],
+  ] as const;
+
+  for (const [title, joinAfterFirstRead, policy] of arrivals) {
+    it.effect(`a waiter arriving ${title} reads Coalesced and the claimant keeps every call`, () =>
+      Effect.gen(function* () {
+        const { records, log } = yield* twoAsks(policy, joinAfterFirstRead);
+        const { claimant, waiter } = settled(records);
+
+        const mine = callsOf(claimant, log);
+        assert.strictEqual(mine._tag, "Calls");
+        if (mine._tag === "Calls") {
+          assert.isAbove(mine.calls.length, 0);
+          assert.isTrue(mine.calls.every((call) => call.parentSpanId === claimant.spanId));
+        }
+        assert.isFalse(log.calls.some((call) => call.parentSpanId === waiter.spanId));
+        assert.deepStrictEqual(callsOf(waiter, log), RecordCalls.NotRetained({ reason: "Coalesced" }));
+      }));
+  }
+});
+
+/**
+ * How a port call and an evaluation ended, read from each span's `Exit` (ADR-QD-246, DVEXP-03).
+ *
+ * The delayed replies run under `TestClock`, so every duration here is an exact number rather than
+ * a range.
+ */
+describe("how a call and an evaluation ended (ADR-QD-246, DVEXP-03)", () => {
+  /** The attribute port replying `reply` after `delay`, as one scripted double. */
+  const attributesReplying = (reply: ReturnType<typeof PortReply.after<number>>) =>
+    scriptedPort(attributeResolverPort, () => reply, "delayed").layer;
+
+  /** Runs one evaluation of `tier >= 3` to completion, whatever it ends with, and snapshots the collector. */
+  const finish = (attributes: Layer.Layer<AttributeResolver>) =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      yield* Effect.exit(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(Layer.mergeAll(services({ attributes }), collector.layer)),
+        ),
+      );
+      return yield* collector.snapshot;
+    });
+
+  /** The kind a failed outcome names, or the tag of one that did not fail. */
+  const kindOf = (outcome: { readonly _tag: string; readonly kind?: string } | undefined): string | undefined =>
+    outcome === undefined ? undefined : outcome._tag === "Failed" ? outcome.kind : outcome._tag;
+
+  it.effect("a port that answers is Answered, and so is the evaluation", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(resolverOf({ tier: 5 }));
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Answered");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Answered");
+    }));
+
+  it.effect("a port that fails is Failed with the kind Error", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(scriptedPort(attributeResolverPort, () => PortReply.fail("down")).layer);
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Error");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Error");
+    }));
+
+  it.effect("a port that dies reaches its span as the evaluator's typed failure, the kind Error", () =>
+    Effect.gen(function* () {
+      const log = yield* finish(scriptedPort(attributeResolverPort, () => PortReply.die("boom")).layer);
+
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Error");
+    }));
+
+  /** One span the collector keeps, ended by `body`, with the log it leaves. */
+  const spanEndingWith = (body: Effect.Effect<unknown, unknown>) =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      yield* Effect.exit(body.pipe(Effect.withSpan("qadi.attribute"), Effect.provide(collector.layer)));
+      return yield* collector.snapshot;
+    });
+
+  it.effect("a defect that escapes the span is Failed with the kind Defect", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(Effect.die("boom"));
+
+      assert.strictEqual(kindOf(log.calls[0]?.outcome), "Defect");
+    }));
+
+  it.effect("a cause holding both a failure and a defect reads as the defect, the more severe", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(
+        Effect.failCause(Cause.combine(Cause.fail("down"), Cause.die("boom"))),
+      );
+
+      assert.strictEqual(kindOf(log.calls[0]?.outcome), "Defect");
+    }));
+
+  it.effect("an outcome carries a tag and a kind and no text from the failure", () =>
+    Effect.gen(function* () {
+      const log = yield* spanEndingWith(Effect.die("planted-defect-text"));
+
+      assert.deepStrictEqual(Object.keys(log.calls[0]?.outcome ?? {}).sort(), ["_tag", "kind"]);
+      assert.notInclude(JSON.stringify(log), "planted-defect-text");
+    }));
+
+  it.effect("a call still in flight has neither a duration nor an outcome, and nor does its evaluation", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(20), PortReply.answer(5))),
+              }),
+              collector.layer,
+            ),
+          ),
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+
+      const midway = yield* collector.snapshot;
+      const call = only(midway.calls, "AttributeResolver");
+      assert.isUndefined(call.durationMillis);
+      assert.isUndefined(call.outcome);
+      assert.isUndefined(midway.evaluations?.[0]?.durationMillis);
+      assert.isUndefined(midway.evaluations?.[0]?.outcome);
+
+      yield* TestClock.adjust("20 millis");
+      yield* Fiber.join(fiber);
+      const done = yield* collector.snapshot;
+      assert.strictEqual(only(done.calls, "AttributeResolver").durationMillis, 20);
+      assert.strictEqual(kindOf(only(done.calls, "AttributeResolver").outcome), "Answered");
+      assert.strictEqual(done.evaluations?.[0]?.durationMillis, 20);
+    }));
+
+  it.effect("an evaluation interrupted while its call is in flight ends Failed with the kind Interrupted", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(20), PortReply.answer(5))),
+              }),
+              collector.layer,
+            ),
+          ),
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+      yield* Fiber.interrupt(fiber);
+
+      const log = yield* collector.snapshot;
+      assert.strictEqual(kindOf(only(log.calls, "AttributeResolver").outcome), "Interrupted");
+      assert.strictEqual(kindOf(log.evaluations?.[0]?.outcome), "Interrupted");
+    }));
+
+  it.effect("a call that fails after a delay reads its exact offset, duration and failure", () =>
+    Effect.gen(function* () {
+      const collector = collectPortCalls();
+      const fiber = yield* Effect.forkChild(
+        evaluate(hasAttribute("tier", gte(3))).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              services({
+                attributes: attributesReplying(PortReply.after(Duration.millis(5), PortReply.fail("down"))),
+              }),
+              collector.layer,
+            ),
+          ),
+          Effect.exit,
+        ),
+      );
+      yield* Effect.forEach(Array.from({ length: 20 }), () => Effect.yieldNow);
+      yield* TestClock.adjust("5 millis");
+      yield* Fiber.join(fiber);
+
+      const log = yield* collector.snapshot;
+      const call = only(log.calls, "AttributeResolver");
+      assert.deepStrictEqual([call.at, call.durationMillis, kindOf(call.outcome)], [0, 5, "Error"]);
+    }));
+
+  it.effect("the evaluation rows are bounded at the log's capacity, oldest shed first", () =>
+    Effect.gen(function* () {
+      const records: Array<DecisionRecord> = [];
+      const collector = collectPortCalls();
+      for (let i = 0; i <= DEFAULT_LOG_CAPACITY; i += 1) {
+        yield* evaluateUnder(hasRole("editor"), collector, records);
+      }
+      const log = yield* collector.snapshot;
+
+      assert.strictEqual(log.evaluations?.length, DEFAULT_LOG_CAPACITY);
+      assert.isFalse(log.evaluations?.some((row) => row.spanId === recordAt(records, 0).spanId));
+      assert.isTrue(
+        log.evaluations?.some((row) => row.spanId === recordAt(records, DEFAULT_LOG_CAPACITY).spanId),
+      );
+      assert.deepStrictEqual(
+        callsOf(recordAt(records, 0), log),
+        RecordCalls.NotRetained({ reason: "NotCollected" }),
       );
     }));
 });

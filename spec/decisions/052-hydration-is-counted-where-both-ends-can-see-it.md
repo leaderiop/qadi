@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-052                                   |
-> | Revision       | 1.6                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-10-08                                     |
-> | Status         | Accepted; amended 2026-11-10 (one hydration event, projected once); amended 2026-11-10 (generalised by ADR-QD-123); amended 2026-11-22 (each end's onDropped default read from its signal's row, ADR-QD-184); amended 2026-11-27 (ADR-QD-206: the outcome vocabulary is three closed unions, each with its own emitter) |
+> | Status         | Accepted; amended 2026-11-10 (one hydration event, projected once); amended 2026-11-10 (generalised by ADR-QD-123); amended 2026-11-22 (each end's onDropped default read from its signal's row, ADR-QD-184); amended 2026-11-27 (ADR-QD-206: the outcome vocabulary is three closed unions, each with its own emitter); amended 2026-12-05 (ADR-QD-240: a second writer of the default registry) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.6 (2026-11-27): a dated note: the outcome vocabulary is the sum of three closed unions, projected by emitDehydrate, emitHydrate and emitRecheck, and the engine joins the react Stryker run (ADR-QD-206, CCR-QD-485)<br>1.5 (2026-11-22): Amendment: each end's onDropped default is read from its signal's row (ADR-QD-184, CCR-QD-463)<br>1.4 (2026-11-10): generalised by ADR-QD-123 — the rule written here for the hydration metrics is the rule for every `qadi_*` metric (ARCH-61, CCR-QD-401)<br>1.3 (2026-11-10): amended — every hydration outcome is one HydrationEvent projected once by HydrationEvent.ts; a refusal is counted at least once; UnencodablePolicy; the Context.empty() confinement file is HydrationEvent.ts (HydrationCounts.ts deleted) (ARCH-60, INV-QD-045, INV-QD-251, CCR-QD-398)<br>1.2 (2026-10-08): amended: at effect 4.0.0 a metric looks its registry up on every update; writer and reader agree because both name the default registry, not because a metric remembers one (ARCH-45 I8, CCR-QD-269)<br>1.1 (2026-10-04): The drop-reason set changes — `UnregisteredAtoms` removed, `UnsupportedPayloadVersion` and `MalformedPayload` added; the five metrics, their ids and descriptions are unchanged (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-24): Initial release (CCR-QD-072) |
+> | Change History | 1.7 (2026-12-05): Amendment note: Effect UI registers its gates and writes its hydration counters to the default registry, with two payload drop rows (ADR-QD-240, CCR-QD-536)<br>1.6 (2026-11-27): a dated note: the outcome vocabulary is the sum of three closed unions, projected by emitDehydrate, emitHydrate and emitRecheck, and the engine joins the react Stryker run (ADR-QD-206, CCR-QD-485)<br>1.5 (2026-11-22): Amendment: each end's onDropped default is read from its signal's row (ADR-QD-184, CCR-QD-463)<br>1.4 (2026-11-10): generalised by ADR-QD-123 — the rule written here for the hydration metrics is the rule for every `qadi_*` metric (ARCH-61, CCR-QD-401)<br>1.3 (2026-11-10): amended — every hydration outcome is one HydrationEvent projected once by HydrationEvent.ts; a refusal is counted at least once; UnencodablePolicy; the Context.empty() confinement file is HydrationEvent.ts (HydrationCounts.ts deleted) (ARCH-60, INV-QD-045, INV-QD-251, CCR-QD-398)<br>1.2 (2026-10-08): amended: at effect 4.0.0 a metric looks its registry up on every update; writer and reader agree because both name the default registry, not because a metric remembers one (ARCH-45 I8, CCR-QD-269)<br>1.1 (2026-10-04): The drop-reason set changes — `UnregisteredAtoms` removed, `UnsupportedPayloadVersion` and `MalformedPayload` added; the five metrics, their ids and descriptions are unchanged (ADR-QD-078, CCR-QD-156)<br>1.0 (2026-08-24): Initial release (CCR-QD-072) |
 
 ---
 
@@ -225,3 +225,9 @@ failure for a diagnostic feature.
 **Counting entries rather than announcing exits.** A count says three entries
 were lost; it does not say a policy shape stopped decoding. Both, or the feature
 answers the easier question.
+
+> **Note (2026-12-05, ADR-QD-240, CCR-QD-536).** The default registry has a second writer. `@qadi/effect-ui`'s `HydrationCounts.ts` writes
+> the five hydration counters there as `@qadi/react`'s `HydrationEvent.ts` does, with an off-fiber write under `Context.empty()`, so a host
+> `MetricRegistry` on the fiber cannot detach the dock's reader and "both ends name the default registry" holds for both bindings. The
+> two on-fiber `Metric.update` calls in effect-ui's `DecisionLayer.ts` move into that module, and an allow-list rule, `effect-ui-hydration-counts`,
+> keeps it the only effect-ui module that names the counters ([ADR-QD-240](./240-effect-ui-registers-its-gates-and-counts-its-hydration-where-the-dock-reads-it.md)).

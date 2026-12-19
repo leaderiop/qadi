@@ -1,0 +1,37 @@
+diff --git a/packages/devtools/test/model/Gates.join.characterisation.test.ts b/packages/devtools/test/model/Gates.join.characterisation.test.ts
+index 533a33c1..ef01b2fc 100644
+--- a/packages/devtools/test/model/Gates.join.characterisation.test.ts
++++ b/packages/devtools/test/model/Gates.join.characterisation.test.ts
+@@ -17 +17,2 @@ import { assert, describe, it } from "@effect/vitest";
+-import { hasPermission, hasRole, permission } from "@qadi/core";
++import { GatePolicy, hasPermission, hasRole, permission } from "@qadi/core";
++import type { GateInstance, GateRegistry, Policy } from "@qadi/core";
+@@ -23,2 +23,0 @@ import type {
+-  GateInstanceLike,
+-  GateRegistryLike,
+@@ -34 +33 @@ const deletePolicy = hasPermission(permission("doc", "delete"));
+-const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike => ({
++const guard = (id: string, policy: Policy): GateInstance => ({
+@@ -35,0 +35 @@ const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike
++  binding: "react",
+@@ -37 +37 @@ const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike
+-  policy,
++  policy: GatePolicy.Body({ policy }),
+@@ -38,0 +39,2 @@ const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike
++  resource: undefined,
++  element: undefined,
+@@ -42 +44 @@ const guard = (id: string, policy: GateInstanceLike["policy"]): GateInstanceLike
+-const listed: ReadonlyArray<GateInstanceLike> = [
++const listed: ReadonlyArray<GateInstance> = [
+@@ -47 +49 @@ const listed: ReadonlyArray<GateInstanceLike> = [
+-const emptyRegistry: ReadonlyArray<GateInstanceLike> = [];
++const emptyRegistry: ReadonlyArray<GateInstance> = [];
+@@ -58 +60 @@ interface Cell {
+-  readonly registryInstances: ReadonlyArray<GateInstanceLike> | undefined;
++  readonly registryInstances: ReadonlyArray<GateInstance> | undefined;
+@@ -68 +70 @@ const registries: ReadonlyArray<{
+-  readonly instances: ReadonlyArray<GateInstanceLike> | undefined;
++  readonly instances: ReadonlyArray<GateInstance> | undefined;
+@@ -110 +112 @@ const cells: ReadonlyArray<Cell> = registries.flatMap((r) =>
+-const registryOf = (cell: Cell): GateRegistryLike | undefined =>
++const registryOf = (cell: Cell): GateRegistry | undefined =>

@@ -34,7 +34,7 @@ import type {
   SeededDecision,
   StandingEvaluationServices,
 } from "@qadi/core";
-import { CurrentSubject, evaluate, isAllowed, permits } from "@qadi/core";
+import { CurrentSubject, GatePolicy, evaluate, gateKeyOf, isAllowed, permits } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -111,6 +111,17 @@ interface SeedState {
 
 /** The reactivity key every decision atom is registered under. */
 export const DECISIONS_KEY = "qadi/decisions";
+
+/**
+ * The reactivity key one question's decision atom is also registered under, or `undefined` for a question that has no gate key.
+ *
+ * Invalidating it re-asks that question alone, where {@link DECISIONS_KEY} re-asks every question of the atom set. It is built
+ * from `gateKeyOf` so a holder of a gate's key (the sandbox's holds) can name the question it means.
+ */
+export const questionReactivityKey = (policy: Policy, resource: Resource | undefined): string | undefined => {
+  const key = gateKeyOf(GatePolicy.Body({ policy }), resource);
+  return Option.isSome(key) ? `${DECISIONS_KEY}/${key.value}` : undefined;
+};
 
 /** A question's seed slot, and the atom a consumer reads the decision through. */
 export interface SeededQuestion {
@@ -210,7 +221,11 @@ export const makeSeededQuestion = (input: {
         ...(seeded === undefined ? {} : { evaluationId: seeded.evaluationId }),
       }).pipe(Effect.provideService(CurrentSubject, current));
     })
-    .pipe(runtime.factory.withReactivity([DECISIONS_KEY]));
+    .pipe(
+      runtime.factory.withReactivity(
+        ((own) => (own === undefined ? [DECISIONS_KEY] : [DECISIONS_KEY, own]))(questionReactivityKey(policy, resource)),
+      ),
+    );
 
   const seedState = new WeakMap<AtomRegistry.AtomRegistry, SeedState>();
   const seedStateFor = (registry: AtomRegistry.AtomRegistry): SeedState => {

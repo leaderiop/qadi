@@ -88,8 +88,254 @@ export const emptyTimeline = (options?: { readonly capacity?: number }): Timelin
   return { entries: [], capacity };
 };
 
+/**
+ * What a fold did to a timeline, as the pair index must follow it (DVMOD-02).
+ *
+ * `removed` and `replaced` name entries of the timeline that was folded into, and `added` the
+ * entries only the next one has, all by identity, so the index touches only the families they
+ * belong to. Read off the fold rather than diffed from two timelines: a slot evicted and then
+ * re-sent in one batch is a removal and an addition, and two timelines show it as a replacement.
+ */
+export interface TimelineChange {
+  readonly timeline: Timeline;
+  /** Entries the next timeline lacks: evicted, or an orphan that joined its decision. */
+  readonly removed: ReadonlyArray<TimelineEntry>;
+  /** Entries only the next timeline has, in timeline order. */
+  readonly added: ReadonlyArray<TimelineEntry>;
+  /** An entry and the one that took its place **in place**: an outcome merged into its decision. */
+  readonly replaced: ReadonlyArray<readonly [TimelineEntry, TimelineEntry]>;
+  /**
+   * How many of the batch's records the timeline does not hold (DVDATA-07): records of an entry the
+   * batch made and the bound evicted before the batch ended, whether it was pushed out by a newer
+   * record or sorted below a full ring's window. A retention eviction of an entry the timeline
+   * already held and a record that repeats a held slot are not counted.
+   */
+  readonly lost: number;
+  /**
+   * The batch's records that took a slot: every one but a repeat of a slot the timeline, or an earlier record of the
+   * batch, already held. One the bound evicted before the batch ended is still admitted, so a reader that counts what
+   * arrived (the coverage store) never counts a replayed backlog twice, and never misses what the ring dropped.
+   */
+  readonly admitted: ReadonlyArray<StoredRecord>;
+}
+
+const NO_ENTRIES: ReadonlyArray<TimelineEntry> = Object.freeze([]);
+const NO_RECORDS: ReadonlyArray<StoredRecord> = Object.freeze([]);
+const NO_REPLACED: ReadonlyArray<readonly [TimelineEntry, TimelineEntry]> = Object.freeze([]);
+
+const unchanged = (timeline: Timeline, lost: number, admitted: ReadonlyArray<StoredRecord>): TimelineChange => ({
+  timeline,
+  removed: NO_ENTRIES,
+  added: NO_ENTRIES,
+  replaced: NO_REPLACED,
+  lost,
+  admitted,
+});
+
+/** One evaluation's entries in one environment, each kind in timeline order. */
+interface Family {
+  readonly decisions: Array<TimelineDecision>;
+  readonly orphans: Array<TimelineOrphan>;
+}
+
+/**
+ * Folds a batch in, in one pass, and answers what changed.
+ *
+ * The result is what folding the records in arrival order, one at a time, answers: the same
+ * entries in the same order, the same slot kept and the same eviction, which the oracle
+ * property pins (ADR-QD-241). It is one pass because the batch is walked once against indexes
+ * of the evaluations it names, and the timeline is placed into, not searched, per record:
+ * each newcomer lands by a binary search on a working list and each eviction moves a cursor.
+ * The batch is not sorted ahead of its fold, deliberately: whether a record joins an orphan,
+ * merges into a decision or is a repeat depends on what an earlier record of the batch left
+ * and on what the bound already evicted, so a sorted batch would answer a different timeline.
+ * Nothing is published here, so a store that holds the result publishes once.
+ *
+ * Every rejection is silent by design: a duplicate is not an error, it is the ordinary
+ * consequence of a feed that replays and a client that reconnects. A batch that changes
+ * nothing returns the timeline it was given, so a store that compares by identity publishes
+ * nothing for it (ADR-QD-191).
+ */
+export const ingestMany = (self: Timeline, records: ReadonlyArray<StoredRecord>): TimelineChange => {
+  if (records.length === 0) return unchanged(self, 0, NO_RECORDS);
+
+  const families = new Map<string, Map<string, Family>>();
+  const touch = (environment: string, evaluationId: string): Family => {
+    let byId = families.get(environment);
+    if (byId === undefined) {
+      byId = new Map();
+      families.set(environment, byId);
+    }
+    let family = byId.get(evaluationId);
+    if (family === undefined) {
+      family = { decisions: [], orphans: [] };
+      byId.set(evaluationId, family);
+    }
+    return family;
+  };
+  // Only the evaluations the batch names are indexed, so a small batch costs one pass over the
+  // retained entries and builds nothing for the rest.
+  for (const { environment, record } of records) touch(environment, record.evaluationId);
+  for (const entry of self.entries) {
+    const family = families.get(entry.environment)?.get(entry.evaluationId);
+    if (family === undefined) continue;
+    if (entry._tag === "TimelineDecision") family.decisions.push(entry);
+    else family.orphans.push(entry);
+  }
+
+  const retained = new Set(self.entries);
+  const list: Array<TimelineEntry> = [...self.entries];
+  // Eviction moves this cursor instead of shifting the list.
+  let head = 0;
+  // An outcome merged into a decision the timeline held, by the entry that now stands for it.
+  const origins = new Map<TimelineEntry, TimelineEntry>();
+  // How many of the batch's records each entry the batch made stands for; an entry the timeline
+  // already held stands for none, so its eviction is the bound working and counts nothing.
+  const weights = new Map<TimelineEntry, number>();
+  let lost = 0;
+  const admitted: Array<StoredRecord> = [];
+
+  const isAfterAt = (index: number, entry: TimelineEntry): boolean => {
+    const held = list[index];
+    return held !== undefined && isAfter(held, entry);
+  };
+  /** The first index whose entry must come after `entry`: where a newcomer lands, after its equals. */
+  const firstAfter = (entry: TimelineEntry): number => {
+    let low = head;
+    let high = list.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (isAfterAt(middle, entry)) high = middle;
+      else low = middle + 1;
+    }
+    return low;
+  };
+  // The entry is among those that tie with it, which all precede the first one after it. `-1` when it is not
+  // in the live window: no input reaches that today, because `forget` takes an evicted entry out of its family
+  // before a lookup can name it, but a `-1` handed to `splice` would remove the last entry silently.
+  const positionOf = (entry: TimelineEntry): number => {
+    let at = firstAfter(entry) - 1;
+    while (at >= head && list[at] !== entry) at -= 1;
+    return at < head ? -1 : at;
+  };
+  const place = (entry: TimelineEntry): void => {
+    list.splice(firstAfter(entry), 0, entry);
+  };
+  const insertInFamily = <E extends TimelineEntry>(held: Array<E>, entry: E): void => {
+    const at = held.findIndex((existing) => isAfter(existing, entry));
+    held.splice(at === -1 ? held.length : at, 0, entry);
+  };
+  const forget = (entry: TimelineEntry): void => {
+    const family = families.get(entry.environment)?.get(entry.evaluationId);
+    if (family === undefined) return;
+    const held: Array<TimelineEntry> = entry._tag === "TimelineDecision" ? family.decisions : family.orphans;
+    const at = held.indexOf(entry);
+    if (at !== -1) held.splice(at, 1);
+  };
+  /** Drops the oldest, as a decision log evicts. */
+  const bound = (): void => {
+    let oldest = list[head];
+    while (oldest !== undefined && list.length - head > self.capacity) {
+      head += 1;
+      lost += weights.get(oldest) ?? 0;
+      forget(oldest);
+      oldest = list[head];
+    }
+  };
+
+  for (const stored of records) {
+    const { environment, record } = stored;
+    const family = touch(environment, record.evaluationId);
+    if (record._tag === "Decision") {
+      // Identity is (environment, id, at). Not the id alone: a server decision and its client
+      // re-check deliberately *share* one, which is the whole pairing story, and collapsing
+      // them here would erase it. Not the whole record either: a structural comparison would
+      // cost a deep walk of a policy tree to answer a question these three fields already do.
+      if (family.decisions.some((held) => held.at === record.at)) continue;
+      admitted.push(stored);
+      // An outcome that arrived before its decision is waiting for exactly this.
+      const orphan = family.orphans[0];
+      if (orphan !== undefined) {
+        const at = positionOf(orphan);
+        if (at !== -1) list.splice(at, 1);
+        family.orphans.shift();
+      }
+      const entry = new TimelineDecision({
+        evaluationId: record.evaluationId,
+        environment,
+        at: record.at,
+        decision: record,
+        obligations: orphan?.obligations,
+      });
+      place(entry);
+      weights.set(entry, 1 + (orphan === undefined ? 0 : (weights.get(orphan) ?? 0)));
+      insertInFamily(family.decisions, entry);
+      bound();
+      continue;
+    }
+    // The latest decision this process made for that evaluation. Latest rather than first
+    // because a re-used id means the outcome belongs to the most recent question, and
+    // `evaluate` emits at most one outcome per evaluation.
+    const target = family.decisions[family.decisions.length - 1];
+    if (target === undefined) {
+      // No decision shares this evaluation, so anything matching the slot is already an orphan.
+      if (family.orphans.some((held) => held.at === record.at)) continue;
+      admitted.push(stored);
+      const entry = new TimelineOrphan({
+        evaluationId: record.evaluationId,
+        environment,
+        at: record.at,
+        obligations: record,
+      });
+      place(entry);
+      weights.set(entry, 1);
+      insertInFamily(family.orphans, entry);
+      bound();
+      continue;
+    }
+    // Same outcome delivered twice by a replaying feed.
+    if (target.obligations?.at === record.at) continue;
+    // In place: the outcome does not move the row it belongs to.
+    const at = positionOf(target);
+    if (at === -1) continue;
+    admitted.push(stored);
+    const merged = new TimelineDecision({ ...target, obligations: record });
+    list.splice(at, 1, merged);
+    weights.set(merged, 1 + (weights.get(target) ?? 0));
+    family.decisions[family.decisions.length - 1] = merged;
+    const origin = retained.has(target) ? target : origins.get(target);
+    if (origin !== undefined) origins.set(merged, origin);
+  }
+
+  const entries = head === 0 ? list : list.slice(head);
+  // A batch can lose records and still leave the entries as they were: all sorted below a full ring's window.
+  if (sameElements(entries, self.entries)) return unchanged(self, lost, admitted);
+
+  const kept = new Set(entries);
+  const replaced: Array<readonly [TimelineEntry, TimelineEntry]> = [];
+  for (const [merged, origin] of origins) if (kept.has(merged)) replaced.push([origin, merged]);
+  const replacedOld = new Set(replaced.map(([old]) => old));
+  const replacedNew = new Set(replaced.map(([, next]) => next));
+  return {
+    timeline: { ...self, entries },
+    removed: self.entries.filter((entry) => !kept.has(entry) && !replacedOld.has(entry)),
+    added: entries.filter((entry) => !retained.has(entry) && !replacedNew.has(entry)),
+    replaced,
+    lost,
+    admitted,
+  };
+};
+
+/** Folds every record in, as {@link ingestMany} does; the timeline alone, for a caller that holds no index. */
 export const ingestAll = (self: Timeline, records: ReadonlyArray<StoredRecord>): Timeline =>
-  records.reduce(ingest, self);
+  ingestMany(self, records).timeline;
+
+/**
+ * Each entry's key, built once: an entry is immutable, and the grid, the selection and the Changes tab read the key of
+ * every held entry on every update, which built a string per entry per frame (128-25's profile). Weak, so it lives as
+ * long as the entry does.
+ */
+const entryKeys = new WeakMap<TimelineEntry, string>();
 
 /**
  * A stable identity for one row.
@@ -100,91 +346,16 @@ export const ingestAll = (self: Timeline, records: ReadonlyArray<StoredRecord>):
  * a row surviving a re-fold stays selected and one dropped by capacity can be
  * told apart from one that was never there.
  */
-export const entryKey = (entry: TimelineEntry): string =>
-  `${entry._tag}|${entry.environment}|${entry.evaluationId}|${entry.at}`;
-
-/**
- * Folds one record in, and returns the timeline that results.
- *
- * Every rejection is silent by design: a duplicate is not an error, it is the
- * ordinary consequence of a feed that replays and a client that reconnects.
- */
-export const ingest = (self: Timeline, stored: StoredRecord): Timeline =>
-  stored.record._tag === "Decision"
-    ? ingestDecision(self, stored.environment, stored.record)
-    : ingestObligations(self, stored.environment, stored.record);
-
-const ingestDecision = (self: Timeline, environment: string, record: DecisionRecord): Timeline => {
-  // Identity is (environment, id, at). Not the id alone: a server decision and
-  // its client re-check deliberately *share* one, which is the whole pairing
-  // story, and collapsing them here would erase it. Not the whole record
-  // either: a structural comparison would cost a deep walk of a policy tree on
-  // every frame to answer a question these three fields already answer.
-  if (self.entries.some((e) => e._tag === "TimelineDecision" && sameSlot(e, environment, record))) return self;
-
-  // An outcome that arrived before its decision is waiting for exactly this.
-  const orphan = self.entries.find(
-    (e): e is TimelineOrphan => e._tag === "TimelineOrphan" && sameEvaluation(e, environment, record),
-  );
-
-  const entry = new TimelineDecision({
-    evaluationId: record.evaluationId,
-    environment,
-    at: record.at,
-    decision: record,
-    obligations: orphan?.obligations,
-  });
-
-  // Unconditional: when there is no orphan nothing equals `undefined`, so the
-  // filter keeps everything. A guard for that case was dead code — the mutation
-  // gate removed it and every test still passed.
-  const kept = self.entries.filter((e) => e !== orphan);
-  return bound(self, insert(kept, entry));
+export const entryKey = (entry: TimelineEntry): string => {
+  const known = entryKeys.get(entry);
+  if (known !== undefined) return known;
+  const key = `${entry._tag}|${entry.environment}|${entry.evaluationId}|${entry.at}`;
+  entryKeys.set(entry, key);
+  return key;
 };
 
-const ingestObligations = (self: Timeline, environment: string, record: ObligationRecord): Timeline => {
-  // The latest decision this process made for that evaluation. Latest rather
-  // than first because a re-used id means the outcome belongs to the most
-  // recent question, and `evaluate` emits at most one outcome per evaluation.
-  const target = last(
-    self.entries.filter(
-      (e): e is TimelineDecision => e._tag === "TimelineDecision" && sameEvaluation(e, environment, record),
-    ),
-  );
-
-  if (target === undefined) {
-    // No `_tag` check: `target` being undefined means no decision entry shares
-    // this evaluation, so anything matching the slot is already an orphan.
-    if (self.entries.some((e) => sameSlot(e, environment, record))) return self;
-    const entry = new TimelineOrphan({
-      evaluationId: record.evaluationId,
-      environment,
-      at: record.at,
-      obligations: record,
-    });
-    return bound(self, insert(self.entries, entry));
-  }
-
-  // Same outcome delivered twice by a replaying feed.
-  if (target.obligations?.at === record.at) return self;
-
-  const merged = new TimelineDecision({ ...target, obligations: record });
-  return { ...self, entries: self.entries.map((e) => (e === target ? merged : e)) };
-};
-
-const sameSlot = (
-  entry: TimelineEntry,
-  environment: string,
-  record: { evaluationId: string; at: number },
-): boolean => sameEvaluation(entry, environment, record) && entry.at === record.at;
-
-const sameEvaluation = (
-  entry: TimelineEntry,
-  environment: string,
-  record: { evaluationId: string },
-): boolean => entry.evaluationId === record.evaluationId && entry.environment === environment;
-
-const last = <A>(items: ReadonlyArray<A>): A | undefined => items[items.length - 1];
+/** Folds one record in, and returns the timeline that results: a batch of one. */
+export const ingest = (self: Timeline, stored: StoredRecord): Timeline => ingestAll(self, [stored]);
 
 const recordOf = (entry: TimelineEntry): SinkRecord =>
   entry._tag === "TimelineDecision" ? entry.decision : entry.obligations;
@@ -196,58 +367,13 @@ const recordOf = (entry: TimelineEntry): SinkRecord =>
  * The comparator is shared — it is the one order a stored record is read in
  * (INV-QD-039), so a merged backlog and this timeline cannot disagree — and this
  * file asks only the greater-than question. A three-way answer was never read
- * here: `insert` asks "does this existing entry belong after the newcomer", and
- * a comparator's `-1` and `0` are the same answer to that. Two unknown (`NaN`)
+ * here: a newcomer lands before the first existing entry that must come *after* it,
+ * and a comparator's `-1` and `0` are the same answer to that. Two unknown (`NaN`)
  * times are equal, so neither is after the other and the newcomer lands after
  * its equals, in arrival order.
  *
- * Hoisted to module scope: `insert` runs once per ingested record.
+ * Hoisted to module scope: it runs once per comparison of every ingested record. Exported
+ * from this module only, not from a barrel, so the pair index places an entry in its family
+ * by the rule the timeline placed it in the whole (DVMOD-01).
  */
-const isAfter = Order.isGreaterThan(Order.mapInput(sinkRecordOrder, recordOf));
-
-/**
- * Places one entry in an already-ordered list.
- *
- * An insertion rather than an append-and-re-sort, and the reason is that the
- * re-sort version had a tie-break nothing could observe. Entries carried a
- * sequence number so that equal `at` values fell back to arrival order — but
- * `Array.prototype.sort` is stable and the appended entry is always the newest,
- * so stability already produced exactly that order. Four separate mutants of
- * the comparator survived the whole suite because they were equivalent, which
- * is mutation testing's way of saying the code was dead. It is gone, and this
- * says so rather than a future reader re-deriving it.
- *
- * The list is sorted and the entry belongs somewhere in it, so a scan for the
- * first entry that must come *after* it is the whole algorithm — and being a
- * scan rather than a sort, every branch of it is reachable from a test.
- */
-const insert = (
-  entries: ReadonlyArray<TimelineEntry>,
-  entry: TimelineEntry,
-): ReadonlyArray<TimelineEntry> => {
-  const at = entries.findIndex((existing) => isAfter(existing, entry));
-  // Ties place the newcomer last among its equals, which is what a log reads
-  // like: things that happened at the same instant appear in the order they
-  // reached the reader.
-  return at === -1
-    ? [...entries, entry]
-    : [...entries.slice(0, at), entry, ...entries.slice(at)];
-};
-
-/**
- * Drops the oldest, as a decision log evicts.
- *
- * A record the timeline keeps nowhere returns the timeline it was given, so a store
- * that compares by identity publishes nothing for it (ADR-QD-191); a timeline that
- * holds entries over its bound is still emptied, as a new value.
- *
- * Unconditional: `slice` from a clamped offset is the whole rule, and the
- * under-capacity guard it replaces had no observable else — slicing from zero
- * returns the same entries, so the mutation gate could not tell the two apart.
- * The clamp is not optional, though: a negative offset would slice from the
- * *end* and silently keep the wrong rows.
- */
-const bound = (self: Timeline, entries: ReadonlyArray<TimelineEntry>): Timeline => {
-  const kept = entries.slice(Math.max(0, entries.length - self.capacity));
-  return sameElements(kept, self.entries) ? self : { ...self, entries: kept };
-};
+export const isAfter = Order.isGreaterThan(Order.mapInput(sinkRecordOrder, recordOf));

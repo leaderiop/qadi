@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-173                                   |
-> | Revision       | 1.5                                            |
+> | Revision       | 1.7                                            |
 > | Effective Date | 2026-11-19                                     |
-> | Status         | Accepted — amends ADR-QD-047, ADR-QD-099, ADR-QD-169; applies ADR-QD-137; amended 2026-11-20 (ADR-QD-177: every listener is called); amended 2026-11-21 (the port cards stay package-private); amended 2026-11-24 (the feeds take their inputs only through configure, ADR-QD-192); amended 2026-11-30 (ADR-QD-212: each placeholder is built by one idle store and is the built feed's own value by reference) |
+> | Status         | Accepted — amends ADR-QD-047, ADR-QD-099, ADR-QD-169; applies ADR-QD-137; amended 2026-11-20 (ADR-QD-177: every listener is called); amended 2026-11-21 (the port cards stay package-private); amended 2026-11-24 (the feeds take their inputs only through configure, ADR-QD-192); amended 2026-11-30 (ADR-QD-212: each placeholder is built by one idle store and is the built feed's own value by reference); amended 2026-12-05 (ADR-QD-241: the headless interface is the feeds and the model); amended 2026-12-05 (ADR-QD-242: the headless interface is the model, and the island is one shell over it) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.5 (2026-11-30): note: each placeholder is built by one idle store and is the built feed's own value by reference (ADR-QD-212, CCR-QD-491)<br>1.4 (2026-11-25): amendment: the diagnostics engine takes a sink, and its options are declared in Diagnostics.ts (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-21): amendment: the port cards stay package-private, and a headless consumer reads the diagnostics feed's reading (ARCH-115, CCR-QD-459)<br>1.1 (2026-11-20): amendment — every listener is called (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.0 (2026-11-19): Initial release (ARCH-107, CCR-QD-451) |
+> | Change History | 1.7 (2026-12-05): Note: amended by ADR-QD-242 (CCR-QD-544)<br>1.6 (2026-12-05): Amendment note: the headless interface is the feeds and the model, `makeDockModel` public with its options (ADR-QD-241, CCR-QD-536)<br>1.5 (2026-11-30): note: each placeholder is built by one idle store and is the built feed's own value by reference (ADR-QD-212, CCR-QD-491)<br>1.4 (2026-11-25): amendment: the diagnostics engine takes a sink, and its options are declared in Diagnostics.ts (ARCH-130, ADR-QD-196, CCR-QD-475)<br>1.3 (2026-11-24): amended by ADR-QD-192 (CCR-QD-471)<br>1.2 (2026-11-21): amendment: the port cards stay package-private, and a headless consumer reads the diagnostics feed's reading (ARCH-115, CCR-QD-459)<br>1.1 (2026-11-20): amendment — every listener is called (ARCH-111, ADR-QD-177, CCR-QD-455)<br>1.0 (2026-11-19): Initial release (ARCH-107, CCR-QD-451) |
 
 ---
 
@@ -150,3 +150,7 @@ barrels, and so do the sink and `foldReading`. Everything else in the decision s
 > accepts `undefined` for each of its fields, and decision 8's `configure(undefined)` on a feed that is already off still
 > publishes nothing. A shell that subscribes before its first `configure` hears that configure's publishes, so it
 > configures first. Context and Alternatives considered keep their history.
+
+> **Note (2026-12-05, ADR-QD-241, CCR-QD-536).** The headless interface is the feeds and the dock model. `makeDockModel(options?)` is public, with `DockModelOptions = { nextFrame?: Effect.Effect<void> }`, and a host builds it in a `Scope`, drives it with `configure` and reads its stores with no rendering. `makeTimelineFeed` takes the same option, absent meaning one `acceptMany` per stream chunk. Every type a `DockModel` member names is public. The text above is history and stays as written. See [ADR-QD-241](./241-the-dock-model-is-public-incremental-batched-through-an-injected-frame-bounded-and-counts-its-drops-by-stage.md).
+
+> **Note (2026-12-05, ADR-QD-242, CCR-QD-544).** The headless interface is the model (`makeDockModel`) and its feeds, and the island, `mountDevtools` in `@qadi/devtools-ui`, is one shell over it: it reads the model's public names only, so every name a shell reads from the model is in the devtools root's named list. The text above is history and stays as written. See [ADR-QD-242](./242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md).

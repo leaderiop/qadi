@@ -4,18 +4,16 @@
  * The lifecycle wiring `useGate` delegates to, tested against a bare registry:
  * the narrower surface the old module-scope design could not offer.
  */
-import { renderHook } from "@testing-library/react";
+import { GatePolicy, gateWriterFor, makeGateRegistry } from "@qadi/core";
+import type { GateState, GateWriter } from "@qadi/core";
+import { render, renderHook } from "@testing-library/react";
 import { createRef, StrictMode } from "react";
 import { describe, expect, it } from "vitest";
-import { gateWriterFor, makeGateRegistry } from "../src/GateWriter.ts";
+import { Can } from "../src/components.tsx";
 import { useGateRegistrations } from "../src/useGate.ts";
-import type {
-  GateIdentity,
-  GateRenderState,
-  GateWanted,
-  GateWriter,
-} from "../src/GateWriter.ts";
+import type { GateIdentity, GateWanted } from "../src/GateWriter.ts";
 import { newCanRead, notificationsOf } from "./support/gates.ts";
+import { atoms, canRead, providerTree } from "./support/trees.tsx";
 
 // One marker ref per hook instance, as `useGate` has: a fresh ref per render
 // would be a changed identity.
@@ -40,11 +38,11 @@ const setup = () => {
 interface Props {
   readonly writer: GateWriter | undefined;
   readonly identity: GateIdentity;
-  readonly state: GateRenderState;
+  readonly state: GateState;
 }
 
 const wantedOf = (p: Props): ReadonlyMap<string, GateWanted> =>
-  new Map([["g1", { identity: p.identity, state: p.state }]]);
+  new Map([["g1", { identity: p.identity, state: p.state, decisionId: undefined }]]);
 
 const run = (props: Props, wrapper?: typeof StrictMode) =>
   renderHook((p: Props) => useGateRegistrations(p.writer, wantedOf(p)), {
@@ -153,5 +151,15 @@ describe("useGateRegistrations (one identity)", () => {
     const { registry } = setup();
     run({ writer: undefined, identity: identityFor({}), state: "Allowed" });
     expect(registry.instances()).toEqual([]);
+  });
+});
+
+describe("a react guard under an atom set that builds its registry with core's makeGateRegistry", () => {
+  it("DVMOD-05 a mounted <Can> is core's GateInstance: binding react, a GatePolicy.Body of its policy", () => {
+    const set = atoms();
+    render(providerTree(set, <Can policy={canRead}>allowed</Can>, { instrument: true }));
+    expect(set.gates.instances().map((one) => [one.binding, one.kind, one.policy])).toEqual([
+      ["react", "Can", GatePolicy.Body({ policy: canRead })],
+    ]);
   });
 });

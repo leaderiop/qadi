@@ -47,7 +47,7 @@ import type { PortServices } from "./Ports.ts";
 import { annotateAsked, annotateSpan, logAnnotations } from "./PortSpanEncode.ts";
 import { questionOf } from "./Question.ts";
 import type { EvaluateOptions, Question, QuestionOptions } from "./Question.ts";
-import { decisionRecordFor, sinkEmitter } from "./SinkEmit.ts";
+import { currentSpanIds, decisionRecordFor, sinkEmitter } from "./SinkEmit.ts";
 import type { Stamp } from "./SinkEmit.ts";
 import { walk } from "./Walk.ts";
 
@@ -95,7 +95,8 @@ export const decideQuestion = Effect.fn(evaluateSpan.name)(function* (
   // The one emitter (`SinkEmit.ts`): optional, a no-op when absent, and unable to
   // fail or die into the decision (INV-QD-035).
   const emit = yield* sinkEmitter;
-  const stamp: Stamp = { evaluationId, at: startedAt };
+  // The evaluate span's own ids, read here because this body runs inside it.
+  const stamp: Stamp = { evaluationId, at: startedAt, ...(yield* currentSpanIds) };
 
   // The question was built once by the caller: the cache key, the walk's input
   // and the record's request half all read it. The cache is handed the question

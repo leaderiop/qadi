@@ -16,12 +16,21 @@
 import { expect, test } from "tstyche";
 import type { obligationRecordFields, decisionRecordFields } from "../src/SinkRecordFields.ts";
 import type { CacheOutcome } from "../src/EvaluationMetrics.ts";
-import type { EvaluationOutcome, ObligationOutcome } from "../src/DecisionRecord.ts";
+import type { DecisionRecordOutcome, EvaluationOutcome, ObligationOutcome } from "../src/DecisionRecord.ts";
 import type { DecisionRecord, ObligationRecord } from "../src/DecisionRecord.ts";
 import type { ResourceId, SubjectId } from "../src/Identity.ts";
 import type { Policy } from "../src/Policy.ts";
 import type { Resource } from "../src/Resource.ts";
 import type { SinkRecordJson } from "../src/SinkCodec.ts";
+
+/** A record's `erased` key, written out by hand: counts by class, and nothing else (ADR-QD-235). */
+interface ErasedInput {
+  readonly resourceFields?: number;
+  readonly resourceId?: number;
+  readonly text?: number;
+  readonly paths?: ReadonlyArray<string>;
+  readonly total?: true;
+}
 
 /** What `new DecisionRecord(...)` accepts, written out by hand. */
 interface DecisionRecordInput {
@@ -32,7 +41,11 @@ interface DecisionRecordInput {
   readonly resource?: Resource | undefined;
   readonly action?: string | undefined;
   readonly cache?: CacheOutcome | undefined;
-  readonly outcome: EvaluationOutcome;
+  readonly traceId?: string;
+  readonly spanId?: string;
+  readonly policyRef?: string;
+  readonly erased?: ErasedInput;
+  readonly outcome: DecisionRecordOutcome;
 }
 
 /** What `new ObligationRecord(...)` accepts, written out by hand. */
@@ -44,6 +57,9 @@ interface ObligationRecordInput {
   readonly subjectId?: SubjectId | undefined;
   readonly action?: string | undefined;
   readonly resourceId?: ResourceId | undefined;
+  readonly traceId?: string;
+  readonly spanId?: string;
+  readonly erased?: ErasedInput;
 }
 
 type DecisionInput = ConstructorParameters<typeof DecisionRecord>[0];
@@ -60,7 +76,11 @@ test("DecisionRecord's constructor takes exactly the documented input", () => {
   expect<DecisionInput["resource"]>().type.toBe<Resource | undefined>();
   expect<DecisionInput["action"]>().type.toBe<string | undefined>();
   expect<DecisionInput["cache"]>().type.toBe<CacheOutcome | undefined>();
-  expect<DecisionInput["outcome"]>().type.toBe<EvaluationOutcome>();
+  expect<DecisionInput["traceId"]>().type.toBe<string | undefined>();
+  expect<DecisionInput["spanId"]>().type.toBe<string | undefined>();
+  expect<DecisionInput["policyRef"]>().type.toBe<string | undefined>();
+  expect<DecisionInput["erased"]>().type.toBe<ErasedInput | undefined>();
+  expect<DecisionInput["outcome"]>().type.toBe<DecisionRecordOutcome>();
 });
 
 test("DecisionRecord's optional keys are optional, and the required ones are not", () => {
@@ -85,6 +105,9 @@ test("ObligationRecord's constructor takes exactly the documented input", () => 
   expect<ObligationInput["subjectId"]>().type.toBe<SubjectId | undefined>();
   expect<ObligationInput["action"]>().type.toBe<string | undefined>();
   expect<ObligationInput["resourceId"]>().type.toBe<ResourceId | undefined>();
+  expect<ObligationInput["traceId"]>().type.toBe<string | undefined>();
+  expect<ObligationInput["spanId"]>().type.toBe<string | undefined>();
+  expect<ObligationInput["erased"]>().type.toBe<ErasedInput | undefined>();
 });
 
 test("ObligationRecord's identity keys are optional, and the required ones are not", () => {
@@ -114,9 +137,22 @@ test("SinkRecordJson has exactly the two tags", () => {
 
 test("the Decision member of SinkRecordJson has exactly the documented keys", () => {
   expect<keyof DecisionJson>().type.toBe<
-    "_tag" | "version" | "evaluationId" | "at" | "subjectId" | "policy" | "resource" | "action" | "cache" | "outcome"
+    | "_tag"
+    | "version"
+    | "evaluationId"
+    | "at"
+    | "subjectId"
+    | "policy"
+    | "resource"
+    | "action"
+    | "cache"
+    | "traceId"
+    | "spanId"
+    | "policyRef"
+    | "erased"
+    | "outcome"
   >();
-  expect<DecisionJson["version"]>().type.toBe<2 | 3>();
+  expect<DecisionJson["version"]>().type.toBe<1>();
   expect<DecisionJson["subjectId"]>().type.toBe<string>();
   expect<DecisionJson["cache"]>().type.toBe<"hit" | "coalesced" | "miss" | undefined>();
 });
@@ -132,8 +168,11 @@ test("the Obligations member of SinkRecordJson has exactly the documented keys",
     | "subjectId"
     | "action"
     | "resourceId"
+    | "traceId"
+    | "spanId"
+    | "erased"
   >();
-  expect<ObligationsJson["version"]>().type.toBe<2 | 3>();
+  expect<ObligationsJson["version"]>().type.toBe<1>();
   expect<ObligationsJson["outcome"]>().type.toBe<ObligationOutcome>();
   expect<ObligationsJson["subjectId"]>().type.toBe<string | undefined>();
   expect<ObligationsJson["resourceId"]>().type.toBe<string | undefined>();

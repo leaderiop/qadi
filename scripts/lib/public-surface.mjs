@@ -14,6 +14,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { binNamesOf, isBinOnly } from "./bin-only.mjs";
 
 /**
  * Declaration forms this parser understands.
@@ -91,8 +92,8 @@ export const workspacePackages = (root) =>
     .map((dir) => {
       const manifest = join(root, "packages", dir, "package.json");
       if (!existsSync(manifest)) return undefined;
-      const { name, private: isPrivate } = JSON.parse(readFileSync(manifest, "utf8"));
-      return { dir, name, isPrivate: isPrivate === true };
+      const parsed = JSON.parse(readFileSync(manifest, "utf8"));
+      return { dir, name: parsed.name, isPrivate: parsed.private === true, binOnly: isBinOnly(parsed), bins: binNamesOf(parsed) };
     })
     .filter((p) => p !== undefined);
 
@@ -188,7 +189,9 @@ const exportsOf = (root, file, onUnsupported) => {
  * eleven exports invisible to this checker); ADR-QD-099 removed the wildcards,
  * so there is nothing left to expand.
  */
-const entryPointsOf = (root, { dir }) => {
+const entryPointsOf = (root, { dir, binOnly }) => {
+  // A bin-only package publishes a command tree, which check-api-surface's COMMANDS check reads instead (D-07).
+  if (binOnly) return [];
   const packageDir = join(root, "packages", dir);
   const src = join(packageDir, "src");
   const { exports: map } = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8"));

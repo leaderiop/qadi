@@ -1,0 +1,19 @@
+{
+  "criteria": [
+    {
+      "id": "B1",
+      "requirement": "DVMOD-01",
+      "kind": "ratio",
+      "numerator": "one decision into a full store :: pair index, N = 5000",
+      "denominator": "one decision into a full store :: pair index, N = 500",
+      "atMost": 1.5
+    },
+    {
+      "id": "B2",
+      "requirement": "DVMOD-02",
+      "kind": "under",
+      "workload": "a 5,000-record backlog :: acceptMany into an empty store",
+      "milliseconds": 100
+    }
+  ]
+}

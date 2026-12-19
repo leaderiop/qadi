@@ -24,7 +24,7 @@ import { collectingLogger } from "@qadi/testing";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
-import { SubjectExtractionFailed, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
+import { DevtoolsPermissionShared, SubjectExtractionFailed, devtoolsPath, devtoolsRoutes, subjectExtractorBearer } from "../src/index.ts";
 import type { DevtoolsRoute, DevtoolsRoutesOptions } from "../src/index.ts";
 import { stack } from "./fixtures/stack.ts";
 
@@ -32,8 +32,48 @@ const readPermission = permission("devtools", "read");
 const readPolicy = hasPermission(readPermission);
 const alice = makeSubject({ id: "alice", permissions: [permissionKey(readPermission)] });
 const bob = makeSubject({ id: "bob" });
+const remediesPermission = permission("devtools", "remedies");
+/** Holds both permissions, which the remedies route's default policy requires. */
+const carol = makeSubject({
+  id: "carol",
+  permissions: [permissionKey(readPermission), permissionKey(remediesPermission)],
+});
+/** Holds the remedies permission alone: a viewer who may not read the decisions. */
+const dave = makeSubject({ id: "dave", permissions: [permissionKey(remediesPermission)] });
+const whoCanPermission = permission("devtools", "who-can");
+/** Holds both permissions, which the who-can route's default policy requires. */
+const erin = makeSubject({
+  id: "erin",
+  permissions: [permissionKey(readPermission), permissionKey(whoCanPermission)],
+});
+/** Holds the who-can permission alone: a viewer who may not read the decisions. */
+const frank = makeSubject({ id: "frank", permissions: [permissionKey(whoCanPermission)] });
+const whyNotPermission = permission("devtools", "why-not");
+/** Holds both permissions, which the why-not route's default policy requires. */
+const grace = makeSubject({
+  id: "grace",
+  permissions: [permissionKey(readPermission), permissionKey(whyNotPermission)],
+});
+/** Holds the why-not permission alone: a viewer who may not read the decisions. */
+const heidi = makeSubject({ id: "heidi", permissions: [permissionKey(whyNotPermission)] });
 const lookupSubject = (token: string): Effect.Effect<AuthSubject> =>
-  Effect.succeed(token === "alice-token" ? alice : bob);
+  Effect.succeed(
+    token === "alice-token"
+      ? alice
+      : token === "carol-token"
+        ? carol
+        : token === "dave-token"
+          ? dave
+          : token === "erin-token"
+            ? erin
+            : token === "frank-token"
+              ? frank
+              : token === "grace-token"
+                ? grace
+                : token === "heidi-token"
+                  ? heidi
+                  : bob,
+  );
 
 const PREFIX = "/x/devtools";
 const ROUTES: ReadonlyArray<DevtoolsRoute> = ["decisions", "backlog", "permissions"];
@@ -204,5 +244,93 @@ describe("devtoolsRoutes", () => {
         () => devtoolsRoutes(readPermission, readPolicy, log, { reauth: { interval: 0 } }),
         "decisionStreamRoute: reauth.interval must be a positive duration, got 0ms.",
       );
+    }));
+
+  it.effect("remedies given: /__remedies is served behind the read and remedies permissions together, 204 to a holder of both only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, remedies: { permission: remediesPermission } });
+      const path = devtoolsPath("remedies", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "carol-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "dave-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
+    }));
+
+  it.effect("remedies given with its own policy: the policy decides, not the permission's default", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({
+        remedies: { permission: remediesPermission, policy: readPolicy },
+      });
+      assert.strictEqual((yield* get(handler, "/__remedies", "alice-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__remedies", "dave-token")).status, 403);
+    }));
+
+  it.effect("remedies absent: /__remedies is 404", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX });
+      assert.strictEqual((yield* get(handler, devtoolsPath("remedies", PREFIX), "carol-token")).status, 404);
+    }));
+
+  it.effect("a grant given the read permission is refused at the call with a typed error naming it", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const refusal = (options: DevtoolsRoutesOptions) => {
+        try {
+          devtoolsRoutes(readPermission, readPolicy, log, options);
+        } catch (error) {
+          return error;
+        }
+        return undefined;
+      };
+      const whoCan = refusal({ whoCan: { permission: readPermission } });
+      assert.instanceOf(whoCan, DevtoolsPermissionShared);
+      assert.deepStrictEqual(
+        whoCan instanceof DevtoolsPermissionShared ? [whoCan._tag, whoCan.grant] : [],
+        ["DevtoolsPermissionShared", "whoCan"],
+      );
+      assert.match(whoCan instanceof Error ? whoCan.message : "", /whoCan\.permission must differ/);
+      const remedies = refusal({ remedies: { permission: readPermission } });
+      assert.instanceOf(remedies, DevtoolsPermissionShared);
+      assert.strictEqual(remedies instanceof DevtoolsPermissionShared ? remedies.grant : undefined, "remedies");
+      const whyNot = refusal({ whyNot: { permission: readPermission } });
+      assert.instanceOf(whyNot, DevtoolsPermissionShared);
+      assert.strictEqual(whyNot instanceof DevtoolsPermissionShared ? whyNot.grant : undefined, "whyNot");
+      assert.match(whyNot instanceof Error ? whyNot.message : "", /whyNot\.permission must differ/);
+      // The grants' own permissions are not shared.
+      assert.isUndefined(refusal({ whoCan: { permission: whoCanPermission }, remedies: { permission: remediesPermission } }));
+    }),
+  );
+
+  it.effect("whoCan given: /__who-can is served behind the read and who-can permissions together, 204 to a holder of both only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, whoCan: { permission: whoCanPermission } });
+      const path = devtoolsPath("whoCan", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "erin-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "frank-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
+    }));
+
+  it.effect("whoCan given with its own policy: the policy decides, not the permission's default", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ whoCan: { permission: whoCanPermission, policy: readPolicy } });
+      assert.strictEqual((yield* get(handler, "/__who-can", "alice-token")).status, 204);
+      assert.strictEqual((yield* get(handler, "/__who-can", "frank-token")).status, 403);
+    }));
+
+  it.effect("whyNot given: /__why-not is served behind the read and why-not permissions together, 204 to a holder of both only", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, whyNot: { permission: whyNotPermission } });
+      const path = devtoolsPath("whyNot", PREFIX);
+      assert.strictEqual((yield* get(handler, path, "grace-token")).status, 204);
+      assert.strictEqual((yield* get(handler, path, "alice-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path, "heidi-token")).status, 403);
+      assert.strictEqual((yield* get(handler, path)).status, 403);
+    }));
+
+  it.effect("whoCan absent: /__who-can is 404 even when remedies is given", () =>
+    Effect.gen(function* () {
+      const { handler } = yield* surface({ prefix: PREFIX, remedies: { permission: remediesPermission } });
+      assert.strictEqual((yield* get(handler, devtoolsPath("whoCan", PREFIX), "erin-token")).status, 404);
     }));
 });

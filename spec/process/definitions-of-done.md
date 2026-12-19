@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-PROC-02                                   |
-> | Revision       | 1.36                                           |
+> | Revision       | 1.39                                           |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Process Specification                          |
-> | Change History | 1.36 (2026-12-07): Rows 26, 30 and 31 and their paragraphs: the website e2e runs the Firefox and WebKit projects over the cross-engine set beside the Chromium projects, and `check-website-build.mjs` refuses any build warning outside an exact allow-list (`[build-warning]`); `check-website-links.mjs` resolves a `#search` fragment only on a page with the search control and checks every icon and share-card path, size and type (`[head-asset]`); `check-website-claims.mjs` gains `[arabic-wordmark]`, `[site-header]` and `[og-meta]`; no step is added or renumbered (CCR-QD-556)<br>1.35 (2026-12-06): Row 25 and its paragraph: the homepage's panel and Promise samples compile against the packed packages and equal what the page renders; row 26 and its paragraph: the landing's page-length ceilings and its vitest and Playwright specs; row 30 and its paragraph: a `#preset=<id>` fragment on `/playground/` resolves only for a preset id; row 31 and its paragraph: the [landing-budget], [index-count], [compare-table] and [part11-table] families and the extended [api-name] and [presets], and row 26's `compliance` spec; the [part11-table] paragraph states that a supports sentence leads with its allowed verb and that the page's row ids equal the data's (CCR-QD-550)<br>1.34 (2026-12-05): Row 26 and its paragraph: the website step also runs the website's vitest suite and a Playwright e2e against astro preview; row 31 and its paragraph: the [presets], [playground-budget] and [effect-isolation] families (CCR-QD-543)<br>1.33 (2026-12-05): Row 31 and its paragraph: the docs banner and the unreleased-package notice are required by presence on every docs page; step 25's paragraph: the sandbox is wiped only through a guard with a planted self-check (CCR-QD-542)<br>1.32 (2026-12-05): Row 25 and its paragraph: website examples compile against the ten packages packed from the commit (scripts/lib/pack-sandbox.mjs), never packages/*/src, with a planted src-only import that must fail; row 31 and its paragraph: the docs banner's version and pending-change count join the fact families (CCR-QD-542)<br>1.31 (2026-12-05): Rows 30 and 31: check-website-links.mjs and check-website-claims.mjs, appended after row 29 so no step renumbers; row 25 and its paragraph no longer check landing API names, which moved to row 31 (CCR-QD-540)<br>1.30 (2026-12-05): Row 25 and its paragraph: check-website-doc-examples.mjs also reads the website's facts, compares the landing samples with their compiled mirror and checks landing API names (CCR-QD-535)<br>1.29 (2026-12-05): Row 27 and step 27's paragraph: check-publish-status.mjs reads four Markdown documents; the homepage renders its version from scripts/lib/website-facts.mjs (CCR-QD-534)<br>1.28 (2026-12-04): Step 16's paragraph: Playwright runs through scripts/e2e.mjs on a Node that meets @effect/platform-node's engines.node (CCR-QD-518)<br>1.27 (2026-12-04): Step 16's paragraph: the e2e build writes dist-e2e/, never dist/ (CCR-QD-516)<br>1.26 (2026-12-04): Step 16's paragraph: Playwright runs the e2e build, and the bundle test pins the production bundle (CCR-QD-515)<br>1.25 (2026-12-04): Step 16: pnpm --filter @qadi/example-effect-ui check, the Effect UI example, inserted after step 15; the mutation, website, publish-status and self-test steps renumber 17-29 (CCR-QD-514)<br>1.24 (2026-12-03): Step 23: stryker run stryker.effect-ui.mjs (@qadi/effect-ui's readers, page-state parse and request batcher), inserted inside mutation; the website, publish-status and self-test steps renumber 24-28 (ADR-QD-230, CCR-QD-511)<br>1.23 (2026-12-03): Row 22 and the step-22 paragraph name SubjectPending.ts; the decision read moved to @qadi/core and step 16 mutates it (ADR-QD-228, CCR-QD-509)<br>1.22 (2026-11-27): Row 22 and the step-22 paragraph name the seven files stryker.react.mjs mutates, the hydration engine among them (CCR-QD-485)<br>1.21 (2026-11-26): Step 27: the public-surface tool's self-test (node scripts/surface-diff.mjs --self-test), appended after step 26 so no step renumbers (CCR-QD-483)<br>1.20 (2026-11-21): Step 26: the A/B bench analyzer's self-test (node scripts/bench/analyze.mjs --self-test), appended after step 25 so no step renumbers (CCR-QD-460)<br>1.19 (2026-11-20): the package-install paragraph: its consumer probes every packed make*Feed and a DecisionCacheShape host cache (ARCH-110, CCR-QD-454)<br>1.18 (2026-11-20): Review WR-01 (iteration 2): step 6's paragraph names the three characterisation blocks and the pass that skips each.<br>1.17 (2026-11-20): row 6 paragraph: the in-file directive block runs in both tstyche passes (review WR-01)<br>1.16 (2026-11-20): row 6 is scripts/run-tstyche.mjs, tstyche under each floatingEffect setting (ADR-QD-175, CCR-QD-453)<br>1.15 (2026-10-07): CI runs mutation on release PRs only — a pull request that is not a release PR runs `pnpm check:pr` (`pnpm check` without its `pnpm mutation` step, derived from it by `scripts/run-check.mjs`); no step is added, removed or renumbered (CCR-QD-202)<br>1.14 (2026-10-07): Step 22 — `stryker.react.mjs` also mutates `QuestionBook.ts`, the question book an atom set's identity, liveness and eviction live in; the break threshold stays 80 (ADR-QD-103, CCR-QD-201). No step is added or renumbered<br>1.13 (2026-10-06): Steps 16–22 stay sequential, now as a recorded decision (ADR-QD-098, CCR-QD-184): the seven configurations take Stryker's default of a worker per core instead of a pinned 4, and `check-dod-table.mjs` checks that every `stryker*.mjs` is a step and breaks at its row's percentage. No step changes or renumbers<br>1.12 (2026-10-05): Step 22 — mutation testing for `@qadi/react`'s decision read, `stryker run stryker.react.mjs`, scoped to `DecisionOutcome.ts` alone (ADR-QD-093, CCR-QD-175); inserted inside `mutation`, so the website and publish-status steps renumber 22–24 → 23–25<br>1.11 (2026-09-19): Step 6's tstyche note re-verified and dated — `tstyche --list` now names a `"rc"` resolution for TypeScript 7 (`7.0.1-rc`) where ADR-QD-037 (1.1) recorded none, but that build is the `typescript-go`/`tsgo` native-compiler preview and `tstyche --target rc` fails outright (`ERR_MODULE_NOT_FOUND`) against it, so the `6.0.3` pin's justification is re-affirmed rather than silently stale (ADR-QD-037 revision 1.3, .issues/medium/sebastian-mckenzie-SM-01.md, .issues/medium/nathan-shively-sanders-NS-02.md)<br>1.10 (2026-09-08): The `pnpm format:check` note below (no merge-gate table change) corrected from a stale, undated "127 of 145 files" — itself already drifted from AGENTS.md §17's own then-current count — to a dated snapshot, matching §17's own CCR-QD-121 correction, so the two stop drifting independently of each other again<br>1.9 (2026-09-06): Two new steps — mutation testing for `@qadi/http` (ADR-QD-036, CCR-QD-108), inserted as step 21 because `mutation` runs ahead of the website steps in `pnpm check`'s chain, renumbering the former steps 21/22 to 22/23; and a publish-status documentation gate (CCR-QD-109), appended as step 24, closing the drift an adoption audit found in README.md/CONTRIBUTING.md/spec/roadmap.md/apps/website/PRODUCT.md after the `0.4.0` version bump<br>1.8 (2026-09-06): Three stale step-number references corrected — two prose mentions of "step 16" for the devtools mutation gate (it shifted to step 17 when CCR-QD-076 inserted step 15), and "Step 15 is new in CCR-QD-026" for the core mutation gate (also shifted, to step 16); the table itself was never wrong, only cross-references to it that a nearly-any-paragraph token match couldn't catch (CCR-QD-096)<br>1.7 (2026-09-04): Step 8's acceptance suite moved from the `@cucumber/cucumber` CLI to `@effect-cucumber/vitest`; the command text is unchanged (`pnpm --filter @qadi/features test`), only what it runs — and step 2 (`tsc -p tsconfig.test.json`) now also typechecks the 24 new `features/features/**/*.steps.test.ts` runner files, previously unchecked by any `tsc` invocation<br>1.6 (2026-08-30): Step 22 becomes runtime-scoped — it runs on every `check.yml` leg whose Node satisfies astro's `engines.node`, read from its manifest rather than restated (ADR-QD-059, CCR-QD-092)<br>1.5 (2026-08-28): Step 22 — `apps/website` itself must type-check and build; step 21 alone only checked its embedded doc snippets (found in review, CCR-QD-091)<br>1.4 (2026-08-27): Step 21 — doc-snippet type-checking for `apps/website` (wayfinder #25, CCR-QD-090)<br>1.3 (2026-08-25): Step 20 — mutation testing for `@qadi/audit` (ADR-QD-056, CCR-QD-086)<br>1.2 (2026-08-25): Steps 18 and 19 — mutation testing for `@qadi/predicate-sql` and `@qadi/predicate-prisma` (ADR-QD-054, CCR-QD-080)<br>1.1 (2026-08-25): The document control caught up with five CCRs that had edited this table without touching it — CCR-QD-026 (step 13), CCR-QD-034 (step 11), CCR-QD-038 (step 12), CCR-QD-039 (the `SWITCH_BUDGET` note) and CCR-QD-048 (steps 5–6). Step 14 tabled, having run untabled since CCR-QD-067; steps 15 and 16 added (CCR-QD-075)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |
+> | Change History | 1.39 (2026-12-19): Merge of main (milestone v1.16) into the website branch: the table is main's 34 steps with the website's four additions, the website build (30), `check-website-doc-examples.mjs` (29), `check-website-links.mjs` (35) and `check-website-claims.mjs` (36), at their merged numbers; the website's rows and paragraphs are renumbered to match; entries labelled `-website` are the website branch's own history under its own revision numbers<br>1.38 (2026-12-16): Rows 16 and 17 and their step paragraphs: the Effect UI newsroom's cross-host pass, keyboard journeys and CLI-served page, and the plain page's keyboard journeys on a 5,000-record backlog with axe in every root; the bench paragraph says pnpm bench also runs the plain page's browser harness and stays out of pnpm check; no step is added or renumbered (DVVER-01, DVVER-03, DVVER-05, CCR-QD-625)<br>1.37 (2026-12-14): Row 34 and the step-34 paragraph: the criteria reader's --measures form and its self-test cases (a pass, an atMost and an equals miss, a bound met exactly, a missing measure, an unknown measure in a run or a criterion, a scope in two runs, a record that never changes the exit); no step is added or renumbered (DVVER-03, ADR-QD-251, CCR-QD-607)<br>1.36 (2026-12-14): Row 17 and the step-17 paragraph: the plain page builds a production and a development bundle, proves each by its sentinel (check-bundle-sentinel.mjs and its --development mode), and runs its claims in both builds; no step is added or renumbered (DVVER-01, ADR-QD-251, CCR-QD-582)<br>1.35 (2026-12-11): Step 27: stryker run stryker.cli.mjs, @qadi/cli's exit-code table, credential list and --header flag at the per-file floor, inserted inside mutation; the per-file floor check, website, publish-status and self-test steps renumber 28-34 (DVCLI-01, DVCLI-04, CCR-QD-574)<br>1.34 (2026-12-10): Step 27: node scripts/check-mutation-files.mjs, the one per-file mutation floor check, replaces four inline calls in mutation; the website, publish-status and self-test steps renumber 28-33 (DVEXR-01 to DVEXR-04, ADR-QD-248, CCR-QD-570)<br>1.33 (2026-12-06): Row 26 and the step-26 paragraph name the preferences and toggle-key modules without 'as they land': every mutate pattern matches a file, and check-dod-table.mjs now fails when one stops (review IN-99, CCR-QD-549)<br>1.32 (2026-12-06): Stale step numbers in the prose corrected to the current table (steps 18-26 are the nine Stryker suites, 19 the devtools run, 22 audit, 23 http, 24 react, 25 effect-ui, 26 devtools-ui, 29 publish-status), each now naming its command; a paragraph for step 17, the plain-page example (CCR-QD-549)<br>1.31 (2026-12-06): Step 17: pnpm --filter @qadi/example-plain-page check, which QD-122 plan 28 added to the example script without a row; every later step number moves by one (CCR-QD-547)<br>1.30 (2026-12-05): Step 25: stryker run stryker.devtools-ui.mjs (@qadi/devtools-ui's mount and deciding modules), inserted inside mutation; the website, publish-status and self-test steps renumber 26-31 (ADR-QD-242, CCR-QD-548)<br>1.29 (2026-12-05): Step 30: the single-arm bench criteria reader's self-test runs in pnpm check (CCR-QD-537)<br>1.28 (2026-12-04): Step 16's paragraph: Playwright runs through scripts/e2e.mjs on a Node that meets @effect/platform-node's engines.node (CCR-QD-518)<br>1.27 (2026-12-04): Step 16's paragraph: the e2e build writes dist-e2e/, never dist/ (CCR-QD-516)<br>1.26 (2026-12-04): Step 16's paragraph: Playwright runs the e2e build, and the bundle test pins the production bundle (CCR-QD-515)<br>1.25 (2026-12-04): Step 16: pnpm --filter @qadi/example-effect-ui check, the Effect UI example, inserted after step 15; the mutation, website, publish-status and self-test steps renumber 17-29 (CCR-QD-514)<br>1.24 (2026-12-03): Step 23: stryker run stryker.effect-ui.mjs (@qadi/effect-ui's readers, page-state parse and request batcher), inserted inside mutation; the website, publish-status and self-test steps renumber 24-28 (ADR-QD-230, CCR-QD-511)<br>1.23 (2026-12-03): Row 22 and the step-22 paragraph name SubjectPending.ts; the decision read moved to @qadi/core and step 16 mutates it (ADR-QD-228, CCR-QD-509)<br>1.22 (2026-11-27): Row 22 and the step-22 paragraph name the seven files stryker.react.mjs mutates, the hydration engine among them (CCR-QD-485)<br>1.21 (2026-11-26): Step 27: the public-surface tool's self-test (node scripts/surface-diff.mjs --self-test), appended after step 26 so no step renumbers (CCR-QD-483)<br>1.20 (2026-11-21): Step 26: the A/B bench analyzer's self-test (node scripts/bench/analyze.mjs --self-test), appended after step 25 so no step renumbers (CCR-QD-460)<br>1.19 (2026-11-20): the package-install paragraph: its consumer probes every packed make*Feed and a DecisionCacheShape host cache (ARCH-110, CCR-QD-454)<br>1.18 (2026-11-20): Review WR-01 (iteration 2): step 6's paragraph names the three characterisation blocks and the pass that skips each.<br>1.17 (2026-11-20): row 6 paragraph: the in-file directive block runs in both tstyche passes (review WR-01)<br>1.16 (2026-11-20): row 6 is scripts/run-tstyche.mjs, tstyche under each floatingEffect setting (ADR-QD-175, CCR-QD-453)<br>1.15 (2026-10-07): CI runs mutation on release PRs only — a pull request that is not a release PR runs `pnpm check:pr` (`pnpm check` without its `pnpm mutation` step, derived from it by `scripts/run-check.mjs`); no step is added, removed or renumbered (CCR-QD-202)<br>1.14 (2026-10-07): Step 22 — `stryker.react.mjs` also mutates `QuestionBook.ts`, the question book an atom set's identity, liveness and eviction live in; the break threshold stays 80 (ADR-QD-103, CCR-QD-201). No step is added or renumbered<br>1.13 (2026-10-06): Steps 16–22 stay sequential, now as a recorded decision (ADR-QD-098, CCR-QD-184): the seven configurations take Stryker's default of a worker per core instead of a pinned 4, and `check-dod-table.mjs` checks that every `stryker*.mjs` is a step and breaks at its row's percentage. No step changes or renumbers<br>1.12 (2026-10-05): Step 22 — mutation testing for `@qadi/react`'s decision read, `stryker run stryker.react.mjs`, scoped to `DecisionOutcome.ts` alone (ADR-QD-093, CCR-QD-175); inserted inside `mutation`, so the website and publish-status steps renumber 22–24 → 23–25<br>1.11 (2026-09-19): Step 6's tstyche note re-verified and dated — `tstyche --list` now names a `"rc"` resolution for TypeScript 7 (`7.0.1-rc`) where ADR-QD-037 (1.1) recorded none, but that build is the `typescript-go`/`tsgo` native-compiler preview and `tstyche --target rc` fails outright (`ERR_MODULE_NOT_FOUND`) against it, so the `6.0.3` pin's justification is re-affirmed rather than silently stale (ADR-QD-037 revision 1.3, .issues/medium/sebastian-mckenzie-SM-01.md, .issues/medium/nathan-shively-sanders-NS-02.md)<br>1.10 (2026-09-08): The `pnpm format:check` note below (no merge-gate table change) corrected from a stale, undated "127 of 145 files" — itself already drifted from AGENTS.md §17's own then-current count — to a dated snapshot, matching §17's own CCR-QD-121 correction, so the two stop drifting independently of each other again<br>1.9 (2026-09-06): Two new steps — mutation testing for `@qadi/http` (ADR-QD-036, CCR-QD-108), inserted as step 21 because `mutation` runs ahead of the website steps in `pnpm check`'s chain, renumbering the former steps 21/22 to 22/23; and a publish-status documentation gate (CCR-QD-109), appended as step 24, closing the drift an adoption audit found in README.md/CONTRIBUTING.md/spec/roadmap.md/apps/website/PRODUCT.md after the `0.4.0` version bump<br>1.8 (2026-09-06): Three stale step-number references corrected — two prose mentions of "step 16" for the devtools mutation gate (it shifted to step 17 when CCR-QD-076 inserted step 15), and "Step 15 is new in CCR-QD-026" for the core mutation gate (also shifted, to step 16); the table itself was never wrong, only cross-references to it that a nearly-any-paragraph token match couldn't catch (CCR-QD-096)<br>1.7 (2026-09-04): Step 8's acceptance suite moved from the `@cucumber/cucumber` CLI to `@effect-cucumber/vitest`; the command text is unchanged (`pnpm --filter @qadi/features test`), only what it runs — and step 2 (`tsc -p tsconfig.test.json`) now also typechecks the 24 new `features/features/**/*.steps.test.ts` runner files, previously unchecked by any `tsc` invocation<br>1.6 (2026-08-30): Step 22 becomes runtime-scoped — it runs on every `check.yml` leg whose Node satisfies astro's `engines.node`, read from its manifest rather than restated (ADR-QD-059, CCR-QD-092)<br>1.5 (2026-08-28): Step 22 — `apps/website` itself must type-check and build; step 21 alone only checked its embedded doc snippets (found in review, CCR-QD-091)<br>1.4 (2026-08-27): Step 21 — doc-snippet type-checking for `apps/website` (wayfinder #25, CCR-QD-090)<br>1.3 (2026-08-25): Step 20 — mutation testing for `@qadi/audit` (ADR-QD-056, CCR-QD-086)<br>1.2 (2026-08-25): Steps 18 and 19 — mutation testing for `@qadi/predicate-sql` and `@qadi/predicate-prisma` (ADR-QD-054, CCR-QD-080)<br>1.1 (2026-08-25): The document control caught up with five CCRs that had edited this table without touching it — CCR-QD-026 (step 13), CCR-QD-034 (step 11), CCR-QD-038 (step 12), CCR-QD-039 (the `SWITCH_BUDGET` note) and CCR-QD-048 (steps 5–6). Step 14 tabled, having run untabled since CCR-QD-067; steps 15 and 16 added (CCR-QD-075)<br>1.0 (2026-07-25): Initial release (CCR-QD-001) |<br>1.36 (2026-12-07): Rows 26, 30 and 31 and their paragraphs: the website e2e runs the Firefox and WebKit projects over the cross-engine set beside the Chromium projects, and `check-website-build.mjs` refuses any build warning outside an exact allow-list (`[build-warning]`); `check-website-links.mjs` resolves a `#search` fragment only on a page with the search control and checks every icon and share-card path, size and type (`[head-asset]`); `check-website-claims.mjs` gains `[arabic-wordmark]`, `[site-header]` and `[og-meta]`; no step is added or renumbered (CCR-QD-556)<br>1.35-website (2026-12-06): Row 25 and its paragraph: the homepage's panel and Promise samples compile against the packed packages and equal what the page renders; row 26 and its paragraph: the landing's page-length ceilings and its vitest and Playwright specs; row 30 and its paragraph: a `#preset=<id>` fragment on `/playground/` resolves only for a preset id; row 31 and its paragraph: the [landing-budget], [index-count], [compare-table] and [part11-table] families and the extended [api-name] and [presets], and row 26's `compliance` spec; the [part11-table] paragraph states that a supports sentence leads with its allowed verb and that the page's row ids equal the data's (CCR-QD-550)<br>1.34-website (2026-12-05): Row 26 and its paragraph: the website step also runs the website's vitest suite and a Playwright e2e against astro preview; row 31 and its paragraph: the [presets], [playground-budget] and [effect-isolation] families (CCR-QD-543)<br>1.33-website (2026-12-05): Row 31 and its paragraph: the docs banner and the unreleased-package notice are required by presence on every docs page; step 25's paragraph: the sandbox is wiped only through a guard with a planted self-check (CCR-QD-542)<br>1.32-website (2026-12-05): Row 25 and its paragraph: website examples compile against the ten packages packed from the commit (scripts/lib/pack-sandbox.mjs), never packages/*/src, with a planted src-only import that must fail; row 31 and its paragraph: the docs banner's version and pending-change count join the fact families (CCR-QD-542)<br>1.31-website (2026-12-05): Rows 30 and 31: check-website-links.mjs and check-website-claims.mjs, appended after row 29 so no step renumbers; row 25 and its paragraph no longer check landing API names, which moved to row 31 (CCR-QD-540)<br>1.30-website (2026-12-05): Row 25 and its paragraph: check-website-doc-examples.mjs also reads the website's facts, compares the landing samples with their compiled mirror and checks landing API names (CCR-QD-535)<br>1.29-website (2026-12-05): Row 27 and step 27's paragraph: check-publish-status.mjs reads four Markdown documents; the homepage renders its version from scripts/lib/website-facts.mjs (CCR-QD-534)<br>1.28-website (2026-12-04): Step 16's paragraph: Playwright runs through scripts/e2e.mjs on a Node that meets @effect/platform-node's engines.node (CCR-QD-518)<br>1.27-website (2026-12-04): Step 16's paragraph: the e2e build writes dist-e2e/, never dist/ (CCR-QD-516)<br>1.26-website (2026-12-04): Step 16's paragraph: Playwright runs the e2e build, and the bundle test pins the production bundle (CCR-QD-515)<br>1.25-website (2026-12-04): Step 16: pnpm --filter @qadi/example-effect-ui check, the Effect UI example, inserted after step 15; the mutation, website, publish-status and self-test steps renumber 17-29 (CCR-QD-514)<br>1.24-website (2026-12-03): Step 23: stryker run stryker.effect-ui.mjs (@qadi/effect-ui's readers, page-state parse and request batcher), inserted inside mutation; the website, publish-status and self-test steps renumber 24-28 (ADR-QD-230, CCR-QD-511)<br>1.23-website (2026-12-03): Row 22 and the step-22 paragraph name SubjectPending.ts; the decision read moved to @qadi/core and step 16 mutates it (ADR-QD-228, CCR-QD-509)<br>1.22-website (2026-11-27): Row 22 and the step-22 paragraph name the seven files stryker.react.mjs mutates, the hydration engine among them (CCR-QD-485)<br>1.21-website (2026-11-26): Step 27: the public-surface tool's self-test (node scripts/surface-diff.mjs --self-test), appended after step 26 so no step renumbers (CCR-QD-483)<br>1.20-website (2026-11-21): Step 26: the A/B bench analyzer's self-test (node scripts/bench/analyze.mjs --self-test), appended after step 25 so no step renumbers (CCR-QD-460)<br>1.19-website (2026-11-20): the package-install paragraph: its consumer probes every packed make*Feed and a DecisionCacheShape host cache (ARCH-110, CCR-QD-454)<br>1.18-website (2026-11-20): Review WR-01 (iteration 2): step 6's paragraph names the three characterisation blocks and the pass that skips each.<br>1.17-website (2026-11-20): row 6 paragraph: the in-file directive block runs in both tstyche passes (review WR-01)<br>1.16-website (2026-11-20): row 6 is scripts/run-tstyche.mjs, tstyche under each floatingEffect setting (ADR-QD-175, CCR-QD-453)<br>1.15-website (2026-10-07): CI runs mutation on release PRs only — a pull request that is not a release PR runs `pnpm check:pr` (`pnpm check` without its `pnpm mutation` step, derived from it by `scripts/run-check.mjs`); no step is added, removed or renumbered (CCR-QD-202)<br>1.14-website (2026-10-07): Step 22 — `stryker.react.mjs` also mutates `QuestionBook.ts`, the question book an atom set's identity, liveness and eviction live in; the break threshold stays 80 (ADR-QD-103, CCR-QD-201). No step is added or renumbered<br>1.13-website (2026-10-06): Steps 16–22 stay sequential, now as a recorded decision (ADR-QD-098, CCR-QD-184): the seven configurations take Stryker's default of a worker per core instead of a pinned 4, and `check-dod-table.mjs` checks that every `stryker*.mjs` is a step and breaks at its row's percentage. No step changes or renumbers<br>1.12-website (2026-10-05): Step 22 — mutation testing for `@qadi/react`'s decision read, `stryker run stryker.react.mjs`, scoped to `DecisionOutcome.ts` alone (ADR-QD-093, CCR-QD-175); inserted inside `mutation`, so the website and publish-status steps renumber 22–24 → 23–25<br>1.11-website (2026-09-19): Step 6's tstyche note re-verified and dated — `tstyche --list` now names a `"rc"` resolution for TypeScript 7 (`7.0.1-rc`) where ADR-QD-037 (1.1) recorded none, but that build is the `typescript-go`/`tsgo` native-compiler preview and `tstyche --target rc` fails outright (`ERR_MODULE_NOT_FOUND`) against it, so the `6.0.3` pin's justification is re-affirmed rather than silently stale (ADR-QD-037 revision 1.3, .issues/medium/sebastian-mckenzie-SM-01.md, .issues/medium/nathan-shively-sanders-NS-02.md)<br>1.10-website (2026-09-08): The `pnpm format:check` note below (no merge-gate table change) corrected from a stale, undated "127 of 145 files" — itself already drifted from AGENTS.md §17's own then-current count — to a dated snapshot, matching §17's own CCR-QD-121 correction, so the two stop drifting independently of each other again<br>1.9-website (2026-09-06): Two new steps — mutation testing for `@qadi/http` (ADR-QD-036, CCR-QD-108), inserted as step 21 because `mutation` runs ahead of the website steps in `pnpm check`'s chain, renumbering the former steps 21/22 to 22/23; and a publish-status documentation gate (CCR-QD-109), appended as step 24, closing the drift an adoption audit found in README.md/CONTRIBUTING.md/spec/roadmap.md/apps/website/PRODUCT.md after the `0.4.0` version bump<br>1.8-website (2026-09-06): Three stale step-number references corrected — two prose mentions of "step 16" for the devtools mutation gate (it shifted to step 17 when CCR-QD-076 inserted step 15), and "Step 15 is new in CCR-QD-026" for the core mutation gate (also shifted, to step 16); the table itself was never wrong, only cross-references to it that a nearly-any-paragraph token match couldn't catch (CCR-QD-096)<br>1.7-website (2026-09-04): Step 8's acceptance suite moved from the `@cucumber/cucumber` CLI to `@effect-cucumber/vitest`; the command text is unchanged (`pnpm --filter @qadi/features test`), only what it runs — and step 2 (`tsc -p tsconfig.test.json`) now also typechecks the 24 new `features/features/**/*.steps.test.ts` runner files, previously unchecked by any `tsc` invocation<br>1.6-website (2026-08-30): Step 22 becomes runtime-scoped — it runs on every `check.yml` leg whose Node satisfies astro's `engines.node`, read from its manifest rather than restated (ADR-QD-059, CCR-QD-092)<br>1.5-website (2026-08-28): Step 22 — `apps/website` itself must type-check and build; step 21 alone only checked its embedded doc snippets (found in review, CCR-QD-091)<br>1.4-website (2026-08-27): Step 21 — doc-snippet type-checking for `apps/website` (wayfinder #25, CCR-QD-090)<br>1.3-website (2026-08-25): Step 20 — mutation testing for `@qadi/audit` (ADR-QD-056, CCR-QD-086)<br>1.2-website (2026-08-25): Steps 18 and 19 — mutation testing for `@qadi/predicate-sql` and `@qadi/predicate-prisma` (ADR-QD-054, CCR-QD-080)<br>1.1-website (2026-08-25): The document control caught up with five CCRs that had edited this table without touching it — CCR-QD-026 (step 13), CCR-QD-034 (step 11), CCR-QD-038 (step 12), CCR-QD-039 (the `SWITCH_BUDGET` note) and CCR-QD-048 (steps 5–6). Step 14 tabled, having run untabled since CCR-QD-067; steps 15 and 16 added (CCR-QD-075)<br>1.0-website (2026-07-25): Initial release (CCR-QD-001) |
 
 _Previous: [Requirement Identifier Scheme](./requirement-id-scheme.md)_
 
@@ -37,24 +37,29 @@ _Previous: [Requirement Identifier Scheme](./requirement-id-scheme.md)_
 | 13 | `node scripts/check-api-surface.mjs` | `spec/overview.md` names every export of every public package |
 | 14 | `node scripts/check-package-install.mjs` | The packed packages install, resolve and authorize |
 | 15 | `pnpm --filter @qadi/example-nextjs check` | The Next.js example type-checks, builds, and its claims hold in a browser |
-| 16 | `pnpm --filter @qadi/example-effect-ui check` | The Effect UI example type-checks, builds, and its claims hold in a browser |
-| 17 | `stryker run` | Mutation score on `packages/core` is at or above 80% |
-| 18 | `stryker run stryker.devtools.mjs` | Mutation score on the `@qadi/devtools` **model** is at or above 80% |
-| 19 | `stryker run stryker.predicate-sql.mjs` | Mutation score on `packages/predicate-sql` is at or above 80% |
-| 20 | `stryker run stryker.predicate-prisma.mjs` | Mutation score on `packages/predicate-prisma` is at or above 80% |
-| 21 | `stryker run stryker.audit.mjs` | Mutation score on `packages/audit` is at or above 80% |
-| 22 | `stryker run stryker.http.mjs` | Mutation score on `packages/http` is at or above 80% |
-| 23 | `stryker run stryker.react.mjs` | Mutation score on `@qadi/react`'s subject-pending mark (`SubjectPending.ts`; the decision read, `DecisionOutcome.ts`, is `@qadi/core`'s and is scored by step 17), question book (`QuestionBook.ts`), hydration event projection (`HydrationEvent.ts`), hydration engine (`HydrationEngine.ts`), sweep scheduler (`SweepScheduler.ts`), registry lease (`RegistryLease.ts`) and registry owner (`RegistryOwner.ts`) is at or above 80% |
-| 24 | `stryker run stryker.effect-ui.mjs` | Mutation score on `@qadi/effect-ui`'s readers (`Reading.ts`), page-state parse (`PageState.ts`) and request batcher (`DecisionBatcher.ts`) is at or above 80% |
-| 25 | `node scripts/check-website-doc-examples.mjs` | Every runnable example in `apps/website`'s docs content compiles against the ten public packages packed from the commit (`scripts/lib/pack-sandbox.mjs`), never against `packages/*/src`, and a planted import of a name missing from a packed declaration fails; the homepage's samples (the hero and roles listings, the panel's `surface-policy`, `surface-route`, `surface-can` and `surface-sql` regions and the Promise sample, `promise`) compile against the packed packages and equal what the page renders, through their compiled mirror (`apps/website/src/data/landing-samples.md`), and the website's facts read from their sources (`scripts/lib/website-facts.mjs`), each check with a planted-input self-check |
-| 26 | `node scripts/check-website-build.mjs` | `apps/website` type-checks, runs its own vitest suite (the playground's, and the landing's: `landing-budget`, `surfaces`, `site-packages` and `curated`), builds, and runs its Playwright e2e against `astro preview` of the build (`astro check`, `vitest run`, `astro build`, then `apps/website/scripts/e2e.mjs`, with `@qadi/core`'s `lib/` built first), including the landing's two page-length ceilings and its `landing`, `landing-motion`, `landing-budget`, `index-pages`, `compare`, `compliance` and `site` specs, the Chromium projects in full and the Firefox and WebKit projects over the cross-engine set (`wordmark`, `header`, `rail`, `hero-code`, `landing-motion` and `landing-budget`), and refuses any build warning outside an exact allow-list with reasons, or an allowed line the build no longer prints (`[build-warning]`), on every matrix leg whose Node satisfies astro's own `engines.node`; below that floor the step states the skip and names the leg that does build |
-| 27 | `node scripts/check-publish-status.mjs` | Publish-status prose in `README.md`, `CONTRIBUTING.md`, `spec/roadmap.md` and `apps/website/PRODUCT.md` matches the changesets fixed group's version (every `packages/*/package.json`); the homepage renders its version from `scripts/lib/website-facts.mjs`, so it holds no literal for this step to check |
-| 28 | `node scripts/bench/analyze.mjs --self-test` | The A/B bench analyzer's self-test passes: its gate cases, its refusals, and its exit codes (0 a passing gate, 1 a failing one, 2 input it cannot analyze) run end to end |
-| 29 | `node scripts/surface-diff.mjs --self-test` | The public-surface tool's self-test passes: a class and a const-and-type pair exported type-only, a dropped name and an added name are each reported, an identical pair passes, and a missing built entry is refused |
-| 30 | `node scripts/check-website-links.mjs` | Every internal link and `#fragment` in the built site (`apps/website/dist`) resolves (a `#preset=<id>` fragment on `/playground/` only for a preset id, a `#search` fragment only on a page that holds the search control), every docs page is reachable from the sidebar, every icon, apple-touch icon, `og:image` and `twitter:image` path resolves in `dist/` with the share card 1200 by 630 and the apple-touch icon 180 by 180 read from the PNG header and the icon an SVG (`[head-asset]`), and the scan reads at least its floor of links, with a planted-input self-check |
-| 31 | `node scripts/check-website-claims.mjs` | Every package count, version, Node floor, merge-gate count and docs-banner pending-change count the built site states agrees with `scripts/lib/website-facts.mjs`, every `/docs/` page carries the banner exactly when changesets are pending, the "not on npm yet" notice stands on the pages of the unreleased packages and on no other page, every API name the landing shows, the panel's and the Promise sample's included (capitalised component names only), is a package-root export, and no page outside `/docs/` uses a banned claim word except in an allow-listed negated sentence, every playground preset returns its expected decision through the real engine in Node, presets 1 and 2 agree with the landing and the preset the panel shows exists and compiles, and the playground route's JS stays within 200,000 bytes gzip with the Effect runtime only in its worker graph, the landing's HTML, styles and scripts stay within its section, region, no-loop and no-collapse budget (`[landing-budget]`, whose page-length ceilings step 26's height spec measures), every "N features" and "N models" any page states is its array's length (`[index-count]`), `/compare/` holds a closed value, a source, a date and a note for every cell (`[compare-table]`), and the Compliance page's Part 11 table lists every control of the regulation with no empty cell, no forbidden verb, no check glyph and no verdict green, its three disclosures above it and every name that backs a cell exported (`[part11-table]`), the Arabic wordmark set only by its one component with its own face, weight and zero letter-spacing and its bare string on no other markup (`[arabic-wordmark]`), every built page holding the one header (the single link list in order, the brand to `/`, the active link, a search control and no `id="search"`) (`[site-header]`), and every page carrying its preview tags with absolute URLs, a card URL derived from the page title and a card title with no digit (`[og-meta]`), each check with a planted-input self-check |
+| 16 | `pnpm --filter @qadi/example-effect-ui check` | The Effect UI example type-checks, builds the e2e and the development bundles, and its claims hold in a browser in both: the cross-host pass (every tab of the dock once by keyboard through `devtoolsMount`, with axe at each), the keyboard journeys of the started sandbox, the time-travel pause and the caused-by join, and the production dock `qadi devtools` serves, with axe in every root the island draws, the sandbox banner's included |
+| 17 | `pnpm --filter @qadi/example-plain-page check` | The framework-free example page type-checks, builds a production and a development bundle, proves each by its sentinel, and its claims hold in a real browser in both builds: the dock mounts under a strict style policy and a hostile stylesheet, every tab is reached by keyboard alone on a 5,000-record backlog with focus visible and never lost, and axe finds no violation in any root and state the journeys reach |
+| 18 | `stryker run` | Mutation score on `packages/core` is at or above 80% |
+| 19 | `stryker run stryker.devtools.mjs` | Mutation score on the `@qadi/devtools` **model** is at or above 80% |
+| 20 | `stryker run stryker.predicate-sql.mjs` | Mutation score on `packages/predicate-sql` is at or above 80% |
+| 21 | `stryker run stryker.predicate-prisma.mjs` | Mutation score on `packages/predicate-prisma` is at or above 80% |
+| 22 | `stryker run stryker.audit.mjs` | Mutation score on `packages/audit` is at or above 80% |
+| 23 | `stryker run stryker.http.mjs` | Mutation score on `packages/http` is at or above 80% |
+| 24 | `stryker run stryker.react.mjs` | Mutation score on `@qadi/react`'s subject-pending mark (`SubjectPending.ts`; the decision read, `DecisionOutcome.ts`, is `@qadi/core`'s and is scored by step 18, `stryker.config.mjs`), question book (`QuestionBook.ts`), hydration event projection (`HydrationEvent.ts`), hydration engine (`HydrationEngine.ts`), sweep scheduler (`SweepScheduler.ts`), registry lease (`RegistryLease.ts`) and registry owner (`RegistryOwner.ts`) is at or above 80% |
+| 25 | `stryker run stryker.effect-ui.mjs` | Mutation score on `@qadi/effect-ui`'s readers (`Reading.ts`), page-state parse (`PageState.ts`) and request batcher (`DecisionBatcher.ts`) is at or above 80% |
+| 26 | `stryker run stryker.devtools-ui.mjs` | Mutation score on `@qadi/devtools-ui`'s mount (`Mount.ts`), option validation (`Options.ts`), preferences (`Preferences.ts`), toggle key (`ToggleKey.ts`) and its `state/`, `lens/` and `styles/` modules is at or above 80% |
+| 27 | `stryker run stryker.cli.mjs` | Mutation score on `@qadi/cli`'s exit-code table and teardown (`ExitCode.ts`), credential list and header parse (`Credentials.ts`) and `--header` flag (`Flags.ts`) is at or above 80% |
+| 28 | `node scripts/check-mutation-files.mjs` | Every file a Stryker config lists at the per-file floor (`perFileFloor`, beside its `mutate`) scores at least 80% on its own, detected over detected plus undetected in that suite's report, and is named by a `mutate` pattern of it; the lists themselves are held by one table in the script, checked in both directions (DVEXR-01 to DVEXR-04, ADR-QD-248) |
+| 29 | `node scripts/check-website-doc-examples.mjs` | Every runnable example in `apps/website`'s docs content compiles against the ten public packages packed from the commit (`scripts/lib/pack-sandbox.mjs`), never against `packages/*/src`, and a planted import of a name missing from a packed declaration fails; the homepage's samples (the hero and roles listings, the panel's `surface-policy`, `surface-route`, `surface-can` and `surface-sql` regions and the Promise sample, `promise`) compile against the packed packages and equal what the page renders, through their compiled mirror (`apps/website/src/data/landing-samples.md`), and the website's facts read from their sources (`scripts/lib/website-facts.mjs`), each check with a planted-input self-check |
+| 30 | `node scripts/check-website-build.mjs` | `apps/website` type-checks, runs its own vitest suite (the playground's, and the landing's: `landing-budget`, `surfaces`, `site-packages` and `curated`), builds, and runs its Playwright e2e against `astro preview` of the build (`astro check`, `vitest run`, `astro build`, then `apps/website/scripts/e2e.mjs`, with `@qadi/core`'s `lib/` built first), including the landing's two page-length ceilings and its `landing`, `landing-motion`, `landing-budget`, `index-pages`, `compare`, `compliance` and `site` specs, the Chromium projects in full and the Firefox and WebKit projects over the cross-engine set (`wordmark`, `header`, `rail`, `hero-code`, `landing-motion` and `landing-budget`), and refuses any build warning outside an exact allow-list with reasons, or an allowed line the build no longer prints (`[build-warning]`), on every matrix leg whose Node satisfies astro's own `engines.node`; below that floor the step states the skip and names the leg that does build |
+| 31 | `node scripts/check-publish-status.mjs` | Publish-status prose in `README.md`, `CONTRIBUTING.md`, `spec/roadmap.md` and `apps/website/PRODUCT.md` matches the changesets fixed group's version (every `packages/*/package.json`); the homepage renders its version from `scripts/lib/website-facts.mjs`, so it holds no literal for this step to check |
+| 32 | `node scripts/bench/analyze.mjs --self-test` | The A/B bench analyzer's self-test passes: its gate cases, its refusals, and its exit codes (0 a passing gate, 1 a failing one, 2 input it cannot analyze) run end to end |
+| 33 | `node scripts/surface-diff.mjs --self-test` | The public-surface tool's self-test passes: a class and a const-and-type pair exported type-only, a dropped name and an added name are each reported, an identical pair passes, and a missing built entry is refused |
+| 34 | `node scripts/bench/criteria.mjs --self-test` | The single-arm bench reader's self-test passes: a passing pair, a ratio miss and an under miss each exit as stated (0 a pass, 1 a miss), a bound met exactly is judged by its own rule, one stalled run does not move the median of minima, and fewer than 3 runs, a workload the workloads file does not name, a corrupt run file and a criteria file naming an unknown workload or kind are each refused with exit 2. Its measures cases, judged against `examples/plain-page/bench/feed.criteria.json`: a run meeting every bound exits 0, an `atMost` miss and an `equals` miss each exit 1, a bound met exactly passes, a judged measure with no value is a miss (exit 1), a run or a criterion naming a measure the reader does not know and a scope in two run files are each refused with exit 2, and a record that would miss a bound prints `RECORDED` and the exit stays 0 |
+| 35 | `node scripts/check-website-links.mjs` | Every internal link and `#fragment` in the built site (`apps/website/dist`) resolves (a `#preset=<id>` fragment on `/playground/` only for a preset id, a `#search` fragment only on a page that holds the search control), every docs page is reachable from the sidebar, every icon, apple-touch icon, `og:image` and `twitter:image` path resolves in `dist/` with the share card 1200 by 630 and the apple-touch icon 180 by 180 read from the PNG header and the icon an SVG (`[head-asset]`), and the scan reads at least its floor of links, with a planted-input self-check |
+| 36 | `node scripts/check-website-claims.mjs` | Every package count, version, Node floor, merge-gate count and docs-banner pending-change count the built site states agrees with `scripts/lib/website-facts.mjs`, every `/docs/` page carries the banner exactly when changesets are pending, the "not on npm yet" notice stands on the pages of the unreleased packages and on no other page, every API name the landing shows, the panel's and the Promise sample's included (capitalised component names only), is a package-root export, and no page outside `/docs/` uses a banned claim word except in an allow-listed negated sentence, every playground preset returns its expected decision through the real engine in Node, presets 1 and 2 agree with the landing and the preset the panel shows exists and compiles, and the playground route's JS stays within 200,000 bytes gzip with the Effect runtime only in its worker graph, the landing's HTML, styles and scripts stay within its section, region, no-loop and no-collapse budget (`[landing-budget]`, whose page-length ceilings the height spec of `check-website-build.mjs` measures), every "N features" and "N models" any page states is its array's length (`[index-count]`), `/compare/` holds a closed value, a source, a date and a note for every cell (`[compare-table]`), and the Compliance page's Part 11 table lists every control of the regulation with no empty cell, no forbidden verb, no check glyph and no verdict green, its three disclosures above it and every name that backs a cell exported (`[part11-table]`), the Arabic wordmark set only by its one component with its own face, weight and zero letter-spacing and its bare string on no other markup (`[arabic-wordmark]`), every built page holding the one header (the single link list in order, the brand to `/`, the active link, a search control and no `id="search"`) (`[site-header]`), and every page carrying its preview tags with absolute URLs, a card URL derived from the page title and a card title with no digit (`[og-meta]`), each check with a planted-input self-check |
 
-Step 25 (`node scripts/check-website-doc-examples.mjs`) is a sibling of step 9
+Step 29 (`node scripts/check-website-doc-examples.mjs`) is a sibling of step 9
 (`node scripts/check-doc-examples.mjs`), not an extension of it (wayfinder
 #25): it walks `apps/website/src/content/docs` instead of `spec/`, shares the
 same fence extraction via `scripts/lib/extract-code-fences.mjs`, and compiles
@@ -63,10 +68,10 @@ under the workspace's own TypeScript 7.x rather than `apps/website`'s local
 snippet-copying reader experiences. It checks the *content* embedded in
 `apps/website`'s docs, not the app itself: neither `tsc -b tsconfig.json`
 (step 1) nor `oxlint` (step 3) reaches `.astro` files or this workspace
-member, so without step 26 a broken Astro page, an invalid component prop, or
+member, so without step 29 a broken Astro page, an invalid component prop, or
 a sidebar `slug:` pointing at a file that doesn't exist would fail
-`astro build` locally but ship past a green `pnpm check`. Step 26 closes that
-gap the same way step 15 closes it for the Next.js example — one workspace
+`astro build` locally but ship past a green `pnpm check`. Step 29 closes that
+gap the same way step 15 (`pnpm --filter @qadi/example-nextjs check`) closes it for the Next.js example — one workspace
 boundary, one step, `check-dod-table.mjs`'s stated reason for not expanding
 past `pnpm --filter`.
 
@@ -74,13 +79,13 @@ Before compiling, `node scripts/check-website-doc-examples.mjs` reads the websit
 facts through `scripts/lib/website-facts.mjs` (so a broken source fails even where
 the site build is skipped), compares the homepage's hero and roles samples with
 their compiled mirror through `scripts/lib/landing-samples.mjs`. Each runs a
-planted-input self-check first. Its landing API-name check moved to step 31
+planted-input self-check first. Its landing API-name check moved to step 36
 (`node scripts/check-website-claims.mjs`) in CCR-QD-540. Added in CCR-QD-535.
 The homepage's panel and Promise samples joined in CCR-QD-550: the regions
 `surface-policy`, `surface-route`, `surface-can` and `surface-sql` and `promise`
 compile with the packed packages and equal what the page renders.
 
-Step 25 (`node scripts/check-website-doc-examples.mjs`) compiles against what a consumer installs.
+Step 29 (`node scripts/check-website-doc-examples.mjs`) compiles against what a consumer installs.
 `scripts/lib/pack-sandbox.mjs` runs `pnpm build`, packs the ten
 public packages with `pnpm pack` and extracts them into `.website-doc-examples/node_modules`,
 linking the third-party dependencies from the repository's `node_modules`, offline.
@@ -96,10 +101,10 @@ regression cannot delete anything, runs before the pack. The routine is a knowin
 one in step 14 (`node scripts/check-package-install.mjs`), to be unified in Phase
 136. Step 9 (`node scripts/check-doc-examples.mjs`) stays on `packages/*/src`
 because `spec/` is normative for `main`. Measured on 2026-12-05 under a heavily
-loaded machine, the pack costs seconds (a warm pack 7.11 s) and the whole gate 8 to
+loaded machine, the pack costs seconds (a warm pack 7.11 s) and the whole gate between 8 and
 20 s. Amended in CCR-QD-542.
 
-Step 26 (`node scripts/check-website-build.mjs`) became runtime-scoped in CCR-QD-092: it now runs on every
+Step 30 (`node scripts/check-website-build.mjs`) became runtime-scoped in CCR-QD-092: it now runs on every
 `check.yml` matrix leg whose Node satisfies the floor `apps/website`'s own
 toolchain (Astro) declares, reading that floor from the installed `astro`
 manifest rather than restating it, via `node scripts/check-website-build.mjs`.
@@ -135,9 +140,10 @@ allow-list with a reason for each line, and refuses an allowed line the build no
 so a new warning is a decision and a stale entry is a failure; its planted self-check runs
 before the stated runtime skip on every invocation.
 
-These two were appended rather than inserted, so steps 1–20 kept their
-numbers and every cross-reference to a gate by number stayed correct — a
-property CCR-QD-108 then had to give up (see step 22's own paragraph below)
+These two were appended rather than inserted, so every step ahead of them kept its
+number and every cross-reference to a gate by number stayed correct — a
+property CCR-QD-108 then had to give up (see the paragraph for step 23,
+`stryker run stryker.http.mjs`, below)
 the first time a new step landed *inside* the `mutation` alias, which sits
 ahead of these two in `pnpm check`'s own chain rather than after them.
 
@@ -152,7 +158,7 @@ packages through their `exports` maps rather than through the workspace's `src`
 path aliases — it is a consumer, and it should compile against what ships.
 Before, because it takes about a minute and mutation testing takes rather more.
 
-Its Playwright half, with step 16's below, is where a real browser runs in this
+Its Playwright half, with step 16's (`pnpm --filter @qadi/example-effect-ui check`) and step 17's (`pnpm --filter @qadi/example-plain-page check`) below, is where a real browser runs in this
 repository, and it earns that: the lens measures a `display: contents` marker with
 `Range.selectNodeContents`, happy-dom has no layout, and
 `packages/devtools/test/react/Lens.test.ts` therefore stubs the measurement. The
@@ -166,13 +172,22 @@ Step 16 is new in CCR-QD-514. It runs `examples/effect-ui-newsroom`'s own `check
 memory and finds no test handle in it), `vite build --mode e2e` for the browser bundle and
 `vite build --ssr` for the server, both into `dist-e2e/` so the production `dist/` never holds
 the handle, then Playwright against `node dist-e2e/server/main.js`, a bundle that differs from
-production only by that handle. Playwright runs through `scripts/e2e.mjs`, only on a Node
+production only by that handle, and `pnpm build:dev` writes the development bundle into `dist-dev/`. Two projects read them: `chromium`
+runs the specs against the production server on port 3221, and `development` runs the specs under `e2e/dev/` against the
+development one on 3222, where the gate registry reaches the dock, the eager pill draws and `effect/ui`'s development checks run
+with the dock mounted. The browser claims are the dock's own, by keyboard: the cross-host pass (`e2e/crosshost.spec.ts` and
+`e2e/dev/crosshost.spec.ts`) reaches every tab of the dock once through `devtoolsMount` with an axe scan at each, in both
+builds and with nine Log columns in production and ten in development; `e2e/dev/sandbox-keyboard.spec.ts` starts the sandbox
+and drives its banner, lane and reset; `e2e/dev/time-travel.spec.ts` pauses and resumes the page; and `e2e/cli-devtools.spec.ts`
+opens the production dock `qadi devtools` serves, every tab by keyboard, with the same judge and axe scans
+(`e2e/support/Journey.ts`, `e2e/support/Axe.ts`). Every wait is on a named state (`e2e/support/Waits.ts`), never on a timer.
+Playwright runs through `scripts/e2e.mjs`, only on a Node
 that satisfies `@effect/platform-node`'s own `engines.node` (`>=22.19.0` at 4.2.0), read from
 its manifest: below it the e2e server cannot answer (Node before 22.15 throws
 `ERR_HTTP_CONTENT_LENGTH_MISMATCH` under platform-node's `strictContentLength`), so the
 `22.12.0` leg prints the skip and the `26` leg runs the suite, and a matrix with no satisfying
 leg fails (ADR-QD-059's rule for the website, CCR-QD-518). All of it runs as **one** step, for the reason
-step 15 is one step: a workspace boundary is one step, and `check-dod-table.mjs` stops
+step 15 (`pnpm --filter @qadi/example-nextjs check`) is one step: a workspace boundary is one step, and `check-dod-table.mjs` stops
 expanding at `pnpm --filter`. It sits beside step 15 because it consumes the packages
 the way step 14 (`node scripts/check-package-install.mjs`) packed them, through their `exports` maps and not through the
 workspace's `src` path aliases. It is the one place the Effect UI binding
@@ -183,7 +198,28 @@ handler in process, and nothing before this step ran the production build in Chr
 Like step 15, it installs its browser inside its own `check`, so CI still runs
 `pnpm check` and nothing else.
 
-Steps 5 and 6 are new in CCR-QD-048 ([ADR-QD-037](../decisions/037-circular-imports-and-type-level-tests-are-gates.md)).
+Step 17 is new in CCR-QD-547. It runs `examples/plain-page`'s own `check`
+(`pnpm --filter @qadi/example-plain-page check`) as **one** step, for the reason steps 15 (`pnpm --filter @qadi/example-nextjs check`) and 16 (`pnpm --filter @qadi/example-effect-ui check`) are one
+step: a workspace boundary is one step. It type-checks the framework-free page and builds it twice: the production
+bundle, which `node scripts/check-bundle-sentinel.mjs dist` proves holds the renderer only behind a dynamic import and no
+live development module, and the development bundle (`pnpm build:dev`, under the `development` condition), which
+`node scripts/check-bundle-sentinel.mjs --development dist-dev` proves holds the live sandbox's marker (CCR-QD-582). It then
+drives Chromium through Playwright against two `vite preview` servers on its own ports, 3231 for the production build and
+3232 for the development one, where the island mounts under a strict `style-src 'self'` policy and a hostile host
+stylesheet and an axe pass reads the dock; the `production` project runs every spec and the `development` project the
+journeys. The journeys (`e2e/journeys/`, one spec per tab or state) each own a deterministic 5,000-record backlog the preview
+serves over the real decision stream, chosen by the `qadi-fixture` cookie, and reach every tab and control by keyboard alone:
+`e2e/support/Journey.ts` judges every step (focus on an element of its root and never on nothing, a solid ring, the element and
+its ring wholly in view, no policy violation, console error or pointer press), and `e2e/support/Axe.ts` scans every root the
+island draws (the dock, the lens overlay and the sandbox banner) at the five WCAG tags in both colour schemes, in each state a
+journey reaches. They also read the forced-colours rules, the reflow at 320 px and in a 280 px side dock, and focus on the first
+commit after the dock opens. Every wait is on a named state (`e2e/support/Waits.ts`) or a web-first `expect`, never
+`networkidle`, a sleep or a retry, which `node scripts/check-house-style.mjs` (its `e2e-waits` rule) refuses. Both builds run
+inside this one step, so `pnpm check` gains none. It sits beside
+steps 15 and 16 because it consumes the packages as a stranger does, through their `exports` maps, and
+installs its browser inside its own `check`, so CI still runs `pnpm check` and nothing else.
+
+Steps 5 (`madge`) and 6 (`node scripts/run-tstyche.mjs`) are new in CCR-QD-048 ([ADR-QD-037](../decisions/037-circular-imports-and-type-level-tests-are-gates.md)).
 Both are placed here, after the lint family and before the slower runtime
 suite, so a regression in either fails before anything slower even starts.
 Step 6, `pnpm test:tstyche`, is `node scripts/run-tstyche.mjs`: tstyche twice,
@@ -213,7 +249,7 @@ and running `tstyche --target rc` fails outright with
 CCR-QD-026 while `pnpm check` had been running it for some time — the documented
 gate was *weaker* than the real one, which is the safe direction and still a
 defect in a normative document. It happened again with the devtools mutation run;
-see step 18.
+see step 19 (`stryker run stryker.devtools.mjs`).
 
 **CI runs this command and nothing else** — `.github/workflows/check.yml`, added in
 CCR-QD-036. A workflow enumerating its own steps would be a second definition of
@@ -221,7 +257,7 @@ CCR-QD-036. A workflow enumerating its own steps would be a second definition of
 the exports. Adding a gate means editing `pnpm check` and this table together.
 
 **One derived exception (CCR-QD-202): mutation runs on release PRs, not on every PR.**
-Steps 17–24 (the eight Stryker suites) take most of the gate's time and a score moves
+Steps 18–27 (the ten Stryker suites, `stryker run` through `stryker run stryker.cli.mjs`) take most of the gate's time and a score moves
 only when the code does. `check.yml` therefore runs the full `pnpm check` for a release
 PR (head branch `changeset-release/*`), for the release commit on `main` and for a manual
 run, and `pnpm check:pr` for any other pull request or push. `check:pr` is
@@ -250,7 +286,7 @@ oversight but a property of the process — nothing connected an export to its
 documentation, so the connection survived only as long as someone remembered it. The
 third fix is a gate rather than an edit.
 
-It runs before `stryker run`, step 17, deliberately: it takes milliseconds and
+It runs before `stryker run` (`stryker.config.mjs`), step 18, deliberately: it takes milliseconds and
 mutation testing takes ninety seconds, so a drifted document fails fast.
 
 `node scripts/check-package-install.mjs`, step 14, is new in CCR-QD-038, and it is the
@@ -271,7 +307,7 @@ calls every `make*Feed` the packed `@qadi/devtools` root exports and compiles a 
 typed by `DecisionCacheShape`, and `scripts/check-package-install.mjs` fails if a feed
 export goes uncalled. See ADR-QD-033.
 
-Step 18 is new here in CCR-QD-075 and was **running untabled since CCR-QD-067**.
+Step 19 (`stryker run stryker.devtools.mjs`) is new here in CCR-QD-075 and was **running untabled since CCR-QD-067**.
 `"mutation"` was `stryker run && stryker run stryker.devtools.mjs` — two configs,
 because `stryker.config.mjs` pins `vitest.dir` to `packages/core` and a mutant in
 another package would have no covering test, survive, and fail the gate for a
@@ -282,14 +318,14 @@ repository into reporting a devtools-only score as the whole picture.
 `scripts/check-dod-table.mjs` now checks this table against `pnpm check`, so a
 third occurrence fails the build.
 
-Steps 19 and 20 are new in CCR-QD-080, for the same reason step 18 exists:
+Steps 20 (`stryker.predicate-sql.mjs`) and 21 (`stryker.predicate-prisma.mjs`) are new in CCR-QD-080, for the same reason step 19 (`stryker.devtools.mjs`) exists:
 `@qadi/predicate-sql` and `@qadi/predicate-prisma` (ADR-QD-054) are compilers a
 surviving mutant in makes wrong, not slow — the SQL/`WhereInput` a caller's
 query actually runs, checked against `evaluatePredicate` by INV-QD-047 and
 INV-QD-048. Each package gets its own config for the same `vitest.dir`
-reason step 18's config does, and `"mutation"` now runs all four in sequence.
+reason step 19's config does, and `"mutation"` now runs all four in sequence.
 
-Step 21 is new in CCR-QD-086, for the same reason: `@qadi/audit`
+Step 22 (`stryker run stryker.audit.mjs`) is new in CCR-QD-086, for the same reason: `@qadi/audit`
 (ADR-QD-056) writes what a compliance reviewer trusts, and a surviving
 mutant there is a wrong audit trail, not a slow one — checked against
 INV-QD-051 through INV-QD-055. `stryker.audit.mjs` mirrors
@@ -298,8 +334,8 @@ rather than the predicate compilers' pattern, because `@qadi/audit`'s
 `index.ts` is a real re-export barrel, not the implementation itself.
 `"mutation"` now runs all five in sequence.
 
-Step 22 is new in CCR-QD-108, for the same family of reasons steps 18–21
-exist, and a sharper one than most: `@qadi/http` (ADR-QD-036) is the one
+Step 23 (`stryker run stryker.http.mjs`) is new in CCR-QD-108, for the same family of reasons steps 19–22
+(`stryker.devtools.mjs` through `stryker.audit.mjs`) exist, and a sharper one than most: `@qadi/http` (ADR-QD-036) is the one
 package in that family with a *shipped* fail-open defect on record — an
 endpoint annotated with neither `RequiredPermission` nor `PublicEndpoint`
 was silently allowed for three revisions, and `PermissionRegistry`'s
@@ -308,22 +344,23 @@ caught only by a later manual read of the code against the ADR, checked
 against INV-QD-034. `stryker.http.mjs` mirrors `stryker.audit.mjs`'s barrel
 exclusion (`!packages/http/src/index.ts`), for the same reason: a real
 re-export barrel, not the implementation. `"mutation"` now runs all six in
-sequence. Unlike steps 18 through 21, this one could not be appended after
+sequence. Unlike the four before it, this one could not be appended after
 the table's last row — `mutation` sits ahead of the two website steps in
 `pnpm check`'s own chain, so adding a sixth Stryker run to it renumbered
-what were steps 21 and 22 to 22 and 23, and every reference to either
+the two website steps (`node scripts/check-website-doc-examples.mjs` and
+`node scripts/check-website-build.mjs`), and every reference to either
 number needed to move with them (`node scripts/check-dod-table.mjs`
 verifies this rather than trusting the renumbering was done by hand
 correctly).
 
-Step 23 is new in CCR-QD-175, and inserted inside `mutation` for the same
-reason step 22 was, so the two website steps and the publish-status step
-moved again, to 23, 24 and 25. `stryker.react.mjs` mutates seven files. The first is
+Step 24 (`stryker run stryker.react.mjs`) is new in CCR-QD-175, and inserted inside `mutation` for the same
+reason step 23 (`stryker.http.mjs`) was, so the two website steps and the publish-status step
+moved down again. `stryker.react.mjs` mutates seven files. The first is
 `packages/react/src/SubjectPending.ts` — the mark that reads a result as a re-check while a
 subject change is pending ([ADR-QD-218](../decisions/218-a-pending-subject-change-reads-as-a-re-check.md)).
 The one read of a decision result every `@qadi/react` surface renders from
 ([ADR-QD-093](../decisions/093-a-decision-is-read-once.md)) was this step's first file until
-ADR-QD-228 moved it to `@qadi/core`, where step 17 mutates it with the rest of `packages/core/src`.
+ADR-QD-228 moved it to `@qadi/core`, where step 18 mutates it with the rest of `packages/core/src`.
 The second, since CCR-QD-201, is `packages/react/src/QuestionBook.ts` — where an
 atom set's question identity, liveness and eviction live
 ([ADR-QD-103](../decisions/103-a-question-is-opened-once.md)); a surviving mutant there
@@ -341,11 +378,11 @@ provider's registry (ADR-QD-195) and
 binding plus render code; those files are neither, and a surviving mutant in them
 is a re-check reading as its old allow (ADR-QD-017) or a failure reading as a
 denial (INV-QD-006), and one in the hydration engine is a payload that trusts the wrong entry or an
-exit left unplanned (ADR-QD-206). Scoped the way step 18 scopes `@qadi/devtools` to its
+exit left unplanned (ADR-QD-206). Scoped the way step 19 (`stryker.devtools.mjs`) scopes `@qadi/devtools` to its
 model: mutate what decides, not what renders.
 
-Step 24 is new in CCR-QD-511, inserted inside `mutation` for the reason steps 22 and 23 were, so the
-`apps/website` steps, the publish-status step and the two self-tests moved to 24 through 28.
+Step 25 (`stryker run stryker.effect-ui.mjs`) is new in CCR-QD-511, inserted inside `mutation` for the reason steps 23 (`stryker.http.mjs`) and 24 (`stryker.react.mjs`) were, so the
+`apps/website` steps, the publish-status step and the two self-tests each moved down one.
 `stryker.effect-ui.mjs` mutates three files of `@qadi/effect-ui`
 ([ADR-QD-230](../decisions/230-the-effect-ui-binding-asks-for-decisions-as-queries.md)): `Reading.ts`, where a
 decision's state is read into what a guard renders, so a surviving mutant is a re-check reading as its old allow;
@@ -355,7 +392,37 @@ left waiting or answered with another's decision. The rest of the package is wir
 with the package scaffold, ahead of the three files it names, so the mutation chain and this table are right from the
 first commit; it is first run when all three exist.
 
-Steps 17–24 still run one after another, and CCR-QD-184 is why that is a
+Step 26 (`stryker run stryker.devtools-ui.mjs`) is new in CCR-QD-548, inserted inside `mutation` for the reason steps 23–25 (`stryker.http.mjs` through `stryker.effect-ui.mjs`) were, so the
+`apps/website` steps, the publish-status step and the three self-tests moved to 27 through 32.
+`stryker.devtools-ui.mjs` mutates the deciding modules of `@qadi/devtools-ui`
+([ADR-QD-242](../decisions/242-the-dock-island-a-renderer-chosen-by-a-pre-registered-spike-in-its-own-package.md)):
+the mount and its option validation, where a surviving mutant is a double mount admitted or an option accepted that can
+never be right, and the preferences, toggle-key, `state/`, `lens/` and `styles/` modules. The renderer
+directory and the two wrappers are projections of what those decided and stay outside it, at the package's coverage
+floor. The config lands with the package scaffold, ahead of most of the files it names, so the mutation chain and this
+table are right from the first commit.
+
+Step 27 (`stryker run stryker.cli.mjs`) is new here, inserted inside `mutation` for the reason steps 23–26 (`stryker.http.mjs` through `stryker.devtools-ui.mjs`) were, so the
+per-file floor check, the `apps/website` steps, the publish-status step and the three self-tests moved to 28 through 34.
+`stryker.cli.mjs` mutates the deciding modules of `@qadi/cli` (DVCLI-01, DVCLI-04): the exit-code table and the teardown that
+maps a run's `Exit` to a code a script branches on (`ExitCode.ts`), the credential list and the header parse that decide which
+headers are sent and refused (`Credentials.ts`), and the `--header` flag that keeps a credential off argv (`Flags.ts`). Each is
+held at 80 on its own through `perFileFloor`, and each later plan that adds a pure module of the CLI adds it to `mutate`, to
+that list and to `EXPECTED_FLOOR` together. The bin, the command tree and the stdio server stay outside it: the bin only composes
+layers, and gate 14 (`node scripts/check-package-install.mjs`) and the end-to-end tests cover what they wire.
+
+Step 28 (`node scripts/check-mutation-files.mjs`) is new in CCR-QD-570, the last command of `mutation`, after the ten Stryker runs. A run's `break` threshold holds its total,
+so a decision module far under 80 can sit behind a package at 92. Phase 126 therefore holds each Sandbox-era decision module at 80 on its own
+(DVEXR-01 to DVEXR-04, [ADR-QD-248](../decisions/248-exploring-a-matrix-and-who-can-in-the-sealed-environment-port-faults-as-scripted-doubles-and-a-development-only-sandbox.md)):
+each of `stryker.devtools.mjs`, `stryker.react.mjs`, `stryker.effect-ui.mjs`, `stryker.devtools-ui.mjs`, `stryker.cli.mjs` and `stryker.http.mjs` exports a `perFileFloor` list beside its `mutate`
+(Stryker reads only the default export), and the script reads those lists and each config's `jsonReporter.fileName`, and the script holds the expected lists in one table (`EXPECTED_FLOOR`), checked in both directions, so a path or a whole suite dropped from a config fails and narrowing the floor is a reviewed edit to the config and the table together; the step is
+one command however many files a config adds. A file scores detected (Killed plus Timeout) over detected plus undetected (Survived plus NoCoverage); Ignored, CompileError
+and RuntimeError mutants are in neither count. A listed file that the report does not hold, that has no scored mutant, or that no `mutate` pattern names fails, so a
+mistyped path or a file dropped from `mutate` cannot pass with nothing measured. The script first runs planted reports (a file at 79.9 fails, one at 80 passes, ignored mutants
+do not lift a file, no scored mutant fails, a file the report lacks fails, and a listed file outside `mutate` fails) and exits 1 before it reads a real report if any answers wrongly.
+The four calls plan 126-30 first put inside `mutation` were four steps with long file lists; this is the one step in their place.
+
+Steps 18–27 (`stryker run` through `stryker.cli.mjs`) still run one after another, and CCR-QD-184 is why that is a
 decision rather than an oversight. Where the time goes was measured for the
 four-vCPU CI runner, and there mutation testing is already CPU-bound: two
 configurations at once would share the same cores, so the only time
@@ -370,7 +437,7 @@ the repository root is not one of these steps, or if a configuration's
 measurements, and the faster options declined because each would weaken the
 gate, are [ADR-QD-098](../decisions/098-mutation-runs-stay-sequential.md).
 
-Step 27 is new in CCR-QD-109 (it was added as the last step then, and later steps inserted ahead of it moved it). `README.md`, `CONTRIBUTING.md`,
+Step 31 (`node scripts/check-publish-status.mjs`) is new in CCR-QD-109 (it was added as the last step then, and later steps inserted ahead of it moved it). `README.md`, `CONTRIBUTING.md`,
 `spec/roadmap.md` and `apps/website/PRODUCT.md` each hardcode the current package
 version and a publish-status claim, and a changeset version bump
 (`pnpm changeset-version`) touches only `package.json`/`CHANGELOG.md`
@@ -396,14 +463,14 @@ underlying "is this package actually published" fact stays a human,
 occasionally-re-verified claim, dated in prose where it is stated — this
 gate only keeps the *version number* honest once that fact is true.
 
-Step 28 (`node scripts/bench/analyze.mjs --self-test`) is new in CCR-QD-460.
+Step 32 (`node scripts/bench/analyze.mjs --self-test`) is new in CCR-QD-460.
 `scripts/bench/analyze.mjs` decides an A/B bench comparison and is run by hand,
 so until this step nothing ran its self-test, and a gate that is only ever run
 by hand can stop meaning what its header says without anything failing. It is
 appended last so no step renumbers. It finishes in about a second, and
 `pnpm check:fast` runs it too.
 
-Step 29 (`node scripts/surface-diff.mjs --self-test`) is new in CCR-QD-483.
+Step 33 (`node scripts/surface-diff.mjs --self-test`) is new in CCR-QD-483.
 Gate 13 (`node scripts/check-api-surface.mjs`) counts names, and a name that stops
 being a value keeps its count: a class or a const-and-type pair re-exported with
 `export type` stays in the barrel while a consumer's `new` or call stops compiling,
@@ -415,12 +482,36 @@ requires the comparison to name it. It is appended last so no step renumbers, an
 finishes in about a second, so `pnpm check:fast` runs it too. The surface snapshot
 itself is not a gate.
 
-Step 30 (`node scripts/check-website-links.mjs`) reads the site step 26
+Step 34 (`node scripts/bench/criteria.mjs --self-test`) is new in CCR-QD-537.
+`scripts/bench/analyze.mjs` compares two arms, and a pre-registered criterion has one:
+"N = 5000 costs at most 1.5 times N = 500", "a backlog publishes in under 100 ms". A
+reader that decides such a criterion from `vitest bench` runs is the only thing that
+keeps its bound from being chosen after the number, and a reader no gate runs rots, as
+step 32's did before CCR-QD-460, so its self-test runs here. It reads the criteria from
+`packages/devtools/bench/model.criteria.json` and not from its arguments, by the median
+of per-run minima, and it refuses fewer than 3 runs of a named workload or a workload
+the workloads file does not name. It is appended last so no step renumbers, and it
+finishes in about a second, so `pnpm check:fast` runs it too. The benchmarks themselves
+stay out of `pnpm check`.
+
+The same reader has a second form, `node scripts/bench/criteria.mjs --measures <criteria-file>
+<run.json>...`, for the browser harness ADR-QD-251 pre-registers: it judges the named
+measures a run file holds (`{ <scope>: { <measure>: value } }`, merged by scope, a scope in
+two files refused) by the criteria file's `op`, `<=` at most a finite bound or `==` strictly
+equal, bounds inclusive and a measure with no value a miss, and prints ADR-QD-242's line per
+measure. Its measure names are a closed table, so a run or a criterion naming another is
+refused with exit 2, and a record marked `recorded_not_judged` prints `RECORDED` and never
+changes the exit. One reader for both forms keeps the two from drifting, and step 34's
+self-test runs the measures cases against `examples/plain-page/bench/feed.criteria.json`
+itself, so no bound is restated: the step stays one. `pnpm bench`, which runs that
+harness, is still not a gate.
+
+Step 35 (`node scripts/check-website-links.mjs`) reads the site step 30
 (`node scripts/check-website-build.mjs`) builds and does not build it. It fails on a
 broken internal link or asset, on a `#fragment` no element answers to by `id` or
 anchor `name`, on a docs page the built sidebar does not reach, and on a scan that
 reads fewer links than its dated floor, so an emptied `dist/` cannot pass. Below
-astro's floor it states the same skip step 26 does, through
+astro's floor it states the same skip step 30 does, through
 `scripts/lib/website-runtime.mjs`. External links are not gated: they depend on
 hosts this repository does not control. It plants broken input and requires every
 case refused before it reads the real site. It is appended last so no step
@@ -435,7 +526,7 @@ holds the search control (`<site-search`), and the `[head-asset]` family
 and the apple-touch icon a PNG of 180 by 180 (read from the IHDR chunk, not from a file name),
 and the icon an SVG, with planted cases run before the scan.
 
-Step 31 (`node scripts/check-website-claims.mjs`) compares what the built site says
+Step 36 (`node scripts/check-website-claims.mjs`) compares what the built site says
 with `scripts/lib/website-facts.mjs`: the package count, the released count, the
 Qadi version (also as the docs banner's last npm release), the Node floor, the
 merge-gate count and the docs banner's pending-change count, on every page outside
@@ -486,12 +577,18 @@ other row (an extra rendered row fails, with an id or without one), and no check
 Allow Green token; the data is read
 before the runtime skip.
 
-Step 17 is new in CCR-QD-026. It closes the gap the roadmap opened: coverage says
+Step 18 (`stryker run`, reading `stryker.config.mjs`) is new in CCR-QD-026. It closes the gap the roadmap opened: coverage says
 which lines executed, not which assertions mean anything, and every enabler in
 this library was signed off with a mutation pass **run by hand and quoted into an
 ADR**. Quoted evidence nobody else can reproduce is the predecessor's failure mode
 in miniature. It adds about 75 seconds to `pnpm check`, which is the price of the
 gate being real rather than described.
+
+`pnpm bench` also runs the plain page's browser harness: after `vitest bench --run`, `pnpm --filter @qadi/example-plain-page bench`
+builds both bundles, serves each on port 3233 and measures the dock in Chromium over a 5,000-record backlog and live feeds at 50
+and 500 records/s (`examples/plain-page/bench/feed.measure.ts`), and `node scripts/bench/criteria.mjs --measures` judges the
+runs against `examples/plain-page/bench/feed.criteria.json` (ADR-QD-251, ADR-QD-252, ADR-QD-253). It stays out of `pnpm check`
+for the reason below, and step 34 (`node scripts/bench/criteria.mjs --self-test`) is the only part of it a gate runs.
 
 `pnpm bench` is **not** a gate and is not in `pnpm check` (ADR-QD-034). A timing
 threshold on a shared runner fails for reasons unrelated to the change under test — the

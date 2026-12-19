@@ -32,11 +32,32 @@ export default defineConfig({
     baseURL: "http://localhost:3221",
     trace: "off",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "node dist-e2e/server/main.js",
-    url: "http://localhost:3221",
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  projects: [
+    { name: "chromium", testIgnore: "**/dev/**", use: { ...devices["Desktop Chrome"] } },
+    // The development build (DVPRE-04): `import.meta.env.DEV` is true only there, so the specs under `e2e/dev/` are the
+    // only ones that see the gate registry handed to the dock and the eager pill. Its own port, its own server.
+    {
+      name: "development",
+      testMatch: "dev/**/*.spec.ts",
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:3222" },
+    },
+  ],
+  webServer: [
+    {
+      command: "node dist-e2e/server/main.js",
+      url: "http://localhost:3221",
+      // The server reads this variable through `Config`: production mounts only the decisions and diagnostics routes, and
+      // the page's dock is the on-demand one, which draws nothing until the diagnostics route answers 200.
+      env: { NODE_ENV: "production" },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: "node dist-dev/server/main.js",
+      url: "http://localhost:3222",
+      env: { NODE_ENV: "development", PORT: "3222" },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });

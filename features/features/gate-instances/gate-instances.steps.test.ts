@@ -6,14 +6,20 @@
  * observe that without mounting one. `@testing-library/react` and a DOM come
  * from the same devDependencies the package's own suite uses.
  *
- * The grouping is asserted over `@qadi/devtools`' public `GateInstanceLike`, which
- * does not depend on `@qadi/react`: the two agree about what one question is only
- * because both go through `Equal.equals`.
+ * The grouping is asserted over `@qadi/core`'s `GateInstance`, the one contract
+ * `@qadi/react` registers into and `@qadi/devtools` reads (ADR-QD-239): the two
+ * agree about what one question is because both go through `Equal.equals` over the
+ * guard's `GatePolicy`.
  *
  * The registry under test is the scenario's own atom set's `gates`
  * (ADR-QD-080), which lives in World state beside the rest of the step state
  * (`policyName`/`guards`/`hooks`/`view`), per ADR-EC-009. Nothing is process-wide,
  * so nothing is reset between scenarios.
+ *
+ * The last scenario is the two-binding proof (ADR-QD-240): one core registry handed to
+ * a React provider and to an Effect UI page's `decisionLayer`, read through the public
+ * `makeDockModel` of `@qadi/devtools`. The Effect UI page runs on `effect/ui`'s DOM-free
+ * test host, as `effect-ui-gates.feature`'s does, so the acceptance suite hosts it.
  */
 import { describeFeature, loadFeature } from "@effect-cucumber/vitest";
 import assert from "node:assert/strict";
@@ -26,14 +32,24 @@ import * as Ref from "effect/Ref";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import {
   EvaluationServicesNone,
+  GatePolicy,
   hasPermission,
   hasRole,
+  makeGateRegistry,
   makeSubject,
   permission,
 } from "@qadi/core";
-import type { Policy } from "@qadi/core";
-import type { GateInstanceLike } from "@qadi/devtools";
+import type { GateInstance, GateRegistry, Policy } from "@qadi/core";
+import { makeDockModel } from "@qadi/devtools";
+import type { QuestionsSnapshot } from "@qadi/devtools";
+import { Can as EffectUiCan, decisionLayer, localEvaluation, subjectInitialValue } from "@qadi/effect-ui";
 import type { QadiAtoms } from "@qadi/react";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { Component } from "effect/ui";
+import { TestHost } from "effect/ui/testing";
+import { catalog, editor, stateOf } from "../effect-ui-support/Support.ts";
 
 // Registered before `@testing-library/react` is imported: it reads `document`
 // at module scope, so the order here is load-bearing rather than stylistic.
@@ -67,22 +83,22 @@ const policyNamed = (name: string): Policy => {
  * compared with `Equal.equals`.
  *
  * What the dock's Questions panel groups by. The grouping function itself is
- * package-private (ARCH-40), so this reads the same rule off the public
- * `GateInstanceLike`: the two packages agree about what one question is only
- * because both go through `Equal.equals`.
+ * package-private (ARCH-40), so this reads the same rule off core's
+ * `GateInstance`: the two packages agree about what one question is because
+ * both go through `Equal.equals`.
  */
-const questionsAsked = (xs: ReadonlyArray<GateInstanceLike>): number =>
+const questionsAsked = (xs: ReadonlyArray<GateInstance>): number =>
   xs.filter(
     (g, i) =>
       xs.findIndex((h) => Equal.equals(h.policy, g.policy) && Equal.equals(h.resource, g.resource)) === i,
   ).length;
 
 /** A guard with a node of its own can be pointed at; a hook has none. */
-const locatable = (g: GateInstanceLike): boolean => g.element !== undefined && g.element !== null;
+const locatable = (g: GateInstance): boolean => g.element !== undefined && g.element !== null;
 
 const instances = Effect.fn("gate-instances.instances")(function* () {
   const { atoms: built } = yield* readState();
-  const listed: ReadonlyArray<GateInstanceLike> = built?.gates.instances() ?? [];
+  const listed: ReadonlyArray<GateInstance> = built?.gates.instances() ?? [];
   return listed;
 });
 
@@ -102,6 +118,10 @@ interface GateInstancesWorldState {
   /** A second page, under its own atom set, when a scenario asks for one. */
   readonly secondPolicyName: string | undefined;
   readonly secondAtoms: QadiAtoms | undefined;
+  /** The one core registry a React page and an Effect UI page both register in, when a scenario asks for it. */
+  readonly sharedGates: GateRegistry | undefined;
+  /** What a dock model's `questions` store held while both pages were mounted. */
+  readonly modelReading: QuestionsSnapshot | undefined;
 }
 
 const initialState: GateInstancesWorldState = {
@@ -112,6 +132,8 @@ const initialState: GateInstancesWorldState = {
   atoms: undefined,
   secondPolicyName: undefined,
   secondAtoms: undefined,
+  sharedGates: undefined,
+  modelReading: undefined,
 };
 
 export interface WorldShape {
@@ -185,6 +207,55 @@ const draw = Effect.fn("gate-instances.draw")(function* (instrument: boolean) {
   }
 });
 
+/** A DOM-free Effect UI page placing one `Can` for the catalog's `readDoc`. */
+const effectUiPage = Component.define({ name: "SharedQuestionPage", model: Schema.Number, message: Schema.Never }).make({
+  init: () => 0,
+  update: ($) => $.model,
+  view: (h) =>
+    EffectUiCan(h, {
+      props: { policy: catalog.ref("readDoc") },
+      view: ({ render }) => h.el("span").children(render({ allowed: () => "control", pending: () => "..." }) ?? ""),
+    }),
+});
+
+/**
+ * A React guard and an Effect UI gate on `readDoc`, both registering in `gates`, and a dock model
+ * reading that registry and the React atom set's asked questions, all while both are mounted.
+ */
+const readThroughModel = Effect.fn("gate-instances.readThroughModel")(function* (gates: GateRegistry) {
+  const built = atoms();
+  const readDoc = Option.getOrThrow(catalog.resolve(catalog.ref("readDoc")));
+  act(() => {
+    render(
+      createElement(QadiProvider, {
+        atoms: built,
+        subject: editor("alice"),
+        instrument: true,
+        gates,
+        children: createElement(Can, { policy: readDoc, children: "control" }),
+      }),
+    );
+  });
+
+  const state = yield* stateOf(editor("alice"));
+  const host = decisionLayer(catalog, {
+    role: "client",
+    evaluate: localEvaluation(EvaluationServicesNone),
+    gates,
+  }).pipe(
+    Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
+    Layer.provideMerge(TestHost.layer()),
+  );
+
+  return yield* Effect.gen(function* () {
+    yield* TestHost.mount(effectUiPage, {});
+    yield* TestHost.settle;
+    const model = yield* makeDockModel();
+    model.configure({ gates, questions: built.asked });
+    return model.questions.getSnapshot();
+  }).pipe(Effect.scoped, Effect.provide(host), Effect.orDie);
+});
+
 describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When, Then }) => {
   Before(function* () {
     cleanup();
@@ -226,9 +297,23 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     yield* patch(() => ({ hooks: count, policyName: name }));
   });
 
+  Given("one core gate registry that a React page and an Effect UI page both register in", function* () {
+    yield* patch(() => ({ sharedGates: makeGateRegistry() }));
+  });
+
   // -------------------------------------------------------------------------
   // When
   // -------------------------------------------------------------------------
+
+  When(
+    "a React guard and an Effect UI gate ask the same question and a dock model reads the registry",
+    function* () {
+      const { sharedGates } = yield* readState();
+      if (sharedGates === undefined) throw new Error("no shared registry was introduced");
+      const reading = yield* readThroughModel(sharedGates);
+      yield* patch(() => ({ modelReading: reading }));
+    },
+  );
 
   When("the page renders without instrumentation", function* () {
     yield* draw(false);
@@ -279,6 +364,10 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     assert.equal((yield* theOne()).state, state);
   });
 
+  Then("that guard is registered by the {string} binding", function* (binding: string) {
+    assert.equal((yield* theOne()).binding, binding);
+  });
+
   Then("{int} guard can be pointed at", function* (count: number) {
     assert.equal((yield* instances()).filter(locatable).length, count);
   });
@@ -300,7 +389,7 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     const { atoms: first } = yield* readState();
     assert.deepEqual(
       first?.gates.instances().map((one) => one.policy),
-      Array.from({ length: count }, () => policyNamed(name)),
+      Array.from({ length: count }, () => GatePolicy.Body({ policy: policyNamed(name) })),
     );
   });
 
@@ -308,7 +397,31 @@ describeFeature(feature, World.layer, ({ AfterAllScenarios, Before, Given, When,
     const { secondAtoms } = yield* readState();
     assert.deepEqual(
       secondAtoms?.gates.instances().map((one) => one.policy),
-      Array.from({ length: count }, () => policyNamed(name)),
+      Array.from({ length: count }, () => GatePolicy.Body({ policy: policyNamed(name) })),
     );
   });
+
+  const askedRows = Effect.fn("gate-instances.askedRows")(function* () {
+    const { modelReading } = yield* readState();
+    if (modelReading === undefined) throw new Error("no dock model read the registry");
+    assert.equal(modelReading.questions._tag, "Rows");
+    return modelReading.questions._tag === "Rows" ? modelReading.questions.rows : [];
+  });
+
+  Then("the dock model holds {int} question asked by {int} guards", function* (questions: number, guards: number) {
+    const rows = yield* askedRows();
+    assert.equal(rows.length, questions);
+    assert.equal(rows[0]?.asking?.length, guards);
+  });
+
+  Then(
+    "the guards are registered by the {string} and the {string} binding",
+    function* (first: string, second: string) {
+      const rows = yield* askedRows();
+      assert.deepEqual(
+        rows[0]?.asking?.map((one) => one.binding).sort(),
+        [first, second].sort(),
+      );
+    },
+  );
 });

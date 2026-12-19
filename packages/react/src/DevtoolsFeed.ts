@@ -5,7 +5,7 @@
  * {@link useDevtoolsFeed} returns the atom-set half of a dock's wiring —
  * `gates` (the provider's effective gate registry), `onInvalidate`, `questions`
  * and `diagnostics` (`layer`) — as a value a host spreads onto
- * `<DevtoolsDock {...feed} />`. {@link runtimeLayer}
+ * `<QadiDevtools {...feed} />`. {@link runtimeLayer}
  * is the headless function it is built on, for a tool that holds a registry but
  * no React tree.
  *
@@ -37,13 +37,16 @@
  * host without a `QadiProvider` still hands it a layer of its own, and still
  * shares stateful services by value.
  */
+import type { AuthSubject, GateRegistry } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useMemo } from "react";
-import type { GateRegistry } from "./GateWriter.ts";
+import { useCallback, useContext, useEffect, useMemo } from "react";
 import { useInvalidate } from "./hooks.ts";
-import { useQadiContext } from "./QadiProvider.tsx";
+import { useAtomValue, useOptionalQadiContext, useQadiContext } from "./QadiProvider.tsx";
+import { GateScopeContext } from "./useGate.ts";
+import type { SandboxSeam } from "./SandboxSeam.ts";
 import type { QadiAtoms, QadiRuntimeServices } from "./QadiAtoms.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 
@@ -75,7 +78,7 @@ export interface DevtoolsDiagnosticsFeed {
 }
 
 /**
- * The shape {@link useDevtoolsFeed} returns, spreadable onto `<DevtoolsDock />`.
+ * The shape {@link useDevtoolsFeed} returns, spreadable onto `<QadiDevtools />`.
  *
  * `gates` is the provider's effective registry: its `gates` prop if given, else
  * `atoms.gates`. The dock subscribes to it in its own scope, so the host no
@@ -129,4 +132,65 @@ export const useDevtoolsFeed = <
   const questions = atoms.asked;
   const diagnostics = useMemo(() => ({ ...extra, layer }), [extra, layer]);
   return { gates, onInvalidate, questions, diagnostics };
+};
+
+/**
+ * What {@link useProvidedDevtoolsFeed} reads from the enclosing provider: the feed
+ * with no extra fields, plus the key of the current subject.
+ *
+ * `subjectKey` is the subject's id, `undefined` while there is none. A dock keyed on
+ * it rebuilds when the provider's subject changes, so no record of one subject is
+ * shown under the next (ADR-QD-245); a subject with the same id and other attributes
+ * keeps the dock.
+ *
+ * `sandbox` is the provider's override seam, and `undefined` outside development: a production
+ * page's feed has no slot for a script to reach (ADR-QD-248, INV-QD-501).
+ */
+export interface ProvidedDevtoolsFeed {
+  readonly gates: GateRegistry;
+  readonly onInvalidate: () => void;
+  /** `atoms.asked`: every question this provider's atom set has been asked. */
+  readonly questions: () => ReadonlyArray<AskedQuestion>;
+  readonly diagnostics: DevtoolsDiagnosticsFeed;
+  readonly subjectKey: string | undefined;
+  readonly sandbox: SandboxSeam | undefined;
+}
+
+/** Read in place of a provider's subject atom outside a provider, so the hook order holds. */
+const noSubject: Atom.Atom<AuthSubject | undefined> = Atom.make<AuthSubject | undefined>(undefined);
+
+/**
+ * The enclosing provider's devtools feed, or `undefined` outside a `QadiProvider`.
+ *
+ * The non-throwing read a devtools wrapper makes so a React host writes one element
+ * inside its provider (ADR-QD-245): every hook is called whether or not there is a
+ * provider, and the value is memoised, so a re-render of the same provider returns
+ * the same object. It reads the provider's existing atoms and holds no decision.
+ */
+export const useProvidedDevtoolsFeed = (): ProvidedDevtoolsFeed | undefined => {
+  const context = useOptionalQadiContext();
+  const atoms = context?.atoms;
+  const registry = context?.registry;
+  const gates = context?.gates;
+  const subject = useAtomValue(atoms?.subject ?? noSubject);
+  useEffect(
+    () => (atoms === undefined || registry === undefined ? undefined : registry.mount(atoms.invalidate)),
+    [registry, atoms],
+  );
+  const onInvalidate = useCallback(() => {
+    if (atoms !== undefined && registry !== undefined) registry.set(atoms.invalidate, undefined);
+  }, [registry, atoms]);
+  const diagnostics = useMemo(
+    () => (atoms === undefined || registry === undefined ? undefined : { layer: runtimeLayer(atoms, registry) }),
+    [atoms, registry],
+  );
+  const subjectKey = subject?.id;
+  const sandbox = useContext(GateScopeContext)?.sandbox;
+  return useMemo(
+    () =>
+      atoms === undefined || gates === undefined || diagnostics === undefined
+        ? undefined
+        : { gates, onInvalidate, questions: atoms.asked, diagnostics, subjectKey, sandbox },
+    [atoms, gates, onInvalidate, diagnostics, subjectKey, sandbox],
+  );
 };

@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qadi Devtools enhancement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a milestone proposal the owner reads to approve a devtools enhancement milestone
+   IDEA the survey map again, now of the instrument panel: what exists, what breaks, what we add, in what order
+   PICTURE mock docks for each feature, drawn in the product's own night palette, beside the prose that explains them
+   COLOUR sea #bfe3ee, land #fbfbf2, contour brown #a8551b, ink #13242e, route magenta #d6127e; dock night #0d1c24
+   TYPE Overpass 800 + Overpass, JetBrains Mono for code and the mock docks
+   LAYOUT summary and phase chart; inventory; problems as cards; target architecture; features with mocks right; phases; decisions; stacks under 860px */
+:root{color-scheme:light dark;
+--sea:light-dark(#bfe3ee,#123344);--land:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132835);
+--ink:light-dark(#13242e,#e8f1ee);--mute:light-dark(#4c5f68,#9db3ba);--brown:light-dark(#a8551b,#e29a5e);
+--route:light-dark(#d6127e,#ff4fae);--rule:light-dark(#d8d4c3,#24414f);--ok:light-dark(#1d7a4a,#5fd49a);
+--no:light-dark(#b3261e,#ff8a80);--wait:light-dark(#8a6d00,#f2c94c);
+--dk:#0d1c24;--dk2:#132835;--dk3:#1c3746;--dkline:#2a4656;--dkink:#e8f1ee;--dkmute:#8fa7ae;--dka:#5fd49a;--dkd:#ff8a80;--dkw:#f2c94c;--dkr:#ff4fae}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--land);color:var(--ink);font:16.5px/1.6 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(25px,3.2vw,36px);margin-bottom:.3em}h3{font-size:21px;margin-bottom:.2em}
+p{margin:.45em 0 .8em;max-width:74ch}
+a{color:var(--route)}
+code{font:13.5px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+p code,li code,td code{background:color-mix(in srgb,var(--sea) 55%,transparent);padding:1px 5px;border-radius:4px}
+.band{padding:clamp(28px,4vw,58px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}.sea{background:var(--sea)}
+nav.scroll{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);background:color-mix(in srgb,var(--land) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.scroll a{flex:none;text-decoration:none;color:var(--ink);font-weight:700;font-size:14px;padding:8px 12px;border-radius:999px;min-height:40px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:var(--sea);outline:none}
+.lede{font-size:19px;max-width:68ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:20px}
+.stat{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font-size:34px;font-weight:800;line-height:1;color:var(--route)}.stat span{font-size:14.5px;color:var(--mute)}
+.lbl{font-weight:800;font-size:15px;margin:14px 0 4px}.lbl:first-child{margin-top:0}
+.pill{font-weight:700;font-size:12.5px;white-space:nowrap;padding:2px 9px;border-radius:999px;color:#fff;display:inline-block}
+.sev-high{background:var(--no)}.sev-medhigh{background:var(--route)}.sev-med{background:var(--brown)}.sev-low{background:var(--ok)}
+.st-built{background:var(--ok)}.st-partial{background:var(--wait);color:#13242e}.st-absent{background:var(--no)}.st-designed{background:var(--brown)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.tablewrap{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:6px 8px;overflow-x:auto}
+figure{margin:18px 0 0}figure svg{display:block;width:100%;height:auto;background:var(--panel);border:1px solid var(--rule);border-radius:12px}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.cards{display:grid;gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px clamp(14px,2.4vw,24px)}
+.card .head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:baseline;margin-bottom:8px}
+.card .id{font-weight:800;font-size:22px;color:var(--route)}
+.card .head h3{flex:1 1 28ch;margin:0}
+.meta{font-size:14px;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.scenario{border-left:4px solid var(--no);padding:8px 12px;background:color-mix(in srgb,var(--sea) 30%,var(--panel));border-radius:0 8px 8px 0;margin:8px 0 10px;font-size:15.5px}
+.ev{font-size:14px;color:var(--mute)}.ev code{font-size:12.5px}
+ol.steps,ul.tight{margin:.3em 0 .9em;padding-left:1.3em}ol.steps li,ul.tight li{margin:.3em 0}
+.feature{border-top:1px solid var(--rule)}.feature:nth-of-type(even){background:color-mix(in srgb,var(--sea) 33%,var(--land))}
+.fhead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;margin-bottom:6px}
+.fhead .id{font-size:26px;font-weight:800;color:var(--route);line-height:1}
+.fhead h2{flex:1 1 26ch;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chip{font-size:13px;font-weight:700;border:1px solid var(--rule);border-radius:999px;padding:3px 10px;background:var(--panel)}
+/* mock dock */
+.mock{background:var(--dk);color:var(--dkink);border-radius:12px;overflow:hidden;font:12.5px/1.45 "JetBrains Mono",ui-monospace,monospace;box-shadow:0 10px 30px rgba(13,28,36,.28);border:1px solid var(--dkline)}
+.mock .bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--dk2);border-bottom:1px solid var(--dkline);flex-wrap:wrap}
+.mock .brand{font-weight:600;color:var(--dkr);margin-right:6px}
+.mock .tab{padding:3px 8px;border-radius:6px;color:var(--dkmute)}.mock .tab.on{background:var(--dk3);color:var(--dkink);box-shadow:inset 0 -2px 0 var(--dkr)}
+.mock .sp{flex:1}
+.mock .b{padding:10px 12px}
+.mock .stat{background:none;border:none;padding:0}
+.mock .row{display:grid;grid-template-columns:5.2em 4.6em minmax(0,1fr) auto;gap:8px;padding:4px 6px;border-radius:5px;align-items:center}
+.mock .row.sel{background:var(--dk3);outline:1px solid var(--dkr)}
+.mock .row:nth-child(even){background:rgba(255,255,255,.025)}
+.mock .a{color:var(--dka)}.mock .d{color:var(--dkd)}.mock .w{color:var(--dkw)}.mock .m{color:var(--dkmute)}.mock .r{color:var(--dkr)}
+.mock .tag{font-size:11px;border:1px solid var(--dkline);border-radius:999px;padding:0 7px;white-space:nowrap}
+.mock .tag.a{border-color:var(--dka)}.mock .tag.d{border-color:var(--dkd)}.mock .tag.w{border-color:var(--dkw)}.mock .tag.r{border-color:var(--dkr)}
+.mock .strip{display:flex;gap:10px;flex-wrap:wrap;padding:6px 10px;background:#0a161d;border-bottom:1px solid var(--dkline);font-size:11.5px}
+.mock .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.mock .tree{padding-left:0;margin:0;list-style:none}.mock .tree ul{list-style:none;margin:0;padding-left:16px;border-left:1px dashed var(--dkline)}
+.mock .tree li{padding:1px 0}
+.mock .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.mock .boxed{border:1px solid var(--dkline);border-radius:8px;padding:8px 10px;background:var(--dk2)}
+.mock .btn{display:inline-block;border:1px solid var(--dkline);border-radius:6px;padding:2px 9px;background:var(--dk3);color:var(--dkink)}
+.mock .btn.p{border-color:var(--dkr);color:var(--dkr)}
+.mock .bars .ln{display:grid;grid-template-columns:10em minmax(0,1fr) 4em;gap:8px;align-items:center;margin:3px 0}
+.mock .bars .tr{height:10px;position:relative;background:rgba(255,255,255,.04);border-radius:3px}
+.mock .bars .tr i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--dkr)}
+.mock .mx{border-collapse:collapse;width:100%;font-size:12px}.mock .mx td,.mock .mx th{border:1px solid var(--dkline);padding:4px 6px;text-align:center;color:var(--dkink);text-transform:none;letter-spacing:0;font-size:12px}
+.mock .mx th:first-child,.mock .mx td:first-child{text-align:left}
+.mock .term{background:#071015;padding:10px 12px;white-space:pre;overflow-x:auto}
+.mock .page{background:#f6f3ea;color:#13242e;padding:12px;font-family:Overpass,sans-serif;font-size:13.5px;position:relative}
+.mock .page .btnp{display:inline-block;padding:5px 11px;border-radius:6px;background:#13242e;color:#fff;margin:4px 6px 4px 0}
+.mock .page .outl{outline:2px solid #d6127e;outline-offset:3px}
+.mock .page .outd{outline:2px dashed #b3261e;outline-offset:3px;opacity:.55}
+.mock .pop{position:absolute;right:12px;top:44px;width:min(260px,70%);background:var(--dk);color:var(--dkink);border:1px solid var(--dkr);border-radius:8px;padding:8px 10px;font:12px/1.45 "JetBrains Mono",monospace;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.mock .banner{background:var(--dkw);color:#13242e;padding:4px 10px;font-weight:700;font-family:Overpass,sans-serif;font-size:13px}
+.ann{font-size:14px;color:var(--mute);margin-top:8px}
+.code{margin:8px 0 12px}
+.code pre{margin:0;background:#13242e;color:#e8f1ee;border-radius:10px;padding:12px 14px;overflow-x:auto;font:12.8px/1.55 "JetBrains Mono",ui-monospace,monospace}
+.code pre code{font:inherit;white-space:pre;overflow-wrap:normal;background:none;padding:0}
+.code .bar2{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-bottom:4px}
+.code button{font:600 13px Overpass,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:7px;padding:5px 12px;min-height:34px;cursor:pointer}
+.code button:focus-visible{outline:2px solid var(--route);outline-offset:2px}
+.token.comment{color:#8fa7ae;font-style:italic}.token.keyword{color:#ff79c6}.token.string,.token.template-string{color:#a6e3a1}
+.token.function{color:#7dd3fc}.token.class-name,.token.builtin{color:#fcd34d}.token.number,.token.boolean{color:#fdba74}.token.operator,.token.punctuation{color:#cbd5d1}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:14px}
+.ph{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px;position:relative;animation:rise .5s ease-out both}
+.ph .n{font-weight:800;color:var(--route);font-size:13px;letter-spacing:.06em}
+.ph b{display:block;font-size:18px;line-height:1.2;margin:2px 0 6px}
+.ph .ids{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.ph .ids a{font:700 12.5px Overpass,sans-serif;text-decoration:none;color:#fff;border-radius:6px;padding:3px 7px;min-height:28px;display:inline-flex;align-items:center}
+.ph .ids a.p{background:var(--no)}.ph .ids a.f{background:var(--route)}
+@keyframes rise{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:14px}
+.dec .card h3{font-size:18px}
+.rec{font-weight:700;color:var(--ok)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.mock .grid2{grid-template-columns:minmax(0,1fr)}.mock .row{grid-template-columns:4.4em 4em minmax(0,1fr)}.mock .row>:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+/* ---------- interactive UI example ---------- */
+.qtry{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 10px}
+.qtry-l{font-weight:800;font-size:15px;margin-right:4px}
+.qtry-b{font:600 14px Overpass,sans-serif;background:var(--panel);color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:6px 13px;min-height:38px;cursor:pointer}
+.qtry-b[aria-pressed=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
+.qtry-b:focus-visible{outline:2px solid var(--route);outline-offset:2px}
+.qframe{border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:0 18px 50px rgba(13,28,36,.18)}
+.qchrome{display:flex;gap:12px;align-items:center;padding:9px 14px;background:light-dark(#ebe7da,#0a161d);border-bottom:1px solid var(--rule)}
+.qdots{display:flex;gap:6px}.qdots i{width:11px;height:11px;border-radius:50%;background:light-dark(#c9c4b2,#2a4656);display:block}
+.qurl{font:13px "JetBrains Mono",monospace;color:var(--mute);background:var(--panel);border-radius:6px;padding:3px 12px;flex:1;max-width:460px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qstage{position:relative;height:clamp(640px,88vh,860px);display:grid;grid-template-rows:minmax(0,1fr) minmax(0,52%)}
+.qstage.qs-side{grid-template-columns:minmax(0,1fr) minmax(0,min(46%,520px));grid-template-rows:minmax(0,1fr)}
+.qstage.qs-pill{grid-template-rows:minmax(0,1fr)}
+/* the sample app */
+.np{overflow:auto;background:#f6f3ea;color:#13242e;position:relative;font:15px/1.5 Overpass,sans-serif}
+.np-h{display:flex;gap:16px;align-items:center;padding:10px 18px;background:#13242e;color:#e8f1ee;flex-wrap:wrap;font-size:14.5px}
+.np-h b{font-size:17px;color:#fff}.np-sp{flex:1}
+.np-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,270px);gap:16px;padding:18px}
+.np-card{background:#fff;border:1px solid #d8d4c3;border-radius:12px;padding:16px}
+.np-card h4{font-size:22px;margin:2px 0 4px;letter-spacing:-.01em}
+.np-kick{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:#a8551b;font-weight:700}
+.np-body{color:#4c5f68}
+.np-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.np-li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ece8da;font-size:14.5px}
+.np-btn{font:700 14px Overpass,sans-serif;background:#13242e;color:#fff;border:0;border-radius:8px;padding:8px 14px;min-height:38px;cursor:pointer}
+.np-warn{background:#8a6d00}
+.np-ghost{font:600 13px Overpass,sans-serif;background:repeating-linear-gradient(135deg,#fff 0 6px,#f3efe2 6px 12px);color:#8a8578;border:0;border-radius:8px;padding:8px 12px;min-height:38px;cursor:pointer}
+.np-banner{background:#f2c94c;color:#13242e;padding:7px 18px;font-weight:700;font-size:14px}
+.np-link{font:inherit;background:none;border:0;text-decoration:underline;cursor:pointer;color:inherit;padding:0 4px}
+.np-lensbar{background:#0d1c24;color:#e8f1ee;padding:6px 18px;font:12.5px "JetBrains Mono",monospace}
+.np-k{padding:0 6px;border-radius:4px}
+.np-g{outline-offset:3px}.np-g.np-Allow,.np-k.np-Allow{outline:2px solid #d6127e}.np-g.np-Deny,.np-k.np-Deny{outline:2px dashed #b3261e}.np-g.np-Failed,.np-k.np-Failed{outline:2px dashed #8a6d00}
+.np-lensing [data-gate]{cursor:crosshair}.np-hover{box-shadow:0 0 0 6px rgba(214,18,126,.18)}
+.np-flash{animation:npflash 1.2s ease-out}
+@keyframes npflash{0%{box-shadow:0 0 0 0 rgba(214,18,126,.9)}100%{box-shadow:0 0 0 14px rgba(214,18,126,0)}}
+.np-pop{position:absolute;z-index:3;width:270px;background:#0d1c24;color:#e8f1ee;border:1px solid #ff4fae;border-radius:10px;padding:10px 12px;font:12.5px/1.5 "JetBrains Mono",monospace;box-shadow:0 10px 28px rgba(0,0,0,.35);--q-bg3:#1c3746;--q-line:#2a4656;--q-ink:#e8f1ee;--q-r:#ff4fae;--q-a:#5fd49a;--q-d:#ff8a80;--q-w:#f2c94c;--q-mute:#8fa7ae}
+/* the dock */
+.qd{--q-bg:#0d1c24;--q-bg2:#132835;--q-bg3:#1c3746;--q-line:#2a4656;--q-ink:#e8f1ee;--q-mute:#8fa7ae;--q-a:#5fd49a;--q-d:#ff8a80;--q-w:#f2c94c;--q-r:#ff4fae;
+display:flex;flex-direction:column;min-height:0;background:var(--q-bg);color:var(--q-ink);font:12.5px/1.5 "JetBrains Mono",ui-monospace,monospace;border-top:1px solid var(--q-line)}
+.qd.light,.qd-pill.light{--q-bg:#fbfbf2;--q-bg2:#f0ede0;--q-bg3:#e4e0cf;--q-line:#d8d4c3;--q-ink:#13242e;--q-mute:#4c5f68;--q-a:#1d7a4a;--q-d:#b3261e;--q-w:#8a6d00;--q-r:#d6127e}
+.qs-side .qd{border-top:0;border-left:1px solid var(--q-line)}
+.qd-bar{display:flex;align-items:center;gap:4px;padding:5px 8px;background:var(--q-bg2);border-bottom:1px solid var(--q-line);flex-wrap:wrap}
+.qd-brand{font-weight:600;color:var(--q-r);margin:0 6px 0 2px}
+.qd-tabs{display:flex;flex-wrap:wrap;gap:2px}.qd-sp{flex:1}
+.qt{font:inherit;background:none;border:0;color:var(--q-mute);padding:6px 9px;border-radius:6px;min-height:34px;cursor:pointer}
+.qt[aria-selected=true]{color:var(--q-ink);background:var(--q-bg3);box-shadow:inset 0 -2px 0 var(--q-r)}
+.qb{font:inherit;background:var(--q-bg3);color:var(--q-ink);border:1px solid var(--q-line);border-radius:6px;padding:4px 9px;min-height:32px;cursor:pointer;margin:1px}
+.qb[aria-pressed=true]{border-color:var(--q-r);color:var(--q-r)}.qb:disabled{opacity:.4;cursor:not-allowed}.qb.qprim{border-color:var(--q-r);color:var(--q-r)}
+.qb.qx{min-height:0;padding:0 5px;border:0;background:none;color:inherit}
+.qd :focus-visible,.np-pop :focus-visible,.qd-pill:focus-visible,.np :focus-visible{outline:2px solid var(--q-r,#d6127e);outline-offset:2px}
+.qd-strip{display:flex;flex-wrap:wrap;gap:4px 14px;padding:5px 10px;background:color-mix(in srgb,var(--q-bg) 70%,#000);border-bottom:1px solid var(--q-line);font-size:11.5px;color:var(--q-mute)}
+.qd.light .qd-strip{background:var(--q-bg2)}
+.qs{display:inline-flex;align-items:center;gap:4px}.qs b{color:var(--q-ink)}.qs .qb{min-height:22px;padding:0 6px}
+.qdot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.qd-body{flex:1;overflow:auto;padding:10px 12px}
+.qd-pill{position:absolute;right:16px;bottom:16px;z-index:4;font:12.5px "JetBrains Mono",monospace;--q-bg:#0d1c24;--q-ink:#e8f1ee;--q-mute:#8fa7ae;--q-a:#5fd49a;--q-d:#ff8a80;--q-w:#f2c94c;--q-r:#ff4fae;--q-line:#2a4656;background:var(--q-bg);color:var(--q-ink);border:1px solid var(--q-r);border-radius:999px;padding:9px 16px;min-height:42px;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.qd-pill b{color:var(--q-r)}
+.va{color:var(--q-a)}.vd{color:var(--q-d)}.vw{color:var(--q-w)}.vr{color:var(--q-r)}.vm{color:var(--q-mute)}
+.qtag{border:1px solid currentColor;border-radius:999px;padding:0 7px;font-size:11px;white-space:nowrap;display:inline-flex;align-items:center;gap:2px}
+.qtools{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 8px}
+.qsep{width:1px;height:20px;background:var(--q-line);margin:0 4px}
+.qsr{display:inline-flex;align-items:center;gap:6px;margin-right:6px}
+.qsr input{font:inherit;background:var(--q-bg);color:var(--q-ink);border:1px solid var(--q-line);border-radius:6px;padding:4px 8px;min-height:32px;width:min(220px,46vw)}
+.qpins{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.qwarn{border:1px solid var(--q-w);color:var(--q-w);border-radius:8px;padding:6px 10px;margin:0 0 8px}
+.qgrid{display:flex;flex-direction:column}
+.qr{display:grid;grid-template-columns:5.4em 4em minmax(0,1fr) 7.5em 6em;gap:8px;padding:5px 6px;border-radius:5px;cursor:pointer;align-items:center}
+.qr:nth-child(even){background:color-mix(in srgb,var(--q-ink) 3%,transparent)}
+.qr[aria-selected=true]{background:var(--q-bg3);box-shadow:inset 2px 0 0 var(--q-r)}
+.qhead{cursor:default;color:var(--q-mute);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.qhint{margin:8px 0 0;font-size:11.5px}
+.qempty{border:1px dashed var(--q-line);border-radius:10px;padding:14px 16px;max-width:70ch}.qempty b{font-size:14px}.qempty p{margin:.4em 0}
+.qempty code,.qd code{font:inherit;background:var(--q-bg3);padding:0 4px;border-radius:4px}
+.qih{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.qchip{border:1px solid var(--q-line);border-radius:6px;padding:0 6px;font-size:11.5px;color:var(--q-mute)}
+.qbox{border:1px solid var(--q-line);border-radius:8px;padding:8px 10px;background:var(--q-bg2);margin:0 0 8px}
+.qclose{border-color:var(--q-r)}.qnew{border-color:var(--q-d)}.qsel{box-shadow:inset 0 0 0 1px var(--q-r)}
+.qpaths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px}
+.qlist{margin:4px 0 0;padding-left:16px}
+.qtree,.qtree ul{list-style:none;margin:0;padding-left:0}.qtree ul{padding-left:18px;border-left:1px dashed var(--q-line);margin-left:4px}.qtree li{padding:2px 0}
+.qskip{opacity:.7}.qstrike{text-decoration:line-through}
+.qbadge{font-size:10.5px;border:1px solid var(--q-line);border-radius:4px;padding:0 4px;margin-left:4px;color:var(--q-mute)}
+.qwf{margin:6px 0}.qwl{display:grid;grid-template-columns:11em minmax(0,1fr) 5em;gap:8px;align-items:center;margin:4px 0}
+.qtr{height:11px;position:relative;background:color-mix(in srgb,var(--q-ink) 5%,transparent);border-radius:3px}
+.qtr i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--q-r)}.qtr i.qh{background:var(--q-a)}.qtr i.qf{background:var(--q-d)}
+.qpre{background:var(--q-bg2);border:1px solid var(--q-line);border-radius:8px;padding:10px;overflow:auto;white-space:pre;font:12px/1.5 "JetBrains Mono",monospace;margin:0 0 8px}
+.qsplit{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:12px}.qcol{display:flex;flex-direction:column;align-items:stretch}.qcol .qb{text-align:left}
+.qsplit2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}
+.qcard{display:grid;grid-template-columns:10px minmax(0,1fr);gap:2px 8px;align-items:center;border:1px solid var(--q-line);border-radius:8px;padding:6px 9px;margin:6px 0;background:var(--q-bg2)}.qcard .vm{grid-column:2;font-size:11.5px}
+.qcov{color:var(--q-a);font-size:11px;margin-left:6px}
+.qmx{border-collapse:collapse;width:100%;font-size:12px;margin:0 0 6px}
+.qmx th,.qmx td{border:1px solid var(--q-line);padding:4px 6px;text-align:center;color:var(--q-ink);text-transform:none;letter-spacing:0;font-size:12px;vertical-align:middle}
+.qmx th[scope=row],.qgt td{text-align:left}
+.qcell{font:inherit;font-size:15px;background:none;border:0;min-width:40px;min-height:32px;cursor:pointer;color:inherit;border-radius:5px}.qcell:hover{background:var(--q-bg3)}
+.qfault{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.qfault b{min-width:13em}
+.qs-side .qsplit,.qs-side .qsplit2{grid-template-columns:minmax(0,1fr)}
+.qs-side .qr{grid-template-columns:5em 3.6em minmax(0,1fr) 5.5em}.qs-side .qpaircol{display:none}
+@media(max-width:860px){.np-main{grid-template-columns:minmax(0,1fr)}.qstage.qs-side{grid-template-columns:none;grid-template-rows:minmax(0,1fr) minmax(0,55%)}
+.qr{grid-template-columns:4.8em 3.6em minmax(0,1fr) 5.4em}.qpaircol{display:none}.qsplit,.qsplit2{grid-template-columns:minmax(0,1fr)}.qwl{grid-template-columns:7.5em minmax(0,1fr) 4em}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:24px">
+<div class="wrap">
+<h1>Qadi Devtools, the next milestone</h1>
+<p class="lede">Today's devtools have every designed screen, behind about fifteen wiring steps, and they only work in a React page. This milestone makes them take two lines to set up, safe to leave running where real data flows, and usable from any host: React, Effect UI, a plain page, a terminal or an AI agent. It also adds the questions policy authors keep asking and today's screens can't answer: why not, who can, what a draft changes, and what nothing has tested.</p>
+<div class="stats">
+<div class="stat"><b>7/7</b><span>designed screens built today</span></div>
+<div class="stat"><b>~15</b><span>things a host wires to see a decision</span></div>
+<div class="stat"><b>11</b><span>problems found, with evidence</span></div>
+<div class="stat"><b>17</b><span>features proposed, each with its UI</span></div>
+<div class="stat"><b>9</b><span>phases, after the Effect UI milestone</span></div>
+</div>
+<p class="ev" style="margin-top:14px">Four research agents fed this report. One inventoried what is built. One looked for problems, with file references. One studied Effect's own devtools in effect 4.2.0. One benchmarked OPA, Cerbos, Oso, SpiceDB, OpenFGA, the AWS IAM simulator, TanStack Query, Redux, React, Vue, Apollo and XState devtools. The mock docks are proposals drawn by hand. They are not screenshots.</p>
+</div>
+</header>
+<nav class="scroll" aria-label="Sections">
+<a href="#today">Today</a><a href="#problems">Problems</a><a href="#target">Target</a><a href="#shell">The dock</a><a href="#ui">Try the UI</a><a href="#features">Features</a><a href="#phases">Phases</a><a href="#decisions">Decisions</a><a href="#proof">Proof</a>
+</nav>
+
+<section class="band sea" id="today">
+<div class="wrap">
+<h2>Where devtools stand today</h2>
+<p>The package has two parts. The headless model in <code>@qadi/devtools</code> is plain Effect and has no React. The dock in <code>@qadi/devtools/react</code> is React only. Data arrives on four channels: decision records from a sink, port calls from a tracer layer, a periodic metrics pull, and the gate registry plus asked questions that only <code>@qadi/react</code> writes. Since August, milestones v1.0 to v1.13 restructured the model and added no screens.</p>
+<figure>
+<svg id="arch-now" viewBox="0 0 1000 300" role="img" aria-label="Today's data flow: a decision sink, a port-call tracer, a metrics pull and the React gate registry feed a private dock model, which only a React dock renders."></svg>
+<figcaption>Today. The model in the middle is package-private, and the only way to render it is React.</figcaption>
+</figure>
+<div class="tablewrap" style="margin-top:18px"><table id="inv"><thead><tr><th>Feature</th><th>Status</th><th>Evidence and notes</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="problems">
+<div class="wrap">
+<h2>Eleven problems, and how each is solved</h2>
+<p>Each problem gives its evidence (file and line, as the research agents reported it), who it hurts, the solution, and the test or gate that keeps it fixed. They are ordered by the harm they do.</p>
+<div class="cards" id="pcards"></div>
+</div>
+</section>
+
+<section class="band sea" id="target">
+<div class="wrap">
+<h2>The target architecture</h2>
+<p>Three changes do most of the work, and every feature below builds on them:</p>
+<ul class="tight">
+<li><b>Records become self-describing:</b> ids, trace ids, the policy revision, and a list of what was redacted.</li>
+<li><b>The model becomes public, and the dock becomes an island:</b> one self-contained UI that mounts into any element.</li>
+<li><b>There is a second shell for places with no page:</b> a CLI that tails, explains, serves the island and runs an MCP server.</li>
+</ul>
+<figure>
+<svg id="arch-next" viewBox="0 0 1000 380" role="img" aria-label="Target: redacted, self-describing records and correlated port calls flow over in-process, streamed and proxied transports into a public dock model; one dock island renders it inside React, Effect UI and plain pages, and a CLI serves the same island, a terminal tail and an MCP server for agents."></svg>
+<figcaption>Target. Nothing on the right depends on React. The React and Effect UI hosts each get a thin wrapper.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="shell">
+<div class="wrap">
+<h2>The dock, redesigned</h2>
+<div class="cols">
+<div>
+<p>The shell is rebuilt as an <b>island</b>: <code>mountDevtools(element, options)</code> renders into a shadow root, so neither the dock's styles nor the host's leak across. The same island runs inside a React page, an Effect UI page, a plain HTML page, and the CLI's local viewer.</p>
+<p class="lbl">What changes on screen</p>
+<ul class="tight">
+<li><b>It starts as a pill.</b> A small "Qadi" pill shows counts: allows, denies, failures and dropped records. Clicking it, or pressing <code>Alt+Shift+Q</code>, opens the dock. Hosts no longer add a spacer.</li>
+<li><b>Bottom or side, and resizable,</b> with the choice remembered per origin.</li>
+<li><b>A status strip.</b> One line says where data comes from (in-process, a stream with its HTTP status, the CLI proxy), what is connected (sink, port tracer, gate registry), the redaction in force, and how many records were dropped. An empty log explains itself from this strip.</li>
+<li><b>Real tabs.</b> A <code>tablist</code> with arrow keys. The log is a <code>grid</code> with one tab stop, arrow keys between rows and virtualized rendering, so 5,000 rows scroll smoothly.</li>
+<li><b>Light and dark</b> follow <code>prefers-color-scheme</code>, with an override. Live regions announce runs, failures and refusals.</li>
+<li><b>Words for any host.</b> The tab "React" becomes "Guards" and lists <code>&lt;Can&gt;</code>, <code>useCan</code> or Effect UI's <code>Can</code>, depending on which binding registered them.</li>
+</ul>
+<p class="lbl">Renderer</p>
+<p>The recommendation is to render the island with <b>Effect UI</b>. The model is already Effect, Effect UI ships its own renderer that mounts into any element, and the dock would get Story and Play tests and a MessageLog of its own. That choice is gated by a spike with fixed pass criteria: a 5,000-row log stays interactive, the bundle stays within budget, and Story/Play cover the shell. If the spike fails, the fallback is the existing React components mounted as an island in a shadow root. Either way, hosts see the same API.</p>
+</div>
+<div id="shellmock"></div>
+</div>
+</div>
+</section>
+
+<section class="band sea" id="ui">
+<div class="wrap">
+<h2>The UI, as it should look</h2>
+<p>This is a working example of the redesigned dock attached to a sample newsroom page. Everything on it responds:</p>
+<ul class="tight"><li>the tabs (also with ← →), the log rows (↑ ↓, Enter to inspect, P to pin);</li><li>the lens on the page (hidden guards included), with "Open in inspector";</li><li>why not, the tree, the trace waterfall and raw JSON for each decision, and copying a decision as a test;</li><li>the policy tree, coverage, and the draft's diff with impact replay;</li><li>the matrix, who can, view as, and port faults;</li><li>side or bottom docking, collapsing to the pill (also <code>⌥⇧Q</code>), and the light and dark themes.</li></ul>
+<p>The situations above the frame switch the status strip and the log to the states phase 3 must explain: a 403, a missing sink, a silent connection, and a feed that is dropping records.</p>
+<div id="qproto"></div>
+<p class="ann">The decisions come from a toy evaluator in this page with Qadi's shapes (AnyOf, AllOf, Not, roles, relationships, resource attributes, ports and short-circuits), so every screen agrees with every other one. It is not Qadi, and the visual details are a proposal for phase 3's UI spec. The sample guards come from <code>@qadi/react</code>; an Effect UI page looks the same, with <code>Can</code> listed under Guards.</p>
+</div>
+</section>
+
+<main id="features"></main>
+
+<section class="band sea" id="phases">
+<div class="wrap">
+<h2>Nine phases</h2>
+<p>Phases 1–4 are foundations, and every feature depends on them: records that carry correlation ids, a public model, the island and the presets. Phases 5–8 add features. Phase 9 proves the whole thing in a real browser. The milestone starts after the Effect UI milestone, because it uses that milestone's policy catalog (for <code>policyRevision</code> and gate references), its subject key, and the <code>@qadi/effect-ui</code> binding.</p>
+<div class="phases" id="phgrid"></div>
+<figure>
+<svg id="deps" viewBox="0 0 1000 200" role="img" aria-label="Phase dependencies: data plane, then model, then island, then presets; explaining and policy work need the data plane's correlation; beyond-the-browser needs the public model and the stream source; verification closes."></svg>
+<figcaption>What must land first. Phases 5–8 can run in parallel once phase 4 is done.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="decisions">
+<div class="wrap">
+<h2>Decisions the recommendations make</h2>
+<p>Each card shows the option recommended, with a short reason. These are proposals: say if you want a different option before the milestone is planned.</p>
+<div class="dec" id="deccards"></div>
+</div>
+</section>
+
+<section class="band sea" id="proof">
+<div class="wrap">
+<h2>How the milestone proves itself</h2>
+<ul class="tight">
+<li><b>Model tests</b>, as today: unit coverage stays at 95% or above, and Stryker extends to the new model modules.</li>
+<li><b>Benchmarks</b> under <code>pnpm bench</code>:
+<ul class="tight"><li>accept-to-paint latency at 50 and 500 records per second;</li><li>the time to open a dock on a full 5,000-record backlog;</li><li>pairing cost per record. The target is O(1) amortized, against today's O(n).</li></ul></li>
+<li><b>The island</b>, tested with Story/Play (Effect UI) or Testing Library (the fallback): every state on the status strip, every empty state, and keyboard paths.</li>
+<li><b>Playwright journeys</b> in the newsroom example, one per tab, using the keyboard only, with axe on each screen. The suite runs against both the development and the production build, which closes the README's known dev-only gap.</li>
+<li><b>Security tests</b>:
+<ul class="tight"><li>redaction is applied before every sink;</li><li>a revoked viewer's stream closes;</li><li>no <code>qadi.reason</code> reaches a span event;</li><li>the MCP server refuses a write in read-only mode.</li></ul></li>
+<li><b>Gates</b>:
+<ul class="tight"><li>12, the claims of absence: rows retire as the CLI lands;</li><li>13, <code>overview.md</code> rows for every new export;</li><li>14, packed consumers for <code>@qadi/cli</code> and the island entry.</li></ul></li>
+<li><b>A <code>/gsd-ui-review</code> pass</b> before the milestone closes. None has run on the devtools so far.</li>
+</ul>
+</div>
+</section>
+<footer class="band"><div class="wrap">This proposal is queued in <code>.planning/MILESTONE-CONTEXT.devtools.md</code>, after the Effect UI milestone. Evidence is as the research agents reported it on 2026-12-02. The scale costs (O(n²) re-pairing, the silent 403) were inferred from reading the code and have not been measured. The <code>qadi.reason</code> span-event leak is a hypothesis that phase 1 checks first.</div></footer>
+
+<script type="text/x-ts" id="c-p2">// server — one call; it owns the per-process log, the port-call collector and the routes
+const devtools = devtoolsServer({
+  environment: "Server",
+  capacity: 2_000,
+  redact: { resource: "id", subject: { attributes: "drop" } },   // required: no silent default
+  permission: readDevtools,
+  policy: canReadDevtools
+})
+export const AppLayer = Layer.mergeAll(QadiLive, devtools.layer)
+export const Api = HttpRouter.addAll([...appRoutes, ...devtools.routes])
+
+// client — one element
+<QadiDevtools url="/__qadi" ports={browserPorts} />            // React host
+mountDevtools(document.body, { url: "/__qadi", ports })         // any host</script>
+<script type="text/x-ts" id="c-p3">export interface Redaction {
+  readonly resource: "whole" | "id" | { readonly paths: ReadonlyArray<string> }
+  readonly subject: { readonly attributes: "keep" | "drop" | { readonly keep: ReadonlyArray<string> } }
+}
+// applied once, in core, before any sink sees the record; the record says what it lost
+interface SinkRecordFields { /* … */ readonly erased: ReadonlyArray<string> }   // e.g. ["resource.body", "subject.attributes"]</script>
+<script type="text/x-ts" id="c-p6">// @qadi/core — the contract both bindings implement and devtools reads
+export interface GateRegistryShape {
+  readonly subscribe: (listener: () => void) => () => void
+  readonly instances: () => ReadonlyArray<GateInstance>
+}
+export interface GateInstance {
+  readonly id: string
+  readonly kind: "Can" | "Cannot" | "useCan" | "useDecisionSuspense" | "EffectUi.Can" | "EffectUi.Cannot"
+  readonly policy: Policy | PolicyRef          // a ref is resolved through the catalog for display
+  readonly resource: Resource | undefined
+  readonly state: GateState
+  readonly element: () => Element | undefined  // the marker the lens measures
+}</script>
+<script type="text/x-ts" id="c-p4">it.effect("a denial's reason never reaches a span event", () =>
+  Effect.gen(function* () {
+    const tracer = yield* CollectingTracer
+    yield* evaluate(denyingPolicy).pipe(Effect.provide(fixturePorts))
+    const events = tracer.spans.flatMap((s) => s.events)
+    expect(events.some((e) => e.attributes.has(decodeSpan.reasonKey))).toBe(false)
+  }))</script>
+
+<script>
+{
+const Q = document.getElementById("qproto")
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
+const hash = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
+
+/* ---------- a toy world: subjects, resources, policies (Qadi-shaped, evaluated in the page) ---------- */
+const SUBJ = {
+  alice: { id: "u_42", name: "Alice", roles: ["editor", "staff"], perms: ["report:export"], mfa: true, author: ["a_19"] },
+  bob: { id: "u_77", name: "Bob", roles: ["reporter", "staff"], perms: [], mfa: false, author: ["a_17"] },
+  carol: { id: "u_12", name: "Carol", roles: ["analyst"], perms: ["report:export"], mfa: true, author: [], relDown: true },
+  dan: { id: "u_90", name: "Dan", roles: ["reporter"], perms: [], mfa: false, author: [] },
+  guest: { id: "anonymous", name: "Guest", roles: [], perms: [], mfa: false, author: [] }
+}
+const RES = {
+  a_19: { id: "a_19", title: "Ports and adapters in practice", status: "draft", visibility: "public", locked: false },
+  a_17: { id: "a_17", title: "Effect at the edge", status: "published", visibility: "public", locked: true },
+  a_04: { id: "a_04", title: "Notes on policy", status: "draft", visibility: "internal", locked: false },
+  report: { id: "report", title: "Monthly report" }
+}
+const role = (v) => ({ k: "role", v }), rel = (v) => ({ k: "rel", v }), res = (p, v) => ({ k: "res", p, v })
+const attr = (p, v) => ({ k: "attr", p, v }), perm = (v) => ({ k: "perm", v })
+const any = (...c) => ({ k: "any", c }), all = (...c) => ({ k: "all", c }), not = (c) => ({ k: "not", c: [c] })
+const POL = {
+  "article.read": any(res("visibility", "public"), role("staff")),
+  "article.edit": any(role("editor"), rel("author-of")),
+  "article.publish": any(role("editor"), all(rel("author-of"), res("status", "draft")), all(role("admin"), attr("mfa", true))),
+  "article.delete": all(role("admin"), not(res("locked", true))),
+  "export.csv": all(perm("report:export")),
+  "admin.users": role("admin")
+}
+const DRAFT = { "article.publish": any(role("editor"), role("reporter"), all(rel("author-of"), res("status", "draft"))) }
+const OBL = { "export.csv": ["reauthenticate"] }
+const REV = (pol) => (hash(pol) % 0xffffff).toString(16).padStart(6, "0")
+const PORTS = ["AttributeResolver", "RelationshipResolver", "DecisionHistory", "SignatureHistory", "CustomPredicate"]
+
+const label = (n) => ({ role: () => `hasRole(${n.v})`, rel: () => `hasRelationship(${n.v})`, res: () => `resource.${n.p} = ${JSON.stringify(n.v)}`,
+  attr: () => `subject.${n.p} = ${n.v}`, perm: () => `hasPermission(${n.v})`, any: () => "AnyOf", all: () => "AllOf", not: () => `Not(${label(n.c[0])})` })[n.k]()
+const portOf = (n) => ({ role: "AttributeResolver", perm: "AttributeResolver", attr: "AttributeResolver", rel: "RelationshipResolver" })[n.k]
+const isComposite = (n) => n.k === "any" || n.k === "all" || n.k === "not"
+const skipped = (n) => ({ n, label: label(n), st: "skip", kids: isComposite(n) ? n.c.map(skipped) : [] })
+
+function ev(n, s, r, ctx) {
+  if (n.k === "not") {
+    const k = ev(n.c[0], s, r, ctx)
+    return { n, label: label(n), kids: [k], st: k.st === "err" ? "err" : k.st === "ok" ? "no" : "ok" }
+  }
+  if (n.k === "any" || n.k === "all") {
+    const node = { n, label: label(n), kids: [] }
+    let decided = null
+    for (const c of n.c) {
+      if (decided) { node.kids.push(skipped(c)); continue }
+      const k = ev(c, s, r, ctx); node.kids.push(k)
+      if (k.st === "err") decided = "err"
+      else if (n.k === "any" && k.st === "ok") decided = "ok"
+      else if (n.k === "all" && k.st === "no") decided = "no"
+    }
+    node.st = decided || (n.k === "any" ? "no" : "ok")
+    return node
+  }
+  const node = { n, label: label(n), kids: [] }
+  const p = portOf(n)
+  if (p) {
+    const fault = ctx.faults[p] || (p === "RelationshipResolver" && s.relDown ? "fail" : null)
+    const cache = p === "AttributeResolver" && ctx.seen.has(p) ? "hit" : "miss"
+    ctx.seen.add(p)
+    const ms = fault === "slow" ? 800 : fault === "fail" ? 30 : cache === "hit" ? 0.2 : p === "RelationshipResolver" ? 4 + hash(s.id + (r ? r.id : "")) % 8 : 1.4
+    ctx.spans.push({ port: p, label: node.label, start: ctx.t, ms, cache, fail: fault === "fail" })
+    ctx.t += ms
+    node.port = p; node.ms = ms; node.cache = cache
+    if (fault === "fail") { node.st = "err"; node.err = `${p} unavailable`; return node }
+  }
+  const v = { role: () => s.roles.includes(n.v), perm: () => s.perms.includes(n.v), attr: () => s[n.p] === n.v,
+    rel: () => !!r && s.author.includes(r.id), res: () => !!r && r[n.p] === n.v }[n.k]()
+  node.st = v ? "ok" : "no"
+  return node
+}
+function decide(pol, sub, rid, opts = {}) {
+  const s = SUBJ[sub], r = RES[rid], ctx = { faults: opts.faults || {}, seen: new Set(), spans: [], t: 0.3 }
+  const tree = ev(opts.policy || POL[pol], s, r, ctx)
+  const verdict = tree.st === "ok" ? "Allow" : tree.st === "no" ? "Deny" : "Failed"
+  return { verdict, obl: verdict === "Allow" ? (OBL[pol] || []) : [], tree, spans: ctx.spans, total: ctx.t + 0.4 }
+}
+const leaves = (t) => t.n.k === "not" || !isComposite(t.n) ? [t] : t.kids.flatMap(leaves)
+const pathText = (t) => leaves(t).map((l) => l.label).join(" ∧ ")
+function needs(l, sub, rid) {
+  const s = SUBJ[sub], r = RES[rid]
+  if (l.st === "err") return `${l.err}; the decision fails closed`
+  return ({ role: () => `needs role ${l.n.v}; ${s.name} has ${s.roles.join(", ") || "no roles"}`,
+    perm: () => `needs permission ${l.n.v}; ${s.name} has none`,
+    attr: () => `needs subject.${l.n.p} = ${l.n.v}; is ${s[l.n.p]}`,
+    rel: () => `needs relationship ${l.n.v} on ${rid}; RelationshipResolver returned none`,
+    res: () => `needs resource.${l.n.p} = ${JSON.stringify(l.n.v)}; is ${JSON.stringify(r ? r[l.n.p] : undefined)}`,
+    not: () => `needs ${label(l.n.c[0])} to be false; it is true` })[l.n.k]()
+}
+function closest(tree, sub, rid) {
+  const c = whyNot({ tree })[0]
+  return c && c.failing[0] ? needs(c.failing[0], sub, rid) : "see the tree"
+}
+function whyNot(rec) {
+  const paths = rec.tree.n.k === "any" ? rec.tree.kids : [rec.tree]
+  return paths.map((p, i) => {
+    const ls = leaves(p)
+    return { i: i + 1, p, failing: ls.filter((l) => l.st === "no" || l.st === "err"), unknown: ls.filter((l) => l.st === "skip"), ok: p.st === "ok" }
+  }).sort((a, b) => (b.ok - a.ok) || a.failing.length - b.failing.length || a.unknown.length - b.unknown.length)
+}
+
+/* ---------- the recorded log ---------- */
+const REC = []
+let seq = 0, tsec = 12 * 3600 + 3 * 60 + 30
+const fmt = (x) => [Math.floor(x / 3600), Math.floor(x / 60) % 60, x % 60].map((n) => String(n).padStart(2, "0")).join(":")
+function record(env, pol, sub, rid, opts = {}) {
+  const d = decide(pol, sub, rid, opts)
+  const id = "d_" + (0x7f00 + ++seq).toString(16)
+  const rec = { id, t: fmt(tsec++), env, pol, sub, res: rid, ...d, trace: hash(id).toString(16).padStart(8, "0") + "…" + (hash(id + "x") % 256).toString(16) }
+  REC.unshift(rec)
+  return rec
+}
+;[["EDGE", "article.read", "guest", "a_19"], ["SRV", "article.edit", "dan", "a_04"], ["SRV", "article.read", "guest", "a_04"],
+  ["SRV", "article.edit", "carol", "a_04"], ["SRV", "admin.users", "bob", undefined], ["SRV", "article.edit", "bob", "a_17"],
+  ["SRV", "article.publish", "bob", "a_19"], ["SRV", "article.publish", "dan", "a_04"], ["SRV", "export.csv", "carol", "report"],
+  ["SRV", "article.delete", "alice", "a_19"], ["SRV", "article.publish", "alice", "a_19"], ["SRV", "article.edit", "alice", "a_19"]
+].forEach(([e, p, s, r]) => record(e, p, s, r))
+const featured = REC.find((r) => r.pol === "article.publish" && r.sub === "bob")
+
+/* ---------- the page's guards ---------- */
+const GATES = [
+  { id: "g1", kind: "<Can>", pol: "article.publish", res: "a_19", label: "Publish" },
+  { id: "g2", kind: "<Can>", pol: "article.edit", res: "a_19", label: "Edit" },
+  { id: "g3", kind: "<Can>", pol: "article.delete", res: "a_19", label: "Delete" },
+  { id: "g4", kind: "useCan", pol: "export.csv", res: "report", label: "Export CSV" },
+  { id: "g5", kind: "<Can>", pol: "article.edit", res: "a_17", label: "Edit" },
+  { id: "g6", kind: "<Can>", pol: "article.edit", res: "a_04", label: "Edit" }
+]
+const S = {
+  mode: "bottom", lastMode: "bottom", theme: "dark", tab: "Log", sel: featured.id, insSub: "why", lens: false, pop: null,
+  viewAs: null, faults: {}, scenario: "normal", polSel: "article.publish", polView: "tree", replay: null,
+  simSub: "matrix", simRes: "a_19", whoPol: "article.publish", filter: "", envF: "All", verdictF: "All", paused: false,
+  testFor: null, flash: new Set(),
+  pins: [{ pol: "article.publish", sub: "alice", res: "a_19", expect: "Allow" }, { pol: "article.delete", sub: "bob", res: "a_19", expect: "Deny" },
+    { pol: "article.edit", sub: "guest", res: "a_19", expect: "Deny" }, { pol: "article.publish", sub: "bob", res: "a_19", expect: "Allow" }]
+}
+const pageSubject = () => S.viewAs || "alice"
+function syncGates() {
+  for (const g of GATES) {
+    const d = decide(g.pol, pageSubject(), g.res, { faults: S.faults })
+    const key = [g.pol, pageSubject(), g.res, d.verdict, JSON.stringify(S.faults)].join("|")
+    if (g.key !== key) {
+      if (g.key && g.verdict !== d.verdict) S.flash.add(g.id)
+      g.key = key; g.verdict = d.verdict; g.obl = d.obl
+      if (!S.paused) g.rid = record("CLI", g.pol, pageSubject(), g.res, { faults: S.faults }).id
+    }
+  }
+}
+syncGates()
+
+/* ---------- view helpers ---------- */
+const vClass = (v) => v === "Allow" ? "va" : v === "Deny" ? "vd" : "vw"
+const vTag = (r) => `<span class="qtag ${vClass(r.verdict)}">${r.verdict === "Allow" && r.obl.length ? "Allow ⓞ" : r.verdict}</span>`
+const envTag = (e) => `<span class="qtag ${e === "SRV" ? "vr" : e === "CLI" ? "vw" : e === "SIM" ? "vm" : "va"}">${e}</span>`
+const who = (sub) => SUBJ[sub].name
+const q = (r) => `${r.pol} · ${who(r.sub)}${r.res ? " → " + r.res : ""}`
+const btn = (act, text, o = {}) => `<button type="button" class="qb${o.cls ? " " + o.cls : ""}" data-act="${act}"${o.v !== undefined ? ` data-v="${esc(o.v)}"` : ""}${o.pressed !== undefined ? ` aria-pressed="${o.pressed}"` : ""}${o.id ? ` id="${o.id}"` : ""}${o.label ? ` aria-label="${esc(o.label)}"` : ""}${o.disabled ? " disabled" : ""}>${text}</button>`
+const pairOf = (r) => (r.env === "SRV" || r.env === "CLI") && REC.find((o) => o !== r && o.pol === r.pol && o.sub === r.sub && o.res === r.res && o.env === (r.env === "SRV" ? "CLI" : "SRV"))
+const pinResult = (p) => decide(p.pol, p.sub, p.res, { faults: S.faults }).verdict
+const pinsPassing = () => S.pins.filter((p) => pinResult(p) === p.expect).length
+const counts = () => ({ a: REC.filter((r) => r.verdict === "Allow").length, d: REC.filter((r) => r.verdict === "Deny").length, f: REC.filter((r) => r.verdict === "Failed").length })
+const dropped = () => S.scenario === "burst" ? 1284 : 0
+
+function statusStrip() {
+  const it = []
+  const dot = (c, t) => `<span class="qs"><span class="qdot" style="background:var(--q-${c})"></span>${t}</span>`
+  if (S.scenario === "refused") it.push(dot("d", "stream /__qadi · <b>403 refused</b>"))
+  else it.push(dot("a", "stream /__qadi · 200"))
+  it.push(S.scenario === "nosink" ? dot("d", "DecisionSink <b>absent</b> on the server") : dot("a", `sink · ports · guards (${GATES.length})`))
+  it.push(dot("w", "redact: resource→id, subject attributes dropped"))
+  it.push(dot(dropped() ? "w" : "m", `${dropped().toLocaleString()} dropped`))
+  it.push(dot(pinsPassing() === S.pins.length ? "a" : "d", `pins ${pinsPassing()} ✓ ${S.pins.length - pinsPassing()} ✗`))
+  for (const [p, f] of Object.entries(S.faults)) it.push(`<span class="qs vd">⚠ ${p}: ${f === "fail" ? "failing" : "slow 800 ms"} ${btn("fault", "reset", { v: p + "|none", label: `Reset ${p}` })}</span>`)
+  if (S.viewAs) it.push(`<span class="qs vw">viewing as ${who(S.viewAs)}</span>`)
+  return `<div class="qd-strip" role="status">${it.join("")}</div>`
+}
+
+/* ---------- tabs ---------- */
+function emptyState() {
+  const card = (title, body, fix) => `<div class="qempty"><b>${title}</b><p>${body}</p><p class="vm">Fix: ${fix}</p></div>`
+  return {
+    refused: card("The decision stream refused this viewer (403).", "The dock reached <code>/__qadi</code>, and the server answered 403. Your session lacks the devtools permission, so no records are sent. This is not a transport failure.", "grant <code>devtools:read</code> to Alice, or sign in as someone who has it. Open streams are re-authorized every 30 s."),
+    nosink: card("The server has no DecisionSink.", "The stream is connected, but the server's layer has no decision sink, so nothing is recorded. The guards on this page are registered, which shows the browser side is wired.", "add <code>devtools.layer</code> from <code>devtoolsServer(…)</code> to the server's <code>AppLayer</code>."),
+    quiet: card("Connected. Nothing received in 30 s.", "The stream, the sink and the guards are all wired, and nothing has asked a question yet. Or this page reads a different process's log than the one its API writes to.", "load a page that renders a guard. With Next.js, use <code>devtoolsServer</code>, which keeps one log per process across module graphs.")
+  }[S.scenario]
+}
+function tabLog() {
+  const pins = `<div class="qpins" aria-label="Pinned checks">${S.pins.map((p, i) => { const got = pinResult(p), ok = got === p.expect
+    return `<span class="qtag ${ok ? "va" : "vd"}" title="expect ${p.expect}">${ok ? "✓" : "✗"} ${who(p.sub)} ${p.expect === "Allow" ? "can" : "cannot"} ${p.pol.split(".")[1]} ${p.res}${ok ? "" : ` · got ${got}`} ${btn("unpin", "×", { v: i, label: "Unpin", cls: "qx" })}</span>` }).join("")}</div>`
+  const bar = `<div class="qtools"><label class="qsr"><span class="vm">filter</span><input id="qfilter" data-act="filter" value="${esc(S.filter)}" placeholder="policy, subject, resource" aria-label="Filter decisions"></label>
+${["All", "SRV", "CLI", "EDGE", "SIM"].map((e) => btn("envF", e, { v: e, pressed: S.envF === e })).join("")}
+<span class="qsep"></span>${["All", "Allow", "Deny", "Failed"].map((e) => btn("verdictF", e, { v: e, pressed: S.verdictF === e })).join("")}
+<span class="qsep"></span>${btn("pause", S.paused ? "▶ resume" : "❚❚ pause", { pressed: S.paused })}</div>`
+  if (["refused", "nosink", "quiet"].includes(S.scenario)) return bar + emptyState()
+  const rows = REC.filter((r) => (S.envF === "All" || r.env === S.envF) && (S.verdictF === "All" || r.verdict === S.verdictF) && (!S.filter || q(r).toLowerCase().includes(S.filter.toLowerCase())))
+  const burst = S.scenario === "burst" ? `<div class="qwarn" role="alert">Falling behind: 1,284 records were dropped in the last minute. The dock keeps the newest 5,000. Filter, or pause to read.</div>` : ""
+  return bar + pins + burst + `<div class="qgrid" role="grid" aria-label="Decisions" aria-rowcount="${rows.length}">
+<div class="qr qhead" role="row"><span role="columnheader">time</span><span role="columnheader">env</span><span role="columnheader">question</span><span role="columnheader" class="qpaircol">pair</span><span role="columnheader">verdict</span></div>
+${rows.map((r) => { const p = pairOf(r); return `<div class="qr" role="row" id="qrow-${r.id}" data-act="row" data-v="${r.id}" aria-selected="${r.id === S.sel}" tabindex="${r.id === S.sel ? 0 : -1}">
+<span role="gridcell" class="vm">${r.t}</span><span role="gridcell">${envTag(r.env)}</span><span role="gridcell">${esc(q(r))}</span><span role="gridcell" class="vm qpaircol">${p ? (p.verdict === r.verdict ? "⇅ continued" : "⇅ <span class=\"vd\">differs</span>") : ""}</span><span role="gridcell">${vTag(r)}</span></div>` }).join("") || `<div class="qempty">No decision matches this filter. <button type="button" class="qb" data-act="clearF">Clear filters</button></div>`}</div>
+<p class="vm qhint">↑↓ move · Enter inspect · P pin · Home/End · ${rows.length} shown of ${REC.length}</p>`
+}
+function treeHtml(t, depth = 0) {
+  const mark = t.st === "ok" ? `<span class="va">✓</span>` : t.st === "no" ? `<span class="vd">✗</span>` : t.st === "err" ? `<span class="vw">!</span>` : `<span class="vm">—</span>`
+  const badges = [t.port ? `<span class="qbadge">${t.port.replace("Resolver", "")} ${t.ms < 1 ? "<1" : Math.round(t.ms)} ms</span>` : "",
+    t.cache === "hit" ? `<span class="qbadge va">cached</span>` : "", t.st === "skip" ? `<span class="qbadge vm">short-circuited</span>` : "", t.err ? `<span class="qbadge vw">${t.err}</span>` : ""].join("")
+  return `<li${t.st === "skip" ? ' class="vm qskip"' : ""}>${mark} ${esc(t.label)} ${badges}${t.kids.length ? `<ul>${t.kids.map((k) => treeHtml(k, depth + 1)).join("")}</ul>` : ""}</li>`
+}
+function testCode(r) {
+  const s = SUBJ[r.sub]
+  return `it.effect("${s.name} ${r.verdict === "Allow" ? "can" : "cannot"} ${r.pol}${r.res ? " " + r.res : ""}", () =>
+  Effect.gen(function* () {
+    const decision = yield* evaluate(policies["${r.pol}"])
+    expect(decision._tag).toBe("${r.verdict === "Failed" ? "Deny" : r.verdict}")
+  }).pipe(Effect.provide(Layer.mergeAll(
+    CurrentSubject.layer(makeSubject({ id: "${s.id}", roles: ${JSON.stringify(s.roles)} })),
+    CurrentResource.layer({ id: "${r.res || ""}" /* body erased by redaction */ }),
+    scriptedPort(relationshipResolverPort, () => ${r.spans.some((x) => x.port === "RelationshipResolver" && x.fail) ? `PortReply.fail("down")` : `PortReply.succeed(${JSON.stringify(s.author)})`}).layer
+  ))))   // generated by qadi devtools from ${r.id}`
+}
+function tabInspect() {
+  const r = REC.find((x) => x.id === S.sel)
+  if (!r) return `<div class="qempty">Select a decision in the Log, the lens or the matrix.</div>`
+  const head = `<div class="qih">${vTag(r)} <b>${esc(q(r))}</b> ${envTag(r.env)}</div>
+<div class="qchips"><span class="qchip">${r.id}</span><span class="qchip">trace ${r.trace}</span><span class="qchip">rev ${REV(r.pol)}</span><span class="qchip" title="erased by redaction">erased: resource.body, subject.attributes</span>${r.obl.length ? `<span class="qchip vw">obligation: ${r.obl.join(", ")}</span>` : ""}</div>
+<div class="qtools">${btn("pin", "Pin", { v: r.id })}${btn("test", "⧉ Copy as test", { v: r.id, pressed: S.testFor === r.id })}${btn("noop", "Effect DevTools ↗", { label: "Open this trace in Effect DevTools" })}
+<span class="qsep"></span>${[["why", r.verdict === "Allow" ? "Why" : "Why not"], ["tree", "Tree"], ["trace", "Trace"], ["raw", "Raw"]].map(([k, t]) => btn("insSub", t, { v: k, pressed: S.insSub === k })).join("")}</div>`
+  const test = S.testFor === r.id ? `<pre class="qpre" aria-label="Generated test">${esc(testCode(r))}</pre><p class="vm">Copied. Port answers are replayed from the record, so the test is deterministic.</p>` : ""
+  let body = ""
+  if (S.insSub === "why") {
+    const paths = whyNot(r)
+    if (r.verdict === "Allow") {
+      const w = paths.find((p) => p.ok)
+      body = `<div class="qbox"><b class="va">Allowed by path ${w.i}:</b> ${esc(pathText(w.p))}${r.obl.length ? `<br><span class="vw">Carries the non-advisory obligation “${r.obl[0]}”. Guards render their <i>obligated</i> arm until it is discharged.</span>` : ""}</div>`
+    } else {
+      const c = paths[0]
+      body = `<div class="qbox qclose"><b class="vr">Closest:</b> path ${c.i} fails on ${c.failing.length} leaf${c.failing.length === 1 ? "" : "s"}${c.unknown.length ? ` (${c.unknown.length} not evaluated)` : ""}. ${esc(closest(r.tree, r.sub, r.res))}.</div>
+<div class="qpaths">${paths.map((p) => `<div class="qbox${p === c ? " qsel" : ""}"><span class="${p.failing.some((l) => l.st === "err") ? "vw" : "vd"}">✗ Path ${p.i}</span> ${esc(pathText(p.p))}<ul class="qlist">${p.failing.map((l) => `<li>${esc(needs(l, r.sub, r.res))}</li>`).join("")}${p.unknown.map((l) => `<li class="vm">${esc(l.label)}: not evaluated (short-circuited)</li>`).join("")}</ul></div>`).join("")}</div>
+<p class="vm">Remedy: ${r.verdict === "Failed" ? "restore the failing port. Qadi denies while a port is down." : `grant what the closest path needs, or <button type="button" class="qb" data-act="gotoSim">try it in the simulator</button>`}</p>`
+    }
+  } else if (S.insSub === "tree") body = `<ul class="qtree">${treeHtml(r.tree)}</ul>`
+  else if (S.insSub === "trace") {
+    const tot = r.total
+    body = `<div class="vm">qadi.evaluate · ${tot.toFixed(1)} ms · ${r.spans.length} port call${r.spans.length === 1 ? "" : "s"}</div><div class="qwf">
+<div class="qwl"><span>qadi.evaluate</span><span class="qtr"><i style="left:0;width:100%"></i></span><span>${tot.toFixed(1)} ms</span></div>
+${r.spans.map((sp) => `<div class="qwl"><span class="vm">├ ${sp.port.replace("Resolver", "")}</span><span class="qtr"><i class="${sp.fail ? "qf" : sp.cache === "hit" ? "qh" : ""}" style="left:${(sp.start / tot * 100).toFixed(1)}%;width:${Math.max(1.5, sp.ms / tot * 100).toFixed(1)}%"></i></span><span class="${sp.fail ? "vd" : sp.cache === "hit" ? "va" : "vm"}">${sp.fail ? "failed" : sp.cache === "hit" ? "hit" : sp.ms.toFixed(1) + " ms"}</span></div>`).join("")}</div>
+<p class="vm">Sequence: evaluate → ${r.spans.map((sp) => `${sp.port.replace("Resolver", "")}(${esc(sp.label)})`).join(" → ") || "no port reads"} → ${r.verdict}</p>`
+  } else {
+    body = `<pre class="qpre">${esc(JSON.stringify({ decisionId: r.id, environment: r.env, policy: `${r.pol}#${REV(r.pol)}`, subject: { id: SUBJ[r.sub].id }, resource: r.res ? { id: r.res } : undefined, outcome: r.verdict, obligations: r.obl, traceId: r.trace, erased: ["resource.body", "subject.attributes"] }, null, 2))}</pre>${btn("noop", "Copy raw JSON")}`
+  }
+  return head + test + body
+}
+function polTree(n, path, cov, mark) {
+  const c = cov ? (cov[path] || 0) : null
+  const shade = cov ? `<span class="qcov" title="${c} decisions reached this node">${c ? "■".repeat(Math.min(5, Math.ceil(c / 2))) : "░░"} ${c || "never reached"}</span>` : ""
+  return `<li class="${mark && mark[path] ? mark[path] : ""}${cov && !c ? " vm" : ""}">${mark && mark[path] === "va" ? "+ " : mark && mark[path] === "vd qstrike" ? "− " : ""}${esc(label(n))} ${shade}${isComposite(n) ? `<ul>${n.c.map((k, i) => polTree(k, path + "." + i, cov, mark)).join("")}</ul>` : ""}</li>`
+}
+function coverage(pol) {
+  const cov = {}
+  const walk = (t, path) => { if (t.st !== "skip") cov[path] = (cov[path] || 0) + 1; t.kids.forEach((k, i) => walk(k, path + "." + i)) }
+  REC.filter((r) => r.pol === pol).forEach((r) => walk(r.tree, "0"))
+  return cov
+}
+function tabPolicies() {
+  const list = Object.keys(POL).map((p) => btn("polSel", `${p}${DRAFT[p] ? " <span class=\"vw\">draft</span>" : ""}`, { v: p, pressed: S.polSel === p })).join("")
+  const pol = S.polSel
+  const views = [["tree", "Tree"], ["coverage", "Coverage"], ["diff", "Diff vs draft"]].map(([k, t]) => btn("polView", t, { v: k, pressed: S.polView === k, disabled: k === "diff" && !DRAFT[pol] })).join("")
+  let body
+  if (S.polView === "coverage") {
+    const cov = coverage(pol), nodes = []
+    const count = (n, path) => { nodes.push(path); if (isComposite(n)) n.c.forEach((k, i) => count(k, path + "." + i)) }
+    count(POL[pol], "0")
+    const reached = nodes.filter((p) => cov[p]).length
+    body = `<div class="vm">Coverage · ${Math.round(reached / nodes.length * 100)}% of nodes reached by ${REC.filter((r) => r.pol === pol).length} recorded decisions and ${S.pins.filter((p) => p.pol === pol).length} pins. Session only.</div><ul class="qtree">${polTree(POL[pol], "0", cov)}</ul>
+<div class="qbox">Unused in this session: role <span class="vw">moderator</span> granted nothing · permission <span class="vw">article:archive</span> was never asked.</div>`
+  } else if (S.polView === "diff" && DRAFT[pol]) {
+    const cur = POL[pol].c.map(label), dr = DRAFT[pol].c.map(label)
+    const mark = {}
+    const union = any(...DRAFT[pol].c, ...POL[pol].c.filter((c) => !dr.includes(label(c))))
+    union.c.forEach((c, i) => { const l = label(c); mark["0." + i] = !cur.includes(l) ? "va" : !dr.includes(l) ? "vd qstrike" : "" })
+    const gained = []
+    for (const s of Object.keys(SUBJ)) for (const rid of ["a_19", "a_17", "a_04"]) {
+      if (decide(pol, s, rid).verdict !== "Allow" && decide(pol, s, rid, { policy: DRAFT[pol] }).verdict === "Allow") gained.push(`${who(s)} → ${rid}`)
+    }
+    const lost = []
+    for (const s of Object.keys(SUBJ)) for (const rid of ["a_19", "a_17", "a_04"]) {
+      if (decide(pol, s, rid).verdict === "Allow" && decide(pol, s, rid, { policy: DRAFT[pol] }).verdict !== "Allow") lost.push(`${who(s)} → ${rid}`)
+    }
+    const rp = S.replay
+    body = `<div class="vm">${pol} · rev ${REV(pol)} → draft</div><ul class="qtree">${polTree(union, "0", null, mark)}</ul>
+<div class="qbox qnew"><b class="vd">New access (${gained.length})</b>: role reporter gains ${pol}. ${gained.join(", ")}</div>
+${lost.length ? `<div class="qbox">Narrowed (${lost.length}): ${lost.join(", ")}</div>` : `<div class="qbox vm">Nothing narrows. The removed AllOf(admin, mfa) branch granted no one in this snapshot.</div>`}
+<div class="qtools">${btn("replay", "▶ Replay draft against recorded decisions")}</div>
+${rp ? `<div class="qbox"><b>Replayed ${rp.total} recorded ${pol} decisions</b> · <span class="vd">${rp.toDeny.length} Allow → Deny</span> · <span class="vw">${rp.toAllow.length} Deny → Allow</span> · <span class="vm">${rp.total - rp.toDeny.length - rp.toAllow.length} unchanged</span> · <b class="vr">${Math.round((rp.toDeny.length + rp.toAllow.length) / rp.total * 100)}% change</b>
+<ul class="qlist">${rp.toAllow.map((r) => `<li><span class="vw">Deny → Allow</span> ${esc(q(r))} <span class="vm">(${r.id})</span></li>`).join("")}${rp.toDeny.map((r) => `<li><span class="vd">Allow → Deny</span> ${esc(q(r))}</li>`).join("")}</ul></div>` : ""}`
+  } else body = `<div class="vm">${pol} · rev ${REV(pol)}</div><ul class="qtree">${polTree(POL[pol], "0")}</ul>`
+  return `<div class="qsplit"><div class="qcol" role="group" aria-label="Policies">${list}</div><div><div class="qtools">${views}</div>${body}</div></div>`
+}
+function tabRoles() {
+  const members = (r) => Object.values(SUBJ).filter((s) => s.roles.includes(r)).map((s) => s.name)
+  const node = (r, perms, kids = "") => `<li><b>${r}</b> <span class="vm">${perms}</span> ${members(r).length ? `<span class="qtag vm">${members(r).join(", ")}</span>` : `<span class="qtag vw">no members</span>`}${kids ? `<ul>${kids}</ul>` : ""}</li>`
+  return `<ul class="qtree">${node("admin", "users:manage · article:delete", node("editor", "article:publish · article:edit", node("reporter", "article:create · comment:write", node("staff", "article:read"))))}${node("analyst", "report:export")}${node("moderator", "comment:hide")}</ul>
+<p class="vm">Inherited permissions flow down. A parent the catalogue doesn't declare would be listed here as “unknown parent”.</p>`
+}
+function tabSimulate() {
+  const sub = [["matrix", "Matrix"], ["who", "Who can"], ["viewas", "View as"], ["faults", "Faults"]].map(([k, t]) => btn("simSub", t, { v: k, pressed: S.simSub === k })).join("")
+  let body = ""
+  if (S.simSub === "matrix") {
+    const acts = ["article.read", "article.edit", "article.publish", "article.delete"]
+    body = `<div class="qtools"><span class="vm">resource</span>${["a_19", "a_17", "a_04"].map((r) => btn("simRes", r, { v: r, pressed: S.simRes === r })).join("")}<span class="vm">· against fixtures + snapshot · faults ${Object.keys(S.faults).length ? "on" : "off"}</span></div>
+<table class="qmx"><thead><tr><th scope="col">${S.simRes}</th>${acts.map((a) => `<th scope="col">${a.split(".")[1]}</th>`).join("")}</tr></thead><tbody>
+${Object.keys(SUBJ).map((s) => `<tr><th scope="row">${who(s)} <span class="vm">${SUBJ[s].roles.join(", ") || "anonymous"}</span></th>${acts.map((a) => { const d = decide(a, s, S.simRes, { faults: S.faults })
+  return `<td><button type="button" class="qcell ${vClass(d.verdict)}" data-act="cell" data-v="${a}|${s}|${S.simRes}" aria-label="${who(s)} ${a} ${S.simRes}: ${d.verdict}">${d.verdict === "Allow" ? "✓" : d.verdict === "Deny" ? "✗" : "!"}</button></td>` }).join("")}</tr>`).join("")}</tbody></table>
+<p class="vm">Click a cell to inspect that simulated decision (env SIM). A fields × subjects toggle shows field visibility the same way.</p>`
+  } else if (S.simSub === "who") {
+    const res2 = Object.keys(SUBJ).map((s) => ({ s, d: decide(S.whoPol, s, "a_19", { faults: S.faults }) }))
+    const yes = res2.filter((x) => x.d.verdict === "Allow"), no = res2.filter((x) => x.d.verdict !== "Allow")
+    body = `<div class="qtools">${["article.publish", "article.edit", "article.delete"].map((p) => btn("whoPol", p, { v: p, pressed: S.whoPol === p })).join("")}<span class="vm">on a_19</span></div>
+<div class="qbox"><b class="va">✓ ${yes.length} can</b><ul class="qlist">${yes.map((x) => `<li>${who(x.s)} · via ${esc(pathText(whyNot({ tree: x.d.tree }).find((p) => p.ok).p))}</li>`).join("") || "<li class=\"vm\">nobody</li>"}</ul></div>
+<div class="qbox"><b class="vd">✗ ${no.length} cannot</b><ul class="qlist">${no.map((x) => `<li>${who(x.s)} · closest: ${esc(closest(x.d.tree, x.s, "a_19"))}</li>`).join("")}</ul></div>`
+  } else if (S.simSub === "viewas") {
+    body = `<p>Re-decide this page's guards as another subject. Development only. Enforcement is unchanged and nothing is saved.</p>
+<div class="qtools">${Object.keys(SUBJ).map((s) => btn("viewAs", `${who(s)} <span class="vm">${SUBJ[s].roles[0] || "anon"}</span>`, { v: s, pressed: pageSubject() === s })).join("")}${S.viewAs ? btn("viewAs", "Exit view as", { v: "", cls: "qprim" }) : ""}</div>
+<p class="vm">Turn the lens on to see which guards changed. Each change is also a new CLI row in the Log.</p>`
+  } else {
+    body = `<p>Break a port in this page's Live source and watch how guards fail closed.</p>${PORTS.slice(0, 3).map((p) => `<div class="qfault"><b>${p}</b> ${["none", "fail", "slow"].map((f) => btn("fault", f === "slow" ? "slow 800 ms" : f, { v: `${p}|${f}`, pressed: (S.faults[p] || "none") === f })).join("")}</div>`).join("")}
+<p class="vm">Try failing RelationshipResolver, then View as Bob: his Edit on a_17 depends on <i>author-of</i>, so it fails and renders the denied arm.</p>`
+  }
+  return `<div class="qtools">${sub}</div>${body}`
+}
+function tabGuards() {
+  return `<div class="vm">${GATES.length} guards registered by @qadi/react (instrument on) · subject ${who(pageSubject())}</div>
+<div class="qtools">${btn("lens", "⌖ Lens on the page", { pressed: S.lens })}</div>
+<table class="qmx qgt"><thead><tr><th scope="col">guard</th><th scope="col">kind</th><th scope="col">question</th><th scope="col">renders</th><th scope="col"></th></tr></thead><tbody>
+${GATES.map((g) => `<tr><td>${g.id} · ${g.label}</td><td class="vm">${esc(g.kind)}</td><td>${g.pol} → ${g.res}</td><td><span class="qtag ${vClass(g.verdict)}">${g.verdict === "Allow" ? (g.obl.length ? "obligated" : "allowed") : g.verdict === "Deny" ? "denied (hidden)" : "failed → denied"}</span></td><td>${btn("locate", "Locate", { v: g.id })} ${btn("openGate", "Inspect", { v: g.id })}</td></tr>`).join("")}</tbody></table>`
+}
+function tabServices() {
+  const col = (env) => {
+    const recs = REC.filter((r) => r.env === env)
+    return `<div><b>${env === "SRV" ? "Server (SRV)" : "Browser (CLI)"}</b>${PORTS.map((p) => { const sp = recs.flatMap((r) => r.spans).filter((x) => x.port === p)
+      const fail = sp.filter((x) => x.fail).length, f = env === "CLI" ? S.faults[p] : null
+      const st = f === "fail" || (env === "SRV" && fail) ? "vd" : f === "slow" ? "vw" : sp.length ? "va" : "vm"
+      return `<div class="qcard"><span class="qdot" style="background:currentColor" aria-hidden="true"></span><span class="${st}">${p}</span><span class="vm">${sp.length ? `${sp.length} calls · ${fail} failed · p50 ${(sp.map((x) => x.ms).sort((a, b) => a - b)[Math.floor(sp.length / 2)] || 0).toFixed(1)} ms` : p === "AttributeResolver" || p === "RelationshipResolver" ? "no calls yet" : "wired · not asked by these policies"}${f ? ` · forced ${f}` : ""}</span></div>` }).join("")}</div>`
+  }
+  return `<div class="vm">Both processes' readings: the server's arrive over the devtools route (P8).</div><div class="qsplit2">${col("SRV")}${col("CLI")}</div>`
+}
+
+/* ---------- the page ---------- */
+function gateEl(g) {
+  const flash = S.flash.has(g.id) ? " np-flash" : ""
+  const lens = S.lens ? ` np-g np-${g.verdict}` : ""
+  const attrs = `data-gate="${g.id}" data-act="${S.lens ? "pick" : "noop"}" data-v="${g.id}"`
+  if (g.verdict === "Allow") return `<button type="button" class="np-btn${g.obl.length ? " np-warn" : ""}${lens}${flash}" ${attrs}>${g.obl.length ? "Reauthenticate to export" : g.label}</button>`
+  return S.lens ? `<button type="button" class="np-ghost${lens}${flash}" ${attrs}>hidden: ${g.label}</button>` : ""
+}
+function page() {
+  const s = SUBJ[pageSubject()]
+  const pop = S.pop && GATES.find((g) => g.id === S.pop)
+  const prec = pop && REC.find((r) => r.id === pop.rid)
+  return `<div class="np${S.lens ? " np-lensing" : ""}" id="qpage">
+<div class="np-h"><b>Newsroom</b><span>Articles</span><span>Reports</span><span>Admin</span><span class="np-sp"></span><span>${s.name} · ${s.roles[0] || "signed out"}</span></div>
+${S.viewAs ? `<div class="np-banner">Viewing as ${s.name} (${s.roles.join(", ") || "anonymous"}). Simulated in this page only, nothing saved. <button type="button" class="np-link" data-act="viewAs" data-v="">Exit</button></div>` : ""}
+${S.lens ? `<div class="np-lensbar">Lens: hover or click a guard · <span class="np-k np-Allow">allowed</span> <span class="np-k np-Deny">denied</span> <span class="np-k np-Failed">failed</span> · Esc to exit</div>` : ""}
+<div class="np-main"><article class="np-card"><div class="np-kick">Draft · a_19</div><h4>Ports and adapters in practice</h4><p>By Alice · 1,240 words · last edited 12:01</p>
+<p class="np-body">Ports describe what a core needs. Adapters keep the outside world on the outside…</p>
+<div class="np-actions">${GATES.slice(0, 4).map(gateEl).join("")}</div></article>
+<aside class="np-card"><b>Drafts and recent</b>${GATES.slice(4).map((g) => `<div class="np-li"><span>${RES[g.res].title}</span>${gateEl(g)}</div>`).join("")}</aside></div>
+${pop ? `<div class="np-pop" role="dialog" aria-label="Guard ${pop.id}"><span class="${vClass(pop.verdict)}">● ${pop.verdict}</span> ${pop.pol}<br><span class="vm">${esc(pop.kind)} · ${who(pageSubject())} → ${pop.res}</span><br><span class="vm">${prec ? esc(pop.verdict === "Allow" ? "via " + pathText(whyNot(prec).find((p) => p.ok).p) : "closest: " + closest(prec.tree, prec.sub, prec.res)) : ""}</span><br>
+<button type="button" class="qb qprim" data-act="openGate" data-v="${pop.id}" id="qpopopen">Open in inspector →</button> <button type="button" class="qb" data-act="closePop">Close</button></div>` : ""}</div>`
+}
+
+/* ---------- dock ---------- */
+const TABS = ["Log", "Inspect", "Policies", "Roles", "Simulate", "Guards", "Services"]
+function dock() {
+  const c = counts()
+  if (S.mode === "pill") return `<button type="button" class="qd-pill ${S.theme}" data-act="mode" data-v="${S.lastMode}" aria-label="Open Qadi devtools"><b>◆ qadi</b> <span class="va">● ${c.a}</span> <span class="vd">● ${c.d}</span> <span class="vw">● ${c.f}</span>${dropped() ? ` <span class="vw">${dropped()} dropped</span>` : ""} <span class="vm">⌥⇧Q</span></button>`
+  const panel = { Log: tabLog, Inspect: tabInspect, Policies: tabPolicies, Roles: tabRoles, Simulate: tabSimulate, Guards: tabGuards, Services: tabServices }[S.tab]()
+  return `<section class="qd ${S.theme}" aria-label="Qadi devtools">
+<div class="qd-bar"><span class="qd-brand">◆ qadi</span><div role="tablist" aria-label="Devtools" class="qd-tabs">${TABS.map((t) => `<button type="button" role="tab" class="qt" id="qtab-${t}" aria-selected="${S.tab === t}" aria-controls="qpanel" tabindex="${S.tab === t ? 0 : -1}" data-act="tab" data-v="${t}">${t}${t === "Log" ? ` <span class="vm">${REC.length}</span>` : ""}</button>`).join("")}</div>
+<span class="qd-sp"></span>${btn("lens", "⌖ Lens", { pressed: S.lens, id: "qlensbtn" })}${btn("theme", S.theme === "dark" ? "Light" : "Dark", { label: "Switch dock theme" })}${btn("mode", S.mode === "side" ? "⇩ bottom" : "⇨ side", { v: S.mode === "side" ? "bottom" : "side", label: "Move dock" })}${btn("mode", "—", { v: "pill", label: "Collapse to pill" })}</div>
+${statusStrip()}<div class="qd-body" role="tabpanel" id="qpanel" aria-labelledby="qtab-${S.tab}">${panel}</div></section>`
+}
+function controls() {
+  const sc = [["normal", "Healthy"], ["refused", "Stream refused (403)"], ["nosink", "No sink on server"], ["quiet", "Connected, silent"], ["burst", "High rate, dropping"]]
+  return `<div class="qtry"><span class="qtry-l">Try a situation:</span>${sc.map(([k, t]) => `<button type="button" class="qtry-b" data-act="scenario" data-v="${k}" aria-pressed="${S.scenario === k}">${t}</button>`).join("")}</div>`
+}
+function render() {
+  const active = document.activeElement && Q.contains(document.activeElement) ? document.activeElement.id : null
+  const pageScroll = Q.querySelector("#qpage")?.scrollTop || 0, bodyScroll = Q.querySelector(".qd-body")?.scrollTop || 0
+  Q.innerHTML = controls() + `<div class="qframe"><div class="qchrome"><span class="qdots"><i></i><i></i><i></i></span><span class="qurl">newsroom.local/articles/a_19</span></div>
+<div class="qstage qs-${S.mode}">${page()}${dock()}</div></div>`
+  const pg = Q.querySelector("#qpage"); if (pg) pg.scrollTop = pageScroll
+  const bd = Q.querySelector(".qd-body"); if (bd) bd.scrollTop = bodyScroll
+  const pop = Q.querySelector(".np-pop"), anchor = S.pop && Q.querySelector(`[data-gate="${S.pop}"]`)
+  if (pop && anchor && pg) {
+    const a = anchor.getBoundingClientRect(), p = pg.getBoundingClientRect()
+    pop.style.top = `${a.bottom - p.top + pg.scrollTop + 8}px`
+    pop.style.left = `${Math.max(8, Math.min(a.left - p.left, p.width - 280))}px`
+  }
+  const want = S.focus || active
+  S.focus = null
+  if (want) { const el = Q.querySelector("#" + CSS.escape(want)); if (el) el.focus({ preventScroll: false }) }
+  S.flash.clear()
+}
+
+/* ---------- interaction ---------- */
+const act = {
+  tab: (v) => { S.tab = v; S.focus = "qtab-" + v },
+  mode: (v) => { if (v === "pill") S.lastMode = S.mode; S.mode = v; if (v !== "pill") S.focus = "qtab-" + S.tab },
+  theme: () => { S.theme = S.theme === "dark" ? "light" : "dark" },
+  lens: () => { S.lens = !S.lens; S.pop = null },
+  pick: (v) => { S.pop = v; S.focus = "qpopopen" },
+  closePop: () => { S.pop = null },
+  openGate: (v) => { const g = GATES.find((x) => x.id === v); S.sel = g.rid; S.tab = "Inspect"; S.insSub = "why"; S.lens = false; S.pop = null; if (S.mode === "pill") S.mode = S.lastMode; S.focus = "qtab-Inspect" },
+  locate: (v) => { S.lens = true; S.pop = v },
+  row: (v) => { S.sel = v; S.focus = "qrow-" + v },
+  envF: (v) => { S.envF = v }, verdictF: (v) => { S.verdictF = v },
+  clearF: () => { S.envF = "All"; S.verdictF = "All"; S.filter = "" },
+  pause: () => { S.paused = !S.paused },
+  unpin: (v) => { S.pins.splice(Number(v), 1) },
+  pin: (v) => { const r = REC.find((x) => x.id === v); if (!S.pins.some((p) => p.pol === r.pol && p.sub === r.sub && p.res === r.res)) S.pins.push({ pol: r.pol, sub: r.sub, res: r.res, expect: r.verdict === "Failed" ? "Deny" : r.verdict }) },
+  test: (v) => { S.testFor = S.testFor === v ? null : v; if (S.testFor) { const r = REC.find((x) => x.id === v); navigator.clipboard?.writeText(testCode(r)).catch(() => {}) } },
+  insSub: (v) => { S.insSub = v },
+  gotoSim: () => { S.tab = "Simulate"; S.simSub = "matrix" },
+  polSel: (v) => { S.polSel = v; S.replay = null; if (!DRAFT[v] && S.polView === "diff") S.polView = "tree" },
+  polView: (v) => { S.polView = v },
+  replay: () => {
+    const rs = REC.filter((r) => r.pol === S.polSel && r.env !== "SIM")
+    const toAllow = [], toDeny = []
+    for (const r of rs) { const d = decide(r.pol, r.sub, r.res, { policy: DRAFT[r.pol] }); if (r.verdict !== "Allow" && d.verdict === "Allow") toAllow.push(r); if (r.verdict === "Allow" && d.verdict !== "Allow") toDeny.push(r) }
+    S.replay = { total: rs.length, toAllow, toDeny }
+  },
+  simSub: (v) => { S.simSub = v }, simRes: (v) => { S.simRes = v }, whoPol: (v) => { S.whoPol = v },
+  cell: (v) => { const [p, s, r] = v.split("|"); const rec = record("SIM", p, s, r, { faults: S.faults }); S.sel = rec.id; S.tab = "Inspect"; S.insSub = "why" },
+  viewAs: (v) => { S.viewAs = v && v !== "alice" ? v : null; syncGates() },
+  fault: (v) => { const [p, f] = v.split("|"); if (f === "none") delete S.faults[p]; else S.faults[p] = f; syncGates() },
+  scenario: (v) => { S.scenario = v; S.tab = "Log"; if (S.mode === "pill") S.mode = S.lastMode },
+  noop: () => {}
+}
+Q.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-act]")
+  if (!t || !Q.contains(t) || t.dataset.act === "filter") return
+  const f = act[t.dataset.act]
+  if (!f) return
+  if (t.dataset.act === "row" && e.detail === 2) { S.sel = t.dataset.v; S.tab = "Inspect"; S.focus = "qtab-Inspect"; render(); return }
+  f(t.dataset.v); render()
+})
+Q.addEventListener("input", (e) => { if (e.target.id === "qfilter") { S.filter = e.target.value; S.focus = "qfilter"; const pos = e.target.selectionStart; render(); const el = Q.querySelector("#qfilter"); if (el) el.setSelectionRange(pos, pos) } })
+Q.addEventListener("mouseover", (e) => {
+  if (!S.lens) return
+  const g = e.target.closest("[data-gate]"); Q.querySelectorAll(".np-hover").forEach((x) => x.classList.remove("np-hover")); if (g) g.classList.add("np-hover")
+})
+Q.addEventListener("keydown", (e) => {
+  const t = e.target
+  if (t.getAttribute("role") === "tab") {
+    const i = TABS.indexOf(t.dataset.v)
+    const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key]
+    if (n !== undefined) { e.preventDefault(); act.tab(TABS[(n + TABS.length) % TABS.length]); render() }
+  } else if (t.getAttribute("role") === "row" && t.dataset.v) {
+    const rows = [...Q.querySelectorAll('.qr[role="row"][data-v]')].map((x) => x.dataset.v)
+    const i = rows.indexOf(t.dataset.v)
+    const n = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: rows.length - 1 }[e.key]
+    if (n !== undefined && rows[n]) { e.preventDefault(); act.row(rows[n]); render() }
+    else if (e.key === "Enter") { e.preventDefault(); S.tab = "Inspect"; S.focus = "qtab-Inspect"; render() }
+    else if (e.key === "p" || e.key === "P") { e.preventDefault(); act.pin(t.dataset.v); S.focus = t.id; render() }
+  }
+  if (e.key === "Escape" && (S.lens || S.pop)) { S.lens = false; S.pop = null; S.focus = "qlensbtn"; render() }
+})
+document.addEventListener("keydown", (e) => {
+  if (e.altKey && e.shiftKey && e.code === "KeyQ") {
+    e.preventDefault()
+    if (S.mode === "pill") { S.mode = S.lastMode; S.focus = "qtab-" + S.tab } else { S.lastMode = S.mode; S.mode = "pill" }
+    render()
+  }
+})
+render()
+}
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" data-manual></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-typescript.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+
+/* ---------- inventory ---------- */
+const INV = [
+  ["Decision log and timeline, filters, pause, pairing (continued / continues / differs)", "built", "DecisionLog.tsx, Timeline.ts, Pairing.ts"],
+  ["Inspector: explain tree, short-circuits, fields, obligations, cache", "built", "Inspector.tsx, Inspect.ts"],
+  ["Inspector trace: port calls for one decision", "partial", "Only cache hit/miss. Port calls are not correlated to a decision"],
+  ["Policy explorer: tree, JSON, simplify, depth", "built", "PolicyExplorer.tsx, PolicyTree.tsx (no collapsing)"],
+  ["Role viewer", "built", "An indented tree. The mock's drawn DAG was deliberately not built"],
+  ["Simulator: fixtures / snapshot / live, what-if, edits, remedies, replay, capture", "built", "Simulator.tsx, SimulationSession.ts, Edits.ts, Remedies.ts"],
+  ["Lens: highlight and pick, inside the React tab", "built", "QuestionsPanel.tsx, useLens.ts, Lens.ts"],
+  ["Lens toolbar toggle, pick popover, open in inspector, gate → decision link", "designed", "01-shell.md \"Lens mode\". No popover in src"],
+  ["Services and ports panel", "partial", "Shows the browser half only; the server's collector is never read"],
+  ["Hydration view, diagnostics, stop notice, restart", "built", "HydrationView.ts, DiagnosticsNotice.tsx, StoppedBox.tsx"],
+  ["Export / import a session, persistence", "absent", "No UI"],
+  ["Dock collapse, resize, side docking, keyboard toggle, light theme", "absent", "Fixed at 45vh, dark only (theme.ts)"],
+  ["Second shell for backend, serverless and replicas (CLI)", "absent", "ADR-QD-049. No packages/cli; three topologies have no surface"],
+  ["Non-React hosts (Effect UI, plain page)", "absent", "React-only components; makeDockModel is package-private"]
+]
+const stLabel = { built: "Built", partial: "Partial", absent: "Absent", designed: "Designed only" }
+$("inv").querySelector("tbody").innerHTML = INV.map(([f, s, e]) => `<tr><td>${f}</td><td><span class="pill st-${s}">${stLabel[s]}</span></td><td class="ev">${e}</td></tr>`).join("")
+
+/* ---------- architecture svgs ---------- */
+const box = (x, y, w, h, title, sub, color) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--panel)" stroke="${color}" stroke-width="2"/><text x="${x + 12}" y="${y + 24}" font-family="Overpass,sans-serif" font-weight="800" font-size="15" fill="var(--ink)">${title}</text>${sub ? `<text x="${x + 12}" y="${y + 44}" font-family="Overpass,sans-serif" font-size="12.5" fill="var(--mute)">${sub}</text>` : ""}</g>`
+const arrow = (x1, y1, x2, y2, c = "var(--route)", dash = "") => `<path d="M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}" fill="none" stroke="${c}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ""} marker-end="url(#ah)"/>`
+const defs = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--route)"/></marker></defs>`
+$("arch-now").innerHTML = defs +
+  box(20, 20, 250, 54, "DecisionSink records", "makeDecisionLog · SSE /__decisions", "var(--brown)") +
+  box(20, 88, 250, 54, "collectPortCalls", "tracer layer, not tied to a decision", "var(--brown)") +
+  box(20, 156, 250, 54, "Metrics pull", "wiringReport · port · hydration", "var(--brown)") +
+  box(20, 224, 250, 54, "Gate registry + questions", "written only by @qadi/react", "var(--no)") +
+  box(390, 110, 240, 80, "Dock model", "package-private (ADR-QD-099)", "var(--no)") +
+  box(740, 110, 240, 80, "React dock", "the only renderer · 45vh", "var(--no)") +
+  arrow(270, 47, 390, 130) + arrow(270, 115, 390, 145) + arrow(270, 183, 390, 160) + arrow(270, 251, 390, 175) + arrow(630, 150, 740, 150) +
+  `<text x="740" y="230" font-family="Overpass,sans-serif" font-size="13" fill="var(--mute)">No page: backend, edge, replicas</text><text x="740" y="250" font-family="Overpass,sans-serif" font-size="13" fill="var(--no)" font-weight="700">→ nothing renders</text>`
+$("arch-next").innerHTML = defs +
+  box(20, 20, 260, 62, "Self-describing records", "decisionId · traceId · revision · erased", "var(--ok)") +
+  box(20, 96, 260, 62, "Port calls by decision", "parent span → decision", "var(--ok)") +
+  box(20, 172, 260, 62, "Diagnostics on the wire", "server reading served too", "var(--ok)") +
+  box(20, 248, 260, 62, "Gate registry contract", "in core · React + Effect UI", "var(--ok)") +
+  box(340, 60, 220, 62, "Transports", "in-process · stream w/ headers", "var(--ok)") +
+  box(340, 200, 220, 62, "Public dock model", "makeDockModel · batched", "var(--ok)") +
+  box(640, 20, 340, 62, "Dock island", "mountDevtools(el) · shadow root", "var(--route)") +
+  box(640, 100, 160, 52, "React host", "<QadiDevtools>", "var(--route)") +
+  box(820, 100, 160, 52, "Effect UI host", "Mount + gates", "var(--route)") +
+  box(640, 170, 160, 52, "Plain page", "mountDevtools", "var(--route)") +
+  box(640, 250, 340, 110, "@qadi/cli", "tail · explain · devtools <url> (serves island) · mcp <url>", "var(--route)") +
+  `<text x="656" y="340" font-family="Overpass,sans-serif" font-size="12.5" fill="var(--mute)">agents: list_decisions · explain · who_can · simulate</text>` +
+  arrow(280, 51, 340, 85) + arrow(280, 127, 340, 95) + arrow(280, 203, 340, 225) + arrow(280, 279, 340, 240) + arrow(560, 91, 560, 200, "var(--route)", "4 4").replace("C560,91 560,200", "L560,200") +
+  arrow(560, 231, 640, 51) + arrow(560, 231, 640, 300)
+
+/* ---------- mock helpers ---------- */
+const dock = (tabs, on, body, opts = {}) => `<div class="mock" role="img" aria-label="${opts.label || "Mock dock"}">
+<div class="bar"><span class="brand">◆ qadi</span>${tabs.map((t) => `<span class="tab${t === on ? " on" : ""}">${t}</span>`).join("")}<span class="sp"></span>${opts.right || `<span class="m">⌥⇧Q</span>`}</div>
+${opts.strip ? `<div class="strip">${opts.strip}</div>` : ""}${opts.banner ? `<div class="banner">${opts.banner}</div>` : ""}<div class="b">${body}</div></div>`
+const TABS = ["Log", "Inspect", "Policies", "Roles", "Simulate", "Guards", "Services"]
+const row = (t, env, txt, v, sel) => `<div class="row${sel ? " sel" : ""}"><span class="m">${t}</span><span class="tag ${env === "SRV" ? "r" : "w"}">${env}</span><span>${txt}</span><span class="tag ${v === "Allow" ? "a" : v === "Deny" ? "d" : "w"}">${v}</span></div>`
+const strip = (items) => items.map(([c, t]) => `<span><span class="dot" style="background:${c}"></span>${t}</span>`).join("")
+const STRIP = strip([["var(--dka)", "stream /__qadi · 200"], ["var(--dka)", "sink · ports · guards"], ["var(--dkw)", "redact: resource→id"], ["var(--dkmute)", "0 dropped"]])
+
+$("shellmock").innerHTML = dock(TABS, "Log",
+  row("12:04:31", "SRV", "article.publish · a_19", "Deny", true) +
+  row("12:04:31", "CLI", "article.publish · a_19", "Deny") +
+  row("12:04:29", "SRV", "article.edit · a_17", "Allow") +
+  row("12:04:28", "CLI", "export.csv · report", "Obligated") +
+  row("12:04:22", "SRV", "admin.users · —", "Deny") +
+  `<div class="m" style="margin-top:8px">↑↓ rows · Enter inspect · P pin · T copy as test · 5,000 rows virtualized</div>`,
+  { strip: STRIP, label: "Redesigned dock: status strip, real tabs, log grid", right: `<span class="btn">⇲ side</span> <span class="btn">— pill</span>` }) +
+  `<div style="margin-top:12px">${dock([], "", `<span class="a">● 41</span> &nbsp;<span class="d">● 6</span> &nbsp;<span class="w">● 1</span> &nbsp;<span class="m">0 dropped · click or ⌥⇧Q</span>`, { label: "Collapsed pill", right: "" })}</div>
+<p class="ann">Top: the open dock, with the status strip under the tabs. Bottom: the collapsed pill, which is the default state. Hosts need no spacer.</p>`
+
+/* ---------- problems ---------- */
+const P = [
+{ id: "P1", sev: "high", t: "A wiring mistake shows an empty log with no reason", ph: "1 · 3",
+  ev: "Every cause shows the same <code>\"No decisions to show.\"</code> (<code>DecisionLog.tsx:43-48</code>). <code>sourceFromEventSource</code> reports any error as <code>onDisconnect()</code> with no status (<code>Source.ts:145-146,189-191</code>). The newsroom example hit three variants and documented each one: two module graphs meant two logs (<code>processGlobal.ts:5-12</code>); \"DecisionSink absent\" was shown while the sink worked (README §10); a refused stream looked like a broken transport (<code>Dock.tsx:57-63</code>).",
+  sc: "A first-time integrator mounts the dock and sees nothing. There are five possible causes, and the screen points to none of them.",
+  sol: ["Phase 1: a fetch-based stream source, <code>sourceFromStream</code>, that reports <code>Refused { status }</code>, <code>Disconnected { cause }</code> and <code>Connected</code>. A 403 and a dropped network become different states.",
+        "Phase 3: the status strip and every empty state are built from the existing <code>Wiring</code> report and the source's state. Each cause gets its own text and a fix: no source, connected but nothing received, refused (403, with the permission to grant), sink absent, this process's log differs from the page's.",
+        "Phase 4: in development, the presets run a one-time self-check at startup and print exactly which step is missing."],
+  pr: ["Island tests: one test per status, each asserting its text and its fix.", "Playwright: the newsroom example with the sink removed shows \"sink absent\", not an empty log."] },
+{ id: "P2", sev: "high", t: "About fifteen things to wire, and several fail silently", ph: "4",
+  ev: "The reference wiring needs, on each side: two logs, two port-call collectors, <code>devtoolsRoutes</code>, a path prefix, an SSE source with credentials, <code>mergeSources</code>, a source rebuilt on subject change, <code>useDevtoolsFeed(extras)</code> with module-scope extras, <code>resolveRoleGraph</code> for <code>unknownParents</code>, ports, <code>instrument</code>, <code>globalThis</code> pinning, <code>dynamic(..., {ssr:false})</code>, and a 45vh spacer. Props that change identity restart runs (<code>useTimeline.ts:52-55</code>), and a layer built twice gives two caches (CCR-QD-200).",
+  sc: "The example's file comments read as a list of pitfalls, and each new adopter rediscovers them.",
+  sol: ["Server preset <code>devtoolsServer({...})</code> → <code>{ layer, routes }</code>. It owns the per-process log, so pinning is no longer the host's job. It also owns the port-call collector, the diagnostics route and the stream route.", "Client preset <code>&lt;QadiDevtools url /&gt;</code> and <code>mountDevtools(el, options)</code>. They own the feed, the source, the merge, the rebuild keyed on the subject, the role graph and the layout. Stable identities are handled inside, so a host can't restart runs by accident.", "The low-level feeds stay exported for custom shells. The presets are the documented path, and the surface is frozen behind them (P9)."],
+  code: "c-p2",
+  pr: ["The newsroom example drops from about 15 steps to 2 calls. A gate 14 consumer compiles exactly those 2 calls.", "Type pin: <code>devtoolsServer</code> without <code>redact</code> does not compile."] },
+{ id: "P3", sev: "high", t: "Production exposure and personal data", ph: "1 · 4",
+  ev: "Records carry the whole resource \"to every sink, with no projection or redaction … potentially customer data\" (<code>SinkRecordFields.ts:84-97</code>). Neither <code>makeDecisionLog</code> nor <code>devtoolsRoutes</code> offers a redaction option. Re-authorization of open streams is off by default (<code>DecisionStreamRoute.ts:73-77</code>), and the example leaves it off. <code>instrument</code> exposes every guard's policy and resource to any script on the page. The example turns the dock and <code>instrument</code> on in production builds (<code>Shell.tsx:55-56</code>).",
+  sc: "A team copies the example. Production now streams full customer records to anyone who once held <code>devtools:read</code>, including after it was revoked.",
+  sol: ["Phase 1: redaction is declared once on the log, as a <code>Redaction</code> value. Core applies it before any sink sees the record, and the record lists what it lost in <code>erased</code>. The server preset requires a value, so there is no silent default.", "Phase 1: decision streams re-authorize open connections by default. Opting out is explicit and named.", "Phase 4: in production the island loads on demand only, after a devtools-permission check on the server. The example gates the dock and <code>instrument</code> by build mode, and its tests assert that both are absent from the production bundle."],
+  code: "c-p3",
+  pr: ["Property test: no sink ever receives a path the redaction erased.", "HTTP test: revoking the viewer's permission closes their stream within one re-authorization interval.", "e2e against the production build: no dock code is loaded until the on-demand toggle runs."] },
+{ id: "P4", sev: "high", t: "A denial's reason may leak into span events", ph: "1",
+  ev: "Effect's default loggers include <code>tracerLogger</code> (<code>internal/effect.ts:6743</code>), which copies every log annotation onto the current span as an event (<code>:7120-7138</code>). Qadi's denial line carries <code>qadi.reason</code> (<code>EvaluationSpan.ts:242-253</code>), which is meant to stay on the log line. If the loggers are not replaced, the reason reaches Effect DevTools and every OpenTelemetry exporter.",
+  sc: "An APM vendor now stores every denial's reason, which can include attribute values, under a retention policy nobody chose.",
+  sol: ["First, confirm it: run a test with a collecting tracer and the default loggers.", "If it is confirmed, the denial log line is emitted so the reason never becomes a span-event attribute. Either the reason stays out of the annotations and goes in the message body under the existing key rule, or the line is written outside the span. Pick whichever keeps <code>SPAN_KEY_LITERAL_BUDGET</code>'s single declaration.", "Document which reason data reaches tracers. The answer must be none."],
+  code: "c-p4",
+  pr: ["The test on the left stays in core's suite permanently, under both logger configurations."] },
+{ id: "P5", sev: "medhigh", t: "Cost at high decision rates", ph: "2 · 3",
+  ev: "Each record publishes separately (<code>TimelineStore.ts:84-89</code>). Inserting copies the array, and bounding slices it again (<code>Timeline.ts:225-252</code>). Every new timeline triggers a full re-pairing, which is O(n²) by design (<code>Pairing.ts:65-79</code>): about 250k comparisons at 500 entries. The backlog is fed one record at a time, so opening the dock costs about O(n³). There is no virtualization, the policy tree cannot collapse, and the sliding queue drops records silently (<code>DecisionLog.ts:67-68</code>). There are no benchmarks.",
+  sc: "A busy admin screen makes 50 decisions a second. The dock janks, then falls behind, and old records disappear without any notice.",
+  sol: ["Incremental pairing: an index keyed by question makes each accept O(1) amortized.", "Accepts are batched per animation frame. The backlog is inserted in one pass. A ring buffer replaces the array copies.", "The log grid is virtualized, and the policy tree collapses past depth 3, with expand-all.", "A dropped-record count is exposed by the log and shown in the pill and the status strip."],
+  pr: ["<code>pnpm bench</code>: pairing per record stays flat from 500 to 5,000 entries; opening a 5,000-record backlog takes under 100 ms; accept-to-paint at 500 records/s.", "Model test: a slow reader sees a dropped count equal to the records it lost."] },
+{ id: "P6", sev: "high", t: "React only, and only in a browser page", ph: "2 · 3 · 8",
+  ev: "The only UI is React (peer <code>react &gt;=19.2.4</code>). Gate and question inputs are structural copies of <code>@qadi/react</code>'s shapes (<code>Gates.ts:241-251</code>). <code>makeDockModel</code>, the sessions and the lens geometry are package-private. The copy says \"React\" and \"atoms.gates, from @qadi/react\". Server-only, edge and replicated deployments have no surface at all (ADR-QD-049). <code>EventSource</code> cannot send a bearer header, and <code>@qadi/http</code> has no CORS support.",
+  sc: "An Effect UI team, or a backend-only team using bearer auth, cannot see a single decision.",
+  sol: ["Phase 2: <code>makeDockModel</code> becomes public (an ADR-QD-099 amendment). The lens geometry moves out of <code>react/</code>. The gate registry contract moves into <code>@qadi/core</code> and accepts a <code>PolicyRef</code>, and both bindings implement it. <code>@qadi/effect-ui</code> registers its <code>Can</code>/<code>Cannot</code> gates through a <code>Mount</code> marker and writes the hydration counters.", "Phase 3: the island renders in any element.", "Phase 8: <code>@qadi/cli</code> serves the island locally and proxies the stream with any headers, which removes both the bearer and the CORS problems. It also tails decisions in a terminal and runs the MCP server. <code>devtoolsRoutes</code> gets an optional CORS policy for hosts that do want a cross-origin viewer."],
+  code: "c-p6",
+  pr: ["The Effect UI example mounts the island and its lens outlines a <code>Can</code>.", "A CLI e2e: <code>qadi devtools http://localhost:…</code> with a bearer token shows the server's decisions.", "Gate 12: the three \"no rendered surface\" claims of absence retire."] },
+{ id: "P7", sev: "med", t: "The inspector can't show the port calls behind one decision", ph: "1 · 5",
+  ev: "Port calls are \"not correlated to one decision … still-open\" (devtools overview). The trace panel shows only cache hit/miss. Paired server rows are <code>Withheld</code> under default dehydration, so they hold almost nothing to inspect (unified-stream draft ADR).",
+  sc: "A deny depends on a relationship read. Nobody can see whether the read returned nothing, timed out or hit a stale cache.",
+  sol: ["Phase 1: each record carries the evaluate span's <code>traceId</code>/<code>spanId</code>. Port spans are children of that span, so the collector groups calls under their decision.", "Phase 5: the inspector gains a <b>Trace</b> view, a waterfall of the decision's port calls with timings, cache and short-circuit badges (feature N3).", "A server row can disclose its trace in development (the record's own disclosure field), so a pair always has one inspectable side."],
+  pr: ["Model test: three concurrent decisions keep their port calls apart.", "Island test: the waterfall lists exactly the calls of the selected decision."] },
+{ id: "P8", sev: "med", t: "The Services panel sees only the browser's half", ph: "1",
+  ev: "The server's <code>portCalls</code> collector (<code>server/layer.ts:48</code>) is never read by the dock. Diagnostics have no transport. The only way to show another process's reading is the <code>reading</code> prop.",
+  sc: "The server's attribute store is down. The panel shows the browser's healthy ports and says nothing.",
+  sol: ["The devtools routes also serve the server's wiring report, port activity and port calls. The source merges them per environment.", "The Services panel shows one column per environment (SRV, CLI, EDGE), and each card marks which process it came from."],
+  pr: ["Playwright: break the server's attribute port in the example; its card turns red under SRV."] },
+{ id: "P9", sev: "med", t: "Churn, and inputs with no bounds", ph: "2 · 4",
+  ev: "40 \"Breaking\" entries across 13 versions. The same concerns have come back as phases: listener throws (QD-64, QD-81), configure inputs (QD-79, QD-95), stores (8 phases). QD-109 has open findings, including that <code>questionsIntervalMillis</code> is not bounded.",
+  sc: "Every restructuring breaks hosts, which makes the devtools expensive to keep up with.",
+  sol: ["The presets become the stable surface. The feeds stay exported for custom shells, with a written stability note.", "Bound <code>questionsIntervalMillis</code> and <code>syncTimeout</code> (validated, with a typed refusal), and close QD-109's open findings."],
+  pr: ["Type pins on the preset options. Tests for the rejected bounds."] },
+{ id: "P10", sev: "low", t: "Thin end-to-end testing, and no accessibility or performance tests", ph: "9",
+  ev: "Line coverage is 99.83%, but there are only 4 log and 4 lens e2e tests. There is no e2e for Inspect, Policies, Simulate, Services or Questions, and none for the keyboard. No axe, no performance tests. <code>src/react</code> is outside Stryker. The README admits a dev-only bug that the production-build e2e suite cannot catch.",
+  sc: "A keyboard user cannot reach the simulator, and no test notices.",
+  sol: ["One Playwright journey per tab, keyboard only, with axe on each screen, run against the development and production builds.", "The large-feed benchmark (P5). Stryker covers the island's view logic."],
+  pr: ["The journeys themselves. A failing axe rule fails <code>pnpm check</code>."] },
+{ id: "P11", sev: "med", t: "Accessibility and layout", ph: "3",
+  ev: "Tabs are toggle buttons with <code>aria-pressed</code>, not a <code>tablist</code> (<code>DevtoolsDock.tsx:121-131</code>). Each log row is a tab stop, so 500 rows means 500 tab stops (<code>DecisionLog.tsx:92</code>). The dock is a fixed 45vh with a huge <code>zIndex</code>, and cannot be closed or resized (<code>theme.ts:69-83</code>). It is dark only, with one live region. Earlier UI-review findings are still open: pick and highlight buttons have no labels, long call rows don't wrap, a card section has no label.",
+  sc: "A screen-reader user hears \"button, pressed\" for each tab and has to press Tab 500 times to reach the inspector.",
+  sol: ["A <code>tablist</code>/<code>tab</code>/<code>tabpanel</code> with arrow keys. The log becomes a <code>grid</code> with roving focus.", "The dock shell described above: pill, resize, side docking, keyboard toggle, no spacer.", "Light and dark themes. Live regions for runs, refusals and stops. The listed UI-review findings fixed."],
+  pr: ["axe in every journey. Keyboard-only journeys. A <code>/gsd-ui-review</code> pass."] }
+]
+const sevName = { high: "High", medhigh: "Medium-high", med: "Medium", low: "Low-medium" }
+const codeBox = (id) => id ? `<div class="code" data-src="${id}"><div class="bar2"><b>Sketch</b><button type="button">Copy</button></div><pre><code class="language-typescript"></code></pre></div>` : ""
+$("pcards").innerHTML = P.map((p) => `<article class="card" id="${p.id}">
+<div class="head"><span class="id">${p.id}</span><h3>${p.t}</h3><span class="pill sev-${p.sev}">${sevName[p.sev]}</span></div>
+<div class="meta">Phase ${p.ph}</div>
+<div class="cols"><div>
+<p class="lbl">Evidence</p><p class="ev">${p.ev}</p>
+<div class="scenario"><b>Who it hurts:</b> ${p.sc}</div>
+</div><div>
+<p class="lbl">Solution</p><ol class="steps">${p.sol.map((s) => `<li>${s}</li>`).join("")}</ol>
+${codeBox(p.code)}
+<p class="lbl">How we prove it</p><ul class="tight">${p.pr.map((s) => `<li>${s}</li>`).join("")}</ul>
+</div></div></article>`).join("")
+
+/* ---------- features ---------- */
+const N = [
+{ id: "N1", t: "The lens, finished", ph: "3", from: "React DevTools highlight updates; Qadi's own 01-shell design",
+  what: "Today the lens lives inside the React tab. It becomes a toolbar toggle that works from anywhere. Hovering a guarded element outlines it: magenta for allowed, dashed red for denied, amber while re-checking. Clicking opens a popover with the verdict, the top of its explain tree and <b>Open in inspector →</b>, which exits lens mode and selects that decision. A guard that re-decides flashes briefly, so a component that re-asks too often stands out.",
+  how: ["Every gate instance carries its last decision's id (gate registry contract, P6), which gives the gate → decision link.", "In an Effect UI host the marker is a <code>Mount</code> with <code>paint</code>, so it survives time-travel pauses. The overlay carries <code>data-effect-ui-devtools</code> so it stays usable above modals.", "The geometry stays the pure, tested <code>Lens</code> module, moved out of <code>react/</code>."],
+  mock: () => `<div class="mock" role="img" aria-label="Lens popover over a page"><div class="bar"><span class="brand">◆ qadi</span><span class="tab on">⌖ Lens</span><span class="sp"></span><span class="m">Esc to exit</span></div>
+<div class="page"><b>Article: Ports and adapters</b><br><span class="btnp outl">Publish</span><span class="btnp outd">Delete</span><span class="btnp">Share</span>
+<div class="pop"><span class="a">● Allow</span> article.publish<br><span class="m">AnyOf › hasRole(editor) ✓</span><br><span class="m">subject u_42 · resource a_19</span><br><span class="btn p" style="margin-top:6px">Open in inspector →</span></div></div></div>` },
+{ id: "N2", t: "Why not: every path that could have allowed", ph: "5", from: "Oso Explain (every way the check could succeed); Cerbos trace",
+  what: "For a deny, the inspector opens on a <b>Why not</b> view. It lists every branch that could have allowed (each <code>AnyOf</code> arm, each rule, each role grant), each marked pass or fail. Each one shows what it needs, what was resolved, and the exact leaf that failed. The closest path, the one with the fewest failing leaves, comes first, with a one-line summary such as \"needs relationship <i>author-of</i>; none found\".",
+  how: ["Built on the explanation tree evaluation already produces, with no second evaluator. A pure function ranks the branches by failing leaves.", "For a short-circuited branch, the view says it wasn't evaluated, and offers \"Evaluate all branches\", which re-runs in the simulator with short-circuiting off against the recorded port answers.", "It links to Remedies, which already computes what would make the decision allow."],
+  mock: () => dock(TABS, "Inspect", `<div class="m">Deny · article.publish · u_42 → a_19</div>
+<div class="boxed" style="margin-top:6px"><b class="r">Closest:</b> path 2 fails on 1 leaf. Needs relationship <span class="w">author-of</span>; none found.</div>
+<div class="grid2" style="margin-top:8px">
+<div class="boxed"><span class="d">✗ Path 1</span> hasRole(editor)<br><span class="m">roles: reporter</span></div>
+<div class="boxed" style="outline:1px solid var(--dkr)"><span class="d">✗ Path 2</span> hasRelationship(author-of)<br><span class="m">RelationshipResolver → [] · 4 ms</span></div>
+<div class="boxed"><span class="d">✗ Path 3</span> AllOf(admin, mfa)<br><span class="m">2 leaves fail</span></div>
+<div class="boxed"><span class="m">— Path 4</span> HasCustom(reviewWindow)<br><span class="m">short-circuited · evaluate all</span></div></div>`, { label: "Why-not view" }) },
+{ id: "N3", t: "Per-decision trace: waterfall, timing and cache badges, sequence view", ph: "5", from: "zed --explain timings; Effect DevTools tracer; Stately sequence diagrams",
+  what: "The inspector's Trace tab draws the decision as a waterfall: the evaluate span, then each port call under it with its duration, cache hit or miss, and failure. Explain-tree nodes get small badges: duration, cached, short-circuited, skipped. A Sequence toggle redraws the same data as evaluate → port → answer → verdict. A trace-id chip links to the same trace in Effect DevTools.",
+  how: ["The data comes from phase 1: the record's span id, and port calls grouped by parent span.", "Timings come from the spans themselves, which are deterministic under <code>TestClock</code>, so the view can be tested with exact numbers."],
+  mock: () => dock(TABS, "Inspect", `<div class="m">Trace · qadi.evaluate · 18 ms · trace 4be1…9f</div><div class="bars" style="margin-top:6px">
+<div class="ln"><span>qadi.evaluate</span><span class="tr"><i style="left:0;width:100%"></i></span><span class="m">18 ms</span></div>
+<div class="ln"><span class="m">├ attribute</span><span class="tr"><i style="left:4%;width:6%;background:var(--dka)"></i></span><span class="a">hit</span></div>
+<div class="ln"><span class="m">├ relationship</span><span class="tr"><i style="left:12%;width:62%"></i></span><span class="m">11 ms</span></div>
+<div class="ln"><span class="m">├ history</span><span class="tr"><i style="left:76%;width:18%;background:var(--dkw)"></i></span><span class="w">miss</span></div>
+<div class="ln"><span class="m">└ custom</span><span class="tr"></span><span class="m">skipped</span></div></div>
+<div style="margin-top:6px"><span class="btn">Waterfall</span> <span class="btn">Sequence</span> <span class="btn p">Open in Effect DevTools ↗</span></div>`, { label: "Trace waterfall" }) },
+{ id: "N4", t: "Pinned checks with expectations", ph: "6", from: "SpiceDB Check Watches; OpenFGA assertions",
+  what: "Any question can be pinned from the log, the simulator or the lens: a subject, a policy and a resource. Pinned checks sit in a strip above the log, each with a live badge: allowed, denied, failed or invalid. They re-run on every policy edit, subject switch or hydration. An <b>expect</b> toggle turns a pin into an assertion, and the pill shows a tally such as \"12 ✓ 1 ✗\". Pins persist per origin and can be exported (N5).",
+  how: ["Each pin is a simulation run against the chosen source (fixtures, snapshot or live), so the existing <code>SimulationSession</code> does the work.", "Re-runs are debounced, and an edit to a policy re-runs only the pins that reference it."],
+  mock: () => dock(TABS, "Log", `<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="tag a">✓ editor can publish a_19</span><span class="tag a">✓ reporter cannot delete</span><span class="tag d">✗ expect: guest cannot export · got Allow</span><span class="tag w">… admin can audit</span></div>
+<div style="margin-top:8px">${row("12:04:31", "SRV", "article.publish · a_19", "Deny")}${row("12:04:29", "SRV", "article.edit · a_17", "Allow")}</div>`, { label: "Pinned checks strip", right: `<span class="a">12 ✓</span>&nbsp;<span class="d">1 ✗</span>` }) },
+{ id: "N5", t: "Export as a test", ph: "6", from: "zed validate in CI; Cerbos policy tests",
+  what: "Each decision row and each pinned assertion has <b>Copy as test</b>. It produces an <code>@effect/vitest</code> case that rebuilds the subject, resource and policy, and serves the recorded port answers through <code>scriptedPort</code>. <b>Export pins</b> writes a whole suite file, so a check found in the browser becomes a check in CI.",
+  how: ["Recorded answers come from phase 1's correlated port calls, so the test is deterministic.", "Redaction applies: an erased path becomes a typed placeholder that the developer fills in, never a guessed value.", "The generated code follows house style: <code>Effect.fn</code>, <code>scriptedPort</code>, no casts. It is pinned by compiling it in the devtools test suite."],
+  mock: () => `<div class="mock" role="img" aria-label="Generated test"><div class="term"><span class="m">// generated by qadi devtools · decision d_7f3a</span>
+<span class="r">it.effect</span>("reporter cannot publish a_19", () =>
+  Effect.gen(function* () {
+    const decision = yield* evaluate(Policies.article.publish, { resource: { id: "a_19" } })
+    expect(decision._tag).toBe("Deny")
+  }).pipe(Effect.provide(Layer.mergeAll(
+    CurrentSubject.layer(reporter),
+    scriptedPort(relationshipResolverPort, () => PortReply.succeed([])).layer
+  ))))</div></div>` },
+{ id: "N6", t: "Policy diff that flags new access", ph: "6", from: "AWS Access Analyzer CheckNoNewAccess; Cerbos expected-vs-actual",
+  what: "Compare two versions of a policy: the loaded one against a draft, or two revisions from the catalog. The view shows a structural tree diff, then a <b>New access</b> panel listing each change that widens what is allowed or what fields are visible, and the subjects affected. Changes that only narrow access are listed separately, in calm colours.",
+  how: ["Widening is computed with Qadi's existing machinery: the weakening sweep in <code>Edits</code> and the field lattice's order (<code>FieldLattice</code>). No new judgement logic.", "Revisions come from the catalog hash (Effect UI milestone), so a diff can name the exact deployed revision."],
+  mock: () => dock(TABS, "Policies", `<div class="m">article.publish · rev 9f3a1c → draft</div>
+<ul class="tree" style="margin-top:6px"><li>AnyOf<ul><li>hasRole(editor)</li><li class="a">+ hasRole(<b>contributor</b>)</li><li>hasRelationship(author-of)</li><li class="d" style="text-decoration:line-through">− AllOf(admin, mfa)</li></ul></li></ul>
+<div class="boxed" style="margin-top:8px;border-color:var(--dkd)"><b class="d">New access (1)</b> · contributor gains article.publish · 38 subjects in the snapshot</div>`, { label: "Policy diff" }) },
+{ id: "N7", t: "Impact replay: run a draft against recorded decisions", ph: "6", from: "Styra DAS log replay; OPA's replay cache",
+  what: "From the policy diff or the explorer, <b>Replay</b> re-runs every recorded decision for that policy against the draft, using each decision's captured port answers. The result lists only the decisions that would flip: Allow → Deny in red, Deny → Allow in amber, with the percentage changed. Each row opens the two explain trees side by side.",
+  how: ["Deterministic, because port answers are replayed from the record rather than fetched again. This needs phase 1's correlation, and extends the existing <code>Capture</code> and <code>Replay</code> modules.", "Decisions whose answers were redacted are counted as \"not replayable\" and not guessed.", "The work runs in the model off the paint path, in chunks, and can be cancelled."],
+  mock: () => dock(TABS, "Policies", `<div class="boxed"><b>Replay draft against 1,204 recorded decisions</b><br><span class="d">31 Allow → Deny</span> · <span class="w">4 Deny → Allow</span> · <span class="m">1,169 unchanged · 12 not replayable</span> · <b class="r">2.9% change</b></div>
+<div style="margin-top:8px">${row("11:52:03", "SRV", "u_77 → a_04 · was Allow", "Deny")}${row("11:49:40", "CLI", "u_12 → a_19 · was Deny", "Allow")}</div>`, { label: "Impact replay" }) },
+{ id: "N8", t: "Coverage and unused access", ph: "6", from: "OPA coverage; AWS unused access",
+  what: "A <b>Coverage</b> toggle in the policy explorer shades each node by how often recorded decisions and pinned checks reached it. Nodes never reached are hatched. A summary gives the percentage, and lists roles that granted nothing and permissions that were never needed in the session.",
+  how: ["Reached nodes come from the explanation trees already recorded, counted per node path.", "Session-scoped by design: it describes what this session exercised, not what production does. The view says so."],
+  mock: () => dock(TABS, "Policies", `<div class="m">Coverage · 78% of nodes reached · 214 decisions + 13 pins</div>
+<ul class="tree" style="margin-top:6px"><li>AnyOf <span class="a">■■■■</span><ul><li>hasRole(editor) <span class="a">■■■</span></li><li>hasRelationship(author-of) <span class="a">■■</span></li><li class="m">AllOf(admin, mfa) ░░ never reached</li></ul></li></ul>
+<div class="boxed" style="margin-top:8px">Unused: role <span class="w">moderator</span> granted nothing · permission <span class="w">article:archive</span> never asked</div>`, { label: "Coverage overlay" }) },
+{ id: "N9", t: "Permissions matrix", ph: "7", from: "Cerbos permissions matrix; AWS policy simulator grid",
+  what: "A grid for one resource: subjects or roles as rows, policies or actions as columns. Each cell is Allow, Deny or Allow-with-obligation. Clicking a cell opens its explanation. A toggle switches to fields × subjects, which shows field visibility, the part of Qadi that is easiest to get wrong and hardest to see.",
+  how: ["Each cell is a simulation run against the chosen source, batched with core's <code>decideEach</code> (Effect UI milestone).", "Rows come from the subjects seen in the log, plus fixtures the developer adds."],
+  mock: () => dock(TABS, "Simulate", `<table class="mx"><thead><tr><th>a_19</th><th>read</th><th>edit</th><th>publish</th><th>delete</th></tr></thead><tbody>
+<tr><td>editor u_42</td><td class="a">✓</td><td class="a">✓</td><td class="a">✓</td><td class="d">✗</td></tr>
+<tr><td>reporter u_77</td><td class="a">✓</td><td class="w">✓ⓞ</td><td class="d">✗</td><td class="d">✗</td></tr>
+<tr><td>guest</td><td class="a">✓</td><td class="d">✗</td><td class="d">✗</td><td class="d">✗</td></tr></tbody></table>
+<div class="m" style="margin-top:6px">ⓞ obligation: reauthenticate · toggle: actions | fields</div>`, { label: "Permissions matrix" }) },
+{ id: "N10", t: "Who can", ph: "7", from: "SpiceDB lookup_subjects / expected relations; OpenFGA",
+  what: "Pick a policy and a resource, and ask who can. The answer lists each allowed subject or role with the path that grants it: role → permission, or a relationship chain. It also lists those who are denied, with the closest path for each.",
+  how: ["Built on core's <code>decideSubjects</code>, which already exists, with each answer's explanation.", "Over a snapshot or fixtures. Running it against live ports is opt-in, because it can mean many reads."],
+  mock: () => dock(TABS, "Simulate", `<div class="m">Who can article.publish a_19? · snapshot of 64 subjects</div>
+<div style="margin-top:6px"><span class="a">✓ 9</span> via hasRole(editor) · <span class="a">✓ 2</span> via author-of · <span class="d">✗ 53</span></div>
+<ul class="tree" style="margin-top:6px"><li class="a">u_42 · editor → article:publish</li><li class="a">u_88 · author-of(a_19)</li><li class="m">… 9 more</li></ul>`, { label: "Who can" }) },
+{ id: "N11", t: "View as (development only)", ph: "7", from: "AWS simulator principal mode",
+  what: "Pick a subject from the log, or edit roles and attributes. The page's guards re-decide as that subject, and the lens outlines every guard whose verdict changed. A yellow banner stays on screen while it is active. Nothing is persisted, and enforcement never changes.",
+  how: ["Only available when the app uses local evaluation, or a development-only, permission-gated impersonation route on <code>decisionsRoute</code>. The server's own enforcement ignores it entirely.", "In <code>@qadi/react</code> it swaps the subject atom. In <code>@qadi/effect-ui</code> it dispatches <code>SetSubject</code>, whose arguments are already redacted in the log."],
+  mock: () => `<div class="mock" role="img" aria-label="View as banner"><div class="banner">Viewing as reporter u_77 · simulated, nothing saved · 3 guards changed · Exit</div>
+<div class="page"><b>Article: Ports and adapters</b><br><span class="btnp outd">Publish</span><span class="btnp outd">Delete</span><span class="btnp">Share</span><span class="btnp outl">Comment</span></div></div>` },
+{ id: "N12", t: "Force states and port faults", ph: "7", from: "TanStack Query devtools error triggers",
+  what: "For any port: fail it, kill it, time it out, or slow it by a set delay. For any question: hold it Pending or Rechecking. The page shows exactly how each guard renders during an outage or a slow re-check. This matters in Qadi, where a failing port denies.",
+  how: ["Reuses <code>scriptedPort</code>/<code>PortReply</code> in the Live source, so a fault is the same double the tests use.", "Development only. Each active fault is listed in the status strip with a one-click reset."],
+  mock: () => dock(TABS, "Services", `<div class="grid2"><div class="boxed">RelationshipResolver <span class="tag d">forced: fail</span><br><span class="m">4 guards now Failed → denied arm</span></div><div class="boxed">AttributeResolver <span class="tag w">delay 800 ms</span><br><span class="m">2 guards Rechecking</span></div></div>
+<div style="margin-top:6px"><span class="btn">Fail</span> <span class="btn">Die</span> <span class="btn">Timeout</span> <span class="btn">Delay…</span> <span class="btn p">Reset all</span></div>`, { label: "Port faults", strip: strip([["var(--dkd)", "2 faults active"], ["var(--dka)", "sink · ports · guards"]]) }) },
+{ id: "N13", t: "Timeline diff", ph: "5", from: "Redux DevTools jump/diff",
+  what: "Select two points on the log, for example before and after a role change or a deploy. A diff lists every question whose verdict changed between them, with both explanations. In an Effect UI host, <b>Pause page here</b> uses Effect UI's own <code>Controllable.pause</code> to show the page as it was at that point.",
+  how: ["Pure model work over recorded records, grouped by question key.", "The page pause uses Effect UI's shipped primitives. React hosts get the diff without the pause."],
+  mock: () => dock(TABS, "Log", `<div class="m">Diff 12:01:00 → 12:04:31 · role change u_42 editor → reporter</div>
+<div style="margin-top:6px">${row("", "SRV", "article.publish a_19 · was Allow", "Deny")}${row("", "SRV", "article.edit a_17 · was Allow", "Deny")}</div>
+<div style="margin-top:6px"><span class="btn">Pause page here</span></div>`, { label: "Timeline diff" }) },
+{ id: "N14", t: "A log that is safe to keep running", ph: "1 · 4", from: "OPA decision logs (erased/masked, revision, ids); Cerbos masking at the PDP",
+  what: "Every row can show its decision id, trace id and policy revision, and a small lock icon listing what redaction erased. <b>Copy raw JSON</b> copies the record exactly as the sink received it. Rate caps and drop rules are declared on the log, and the dock shows their effect.",
+  how: ["Phase 1 provides the fields. Phase 4 provides the on-demand production loading behind the devtools permission (P3)."],
+  mock: () => dock(TABS, "Inspect", `<div>d_7f3a · <span class="m">trace</span> 4be1…9f · <span class="m">rev</span> 9f3a1c</div>
+<div class="boxed" style="margin-top:6px">🔒 erased: <span class="w">resource.body</span>, <span class="w">subject.attributes</span> <span class="m">(redaction: resource→id)</span></div>
+<div style="margin-top:6px"><span class="btn">Copy raw JSON</span> <span class="btn">Copy as test</span> <span class="btn">Pin</span></div>`, { label: "Record identity" }) },
+{ id: "N15", t: "@qadi/cli, the second shell", ph: "8", from: "ADR-QD-049; Apollo remote devtools",
+  what: "A CLI for every deployment without a page:<ul class=\"tight\"><li><code>qadi tail &lt;url&gt;</code> streams decisions to the terminal, coloured and filterable.</li><li><code>qadi explain &lt;decision-id&gt;</code> prints the explanation tree.</li><li><code>qadi devtools &lt;url&gt;</code> serves the dock island locally and proxies the stream with any header, which removes the bearer and CORS problems.</li><li><code>qadi mcp &lt;url&gt;</code> starts the MCP server (N16).</li></ul>",
+  how: ["Built with Effect's own CLI and platform services. The package source imports no <code>node:</code> modules; only the published bin file provides the Node runtime.", "Replicated servers: <code>qadi devtools</code> accepts several URLs and merges them, which is what the topology table called an aggregator."],
+  mock: () => `<div class="mock" role="img" aria-label="qadi tail in a terminal"><div class="term"><span class="m">$</span> qadi tail https://api.local/__qadi --header "authorization: Bearer …" --deny
+<span class="m">12:04:31</span> <span class="d">DENY </span> article.publish  u_42 → a_19  <span class="m">closest: needs author-of</span>
+<span class="m">12:04:22</span> <span class="d">DENY </span> admin.users      u_77          <span class="m">closest: needs role admin</span>
+<span class="m">12:04:20</span> <span class="w">FAIL </span> export.csv       u_12          <span class="m">RelationshipResolver timeout</span>
+<span class="m">── 3 shown · 41 allows hidden · 0 dropped</span></div></div>` },
+{ id: "N16", t: "MCP tools for agents", ph: "8", from: "Oso MCP; SpiceDB Dev MCP; openfga-mcp",
+  what: "An MCP server lets an agent ask the questions a developer asks the dock:<ul class=\"tight\"><li><code>list_decisions</code> (filtered)</li><li><code>explain(decisionId)</code></li><li><code>why_not</code></li><li><code>check</code></li><li><code>who_can</code></li><li><code>simulate</code></li><li><code>diff_policy</code></li><li><code>run_assertions</code></li></ul>It also exposes the pins file as a resource. It is read-only by default. Draft policy edits and fixtures work against a development server only.",
+  how: ["Built on Effect's <code>McpServer</code> over the public dock model and the same source the dock uses, so an agent sees exactly what a developer sees.", "Redaction is enforced at this boundary too, and each tool's output is a Schema, so there is no free-form dumping of records."],
+  mock: () => `<div class="mock" role="img" aria-label="Agent using MCP"><div class="term"><span class="r">agent</span> › why was u_42 denied publishing a_19?
+<span class="m">tool</span> why_not({ decisionId: "d_7f3a" })
+<span class="m">  →</span> closest path: hasRelationship(author-of) · RelationshipResolver returned []
+<span class="m">  →</span> remedy: add relationship (u_42, author-of, a_19), or grant role editor
+<span class="r">agent</span> › u_42 is not the author; the deny is correct.</div></div>` },
+{ id: "N17", t: "Effect DevTools and Effect UI joins", ph: "8", from: "Effect DevTools tracer; Effect UI MessageLog",
+  what: "Two links into Effect's own tools. Each decision's trace-id chip opens the same trace in Effect DevTools, where the <code>qadi.*</code> spans and <code>qadi_*</code> metrics already show up. In an Effect UI host, a log row shows <b>caused by</b>: the Command or message that triggered the decision, found by joining a <code>MessageLog</code> fanout's <code>CommandStarted.traceId</code> to the record's trace id.",
+  how: ["Effect UI's MessageLog is closed to new entry kinds, so Qadi observes it through <code>fanout</code> and never writes to it.", "The join runs in development only, alongside the dock."],
+  mock: () => dock(TABS, "Log", `${row("12:04:31", "CLI", "article.publish · a_19", "Deny", true)}<div class="boxed" style="margin-top:6px">caused by <span class="r">ClickedPublish</span> → Command <span class="w">publishArticle</span> · seq 214 <span class="btn p" style="margin-left:6px">Effect DevTools ↗</span></div>`, { label: "Caused by" }) }
+]
+$("features").innerHTML = `<section class="band"><div class="wrap"><h2>Seventeen features</h2><p>N1–N17. Each is placed in a phase and credited to the tools that inspired it. Each says what the UI shows, how it works, and what it reuses from Qadi. Most need no new evaluator: they read the explanation trees and port calls that evaluation already produces.</p></div></section>` +
+  N.map((f) => `<section class="band feature" id="${f.id}"><div class="wrap">
+<div class="fhead"><span class="id">${f.id}</span><h2>${f.t}</h2></div>
+<div class="chips"><span class="chip">Phase ${f.ph}</span><span class="chip">Inspired by ${f.from}</span></div>
+<div class="cols"><div><p class="lbl">What you see</p><div>${f.what.includes("<ul") ? f.what : `<p>${f.what}</p>`}</div><p class="lbl">How it works</p><ul class="tight">${f.how.map((h) => `<li>${h}</li>`).join("")}</ul></div>
+<div>${f.mock()}</div></div></div></section>`).join("")
+
+/* ---------- phases ---------- */
+const PH = [
+  ["1", "Data plane", "Record ids and trace ids, port calls per decision, redaction, re-authorize by default, dropped count, the span-event check, the stream source with headers, CORS, diagnostics on the wire.", ["P1", "P3", "P4", "P7", "P8", "N14"]],
+  ["2", "Model", "Incremental pairing, batching, benchmarks. Public dock model. Gate registry contract in core. Effect UI gate producer. Bounded inputs.", ["P5", "P6", "P9"]],
+  ["3", "The dock island", "Renderer spike, then the build. Pill, resize, side docking, tablist, grid, virtualization, themes, self-explaining states, the lens finished.", ["P1", "P6", "P11", "N1"]],
+  ["4", "Presets and production", "devtoolsServer, QadiDevtools / mountDevtools, on-demand production loading, gating in the example, surface freeze.", ["P2", "P3", "P9", "N14"]],
+  ["5", "Explaining", "Why not, the per-decision trace and badges, the sequence view, timeline diff.", ["N2", "N3", "N13"]],
+  ["6", "Policy work", "Pinned checks, export as test, policy diff with new access, impact replay, coverage.", ["N4", "N5", "N6", "N7", "N8"]],
+  ["7", "Exploring", "Permissions matrix, who can, view as, force states and port faults.", ["N9", "N10", "N11", "N12"]],
+  ["8", "Beyond the browser", "@qadi/cli (tail, explain, devtools, mcp), MCP tools, the Effect DevTools and MessageLog joins.", ["P6", "N15", "N16", "N17"]],
+  ["9", "Verification", "Playwright journeys per tab with the keyboard, axe, large-feed benchmark, UI review, website docs.", ["P10"]]
+]
+$("phgrid").innerHTML = PH.map(([n, name, sub, ids], i) => `<div class="ph" style="animation-delay:${i * 0.05}s"><span class="n">PHASE ${n}</span><b>${name}</b><span class="ev">${sub}</span><div class="ids">${ids.map((id) => `<a class="${id[0] === "P" ? "p" : "f"}" href="#${id}">${id}</a>`).join("")}</div></div>`).join("")
+const dn = [["1", "Data plane", 30, 60], ["2", "Model", 230, 60], ["3", "Island", 430, 60], ["4", "Presets", 630, 60], ["5", "Explaining", 830, 20], ["6", "Policy work", 830, 80], ["7", "Exploring", 830, 140], ["8", "Beyond browser", 630, 150], ["9", "Verify", 430, 150]]
+const dp = Object.fromEntries(dn.map(([n, , x, y]) => [n, [x, y]]))
+const W = 150
+$("deps").innerHTML = defs +
+  [["1", "2"], ["2", "3"], ["3", "4"], ["4", "5"], ["4", "6"], ["4", "7"], ["4", "8"]].map(([a, b]) => { const [x1, y1] = dp[a], [x2, y2] = dp[b]; return arrow(x1 + W, y1 + 17, x2 - 4, y2 + 17) }).join("") +
+  `<path d="M830,174 C760,200 640,200 584,184" fill="none" stroke="var(--route)" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ah)"/>` +
+  dn.map(([n, l, x, y]) => `<a href="#phases"><rect x="${x}" y="${y}" width="${W}" height="34" rx="17" fill="var(--panel)" stroke="var(--route)" stroke-width="2"/><text x="${x + 14}" y="${y + 22}" font-family="Overpass,sans-serif" font-size="14" fill="var(--ink)"><tspan font-weight="800" fill="var(--route)">${n}</tspan> ${l}</text></a>`).join("")
+
+/* ---------- decisions ---------- */
+const D = [
+  ["Renderer for the dock island", "Effect UI, gated by a spike with fixed pass criteria. Fallback: the React components as an island in a shadow root.", "Dogfoods Effect UI, works in any host, and gets Story/Play tests and a MessageLog. The spike keeps an unstable dependency from becoming a trap."],
+  ["Where the gate registry contract lives", "In @qadi/core, implemented by both bindings.", "Ends the structural copies, lets devtools read Effect UI gates, and accepts a PolicyRef."],
+  ["Making the dock model public", "Yes, with an ADR-QD-099 amendment and a stability note.", "Custom shells, the CLI and the MCP server all need it, and the presets shield casual hosts from churn."],
+  ["Redaction default", "None. The server preset requires a Redaction value.", "A safe default would hide data the simulator needs; an unsafe one leaks. Making the choice explicit, as decisionLayer's role is, is the clean option."],
+  ["The second shell (ADR-QD-049)", "@qadi/cli: tail, explain, devtools (serves the island), mcp.", "One package covers backend, edge and replicas, and fixes bearer auth and CORS by proxying."],
+  ["View as", "Development only, local evaluation or a permission-gated route, behind a banner.", "Impersonation in production is an authorization hole. In development it is the most useful debugging tool there is."],
+  ["The span-event leak", "Verify first. If confirmed, fix in core before any devtools work.", "It affects every user with a tracer, not just devtools users."],
+  ["Milestone shape", "One milestone of nine phases, with the option to close it after phase 4.", "Phases 1–4 stand alone as \"devtools you can adopt\"; 5–8 are features on top of them."]
+]
+$("deccards").innerHTML = D.map(([q, a, why]) => `<div class="card"><h3>${q}</h3><p class="rec">→ ${a}</p><p class="ev" style="margin:0">${why}</p></div>`).join("")
+
+/* ---------- code boxes ---------- */
+for (const box of document.querySelectorAll(".code")) {
+  const src = $(box.dataset.src)
+  const text = src ? src.textContent.replace(/^\n/, "") : ""
+  const code = box.querySelector("code"); code.textContent = text
+  const btn = box.querySelector("button")
+  btn.addEventListener("click", () => {
+    navigator.clipboard.writeText(text).then(() => { btn.textContent = "Copied" }, () => { btn.textContent = "Select and copy" })
+    setTimeout(() => { btn.textContent = "Copy" }, 1600)
+  })
+  if (window.Prism) window.Prism.highlightElement(code)
+}
+}
+</script>
+</body>
+</html>

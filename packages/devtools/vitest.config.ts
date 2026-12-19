@@ -6,6 +6,9 @@ export default defineConfig({
     alias: {
       // Resolve workspace packages to source, matching tsconfig `paths`.
       "@qadi/core": fileURLToPath(new URL("../core/src/index.ts", import.meta.url)),
+      // The agreement corpus's `mcp` member imports the CLI's `check` handler, which reads `@qadi/devtools` by its name.
+      "@qadi/devtools": fileURLToPath(new URL("./src/index.ts", import.meta.url)),
+      "@qadi/http": fileURLToPath(new URL("../http/src/index.ts", import.meta.url)),
       "@qadi/testing": fileURLToPath(new URL("../testing/src/index.ts", import.meta.url)),
     },
   },
@@ -31,5 +34,10 @@ export default defineConfig({
     // config had the same latent bug until `stryker.react.mjs` (ARCH-14)
     // first exercised it; it now resolves its setup file the same way.
     setupFiles: [fileURLToPath(new URL("./test/setupTests.ts", import.meta.url))],
+    // Benchmarks are measurement, not a gate: `pnpm check` does not run them. The two the model's
+    // ADR pre-registers are decided by `scripts/bench/criteria.mjs` from `bench/model.criteria.json`.
+    benchmark: {
+      include: ["bench/**/*.bench.ts"],
+    },
   },
 });

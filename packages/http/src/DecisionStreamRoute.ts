@@ -57,24 +57,30 @@
  * unset must never be what opens a route. A deployment that wants this off in
  * production does not mount it.
  *
- * **`addGuardedRoute` runs once, at connect — and again, periodically, for as long
- * as the connection stays open, when `reauth` is given.** Without it, a
- * revoked or logged-out principal whose connection is still open keeps
- * receiving every decision this process makes for as long as the stream
- * stays up, since nothing short of the client disconnecting or the process
- * restarting would end it. `reauth` closes that window: on the interval it
- * names, this route re-extracts the subject from the *same* request — which,
- * for a real `SubjectExtractor` backed by a token/session lookup, is exactly
- * where a revocation becomes visible, since the lookup runs again rather than
- * reusing whatever it answered at connect — and re-evaluates the policy
- * against the fresh subject. A failed lookup or a denial ends the stream;
- * `EventSource`'s own automatic reconnect is what recovers, going through
- * `addGuardedRoute`'s full check again on the new connection, with no protocol of
- * ours. Off by default: it is meaningless without a `SubjectExtractor` whose
- * `lookup` actually consults something that can change (a real deployment's
- * does; an in-memory lookup test double, like `decisionStream.test.ts`'s
- * `lookupSubject`, does not), so an interval a caller did not ask for would
- * only be needless load for one that has no revocation source to notice.
+ * **`addGuardedRoute` runs once, at connect, and again on an interval for as long as
+ * the connection stays open: reauthorization is on by default** (ADR-QD-236,
+ * BEH-QD-912). Without it, a revoked or logged-out principal whose connection is
+ * still open would keep receiving every decision this process makes for as long as
+ * the stream stays up, since nothing short of the client disconnecting or the
+ * process restarting would end it. On each interval, `DEFAULT_REAUTH_INTERVAL` (60
+ * seconds) unless `reauth.interval` names another, this route re-extracts the
+ * subject from the *same* request and re-evaluates the policy against the fresh
+ * subject. `reauth: "off"` is the one way to turn it off, and an absent option is
+ * not off.
+ *
+ * **What a recheck can see.** A revocation is seen only through a `SubjectExtractor`
+ * whose `lookup` consults something that can change (a session or token store). A
+ * static token that is still valid stays valid, and an in-memory lookup double, like
+ * `decisionStream.test.ts`'s `lookupSubject`, has no revocation to notice. A host
+ * whose extractor is of that kind pays one cheap recheck a minute and gains nothing,
+ * and may say `"off"`.
+ *
+ * **A refusal ends the stream with no terminal frame** (INV-QD-471): a failed lookup
+ * or a denial ends the body, and `DecisionStreamEvent` gains no event for it, because
+ * the event union is a wire contract. `EventSource`'s automatic reconnect, or the
+ * devtools source's own, goes through `addGuardedRoute`'s full check on the new
+ * connection and meets the guard's refusal (403) there, which is what a client reads
+ * as `Refused`, not a retry loop.
  */
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -106,13 +112,23 @@ export interface DecisionStreamOptions extends DecisionLogServeOptions, Devtools
   /**
    * Re-authorizes an open connection on an interval, ending it the moment
    * that check no longer passes. See this module's own doc comment for what
-   * this does and does not protect against. Absent means the connect-time
-   * check is the only one — the previous, and still default, behavior.
+   * this does and does not protect against. Absent means
+   * `DEFAULT_REAUTH_INTERVAL`, not off; `"off"` is the only opt-out.
    */
-  readonly reauth?: {
-    readonly interval: Duration.Input;
-  };
+  readonly reauth?:
+    | {
+        readonly interval: Duration.Input;
+      }
+    | "off";
 }
+
+/**
+ * How often an open decision stream is reauthorized when `reauth` names no interval.
+ *
+ * Sixty seconds: a revocation reaches an open stream within a minute, and a host with a live
+ * extractor pays one lookup a minute per connection (ADR-QD-236, BEH-QD-912).
+ */
+export const DEFAULT_REAUTH_INTERVAL: Duration.Input = "1 minute";
 
 /**
  * How the recheck answers an enforcement failure: one closure line naming the tag
@@ -164,7 +180,7 @@ const recheck = (permission: Permission, policy: Policy, request: HttpServerRequ
  *
  * **Throws synchronously** (`RequirePermission.ts`'s `requiresPermission`
  * precedent for a caller programming error, not a runtime authorization
- * outcome) when `options.reauth.interval` decodes to `0` or a negative
+ * outcome) when an explicit `options.reauth.interval` decodes to `0` or a negative
  * duration. `Schedule.spaced` accepts either without complaint, and a
  * `0`-interval reauth loop is a tight spin — one recheck, then
  * immediately another, forever, per open connection — rather than the
@@ -178,10 +194,12 @@ export const decisionStreamRoute = <P extends Permission>(
   log: DecisionLogReader,
   options?: DecisionStreamOptions,
 ) => {
-  if (options?.reauth !== undefined && Duration.toMillis(options.reauth.interval) <= 0) {
+  const reauth = options?.reauth;
+  const interval = reauth === "off" ? undefined : (reauth?.interval ?? DEFAULT_REAUTH_INTERVAL);
+  if (interval !== undefined && Duration.toMillis(interval) <= 0) {
     throw new Error(
       `decisionStreamRoute: reauth.interval must be a positive duration, got ` +
-        `${Duration.toMillis(options.reauth.interval)}ms.`,
+        `${Duration.toMillis(interval)}ms.`,
     );
   }
   return addGuardedRoute("GET", devtoolsPath("decisions", options?.prefix), permission, policy)(() =>
@@ -202,14 +220,11 @@ export const decisionStreamRoute = <P extends Permission>(
       // other reason (the client disconnecting) — never an orphaned
       // fiber still polling a connection nobody is reading anymore.
       const guarded =
-        options?.reauth === undefined
+        interval === undefined
           ? frames
           : frames.pipe(
               Stream.mergeEffect(
-                Effect.repeat(
-                  recheck(permission, policy, request),
-                  Schedule.spaced(options.reauth.interval),
-                ),
+                Effect.repeat(recheck(permission, policy, request), Schedule.spaced(interval)),
               ),
             );
       // `HttpServerResponse.stream` takes no requirement channel at

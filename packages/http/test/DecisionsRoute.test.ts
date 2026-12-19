@@ -17,7 +17,9 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import {
   attributeResolverPort,
   DECISIONS_ROUTE_PATH,
+  declaredPolicies,
   decodeDecisionsAnswer,
+  DecisionSink,
   definePolicies,
   EvaluationIdLive,
   gte,
@@ -30,7 +32,7 @@ import {
   scriptedPort,
   subjectKeyOf,
 } from "@qadi/core";
-import type { AuthSubject, DecisionsRefusal, StandingEvaluationServices } from "@qadi/core";
+import type { AuthSubject, DecisionsRefusal, SinkRecord, StandingEvaluationServices } from "@qadi/core";
 import { collectingLogger } from "@qadi/testing";
 import { DECISIONS_MAX_BODY_BYTES, decisionsRoute } from "../src/DecisionsRoute.ts";
 import type { DecisionsRouteOptions } from "../src/DecisionsRoute.ts";
@@ -84,10 +86,11 @@ const serve = <A, E>(
   store: ReturnType<typeof countingStore>,
   use: (handler: Handler) => Effect.Effect<A, E>,
   logger: Layer.Layer<never> = Layer.empty,
+  host: Layer.Layer<never> = Layer.empty,
 ) =>
   Effect.acquireUseRelease(
     Effect.sync(() =>
-      HttpRouter.toWebHandler(stack(route, extractor, servicesOf(store)).pipe(Layer.provideMerge(logger)), {
+      HttpRouter.toWebHandler(stack(route, extractor, servicesOf(store)).pipe(Layer.provideMerge(Layer.merge(logger, host))), {
         disableLogger: true,
       }),
     ),
@@ -773,5 +776,39 @@ describe("the decisions route reads only a body declared JSON", () => {
           });
         }),
       );
+    }));
+});
+
+describe("decisionsRoute declares its catalog to a host sink (BEH-QD-904)", () => {
+  const collecting = () => {
+    const rows: Array<SinkRecord> = [];
+    const sink = Layer.succeed(DecisionSink, { record: (row) => Effect.sync(() => void rows.push(row)) });
+    return { rows, sink };
+  };
+  const policyRefs = (rows: ReadonlyArray<SinkRecord>) =>
+    rows.flatMap((row) => (row._tag === "Decision" ? [row.policyRef] : []));
+
+  it.effect("a host sink's record carries the catalog's ref with no host DeclaredPolicies", () =>
+    Effect.gen(function* () {
+      const { rows, sink } = collecting();
+      const key = yield* keyOf(alice);
+      yield* serve(decisionsRoute(catalog), subjects, countingStore(), (handler) =>
+        Effect.gen(function* () {
+          const response = yield* post(handler, bodyFor(key), "alice-token");
+          assert.strictEqual(response.status, 200);
+        }), Layer.empty, sink);
+      assert.deepStrictEqual(policyRefs(rows), [catalog.ref("clearance")]);
+    }));
+
+  it.effect("the route's catalog overrides a host's own DeclaredPolicies for its evaluations", () =>
+    Effect.gen(function* () {
+      const { rows, sink } = collecting();
+      const key = yield* keyOf(alice);
+      const hosts = declaredPolicies(definePolicies({ other: hasAttribute("clearance", gte(1)) }));
+      yield* serve(decisionsRoute(catalog), subjects, countingStore(), (handler) =>
+        Effect.gen(function* () {
+          yield* post(handler, bodyFor(key), "alice-token");
+        }), Layer.empty, Layer.merge(sink, hosts));
+      assert.deepStrictEqual(policyRefs(rows), [catalog.ref("clearance")]);
     }));
 });

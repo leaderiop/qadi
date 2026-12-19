@@ -38,8 +38,10 @@ catalogs:
     '@effect/atom-react': ^4.0.0
     effect: ^4.0.0
   # `effect/ui` (new in 4.2.0) is @stability unstable and may change in a minor release, so
-  # @qadi/effect-ui peers a tilde range, not the `peer` catalog's caret. `latest` in `catalog:`
+  # @qadi/effect-ui and @qadi/devtools-ui peer a tilde range, not the `peer` catalog's caret. `latest` in `catalog:`
   # moving past 4.2.x means widening this in the same change (pnpm-lock.yaml does not record it).
+  # @qadi/devtools-ui peers it for its `./effect-ui` wrapper; its renderer is React (ADR-QD-242), so it also peers
+  # react and react-dom >=19.2.4 in its own package.json.
   peerUi:
     effect: ~4.2.0
 

@@ -4,13 +4,16 @@
  * The state read is a real server render's: a page of two gates and the re-check component, run
  * through `Renderer.prerender` on the test host in the server role, and edited as text where a
  * scenario needs a payload no server would write. What a scenario asserts is the reading
- * `readPageState` returns. The refusal metric is package-private, so no step reads it.
+ * `readPageState` returns. The counting scenario reads what the dock reads: `@qadi/devtools`'
+ * `hydrationActivity` over the default registry, before and after the page reads its states.
  */
 import { describeFeature, loadFeature } from "@effect-cucumber/vitest";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { EvaluationServicesNone } from "@qadi/core";
 import type { AuthSubject } from "@qadi/core";
+import { hydrationActivity } from "@qadi/devtools";
+import type { HydrationActivity } from "@qadi/devtools";
 import {
   Can,
   RecheckOnAdoption,
@@ -100,6 +103,7 @@ interface PageStateWorld {
   readonly own: Renderer.State | undefined;
   readonly other: Renderer.State | undefined;
   readonly reading: PageStateReading | undefined;
+  readonly before: HydrationActivity | undefined;
 }
 
 class World extends Context.Service<World, { readonly state: Ref.Ref<PageStateWorld> }>()(
@@ -109,7 +113,7 @@ class World extends Context.Service<World, { readonly state: Ref.Ref<PageStateWo
 const WorldLive = Layer.effect(
   World,
   Effect.gen(function* () {
-    return World.of({ state: yield* Ref.make<PageStateWorld>({ own: undefined, other: undefined, reading: undefined }) });
+    return World.of({ state: yield* Ref.make<PageStateWorld>({ own: undefined, other: undefined, reading: undefined, before: undefined }) });
   }),
 );
 
@@ -138,6 +142,21 @@ const readingOf = Effect.fn("effect-ui-page-state.readingOf")(function* () {
   return reading;
 });
 
+/** One reason's count in a hydration reading, zero when the reading lists none. */
+const droppedUnder = (activity: HydrationActivity, reason: string): number =>
+  activity.drops.find((drop) => drop.reason === reason)?.count ?? 0;
+
+/** Every reason's count in a hydration reading, summed. */
+const droppedTotal = (activity: HydrationActivity): number =>
+  activity.drops.reduce((sum, drop) => sum + drop.count, 0);
+
+/** The activity the dock reads now, and the one the scenario read before the page read its states. */
+const activityNow = Effect.fn("effect-ui-page-state.activityNow")(function* () {
+  const { before } = yield* readState();
+  if (before === undefined) throw new Error("the dock's hydration activity was not read first");
+  return { before, after: yield* hydrationActivity };
+});
+
 describeFeature(feature, WorldLive, ({ Given, When, Then }) => {
   Given("a server render of a page with two gates for {string}", function* (name: string) {
     const { state } = yield* World;
@@ -151,6 +170,28 @@ describeFeature(feature, WorldLive, ({ Given, When, Then }) => {
     const { state } = yield* World;
     const other = yield* serverStateFor(nobody(name));
     yield* Ref.update(state, (s) => ({ ...s, other }));
+  });
+
+  Given("the dock's hydration activity is read", function* () {
+    const { state } = yield* World;
+    const before = yield* hydrationActivity;
+    yield* Ref.update(state, (s) => ({ ...s, before }));
+  });
+
+  When("the page reads the state as the server wrote it, then one state for each of the six refusals", function* () {
+    const own = yield* ownState();
+    const { other } = yield* readState();
+    const foreign = other === undefined ? undefined : entriesOf(other)[0];
+    const [first, ...rest] = entriesOf(own);
+    if (foreign === undefined || first === undefined) throw new Error("a render shipped no decision");
+    const failed: Tuple = [first[0], 1, [{ _tag: "DecisionUnavailable", reason: "Evaluation" }], first[3]];
+    yield* readText(JSON.stringify(own));
+    yield* readText("{");
+    yield* readText(nested(50_000));
+    yield* readText("[]");
+    yield* readText(JSON.stringify({ ...own, "~static": true }));
+    yield* readText(textWith(own, [...entriesOf(own), foreign]));
+    yield* readText(textWith(own, [failed, ...rest]));
   });
 
   When("the page reads the state as the server wrote it", function* () {
@@ -197,6 +238,21 @@ describeFeature(feature, WorldLive, ({ Given, When, Then }) => {
     const reading = yield* readingOf();
     assert.equal(reading._tag, "Fresh");
     if (reading._tag === "Fresh") assert.equal(reading.refusal._tag, tag);
+  });
+
+  Then("the dock's hydration activity shows {int} more dropped", function* (count: number) {
+    const { before, after } = yield* activityNow();
+    assert.equal(droppedTotal(after) - droppedTotal(before), count);
+  });
+
+  Then("{string} rose by {int}", function* (reason: string, count: number) {
+    const { before, after } = yield* activityNow();
+    assert.equal(droppedUnder(after, reason) - droppedUnder(before, reason), count);
+  });
+
+  Then("the dock's hydration activity shows {int} more seeded", function* (count: number) {
+    const { before, after } = yield* activityNow();
+    assert.equal(after.seeded - before.seeded, count);
   });
 
   Then("{int} decision entries are discarded", function* (count: number) {

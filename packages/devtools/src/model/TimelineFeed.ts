@@ -12,12 +12,22 @@
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as Scope from "effect/Scope";
+import type { DroppedRecords, StoredRecord } from "@qadi/core";
 import { makeConfigure } from "./ConfigurePrologue.ts";
-import { callAll, idleStore, makeExternalStore, sameFields } from "./ExternalStore.ts";
-import { sourceFromRecords, type Source } from "./Source.ts";
+import { ConnectionView, sameConnection, watchConnections } from "./Connection.ts";
+import { fromSource, ledgerOf, NO_LEDGER, sameLedger, type DropLedger, type SourceStages } from "./DropLedger.ts";
+import { callAll, idleStore, makeExternalStore, sameFields, type ReadableStore } from "./ExternalStore.ts";
+import { makeFrameBatchUnsafe } from "./FrameBatch.ts";
+import { SourceState, sourceFromRecords, type Source, type SourceConnection } from "./Source.ts";
 import { makeStatedRun, type RunPlan } from "./StatedRun.ts";
 import { DEFAULT_TIMELINE_CAPACITY, emptyTimeline } from "./Timeline.ts";
-import { EMPTY_AT_DEFAULT_BOUND, makeTimelineStore, runSource, type TimelineStore } from "./TimelineStore.ts";
+import {
+  EMPTY_AT_DEFAULT_BOUND,
+  makeTimelineStore,
+  NO_PAIRED_ROWS,
+  runSource,
+  type TimelineStore,
+} from "./TimelineStore.ts";
 
 /**
  * What a feed reads and how much it keeps.
@@ -93,6 +103,31 @@ export interface TimelineFeed {
   /** Where the read stands. */
   readonly status: TimelineStatusReadout;
   /**
+   * Every record the current read has lost, by stage (DVDATA-07).
+   *
+   * Starts at zero in every stage with each new read (a new source, a capacity change or a
+   * restart), and `clear` on the timeline does not reset it, because emptying the view recovers
+   * nothing. The source's two stages are carried from its `dropped` reading after each backlog
+   * and live chunk, never polled on their own; a source that gives none reads unknown in both.
+   */
+  readonly drops: ReadableStore<DropLedger>;
+  /**
+   * What the source is doing: `NoSource` with none configured, `InProcess` for a read with no
+   * connections, otherwise `Stream` with the state the source reports, followed as it changes.
+   *
+   * Reset with each new read, so a new source never shows the old one's last state: a configured
+   * source reads `Stream { Connecting }` until its read answers, because only a stream source's
+   * read waits.
+   */
+  readonly connection: ReadableStore<ConnectionView>;
+  /**
+   * How many live records wait for a frame, or `undefined` when the feed was built with no frame
+   * (DVMOD-03). Read when the model's `bounds` recomputes; it publishes nothing of its own.
+   */
+  readonly pendingCount: () => number | undefined;
+  /** The most records the pending batch holds: the capacity of the read in progress, or `undefined` with no frame. */
+  readonly pendingBound: () => number | undefined;
+  /**
    * Re-reads only when the effective capacity or the source moved: a configure in which
    * no field moved changes nothing. An omitted capacity and `DEFAULT_TIMELINE_CAPACITY`
    * are one bound. A capacity the timeline refuses throws
@@ -104,6 +139,20 @@ export interface TimelineFeed {
    * the resize's first (ADR-QD-194, ADR-QD-177).
    */
   readonly configure: (inputs: TimelineFeedInputs) => void;
+}
+
+/**
+ * What a feed is built with, and cannot be handed again: a scheduler does not change across
+ * `configure`.
+ *
+ * Absent, every chunk the source's live stream yields is folded as it is pulled. With
+ * `nextFrame`, live records wait in a batch bounded by the timeline's capacity and are folded
+ * once per frame, after this effect completes; a host passes its animation frame wrapped in an
+ * Effect (the model reads no timer of its own), and a frame that never completes leaves the
+ * batch pending. Backlogs are not paced: a backlog is one fold either way.
+ */
+export interface TimelineFeedOptions {
+  readonly nextFrame?: Effect.Effect<void> | undefined;
 }
 
 /**
@@ -139,11 +188,16 @@ export function effectiveCapacity(capacity: number | undefined): number {
  * The store a reader holds on the pass before its feed is built.
  *
  * Inert, so nothing can be fed into a store several components share: `accept`,
- * `clear`, `resize` and `setPaused` change nothing, and it is never paused.
+ * `acceptMany`, `clear`, `resize` and `setPaused` change nothing, and it is never paused.
  */
 export const idleTimeline: TimelineStore = {
   ...idleStore(EMPTY_AT_DEFAULT_BOUND),
+  live: idleStore(EMPTY_AT_DEFAULT_BOUND),
+  paired: () => NO_PAIRED_ROWS,
+  pairCount: () => 0,
   accept: () => {},
+  acceptMany: () => {},
+  lost: () => 0,
   clear: () => {},
   resize: () => false,
   setPaused: () => {},
@@ -160,22 +214,150 @@ export const idleTimelineStatus: TimelineStatusReadout = {
  * Builds the feed bare in the caller's scope; closing it interrupts the read.
  *
  * The feed takes its inputs only through `configure` (ADR-QD-192), so a bare feed holds
- * the default capacity and reads no source until it is handed one.
+ * the default capacity and reads no source until it is handed one. Its options are fixed at
+ * construction: with `nextFrame`, each read forks one flusher beside its live stream, which
+ * waits for a pending record, then for the frame, then folds the batch in one `acceptMany`.
+ * The flusher is part of the read, so a newer read, a restart or the scope closing interrupts
+ * it, and a listener that throws on a flush ends the read as it does on any other record.
  */
-export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (): Effect.fn.Return<
-  TimelineFeed,
-  never,
-  Scope.Scope
-> {
-  const timeline = makeTimelineStore();
+export const makeTimelineFeed = (options?: TimelineFeedOptions): Effect.Effect<TimelineFeed, never, Scope.Scope> =>
+  makeObservedTimelineFeed(options, () => {}, { accept: () => {}, carry: () => {} });
+
+/**
+ * The feed, and a call to `moved` whenever something the model's `bounds` counts moves without a
+ * publish of any store it listens to: the pending batch emptied by a restart or a flush, and the
+ * pair index folded while the view is paused. The dock model passes its `bounds` refresh, which
+ * reads plain counts and publishes nothing when they match, so a fold that publishes anyway costs
+ * one comparison. `coverage` is handed the records each fold admitted as new slots, just before the fold publishes, so a
+ * record is counted once when it arrives and one the ring evicts stays counted, and the ledger of each read that ends
+ * (ADR-QD-247, INV-QD-496). Package-private
+ * (ADR-QD-099): the public builder passes nothing for either.
+ */
+export const makeObservedTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(function* (
+  options: TimelineFeedOptions | undefined,
+  moved: () => void,
+  coverage: {
+    readonly accept: (records: ReadonlyArray<StoredRecord>) => void;
+    /** Told the ledger of the read that is ending, as the next one begins, so its losses outlive it. */
+    readonly carry: (ledger: DropLedger) => void;
+  },
+): Effect.fn.Return<TimelineFeed, never, Scope.Scope> {
+  // Coverage counts what the fold admitted, so a backlog a restart delivers again adds nothing (INV-QD-496).
+  const timeline = makeTimelineStore({ admitted: coverage.accept });
+  const nextFrame = options?.nextFrame;
+  const batch = nextFrame === undefined ? undefined : makeFrameBatchUnsafe(DEFAULT_TIMELINE_CAPACITY);
 
   const status = makeExternalStore<TimelineStatus>(READING);
+  // What the current read has lost: the source's own stages as it last said them, and the model's
+  // two counts of this read. The batch's and the store's counts are cumulative, so each read
+  // measures against the value it started from.
+  const drops = makeExternalStore<DropLedger>(NO_LEDGER);
+  let sourceStages: SourceStages = NO_LEDGER;
+  let lostToRing = 0;
+  let overflowBase = 0;
+  const publishDrops = (): void => {
+    const next = ledgerOf(sourceStages, lostToRing, (batch?.overflow() ?? 0) - overflowBase);
+    if (!sameLedger(drops.getSnapshot(), next)) drops.set(next);
+  };
+  // What the source is doing; a view equal to the one shown notifies nothing.
+  const connection = makeExternalStore<ConnectionView>(ConnectionView.NoSource());
+  const publishConnection = (next: ConnectionView): void => {
+    if (!sameConnection(connection.getSnapshot(), next)) connection.set(next);
+  };
   // One read at a time; a source that went away is replaced by an empty one.
   const reads = yield* makeStatedRun((reason) => status.set(TimelineStatus.Stopped({ reason })));
   const plan = (): RunPlan => ({
-    starting: () => status.set(READING),
-    engine: ({ guard }) =>
-      runSource({ accept: guard((record) => timeline.accept(record)) }, inputs.held().source ?? NO_SOURCE),
+    starting: () => {
+      // The pending batch belongs to the read that is starting, so what an older read left in it goes first.
+      batch?.reset(inputs.held().capacity);
+      // The ledger belongs to the read too. The batch's overflow outlives its reset, so the read starts from it.
+      sourceStages = NO_LEDGER;
+      lostToRing = 0;
+      overflowBase = batch?.overflow() ?? 0;
+      callAll(
+        [
+          // The ledger of the read that ends goes to the coverage window before it is reset: the window outlives the read.
+          () => coverage.carry(drops.getSnapshot()),
+          () => drops.set(NO_LEDGER),
+          () => status.set(READING),
+          () =>
+            publishConnection(
+              inputs.held().source === undefined
+                ? ConnectionView.NoSource()
+                : ConnectionView.Stream({ state: SourceState.Connecting() }),
+            ),
+          moved,
+        ],
+        "More than one step of the timeline feed's start threw.",
+      );
+    },
+    engine: ({ current, guard }) => {
+      // The timeline folds first, and the ledger follows whatever a listener threw on that publish. A
+      // listener may reconfigure from inside that publish (ADR-QD-194): this read is then no longer
+      // current and its loss belongs to no ledger, so neither count nor publish reaches the new read's.
+      const accept = guard((records: ReadonlyArray<StoredRecord>) => {
+        const before = timeline.lost();
+        callAll(
+          [
+            // The store tells `coverage` which records took a slot, just before it publishes, so the one `bounds`
+            // recompute the fold's publish causes already reads the new counts and a batch is still one publish of
+            // it; what the ring keeps and later evicts does not change what was counted.
+            () => timeline.acceptMany(records),
+            () => {
+              if (current()) lostToRing += timeline.lost() - before;
+            },
+            () => {
+              if (current()) publishDrops();
+            },
+            // The flush emptied the batch and a paused fold moved the pair index, which no store `bounds` hears of.
+            moved,
+          ],
+          "More than one step of the timeline feed's fold threw.",
+        );
+      });
+      const counted = guard((dropped: DroppedRecords | undefined) => {
+        sourceStages = fromSource(dropped);
+        publishDrops();
+      });
+      const configured = inputs.held().source;
+      const source = configured ?? NO_SOURCE;
+      // With no source configured the empty stand-in states nothing: the view stays `NoSource`.
+      const connected =
+        configured === undefined
+          ? undefined
+          : (connections: ReadonlyArray<SourceConnection> | undefined) =>
+              watchConnections(connections, guard(publishConnection));
+      if (batch === undefined || nextFrame === undefined) {
+        return runSource({ acceptMany: accept }, source, { counted, connected });
+      }
+      const offer = guard((records: ReadonlyArray<StoredRecord>) => {
+        batch.offer(records);
+        publishDrops();
+      });
+      // A flusher of a read that was replaced during its frame stops before it takes the new read's records.
+      const flusher = Effect.gen(function* () {
+        while (current()) {
+          yield* batch.ready;
+          yield* nextFrame;
+          if (!current()) return;
+          const records = batch.take();
+          yield* Effect.sync(() => accept(records));
+        }
+      });
+      return Effect.all(
+        [runSource({ acceptMany: accept }, source, { live: offer, counted, connected }), flusher],
+        { concurrency: 2, discard: true },
+      ).pipe(
+        // A source that fails hands over what it delivered before it did, and the flusher dies with it,
+        // so what still waits for a frame is folded here: the entries a read delivered stay (BEH-QD-927).
+        // A read that was replaced or closed is not current, and its batch is the next read's.
+        Effect.ensuring(
+          Effect.sync(() => {
+            if (current() && batch.pending() > 0) accept(batch.take());
+          }),
+        ),
+      );
+    },
   });
   const restart = () => reads.start(plan());
   // Past the check an input moved, so the read starts again whichever one it was; both
@@ -195,6 +377,10 @@ export const makeTimelineFeed = Effect.fn("qadi.devtools.makeTimelineFeed")(func
   return {
     timeline,
     status: { subscribe: status.subscribe, getSnapshot: status.getSnapshot, restart },
+    drops: { subscribe: drops.subscribe, getSnapshot: drops.getSnapshot },
+    connection: { subscribe: connection.subscribe, getSnapshot: connection.getSnapshot },
+    pendingCount: () => batch?.pending(),
+    pendingBound: () => batch?.bound(),
     configure: inputs.configure,
   };
 });

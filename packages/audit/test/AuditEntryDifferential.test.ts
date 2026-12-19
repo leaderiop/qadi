@@ -71,7 +71,7 @@ describe("decodeAuditEntry's output, written out over existing fixtures", () => 
       assert.deepStrictEqual(Object.keys(entry.record), ["_tag", "version", "evaluationId", "at", "subjectId", "policy", "outcome"]);
       assert.strictEqual(
         JSON.stringify(entry),
-        '{"record":{"_tag":"Decision","version":3,"evaluationId":"d1","at":1000,"subjectId":"alice","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Decided","decision":{"_tag":"Allow","evaluationId":"d1","subjectId":"alice","durationMillis":1,"trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]},"obligations":[]}}}}',
+        '{"record":{"_tag":"Decision","version":1,"evaluationId":"d1","at":1000,"subjectId":"alice","policy":{"_tag":"HasPermission","permission":{"resource":"doc","action":"read"}},"outcome":{"_tag":"Decided","decision":{"_tag":"Allow","evaluationId":"d1","subjectId":"alice","durationMillis":1,"trace":{"policyTag":"HasPermission","allowed":true,"children":[],"obligations":[]},"obligations":[]}}}}',
       );
     }));
 

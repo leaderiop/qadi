@@ -24,7 +24,7 @@ declare const full: Resource;
 declare const forReadDoc: ProjectedResource<PolicyRefOf<"readDoc">>;
 declare const forAdminOnly: ProjectedResource<PolicyRefOf<"adminOnly">>;
 
-test("decision refuses a component whose reads lack qadiSubject", () => {
+test("decision refuses a component whose reads lack qadiAsking", () => {
   expect(Component.define).type.not.toBeCallableWith({
     name: "Page",
     model: Schema.Number,

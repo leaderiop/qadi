@@ -7,7 +7,7 @@
  * A policy reads an article through {@link attributesOf}, never its body: the
  * canary has to be absent from every projection and decision.
  */
-import { karimPoliticsHeadline, listing, longTitleHeadline, nadiaCanaryHeadline } from "./listing.ts";
+import { karimPoliticsHeadline, listing, longTitleHeadline, nadiaCanaryHeadline, pausePoliticsHeadline } from "./listing.ts";
 import type { ArticleStatus, Headline } from "./listing.ts";
 
 export { ARTICLE_STATUSES } from "./listing.ts";
@@ -25,6 +25,12 @@ export const karimPoliticsDraft: Article = {
   body: "Karim's draft on the stalled budget talks.",
 };
 
+/** The politics draft only `e2e/dev/page-pause.spec.ts` publishes. */
+export const pausePoliticsDraft: Article = {
+  ...pausePoliticsHeadline,
+  body: "Karim's second draft, on the coalition talks.",
+};
+
 export const nadiaCanaryDraft: Article = {
   ...nadiaCanaryHeadline,
   body: `Nadia's unpublished draft. ${CANARY}`,
@@ -35,7 +41,7 @@ export const longTitleArticle: Article = {
   body: "A published piece with a very long title.",
 };
 
-const named: ReadonlyArray<Article> = [karimPoliticsDraft, nadiaCanaryDraft, longTitleArticle];
+const named: ReadonlyArray<Article> = [karimPoliticsDraft, pausePoliticsDraft, nadiaCanaryDraft, longTitleArticle];
 
 export const buildArticles = (): ReadonlyArray<Article> =>
   listing.map((headline) => named.find((a) => a.id === headline.id) ?? { ...headline, body: `The body of ${headline.id}.` });

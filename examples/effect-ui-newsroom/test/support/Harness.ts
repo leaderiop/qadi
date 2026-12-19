@@ -241,7 +241,8 @@ const decideCallOf = (seq: number, body: string): DecideCall | undefined =>
     }),
   });
 
-const secretLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: SECRET }));
+// A development deployment, said explicitly: the app reads a missing `NODE_ENV` as production.
+const secretLayer = ConfigProvider.layer(ConfigProvider.fromUnknown({ QADI_SUBJECT_SECRET: SECRET, NODE_ENV: "development" }));
 
 /** The key `subject` is rendered for: the keyed form, computed here with the harness's secret. */
 const keyOf = (subject: AuthSubject) =>
@@ -250,13 +251,18 @@ const keyOf = (subject: AuthSubject) =>
     return yield* subjectKeyOf(subject, key);
   }).pipe(Effect.provide(Mac.layerWebCrypto.pipe(Layer.provideMerge(SecureRandom.layerWebCrypto))));
 
-/** The app's web handler, a browser's cookies, and the counted client around them. */
-export const makeHarness = (options: AppOptions = {}) =>
+/**
+ * The app's web handler, a browser's cookies, and the counted client around them.
+ *
+ * `extra` is a layer built beside the app and under the same configuration, for a test that changes what the handlers
+ * run with (a tracer, say) and nothing else.
+ */
+export const makeHarness = (options: AppOptions = {}, extra: Layer.Layer<never, unknown> = Layer.empty) =>
   Effect.gen(function* () {
     const cookiesOf = new Map<string, Cookies.Cookies>();
     const { handler } = yield* Effect.acquireRelease(
       Effect.sync(() =>
-        HttpRouter.toWebHandler(appLayer(options).pipe(Layer.provide(secretLayer)), {
+        HttpRouter.toWebHandler(Layer.mergeAll(appLayer(options), extra).pipe(Layer.provide(secretLayer)), {
           disableLogger: true,
           middleware: (app) =>
             Effect.tap(app, (response) =>

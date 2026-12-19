@@ -415,6 +415,79 @@ describe("makeTimelineStore", () => {
   });
 });
 
+describe("makeTimelineStore: the live timeline", () => {
+  it("hears an accept while the view is paused, which the shown timeline does not", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+    store.setPaused(true);
+    let shown = 0;
+    const heard: Array<number> = [];
+    store.subscribe(() => void (shown += 1));
+    store.live.subscribe(() => void heard.push(store.live.getSnapshot().entries.length));
+    const frozen = store.getSnapshot();
+
+    store.accept(decisionRecord({ evaluationId: "b", at: 200 }));
+
+    assert.deepStrictEqual(heard, [2]);
+    assert.strictEqual(shown, 0);
+    assert.strictEqual(store.getSnapshot(), frozen);
+    assert.strictEqual(store.live.getSnapshot().entries.length, 2);
+  });
+
+  it("tells the live timeline before the shown one, so a stamp is taken before the rows are read", () => {
+    const store = makeTimelineStore();
+    const order: Array<string> = [];
+    store.subscribe(() => void order.push("shown"));
+    store.live.subscribe(() => void order.push("live"));
+
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+
+    assert.deepStrictEqual(order, ["live", "shown"]);
+  });
+
+  it("moves the shown timeline whatever a live listener throws", () => {
+    const store = makeTimelineStore();
+    store.live.subscribe(() => {
+      throw new Error("host");
+    });
+
+    assert.throws(() => store.accept(decisionRecord({ evaluationId: "a", at: 100 })), "host");
+
+    assert.strictEqual(store.getSnapshot().entries.length, 1);
+    assert.strictEqual(store.live.getSnapshot(), store.getSnapshot());
+  });
+
+  it("publishes a clear and a resize on both, and holds the empty timeline in both", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "a", at: 100 }));
+    store.setPaused(true);
+    let live = 0;
+    store.live.subscribe(() => void (live += 1));
+
+    store.clear();
+    assert.strictEqual(live, 1);
+    assert.strictEqual(store.live.getSnapshot().entries.length, 0);
+
+    store.accept(decisionRecord({ evaluationId: "b", at: 200 }));
+    assert.isTrue(store.resize(5));
+    assert.strictEqual(live, 3);
+    assert.strictEqual(store.live.getSnapshot(), store.getSnapshot());
+    assert.strictEqual(store.live.getSnapshot().capacity, 5);
+  });
+
+  it("is never replaced by a no-op: a duplicate record tells the live timeline nothing", () => {
+    const store = makeTimelineStore();
+    const record = decisionRecord({ evaluationId: "a", at: 100 });
+    store.accept(record);
+    let live = 0;
+    store.live.subscribe(() => void (live += 1));
+
+    store.accept(record);
+
+    assert.strictEqual(live, 0);
+  });
+});
+
 describe("runSource", () => {
   it.effect("drains a backlog into the store", () =>
     Effect.gen(function* () {
@@ -512,4 +585,41 @@ describe("runSource", () => {
         ["replayed", "fresh"],
       );
     }));
+});
+
+describe("the paired rows after a fold reuse every row the fold did not touch (128-25 profile)", () => {
+  it("keeps the row object of an evaluation the batch did not name, and builds a new one for the family it joined", () => {
+    const store = makeTimelineStore();
+    store.acceptMany([
+      decisionRecord({ evaluationId: "ev-1", at: 1, environment: "Server" }),
+      decisionRecord({ evaluationId: "ev-2", at: 2, environment: "Server" }),
+    ]);
+    const before = store.paired();
+
+    store.accept(decisionRecord({ evaluationId: "ev-2", at: 3, environment: "Client" }));
+    const after = store.paired();
+
+    assert.strictEqual(after[0], before[0], "ev-1's family was not touched");
+    assert.notStrictEqual(after[1], before[1], "ev-2 gained a partner");
+    assert.deepStrictEqual(
+      after.map((row) => [row.entry.evaluationId, row.role]),
+      [
+        ["ev-1", "Alone"],
+        ["ev-2", "Origin"],
+        ["ev-2", "Continuation"],
+      ],
+    );
+  });
+
+  it("builds every row again when a pause ends, since the folds under it touched families the rows did not follow", () => {
+    const store = makeTimelineStore();
+    store.accept(decisionRecord({ evaluationId: "ev-1", at: 1, environment: "Server" }));
+    store.setPaused(true);
+    store.accept(decisionRecord({ evaluationId: "ev-1", at: 2, environment: "Client" }));
+    store.setPaused(false);
+    assert.deepStrictEqual(
+      store.paired().map((row) => row.role),
+      ["Origin", "Continuation"],
+    );
+  });
 });

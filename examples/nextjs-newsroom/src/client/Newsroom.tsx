@@ -91,7 +91,7 @@ export const Newsroom = ({ articles }: { readonly articles: ReadonlyArray<Articl
     <h2 style={h2}>The desk</h2>
     <p style={muted}>
       Four articles, four questions each. Switch user above and watch which controls change — and,
-      in the dock&rsquo;s log, watch the server&rsquo;s row pair with the browser&rsquo;s re-check.
+      in the dock&rsquo;s log, watch the server&rsquo;s rows for each decision.
     </p>
     {articles.map((article) => <Row key={article.resource.id} article={article} />)}
 

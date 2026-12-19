@@ -80,25 +80,11 @@ const entryPoints: ReadonlyArray<EntryPoint> = [
       reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", supplied)?.(":secret-u2:"),
   },
   {
-    row: "GateIdCollision",
-    entry: "makeGateRegistry",
-    option: "onIdCollision",
-    call: (supplied) =>
-      reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", supplied)?.(":secret-u2:"),
-  },
-  {
     row: "GateListenerThrew",
     entry: "makeQadiAtoms",
     option: "onGateListenerThrew",
     call: (supplied) =>
       reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", supplied)?.(new Error("listener")),
-  },
-  {
-    row: "GateListenerThrew",
-    entry: "makeGateRegistry",
-    option: "onListenerThrew",
-    call: (supplied) =>
-      reporterFor(SIGNALS.GateListenerThrew, "makeGateRegistry", supplied)?.(new Error("listener")),
   },
   {
     row: "DehydrationDropped",
@@ -168,18 +154,12 @@ const writtenOutTable: {
   GateIdCollision: {
     speaks: "Development",
     often: "PerEvent",
-    entries: {
-      makeQadiAtoms: { option: "onGateIdCollision" },
-      makeGateRegistry: { option: "onIdCollision" },
-    },
+    entries: { makeQadiAtoms: { option: "onGateIdCollision" } },
   },
   GateListenerThrew: {
     speaks: "Development",
     often: "PerEvent",
-    entries: {
-      makeQadiAtoms: { option: "onGateListenerThrew" },
-      makeGateRegistry: { option: "onListenerThrew" },
-    },
+    entries: { makeQadiAtoms: { option: "onGateListenerThrew" } },
   },
   DehydrationDropped: {
     speaks: "Development",
@@ -235,7 +215,7 @@ describe("DeveloperSignals", () => {
     it("GateListenerThrew", () => {
       expect(
         said(() =>
-          reporterFor(SIGNALS.GateListenerThrew, "makeGateRegistry", undefined)?.(
+          reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", undefined)?.(
             new TypeError("feed boom"),
           ),
         ),
@@ -341,7 +321,6 @@ describe("DeveloperSignals", () => {
       inEnvironment("production", () => {
         expect(reporterFor(SIGNALS.SeedSuperseded, "makeQadiAtoms", undefined)).toBeUndefined();
         expect(reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", undefined)).toBeUndefined();
-        expect(reporterFor(SIGNALS.GateIdCollision, "makeGateRegistry", undefined)).toBeUndefined();
         expect(
           reporterFor(SIGNALS.DehydrationDropped, "dehydrateDecisions", undefined),
         ).toBeUndefined();

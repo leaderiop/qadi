@@ -61,7 +61,7 @@ const asking = (calls: { count: number }, policy: Policy) => (): ReadonlyArray<A
   return [{ policy }];
 };
 
-/** The eleven stores of a dock, by the names the model gives them. */
+/** The twenty-six stores of a dock, by the names the model gives them. */
 const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> => ({
   timeline: model.timeline,
   dock: model.dock,
@@ -70,10 +70,25 @@ const storesOf = (model: DockModel): Record<StoreName, ReadableStore<unknown>> =
   simulation: model.simulation,
   diagnostics: model.diagnostics,
   timelineStatus: model.timelineStatus,
+  drops: model.drops,
+  connection: model.connection,
+  explanation: model.explanation,
   questions: model.questions,
   services: model.services,
   hydration: model.hydration,
+  grants: model.grants,
+  whyNot: model.whyNot,
+  pins: model.pins,
+  policyDiff: model.policyDiff,
+  impactReplay: model.impactReplay,
+  matrix: model.matrix,
+  whoCan: model.whoCan,
+  faults: model.faults,
+  sandboxLane: model.sandboxLane,
+  coverage: model.coverage,
   lens: model.lens,
+  bounds: model.bounds,
+  commands: model.commands,
 });
 
 const storeNames = [
@@ -84,10 +99,25 @@ const storeNames = [
   "simulation",
   "diagnostics",
   "timelineStatus",
+  "drops",
+  "connection",
+  "explanation",
   "questions",
   "services",
   "hydration",
+  "grants",
+  "whyNot",
+  "pins",
+  "policyDiff",
+  "impactReplay",
+  "matrix",
+  "whoCan",
+  "faults",
+  "sandboxLane",
+  "coverage",
   "lens",
+  "bounds",
+  "commands",
 ] as const;
 type StoreName = (typeof storeNames)[number];
 
@@ -100,7 +130,7 @@ const snapshotsOf = (model: DockModel): ReadonlyArray<unknown> => {
 const movedBetween = (before: ReadonlyArray<unknown>, after: ReadonlyArray<unknown>): ReadonlyArray<StoreName> =>
   storeNames.filter((_, index) => before[index] !== after[index]);
 
-/** One listener on each of the eleven stores, counting what each hears. */
+/** One listener on each of the twenty-six stores, counting what each hears. */
 const heardOnEach = (model: DockModel) => {
   const stores = storesOf(model);
   const heard = storeNames.map((name) => [name, heardOn(stores[name])] as const);
@@ -130,7 +160,7 @@ const throwOnceThen = (store: ReadableStore<unknown>, run: () => void) => {
   });
 };
 
-/** What each of the eleven stores holds that an input sets, as plain values two models can be compared by. */
+/** What each of the twelve stores holds that an input sets, as plain values two models can be compared by. */
 const stateOf = (model: DockModel) => {
   const timeline = model.timeline.getSnapshot();
   const simulation = model.simulation.getSnapshot();
@@ -457,10 +487,27 @@ describe("a dock whose host listener throws", () => {
         simulation: 1,
         diagnostics: 0,
         timelineStatus: 0,
+        drops: 0,
+        connection: 0,
+        explanation: 0,
         questions: 0,
         services: 0,
         hydration: 0,
+        grants: 0,
+        whyNot: 0,
+        pins: 0,
+        policyDiff: 0,
+        impactReplay: 0,
+        // The catalogue's roles are the matrix's candidates, so the one catalogue change is one change of its snapshot.
+        matrix: 1,
+        whoCan: 0,
+        faults: 0,
+        sandboxLane: 0,
+        coverage: 0,
         lens: 0,
+        bounds: 1,
+        // Owner-approved expectation change (2026-12-13, WR-C-01): the new store's key, unheard, since no index is handed.
+        commands: 0,
       });
     }),
   );
@@ -567,7 +614,8 @@ describe("a dock whose host listener throws", () => {
       assert.strictEqual(model.timelineStatus.getSnapshot()._tag, "Stopped");
       assert.deepStrictEqual(
         model.timeline.getSnapshot().entries.map((entry) => entry.evaluationId),
-        ["r1"],
+        // The backlog is one bulk insert, so the one publish the listener throws on holds both.
+        ["r1", "r2"],
       );
     }),
   );
@@ -576,7 +624,28 @@ describe("a dock whose host listener throws", () => {
     throwingRow("hydration", { heard: true }),
   );
 
-  it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the last step's aggregate holds the services error before the hydration error", () =>
+  it.effect("DL23 with a throwing drops listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("drops", { heard: true }),
+  );
+
+  it.effect("DL25 with a throwing connection listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("connection", { heard: true }),
+  );
+
+  it.effect("DL26 with a throwing explanation listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("explanation", { heard: true }),
+  );
+
+  it.effect("DL24 with a throwing bounds listener, a configure applies every input, rethrows what it threw, and an identical configure changes nothing", () =>
+    throwingRow("bounds", { heard: true }),
+  );
+
+  // Owner-approved expectation change (2026-12-13, WR-C-01): the command index became a store member of the model.
+  it.effect("DL27 a commands listener is not called by a configure that hands no command index, so one that throws changes nothing about it, and every input is applied", () =>
+    throwingRow("commands", { heard: false }),
+  );
+
+  it.effect("DL22 when a services listener and a hydration listener both throw in one configure, the eleventh step of fifteen, the shown reading's, aggregates the services error before the hydration error", () =>
     Effect.gen(function* () {
       const fx = fixtures();
       const model = yield* setUp(5);

@@ -36,7 +36,7 @@ import { alice, bob, catalog, stateOf } from "./fixtures/Policies.ts";
 const environment = <R>(
   state: SubjectState,
   options: DecisionLayerOptions<R>,
-  over: Pick<PolicyCatalog<never>, "resolve" | "ref"> = catalog,
+  over: Pick<PolicyCatalog<never>, "resolve" | "ref" | "refOf" | "refsOf"> = catalog,
 ) =>
   Layer.mergeAll(decisionLayer(over, options), TestQuery.layer()).pipe(
     Layer.provideMerge(AtomRegistry.layerOptions({ initialValues: [subjectInitialValue(state)] })),
@@ -299,8 +299,10 @@ describe("the refetch rule", () => {
     });
 
   /** Resolutions of the catalog, one per fetch that got past the subject guard. */
-  const countingCatalog = (resolved: Array<string>): Pick<PolicyCatalog<never>, "resolve" | "ref"> => ({
+  const countingCatalog = (resolved: Array<string>): Pick<PolicyCatalog<never>, "resolve" | "ref" | "refOf" | "refsOf"> => ({
     ref: catalog.ref,
+    refOf: catalog.refOf,
+    refsOf: catalog.refsOf,
     resolve: (ref) => {
       resolved.push(ref);
       return catalog.resolve(ref);

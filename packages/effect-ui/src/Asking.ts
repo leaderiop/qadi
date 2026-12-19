@@ -4,7 +4,7 @@
  *
  * They are the only exports of the package that build a {@link QadiDecision} entry (BEH-QD-892); both go
  * through {@link decisionEntry}, which the headless gates use too and which stays out of the barrel. Each builds its
- * `args` from the shared subject alone and carries only the subject's key (never the subject), a
+ * `args` from the shared asking subject alone and carries only the subject's key (never the subject), a
  * policy reference and a projected resource, so two components asking one question share one entry
  * and one fetch. Both set `restore: false`: an entry restored from history would show a decision
  * made for a subject that is no longer the current one. `decision` also sets `dropPrevious: true`,
@@ -85,15 +85,16 @@ export const projectFor = <N extends string>(
   );
 
 /**
- * What an entry's `args` is built from: the subject the component reads, and its props and Model.
+ * What an entry's `args` is built from: the subject the binding asks for, and the component's props and Model.
  *
- * A component that does not list `qadiReads` in its `reads` has no `qadiSubject` here, so it does
- * not compile.
+ * `qadiAsking` is the page's subject, except while a development sandbox is set, when it is the sandbox's: the entry is
+ * asked for whoever the page is deciding as, and host code reading `qadiSubject` is never moved by it (BEH-QD-1034). A
+ * component that does not list `qadiReads` in its `reads` has no `qadiAsking` here, so it does not compile.
  */
 export interface Asker<Props, Model> {
   readonly props: Props;
   readonly model: Model;
-  readonly reads: { readonly qadiSubject: SubjectState };
+  readonly reads: { readonly qadiAsking: SubjectState };
 }
 
 /** A `query` entry of {@link QadiDecision}: asked for the current subject, never restored from history. */
@@ -127,7 +128,7 @@ export const decisionEntry = <Props, Model>(
 ): DecisionEntry<Props, Model> => ({
   query: QadiDecision,
   args: ($) => {
-    const state = $.reads.qadiSubject;
+    const state = $.reads.qadiAsking;
     if (state === undefined) return undefined;
     const projection = resource?.($);
     return projection === undefined
@@ -162,7 +163,7 @@ export const decisions = <Ref extends PolicyRefWire, Props = unknown, Model = un
 ): DecisionsEntry<Props, Model> => ({
   queryMany: QadiDecision,
   args: ($) => {
-    const state = $.reads.qadiSubject;
+    const state = $.reads.qadiAsking;
     return state === undefined
       ? []
       : options.resources($).map((resource) => ({ subject: state.key, policy: ref, resource }));

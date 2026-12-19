@@ -2,13 +2,16 @@
  * Grouping live guards by the question they ask.
  *
  * The load-bearing property is that a group here is **exactly an atom** in
- * `@qadi/react`: both use `Equal.equals`, which is structural in Effect v4. If
+ * `@qadi/react`: the atom shares by `Equal.equals`, structural in Effect v4, and the group
+ * by the policy's hash, which is the same for two structurally equal policies. If
  * they disagreed, the panel would claim two questions where the evaluator sees
  * one — which is the failure BEH-QD-217 was written to prevent, and this
  * increment preserves it rather than abandoning it.
  */
 import { assert, describe, it } from "@effect/vitest";
-import { hasPermission, hasRole, permission } from "@qadi/core";
+import * as Option from "effect/Option";
+import { GatePolicy, gateKeyOf, hasPermission, hasRole, permission } from "@qadi/core";
+import type { GateInstance, GateState, Policy, Resource } from "@qadi/core";
 import {
   GATE_STATES,
   displayOfGateState,
@@ -23,12 +26,11 @@ import {
 import type {
   AskedQuestionLike,
   GateGroup,
-  GateInstanceLike,
   GatesSnapshot,
   QuestionsSnapshot,
 } from "../../src/model/Gates.ts";
 import { displayOfNodeStatus, displayOfVerdict } from "../../src/model/Verdict.ts";
-import { readPolicy } from "../helpers.ts";
+import { readPolicy, skewedState } from "../helpers.ts";
 
 /** AGENTS.md §6 leaves no `!`, and an absent group is a failure worth naming. */
 const only = (groups: ReadonlyArray<GateGroup>): GateGroup => {
@@ -39,11 +41,17 @@ const only = (groups: ReadonlyArray<GateGroup>): GateGroup => {
 
 const isAdmin = hasRole("admin");
 
-const instance = (fields: Partial<GateInstanceLike> & { readonly id: string }): GateInstanceLike => ({
+const instance = (
+  fields: Omit<Partial<GateInstance>, "policy"> & { readonly id: string; readonly policy?: Policy },
+): GateInstance => ({
+  binding: "react",
   kind: "Can",
-  policy: readPolicy,
   state: "Allowed",
+  decisionId: undefined,
+  resource: undefined,
+  element: undefined,
   ...fields,
+  policy: GatePolicy.Body({ policy: fields.policy ?? readPolicy }),
 });
 
 describe("gateGroups", () => {
@@ -54,10 +62,11 @@ describe("gateGroups", () => {
     assert.strictEqual(groups[0]?.instances.length, 2);
   });
 
-  it("GROUPS A POLICY BUILT TWICE, because equality is structural", () => {
+  it("GROUPS A POLICY BUILT TWICE, because the key is the policy's reference identity", () => {
     // The property that makes a group an atom. Two separately constructed but
     // equal policies share one atom in `@qadi/react`; they must share one row
-    // here, or the panel disagrees with the evaluator.
+    // here, or the panel disagrees with the evaluator. The key is the policy's hash,
+    // so a policy built twice is one key.
     const groups = gateGroups([
       instance({ id: "a", policy: hasPermission(permission("doc", "read")) }),
       instance({ id: "b", policy: hasPermission(permission("doc", "read")) }),
@@ -131,11 +140,10 @@ describe("gateGroups", () => {
     });
 
     it("orders worst news first", () => {
+      const orderedStates: ReadonlyArray<GateState> = ["Allowed", "Pending", "Rechecking", "Denied", "Failed"];
       // A reader opens this panel because something is missing.
       const groups = gateGroups(
-        ["Allowed", "Pending", "Rechecking", "Denied", "Failed"].map((state, index) =>
-          instance({ id: String(index), state }),
-        ),
+        orderedStates.map((state, index) => instance({ id: String(index), state })),
       );
       assert.deepStrictEqual(
         groups[0]?.counts.map((count) => count.state),
@@ -147,7 +155,7 @@ describe("gateGroups", () => {
       // This package reads a structure it does not own. An unknown value is
       // shown as itself — a wrong label is visible, a missing row is not.
       const groups = gateGroups([
-        instance({ id: "a", state: "Somersault" }),
+        skewedState(instance({ id: "a" }), "Somersault"),
         instance({ id: "b", state: "Failed" }),
       ]);
       assert.deepStrictEqual(
@@ -170,7 +178,8 @@ describe("isLocatable", () => {
   it("is false for a ref that was never attached", () => {
     // A ref holds `null`; the registry's type says absent. Both must read the
     // same way here or the panel offers a highlight that does nothing.
-    assert.isFalse(isLocatable(instance({ id: "a", element: null })));
+    // Core's type refuses `null` there, so a skewed registry's instance is built by intersection.
+    assert.isFalse(isLocatable(Object.assign({}, instance({ id: "a" }), { element: null })));
   });
 });
 
@@ -199,6 +208,10 @@ describe("locatableIds", () => {
   });
 });
 
+/** The key an asked row joins by, as the join computes it. */
+const keyOf = (policy: Policy, resource: Resource | undefined): string =>
+  Option.getOrThrow(gateKeyOf(GatePolicy.Body({ policy }), resource));
+
 describe("instancesAsking", () => {
   const groups = gateGroups([
     instance({ id: "a", policy: readPolicy }),
@@ -207,14 +220,14 @@ describe("instancesAsking", () => {
 
   it("finds the guards asking one question", () => {
     assert.deepStrictEqual(
-      instancesAsking(groups, readPolicy, undefined).map((one) => one.id),
+      instancesAsking(groups, keyOf(readPolicy, undefined)).map((one) => one.id),
       ["a"],
     );
   });
 
   it("distinguishes the resource-scoped question", () => {
     assert.deepStrictEqual(
-      instancesAsking(groups, readPolicy, { id: "x" }).map((one) => one.id),
+      instancesAsking(groups, keyOf(readPolicy, { id: "x" })).map((one) => one.id),
       ["b"],
     );
   });
@@ -222,7 +235,7 @@ describe("instancesAsking", () => {
   it("is empty for a question nothing is mounted for", () => {
     // A real and common state, not an error: a component that asked and then
     // unmounted leaves its question behind in the atom layer.
-    assert.deepStrictEqual(instancesAsking(groups, isAdmin, undefined), []);
+    assert.deepStrictEqual(instancesAsking(groups, keyOf(isAdmin, undefined)), []);
   });
 });
 
@@ -290,7 +303,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
   });
 
   it("an empty registry is Empty, not Absent, and its instances are that very array", () => {
-    const none: ReadonlyArray<GateInstanceLike> = [];
+    const none: ReadonlyArray<GateInstance> = [];
     const snapshot = joinQuestions(feedWith({ registry: RegistryRead.Read({ instances: none }) }));
 
     assert.strictEqual(snapshot.gates._tag, "Empty");
@@ -325,7 +338,7 @@ describe("joinQuestions: the panel's rows, decided once", () => {
       // Built separately, equal by structure: the same question as `a`.
       instance({ id: "b", policy: hasPermission(permission("doc", "read")) }),
       // A state this build does not know is listed, not dropped.
-      instance({ id: "c", policy: isAdmin, state: "Suspended" }),
+      skewedState(instance({ id: "c", policy: isAdmin }), "Suspended"),
       instance({ id: "d", policy: readPolicy, resource: { id: "x" } }),
     ];
 

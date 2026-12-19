@@ -13,8 +13,9 @@
  * and a matrix with no leg that satisfies it fails, so the skip can never be silent everywhere.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 
 const HERE = new URL("..", import.meta.url).pathname;
 const WORKFLOW = new URL("../../../.github/workflows/check.yml", import.meta.url).pathname;
@@ -72,9 +73,16 @@ if (!satisfies(process.versions.node.split(".").map(Number))) {
   process.exit(0);
 }
 
+// The example's own link to `@playwright/test`'s bin, so `node scripts/e2e.mjs` runs outside pnpm, whose scripts put
+// `node_modules/.bin` on `PATH` and a bare `node` does not.
+const PLAYWRIGHT = join(HERE, "node_modules", ".bin", "playwright");
+if (!existsSync(PLAYWRIGHT)) {
+  die(`${PLAYWRIGHT} does not exist; run \`pnpm install\` at the repository root, which links @playwright/test's bin.`);
+}
+
 try {
-  execFileSync("playwright", ["install", "--with-deps", "chromium"], { cwd: HERE, stdio: "inherit" });
-  execFileSync("playwright", ["test"], { cwd: HERE, stdio: "inherit" });
+  execFileSync(PLAYWRIGHT, ["install", "--with-deps", "chromium"], { cwd: HERE, stdio: "inherit" });
+  execFileSync(PLAYWRIGHT, ["test"], { cwd: HERE, stdio: "inherit" });
 } catch (error) {
   process.exit(typeof error.status === "number" ? error.status : 1);
 }

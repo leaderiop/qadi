@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-26                                    |
-> | Revision       | 1.22                                           |
+> | Revision       | 1.24                                           |
 > | Effective Date | 2026-11-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.22 (2026-12-04): BEH-QD-349: a syncTimeout that is not a finite, non-negative duration throws at the call (CCR-QD-519)<br>1.21 (2026-11-29): BEH-QD-349: syncTimeout ends only the wait and never interrupts the frames' upstream; BEH-QD-314 and 349: the backlog is whole when synced arrives within syncTimeout (ADR-QD-220 1.1, CCR-QD-500)<br>1.20 (2026-11-29): BEH-QD-201, 314 and 349: a reader's live half is bounded by capacity, never its prelude (ADR-QD-220, CCR-QD-500)<br>1.19 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.18 (2026-11-19): BEH-QD-627; the environment is stated beside the record (ARCH-105, CCR-QD-449)<br>1.17 (2026-11-19): BEH-QD-624, the stored envelope is read by the untrusted decoder (ADR-QD-170)<br>1.16 (2026-11-14): two notes: devtools reports core's DecodeRefusal (ADR-QD-153, CCR-QD-431)<br>1.15 (2026-11-10): BEH-QD-419 (each devtools route answers at devtoolsPath(route, prefix), the root by default; a client derives its URL from the same rule) and BEH-QD-420 (devtoolsRoutes mounts all three under one guard and one prefix, with no unguarded form) added; BEH-QD-202 and BEH-QD-315 listings take the prefix (ARCH-66, ADR-QD-130, CCR-QD-408)<br>1.14 (2026-11-10): BEH-QD-349 added (a resumed stream loses and repeats nothing: backlog frames travel in cursor order, written by @qadi/core's encodeDecisionStream and read back by decodeDecisionStream); BEH-QD-314's first requirement says cursor order; BEH-QD-311, BEH-QD-314 and BEH-QD-337 drop @qadi/http's removed frame, syncedFrame and decisionFrames (ARCH-60, ADR-QD-097 2026-11-10 amendment, CCR-QD-397)<br>1.13 (2026-11-08): BEH-QD-337 added (the stream and the backlog encode, and refuse, alike, through one `@qadi/http` module); BEH-QD-311 and BEH-QD-315 listings show the options shape both routes share (ARCH-50, CCR-QD-389)<br>1.12 (2026-11-08): BEH-QD-202 — the recheck runs the request-enforcement module's guarded mode (edge step `authorizeRequest`) answered by its own projection, and the line closing a stream is beyond the one the module writes; no requirement changes meaning (ARCH-46, ADR-QD-108, CCR-QD-385)<br>1.11 (2026-10-08): present-tense `guardRoute` becomes `addGuardedRoute` / the route's guard, `guardRoute` having left the surface (ARCH-36, CCR-QD-311)<br>1.10 (2026-10-07): BEH-QD-202 — the recheck is `authorizeRequest` ([BEH-QD-321](./23-http.md)) and `reauthCheck` is removed; a recheck failure is labelled by `classifyHttpEnforcementFailure`, so a broken credential store is an `outage`, not `"extraction-failed"`; a recheck that ends a stream logs one line (ADR-QD-046 Rev 1.4, CCR-QD-197)<br>1.9 (2026-10-07): BEH-QD-311 and BEH-QD-314 — the event names and the `synced` payload are `@qadi/core`'s `DecisionStreamEvent`, `DecisionRecordEvent` and `DecisionStreamSynced`, and `DecisionStreamSynced` refuses a non-count (CCR-QD-195)<br>1.8 (2026-10-07): BEH-QD-311 and BEH-QD-315 — an `onRefused` that throws is reported and ends neither the feed nor the backlog response; the report is core's `reportEncodeRefusal` (CCR-QD-193)<br>1.7 (2026-10-06): BEH-QD-314 — only an envelope is read: `decodeStoredRecord` takes no options (`legacyEnvironment` removed, as scheduled), a bare record is refused as `Malformed`, and an absent backlog no longer means an older server (ADR-QD-097 amendment, CCR-QD-182)<br>1.6 (2026-10-05): ARCH-11 — BEH-QD-201 rewritten for the decision log's live half; BEH-QD-202 takes a `DecisionLogReader`; BEH-QD-311's frame carries the stored-record envelope; BEH-QD-314 (the backlog travels on the stream, every frame names its producer), BEH-QD-315 (`decisionBacklogRoute`) and BEH-QD-316 (resume on reconnect) added (ADR-QD-097, CCR-QD-181)<br>1.5 (2026-10-05): BEH-QD-201 — the stale `publishUnsafe` sentence corrected to what the code does (`publish`, and why) (CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-311 — a frame's data is wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-311 — one record never ends the feed; a refused record drops only its frame and is reported through `onRefused` or a warning; frames carry `encodeSinkRecordString`'s text (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): `reauthCheck`'s signature corrected to `EnforcementErrorClass` or `"extraction-failed"` — it has classified an enforcement failure as `denied`, `outage` or `wiringMistake` since GR-01/TS-01, and the standing-services requirement set is now the named `StandingEvaluationServices` (ADR-QD-081, CCR-QD-155)<br>1.1 (2026-09-07): BEH-QD-202 — `decisionStreamRoute`'s optional `reauth`, a periodic re-extraction and re-evaluation against an open connection so a revoked principal's stream ends, documented for the first time (`DecisionStreamOptions`, `reauthCheck`; ADR-QD-046 Rev 1.1) (CCR-QD-110)<br>1.0 (2026-08-24): Initial release (CCR-QD-065) |
+> | Change History | 1.24 (2026-12-05): BEH-QD-311: the stream text is wire version 1, and the upgrade-subscribers-first sentence is superseded (ADR-QD-238, CCR-QD-531)<br>1.23 (2026-12-05): BEH-QD-910 (ingest re-applies the log's redaction), BEH-QD-911 (the dropped count from seq gaps), BEH-QD-912 (reauth on by default) new; the off-by-default requirement superseded; BEH-QD-349, BEH-QD-419 and BEH-QD-420 amended (CCR-QD-529)<br>1.22 (2026-12-04): BEH-QD-349: a syncTimeout that is not a finite, non-negative duration throws at the call (CCR-QD-519)<br>1.21 (2026-11-29): BEH-QD-349: syncTimeout ends only the wait and never interrupts the frames' upstream; BEH-QD-314 and 349: the backlog is whole when synced arrives within syncTimeout (ADR-QD-220 1.1, CCR-QD-500)<br>1.20 (2026-11-29): BEH-QD-201, 314 and 349: a reader's live half is bounded by capacity, never its prelude (ADR-QD-220, CCR-QD-500)<br>1.19 (2026-11-27): wire version 3 written, versions 2 and 3 read (ADR-QD-214, CCR-QD-493)<br>1.18 (2026-11-19): BEH-QD-627; the environment is stated beside the record (ARCH-105, CCR-QD-449)<br>1.17 (2026-11-19): BEH-QD-624, the stored envelope is read by the untrusted decoder (ADR-QD-170)<br>1.16 (2026-11-14): two notes: devtools reports core's DecodeRefusal (ADR-QD-153, CCR-QD-431)<br>1.15 (2026-11-10): BEH-QD-419 (each devtools route answers at devtoolsPath(route, prefix), the root by default; a client derives its URL from the same rule) and BEH-QD-420 (devtoolsRoutes mounts all three under one guard and one prefix, with no unguarded form) added; BEH-QD-202 and BEH-QD-315 listings take the prefix (ARCH-66, ADR-QD-130, CCR-QD-408)<br>1.14 (2026-11-10): BEH-QD-349 added (a resumed stream loses and repeats nothing: backlog frames travel in cursor order, written by @qadi/core's encodeDecisionStream and read back by decodeDecisionStream); BEH-QD-314's first requirement says cursor order; BEH-QD-311, BEH-QD-314 and BEH-QD-337 drop @qadi/http's removed frame, syncedFrame and decisionFrames (ARCH-60, ADR-QD-097 2026-11-10 amendment, CCR-QD-397)<br>1.13 (2026-11-08): BEH-QD-337 added (the stream and the backlog encode, and refuse, alike, through one `@qadi/http` module); BEH-QD-311 and BEH-QD-315 listings show the options shape both routes share (ARCH-50, CCR-QD-389)<br>1.12 (2026-11-08): BEH-QD-202 — the recheck runs the request-enforcement module's guarded mode (edge step `authorizeRequest`) answered by its own projection, and the line closing a stream is beyond the one the module writes; no requirement changes meaning (ARCH-46, ADR-QD-108, CCR-QD-385)<br>1.11 (2026-10-08): present-tense `guardRoute` becomes `addGuardedRoute` / the route's guard, `guardRoute` having left the surface (ARCH-36, CCR-QD-311)<br>1.10 (2026-10-07): BEH-QD-202 — the recheck is `authorizeRequest` ([BEH-QD-321](./23-http.md)) and `reauthCheck` is removed; a recheck failure is labelled by `classifyHttpEnforcementFailure`, so a broken credential store is an `outage`, not `"extraction-failed"`; a recheck that ends a stream logs one line (ADR-QD-046 Rev 1.4, CCR-QD-197)<br>1.9 (2026-10-07): BEH-QD-311 and BEH-QD-314 — the event names and the `synced` payload are `@qadi/core`'s `DecisionStreamEvent`, `DecisionRecordEvent` and `DecisionStreamSynced`, and `DecisionStreamSynced` refuses a non-count (CCR-QD-195)<br>1.8 (2026-10-07): BEH-QD-311 and BEH-QD-315 — an `onRefused` that throws is reported and ends neither the feed nor the backlog response; the report is core's `reportEncodeRefusal` (CCR-QD-193)<br>1.7 (2026-10-06): BEH-QD-314 — only an envelope is read: `decodeStoredRecord` takes no options (`legacyEnvironment` removed, as scheduled), a bare record is refused as `Malformed`, and an absent backlog no longer means an older server (ADR-QD-097 amendment, CCR-QD-182)<br>1.6 (2026-10-05): ARCH-11 — BEH-QD-201 rewritten for the decision log's live half; BEH-QD-202 takes a `DecisionLogReader`; BEH-QD-311's frame carries the stored-record envelope; BEH-QD-314 (the backlog travels on the stream, every frame names its producer), BEH-QD-315 (`decisionBacklogRoute`) and BEH-QD-316 (resume on reconnect) added (ADR-QD-097, CCR-QD-181)<br>1.5 (2026-10-05): BEH-QD-201 — the stale `publishUnsafe` sentence corrected to what the code does (`publish`, and why) (CCR-QD-181)<br>1.4 (2026-10-05): BEH-QD-311 — a frame's data is wire version 2 (ADR-QD-096, CCR-QD-180)<br>1.3 (2026-10-05): BEH-QD-311 — one record never ends the feed; a refused record drops only its frame and is reported through `onRefused` or a warning; frames carry `encodeSinkRecordString`'s text (ADR-QD-095, CCR-QD-179)<br>1.2 (2026-10-04): `reauthCheck`'s signature corrected to `EnforcementErrorClass` or `"extraction-failed"` — it has classified an enforcement failure as `denied`, `outage` or `wiringMistake` since GR-01/TS-01, and the standing-services requirement set is now the named `StandingEvaluationServices` (ADR-QD-081, CCR-QD-155)<br>1.1 (2026-09-07): BEH-QD-202 — `decisionStreamRoute`'s optional `reauth`, a periodic re-extraction and re-evaluation against an open connection so a revoked principal's stream ends, documented for the first time (`DecisionStreamOptions`, `reauthCheck`; ADR-QD-046 Rev 1.1) (CCR-QD-110)<br>1.0 (2026-08-24): Initial release (CCR-QD-065) |
 
 _Previous: [25 — Inspection](./25-inspection.md)_
 
@@ -255,15 +255,15 @@ REQUIREMENT: A recheck's failure MUST be labelled by
              extraction-failure line the module writes.
 ```
 
-```
-REQUIREMENT: `reauth` MUST be off by default.
-```
-
-It is meaningless without a `SubjectExtractor` whose `lookup` actually
-consults something that can change — a real deployment's does; an in-memory
-test double does not — so an interval nobody asked for would only be needless
-load for a deployment with no revocation source to notice. See
-[ADR-QD-046](../decisions/046-a-decision-feed-is-sse-and-guarded.md) Rev 1.1.
+> **Superseded in CCR-QD-529 ([BEH-QD-912](#beh-qd-912-a-stream-re-authorizes-by-default)).**
+> The requirement read: "`reauth` MUST be off by default." Its reason was that the recheck is
+> meaningless without a `SubjectExtractor` whose `lookup` actually consults something that can
+> change (a real deployment's does; an in-memory test double does not), so an interval nobody asked
+> for was only needless load for a deployment with no revocation source to notice
+> ([ADR-QD-046](../decisions/046-a-decision-feed-is-sse-and-guarded.md) Rev 1.1). That cost is small
+> against a stream that never ends a revoked session, so the recheck is on by default and `"off"` is
+> the named opt-out. Read "when `reauth` is given" above as "unless `reauth` is `"off"`", and the
+> `reauth` of the listing above as `{ interval } | "off"`.
 
 ## BEH-QD-311: One record never ends the feed, and a refused one is reported
 
@@ -320,10 +320,15 @@ a resolver's `cause`, and `JSON.stringify` threw. Framing is now one call to
 `cause` through `Schema.Defect()` rather than refusing it, and refuses with a
 reason whatever else would not round-trip
 ([ADR-QD-095](../decisions/095-sinkcodec-owns-both-directions.md)). The text is
-wire version 3, which a subscriber on a release before the versioned wire, or
-on one that reads version 2 only, refuses, so subscribers upgrade before the
-server ([ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md),
-[ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md)).
+wire version 1, the one version a subscriber reads: a subscriber on a release before the versioned
+wire refuses it, and so does one that reads a different version
+([ADR-QD-096](../decisions/096-the-sink-wire-is-versioned-and-its-outcome-exclusive.md),
+[ADR-QD-214](../decisions/214-a-deny-rule-that-cannot-get-an-answer-refuses.md),
+[ADR-QD-238](../decisions/238-the-sink-wire-reads-only-its-current-version-renumbered-to-1.md)).
+
+> **Superseded in CCR-QD-531.** The text is wire version 3, which a subscriber on a release before
+> the versioned wire, or on one that reads version 2 only, refuses, so subscribers upgrade before the
+> server.
 
 A refusal was silent before — the frame simply did not appear — against the
 precedent of `onFailure`, `onDropped` and `onMalformed`: a feed dropping records
@@ -700,6 +705,11 @@ not a retention policy. And the order is the server's: a fixed reader connected 
 a server older than this change still loses on a reconnect during the prelude,
 because the server still sends the backlog in `at` order.
 
+> **Amended in CCR-QD-529.** A record evicted while the reader was away is still gone, but no
+> longer without a signal: a reconnect that resumes in the same epoch counts the gap as
+> `disconnectGap`, and one from another epoch reads it as `Unknown`
+> ([BEH-QD-911](#beh-qd-911-a-reader-counts-the-records-it-lost-and-an-unknown-gap-is-never-zero)).
+
 ARCH-60 (CCR-QD-397), a port of the lost decision-stream commit `6c67e44` onto
 the merged `DecisionLogHttp.ts`
 ([ADR-QD-097](../decisions/097-a-decision-log-is-a-sink-and-its-own-history.md),
@@ -747,6 +757,11 @@ has no `@qadi/http` dependency, and a host can import only the root
 ([ADR-QD-099](../decisions/099-entry-points-are-a-closed-list.md)). Its module
 imports nothing, so a browser bundle that imports it pulls in no router.
 
+> **Amended in CCR-QD-529.** `DevtoolsRoute` gains `"diagnostics"`, the segment `__diagnostics`, as a
+> full edit of the closed union; the listing above reads
+> `"decisions" | "backlog" | "permissions" | "diagnostics"`
+> ([BEH-QD-914](./23-http.md#beh-qd-914-the-diagnostics-reading-is-a-guarded-devtools-route)).
+
 The unguarded registry's warning names the path it serves, prefix included
 ([BEH-QD-180](./23-http.md#beh-qd-180-the-registry-answers-which-permission-not-which-policy)):
 a warning that names the wrong address cannot be acted on.
@@ -784,6 +799,13 @@ accident. The per-route constructors remain for a host that guards the routes
 differently: `examples/http-advanced` serves the stream and the registry under two
 guard pairs. See [ADR-QD-130](../decisions/130-the-devtools-surface-is-one-guarded-mount.md).
 
+> **Amended in CCR-QD-529.** `devtoolsRoutes` also mounts the diagnostics route under the same guard
+> and prefix when given `diagnostics`
+> ([BEH-QD-914](./23-http.md#beh-qd-914-the-diagnostics-reading-is-a-guarded-devtools-route)), and an
+> exact-origin allowlist when given `cors`
+> ([BEH-QD-913](./23-http.md#beh-qd-913-the-devtools-routes-answer-an-exact-origin-allowlist-ahead-of-the-guard)).
+> Its `reauth` is on by default ([BEH-QD-912](#beh-qd-912-a-stream-re-authorizes-by-default)).
+
 ARCH-66 (CCR-QD-408).
 
 ## BEH-QD-627: The stored codec is the record codec plus one field
@@ -816,6 +838,153 @@ bytes it reads ([ADR-QD-097](../decisions/097-a-decision-log-is-a-sink-and-its-o
 [ADR-QD-171](../decisions/171-a-stored-record-is-its-envelope-in-memory-too.md)). The
 refusals, the unknown-key policy and the depth bound are
 [BEH-QD-624](#beh-qd-624-the-stored-record-envelope-is-read-by-the-untrusted-decoder)'s.
+
+## BEH-QD-910: A log re-applies its redaction to a record from another process
+
+> **Invariant:** [INV-QD-467](../invariants.md#inv-qd-467-a-sink-receives-only-records-its-redaction-projected)
+>
+> **See:** [ADR-QD-235](../decisions/235-a-record-is-redacted-for-its-audience-at-the-one-delivery.md),
+> [BEH-QD-630](./24-decision-sink.md#beh-qd-630-a-decision-logs-record-path-has-no-catch-of-its-own)
+
+```ts
+readonly ingest: (record: SinkRecord, environment?: string) => Effect<void>;
+// makeDecisionLog({ environment, capacity?, redaction? })
+```
+
+```
+REQUIREMENT: `ingest` MUST re-apply the log's own redaction to a record from another
+             process before storing it, and MUST union the record's existing `erased`
+             with the erasure it performs. A position the record already erased MUST
+             NOT be counted again.
+REQUIREMENT: The stored record, and so every reader's backlog, live record and stream
+             frame, MUST be the projection. The record as it arrived MUST NOT enter the
+             log.
+REQUIREMENT: A projection that fails MUST store the minimal record
+             (BEH-QD-909).
+REQUIREMENT: A log with no declared redaction MUST store an ingested record unchanged,
+             keeping its own `erased`.
+```
+
+A peer may be older or laxer than this process: a record arrives from an edge, a browser or an
+aggregator with the resource whole, or projected by a redaction narrower than the one this log's
+audience needs. `ingest` is the log's second way in, beside the sink's `record`
+([BEH-QD-630](./24-decision-sink.md#beh-qd-630-a-decision-logs-record-path-has-no-catch-of-its-own)),
+and both run the same projection, so a record cannot reach the log's readers by the side door.
+`erased` unions, so the stricter of the two redactions wins and a reader can tell how much of the
+record was withheld by any hop.
+
+A log that declares a redaction reads the record to project it; a record carrying a throwing
+getter then yields the minimal record rather than being "retained unread" as
+[BEH-QD-630](./24-decision-sink.md#beh-qd-630-a-decision-logs-record-path-has-no-catch-of-its-own)
+says of a log that declares none.
+
+## BEH-QD-911: A reader counts the records it lost, and an unknown gap is never zero
+
+> **Invariant:** [INV-QD-470](../invariants.md#inv-qd-470-a-gap-whose-size-is-not-known-is-never-counted-as-zero)
+>
+> **See:** [ADR-QD-237](../decisions/237-the-devtools-source-is-fetch-based-states-its-connection-and-counts-its-gaps.md),
+> [BEH-QD-349](#beh-qd-349-a-resumed-stream-loses-and-repeats-nothing)
+
+```ts
+// @qadi/core
+export type GapCount = Data.TaggedEnum<{ Exact: { readonly count: number }; Unknown: {} }>;
+export interface DroppedRecords {
+  readonly serverQueue: number;
+  readonly disconnectGap: GapCount;
+}
+export const NO_DROPS: DroppedRecords;
+export const addDropped: (a: DroppedRecords, b: DroppedRecords) => DroppedRecords;
+// DecisionLogRead, DecisionLogEntries and DecisionStreamRead gain `dropped: Effect<DroppedRecords>`;
+// @qadi/devtools' SourceRead gains `dropped?: Effect<DroppedRecords>`
+```
+
+```
+REQUIREMENT: Each read MUST count the records it lost from gaps in the log's `seq`, and
+             only `seq` decides: two records of equal `at` and consecutive `seq` are not
+             a gap.
+REQUIREMENT: `serverQueue` MUST be exact, from the gaps between consecutive records on
+             one connection or one in-process read: a first live record whose `seq` is
+             `highWater + 1` counts zero and `highWater + 3` counts two.
+REQUIREMENT: `disconnectGap` MUST be `Exact` across a reconnect in the same epoch, the
+             gap between the resume cursor's `seq` and the first record delivered. It
+             MUST be `Unknown` after an epoch change, and after a resume whose first
+             record's position cannot be read. It MUST NOT be `Exact` zero when it is
+             unknown.
+REQUIREMENT: A reader with no cursor MUST start counting at the first record it sees,
+             so retention eviction and `clear` before it MUST NOT be counted as drops.
+REQUIREMENT: `addDropped` MUST add `serverQueue` and add two `Exact` gaps, and MUST be
+             `Unknown` when either gap is.
+REQUIREMENT: The count MUST be computed in `@qadi/core` (`DecisionLog.read` and
+             `readEntries`' live half, and `decodeDecisionStream`), and nothing outside it
+             MUST infer one. `@qadi/devtools` MUST carry and combine core's values
+             (`sourceFromRecords` reports `NO_DROPS`, `mergeSources` combines with
+             `addDropped`), and a `SourceRead` without `dropped` MUST read as unknown.
+```
+
+A reader that loses records without saying so shows a timeline that looks complete and is not.
+Before this, the loss was only a silent drop of the oldest live frame
+([BEH-QD-349](#beh-qd-349-a-resumed-stream-loses-and-repeats-nothing)) or a record evicted while
+the reader was away, and core computed no count, so every consumer that wanted one would infer it
+from cursors itself. The gap is a fact of the cursors, so it is counted once, where the cursors
+are made.
+
+The two stages are different losses. `serverQueue` is what the live subscription dropped before
+this reader could take it, between records it did receive. `disconnectGap` is what happened
+while no connection existed: a resume can name the position it left off at, so the gap is exact
+when the epoch is the same, and a cursor from another epoch (another log, or this process before a
+restart) names a different sequence, so the honest answer is `Unknown`, never zero.
+
+What this does not count: the backlog's capacity drop and `clear` before the reader's first record
+(a reader that joined late did not lose what was never offered to it), and the viewer's own
+stages: the client ring and a backgrounded batch are the dock's, a later phase's, which reads these
+two as its server-queue stage and its gap sizes.
+
+## BEH-QD-912: A stream re-authorizes by default
+
+> **Invariant:** [INV-QD-471](../invariants.md#inv-qd-471-a-refused-source-opens-no-further-connection)
+>
+> **See:** [ADR-QD-236](../decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md),
+> [BEH-QD-202](#beh-qd-202-the-stream-is-server-sent-events-and-it-is-guarded)
+
+```ts
+export const DEFAULT_REAUTH_INTERVAL: Duration.Input; // "1 minute"
+export interface DecisionStreamOptions {
+  readonly reauth?: { readonly interval: Duration.Input } | "off";
+  readonly onRefused?: (refusal: SinkRecordNotEncodable) => void;
+  readonly prefix?: `/${string}`;
+}
+```
+
+```
+REQUIREMENT: A stream MUST re-authorize by default, on `DEFAULT_REAUTH_INTERVAL`, 60
+             seconds, exported from `@qadi/http`. `"off"` MUST be the named opt-out, and an
+             absent `reauth` MUST NOT mean off.
+REQUIREMENT: A `reauth` interval that is zero or negative MUST throw when the route is
+             built, never inside the stream.
+REQUIREMENT: Each recheck MUST re-extract the subject from the original request and
+             re-evaluate the policy, as BEH-QD-202 states, so a revocation is seen only
+             through a `SubjectExtractor` that consults a live store. A self-contained
+             token that is still valid stays valid, and the package's documentation MUST
+             say so.
+REQUIREMENT: A failed recheck MUST end the stream with no terminal frame. The
+             `DecisionStreamEvent` union MUST NOT gain an event for it.
+REQUIREMENT: The recheck MUST stop with the stream: no recheck MAY run after the client
+             disconnects.
+REQUIREMENT: The backlog and the diagnostics routes MUST be authorized per request and
+             MUST NOT reauthorize, being one-shot reads.
+```
+
+This is **Breaking.** A host that relied on a stream that never re-checked passes `reauth: "off"`
+to keep that, or accepts a re-check each minute. It exists because a stream that outlives its
+authorization is the failure this feed is most exposed to: a viewer whose permission was revoked
+after connecting kept receiving decisions on the open connection, and `reauth` was off unless the
+host remembered to ask for it. A default that a host must opt out of is a named, visible choice.
+
+A terminal frame was preferred and rejected: a new event name changes the closed
+`DecisionStreamEvent` union, which is a wire change. The stream ends without one, and the
+client's reconnect meets the guard, whose refusal is a 403 the source reads as `Refused`
+([BEH-QD-916](./27-devtools-timeline.md#beh-qd-916-a-stream-source-states-its-connection-and-fetches-with-its-headers)),
+so the viewer's next state is a refusal and not a retry loop.
 
 ---
 

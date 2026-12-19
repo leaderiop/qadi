@@ -116,7 +116,7 @@ const matrix: ReadonlyArray<MatrixRow> = [
     refusal: DecodeRefusal.TooDeep({ maxDepth: MAX_DECODE_DEPTH }),
   },
   {
-    name: "a version-1 record",
+    name: "a pre-0.10 record (no version key)",
     input: { ...valid, record: unversioned },
     refusal: DecodeRefusal.UnsupportedVersion({
       version: undefined,
@@ -130,7 +130,7 @@ const matrix: ReadonlyArray<MatrixRow> = [
   },
   {
     name: "a bad record, a bad sequence number and an extra key",
-    input: { record: { version: 2 }, sequenceNumber: 1.5, extra: 1 },
+    input: { record: { version: 1 }, sequenceNumber: 1.5, extra: 1 },
     refusal: malformed('Expected no excess property\n  at ["extra"]'),
   },
 ];

@@ -1,0 +1,4 @@
+0df1dac44774e2d4c7d620cf08560b9f34fc702d
+worktree: clean for every tracked file but .planning/config.json (the owner's uncommitted change, outside every mutation scope)
+runs: stryker.cli.mjs 97.84, stryker.devtools.mjs 92.91, stryker.devtools-ui.mjs 92.11, stryker.http.mjs 92.72, stryker.react.mjs 96.83, stryker.effect-ui.mjs 95.07; node scripts/check-mutation-files.mjs: 68 file(s) in 5 suite(s) at 80 or more
+note: no file under packages/*/src or packages/cli/island changed in plan 127-37 (9e6e5275a..0df1dac44), so every run measured this commit's sources; the commits after it touch only tests and planning files

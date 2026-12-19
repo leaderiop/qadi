@@ -144,6 +144,15 @@ export const evaluateSpan = declareSpan({
 });
 
 /**
+ * The name of the `qadi.evaluate` span, for a reader that must tell it from the port spans
+ * beneath it (a collecting tracer recording which evaluations it saw).
+ *
+ * A span name, not a span key: it names the span rather than annotating one, so it is read
+ * through the declaration above and spelled nowhere else (ADR-QD-188).
+ */
+export const EVALUATE_SPAN_NAME: string = evaluateSpan.name;
+
+/**
  * The `qadi.toPredicate` span: one per translation of a policy into a row filter.
  *
  * The question is who asked what: the subject, the policy's tag and the action

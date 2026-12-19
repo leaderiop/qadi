@@ -17,14 +17,14 @@ import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 import * as FastCheck from "fast-check";
 import { hasPermission, hasRole, permission } from "@qadi/core";
-import type { Policy, Resource } from "@qadi/core";
-import type { AskedQuestionLike, GateInstanceLike } from "../../src/model/Gates.ts";
+import type { GateInstance, Policy, Resource } from "@qadi/core";
+import type { AskedQuestionLike } from "../../src/model/Gates.ts";
 import { AskedRead, RegistryRead, makeGatesFeed } from "../../src/index.ts";
 import { DEFAULT_QUESTIONS_INTERVAL_MILLIS } from "../../src/model/GatesFeed.ts";
 import type { GatesFeed, GatesSnapshot } from "../../src/index.ts";
 import { gatesFeedOf } from "../builtFeeds.ts";
 import { makeGateRegistryDouble } from "../gateRegistryDouble.ts";
-import { guard, readPolicy, settleTurns, thrownBy, tick } from "../helpers.ts";
+import { guard, readPolicy, settleTurns, skewedState, thrownBy, tick } from "../helpers.ts";
 
 const writePolicy: Policy = hasPermission(permission("doc", "write"));
 
@@ -37,7 +37,7 @@ const listen = (feed: GatesFeed) => {
   return seen;
 };
 
-const instancesOf = (feed: GatesFeed): ReadonlyArray<GateInstanceLike> | undefined => {
+const instancesOf = (feed: GatesFeed): ReadonlyArray<GateInstance> | undefined => {
   const { registry } = feed.getSnapshot();
   return RegistryRead.$is("Read")(registry) ? registry.instances : undefined;
 };
@@ -958,10 +958,10 @@ describe("the gates feed", () => {
           const before = feed.getSnapshot();
           if (command.kind === "add") {
             double.add(
-              guard(`g${command.id}`, nth(policies, command.policy), {
-                state: nth(states, command.state),
-                resource: resourceOf(command.resource),
-              }),
+              skewedState(
+                guard(`g${command.id}`, nth(policies, command.policy), { resource: resourceOf(command.resource) }),
+                nth(states, command.state),
+              ),
             );
             yield* settleTurns;
           } else if (command.kind === "remove") {

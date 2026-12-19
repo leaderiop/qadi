@@ -1,0 +1,215 @@
+{
+  "verdict": "stops",
+  "lines": [
+    "S1\tmisclassified_pairs\t0\t==\t0\tPASS\tall",
+    "S1\tanswered_on_refused_records\t0\t==\t0\tPASS\tall",
+    "S2\tuncalibrated_answered\t0\t==\t0\tPASS\tall",
+    "S2\tbuilt_to_fail_counted\t100\t>=\t100\tPASS\tbuilt_to_fail",
+    "S3\tcalibrated_share\t0.6925\t>=\t0.6\tPASS\tall",
+    "S3\tcalibrated_share\t1\t>=\t0.9\tPASS\tHasPermission",
+    "S3\tcalibrated_share\t1\t>=\t0.9\tPASS\tHasRole",
+    "S3\tcalibrated_share\t1\t>=\t0.9\tPASS\tHasAction",
+    "S3\tcalibrated_share\t0\t>=\t0.9\tMISS\tHasRelationship",
+    "S3\tcalibrated_share\t0\t>=\t0.9\tMISS\tHasActed",
+    "S3\tcalibrated_share\t0\t>=\t0.9\tMISS\tHasNotActed",
+    "S3\tcalibrated_share\t1\t>=\t0.9\tPASS\tHasSignature",
+    "S3\tcalibrated_share\t1\t>=\t0.9\tPASS\tHasResourceAttribute",
+    "S3\tanswered_share\t0.3310368005377248\t>=\t0.3\tPASS\tpairs",
+    "S4\tpolicy_walk_identifiers\t0\t==\t0\tPASS\tsource_module",
+    "S4\tevaluate_imports_outside_ground_truth\t0\t==\t0\tPASS\tharness",
+    "S5\tend_to_end_median_ms\t477.221417\t<=\t10000\tPASS\tmedian_of_3_runs",
+    "S5\tchunk_p95_ms\t2.260625\t<=\t50\tPASS\tslowest_chunk",
+    "RECORD\tS3\tHasAttribute\tcalibrated_share\t0.6262135922330098",
+    "RECORD\tS3\tHasCustom\tcalibrated_share\t0",
+    "RECORD\tS5\tharness\tchunk_size\t25",
+    "verdict: stops"
+  ],
+  "measures": [
+    {
+      "criterion": "S1",
+      "measure": "misclassified_pairs",
+      "value": 0,
+      "op": "==",
+      "bound": 0,
+      "verdict": "PASS",
+      "scope": "all"
+    },
+    {
+      "criterion": "S1",
+      "measure": "answered_on_refused_records",
+      "value": 0,
+      "op": "==",
+      "bound": 0,
+      "verdict": "PASS",
+      "scope": "all"
+    },
+    {
+      "criterion": "S2",
+      "measure": "uncalibrated_answered",
+      "value": 0,
+      "op": "==",
+      "bound": 0,
+      "verdict": "PASS",
+      "scope": "all"
+    },
+    {
+      "criterion": "S2",
+      "measure": "built_to_fail_counted",
+      "value": 100,
+      "op": ">=",
+      "bound": 100,
+      "verdict": "PASS",
+      "scope": "built_to_fail"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 0.6925,
+      "op": ">=",
+      "bound": 0.6,
+      "verdict": "PASS",
+      "scope": "all"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 1,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "PASS",
+      "scope": "HasPermission"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 1,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "PASS",
+      "scope": "HasRole"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 1,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "PASS",
+      "scope": "HasAction"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 0,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "MISS",
+      "scope": "HasRelationship"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 0,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "MISS",
+      "scope": "HasActed"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 0,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "MISS",
+      "scope": "HasNotActed"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 1,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "PASS",
+      "scope": "HasSignature"
+    },
+    {
+      "criterion": "S3",
+      "measure": "calibrated_share",
+      "value": 1,
+      "op": ">=",
+      "bound": 0.9,
+      "verdict": "PASS",
+      "scope": "HasResourceAttribute"
+    },
+    {
+      "criterion": "S3",
+      "measure": "answered_share",
+      "value": 0.3310368005377248,
+      "op": ">=",
+      "bound": 0.3,
+      "verdict": "PASS",
+      "scope": "pairs"
+    },
+    {
+      "criterion": "S4",
+      "measure": "policy_walk_identifiers",
+      "value": 0,
+      "op": "==",
+      "bound": 0,
+      "verdict": "PASS",
+      "scope": "source_module"
+    },
+    {
+      "criterion": "S4",
+      "measure": "evaluate_imports_outside_ground_truth",
+      "value": 0,
+      "op": "==",
+      "bound": 0,
+      "verdict": "PASS",
+      "scope": "harness"
+    },
+    {
+      "criterion": "S5",
+      "measure": "end_to_end_median_ms",
+      "value": 477.221417,
+      "op": "<=",
+      "bound": 10000,
+      "verdict": "PASS",
+      "scope": "median_of_3_runs"
+    },
+    {
+      "criterion": "S5",
+      "measure": "chunk_p95_ms",
+      "value": 2.260625,
+      "op": "<=",
+      "bound": 50,
+      "verdict": "PASS",
+      "scope": "slowest_chunk"
+    }
+  ],
+  "records": [
+    {
+      "criterion": "S3",
+      "scope": "HasAttribute",
+      "name": "calibrated_share",
+      "value": 0.6262135922330098
+    },
+    {
+      "criterion": "S3",
+      "scope": "HasCustom",
+      "name": "calibrated_share",
+      "value": 0
+    },
+    {
+      "criterion": "S5",
+      "scope": "harness",
+      "name": "chunk_size",
+      "value": 25
+    }
+  ],
+  "shas": {
+    "criteria": "20bedc4d606f4566d9d173b3dfeabd5b722ba823",
+    "results": "02455a3eb52143b2c7883a0795032f87b87b46aa"
+  }
+}

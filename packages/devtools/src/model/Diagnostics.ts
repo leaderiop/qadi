@@ -47,6 +47,7 @@ import { causeMessage } from "@qadi/core";
 import { sameFields } from "./ExternalStore.ts";
 import type { AskedQuestionLike } from "./Gates.ts";
 import { hydrationActivity, type HydrationActivity } from "./Hydration.ts";
+import { checkedIntervalMillis } from "./IntervalBound.ts";
 import type { PortCallCollector, PortCallLog } from "./PortCalls.ts";
 import { portActivity, wiringReport, type PortActivity, type WiringReport } from "./Wiring.ts";
 
@@ -117,6 +118,13 @@ export interface DiagnosticsReading {
   readonly portCalls?: PortCallLog;
   /** The questions the dock lists, read by its questions join and not part of the merged reading. */
   readonly questions?: ReadonlyArray<AskedQuestionLike>;
+  /**
+   * The identity of the log the reading's server serves, when the server stated one (ADR-QD-245).
+   *
+   * The dock names the server by `environment` in its cards and strip, and retakes the foreign-log
+   * baseline when `epoch` changes. Not part of the merged reading, like `questions`.
+   */
+  readonly log?: { readonly environment: string; readonly epoch: number };
 }
 
 /**
@@ -203,7 +211,8 @@ export interface DiagnosticsOptions {
   /** The collector whose `layer` is wired where evaluations run, for the recent port calls. */
   readonly collector?: PortCallCollector | undefined;
   /**
-   * How often to sample, in milliseconds. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`.
+   * How often to sample, in milliseconds: an integer in `[MIN_INTERVAL_MILLIS, MAX_INTERVAL_MILLIS]`
+   * that `configure` refuses outside it. Defaults to `DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS`.
    *
    * A changed value restarts the poll, which is why a cadence is a number and not a `Schedule`.
    */
@@ -234,6 +243,13 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
   sink: DiagnosticsSink,
   options?: DiagnosticsOptions,
 ) {
+  // Checked before the layer is built, so a refused interval samples nothing (DVMOD-07).
+  const interval = checkedIntervalMillis(
+    "runDiagnostics",
+    "intervalMillis",
+    options?.intervalMillis,
+    DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS,
+  );
   yield* Effect.scoped(
     Effect.gen(function* () {
       const wiring: Effect.Effect<WiringRead> = yield* wiringReader(options?.layer);
@@ -246,10 +262,7 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
         portCalls,
       }).pipe(Effect.tap((reading) => Effect.sync(() => sink.accept(reading))));
 
-      yield* Effect.repeat(
-        sample,
-        Schedule.spaced(options?.intervalMillis ?? DEFAULT_DIAGNOSTICS_INTERVAL_MILLIS),
-      );
+      yield* Effect.repeat(sample, Schedule.spaced(interval));
     }),
   );
 });
@@ -259,8 +272,11 @@ export const runDiagnostics = Effect.fn("qadi.devtools.runDiagnostics")(function
  *
  * A build that failed is a constant `Failed` reading, so every sample states
  * the same reason instead of retrying a build the host did not ask to retry.
+ * `runDiagnostics` and `makeDiagnosticsRead` both read through it, so the wire's
+ * read builds the host's layer exactly as the poll does. Exported from this module
+ * only, not from a barrel (ADR-QD-099).
  */
-const wiringReader = Effect.fn("qadi.devtools.wiringReader")(function* (
+export const wiringReader = Effect.fn("qadi.devtools.wiringReader")(function* (
   layer: Layer.Layer<never, unknown> | undefined,
 ) {
   if (layer === undefined) return Effect.succeed<WiringRead>(WiringRead.NotHanded());

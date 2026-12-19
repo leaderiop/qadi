@@ -1,0 +1,7 @@
+---
+"@qadi/http": minor
+---
+
+**Breaking.** `@qadi/http` gains the why-not grant route (ADR-QD-249). `whyNotRoute(permission, policy, options?)` (with `WhyNotRouteOptions`) mounts `GET /__why-not` (`devtoolsPath("whyNot", prefix)`), a guarded route that answers an exact `204` with no body, `cache-control: private, no-store` and `vary: Cookie` to a permitted subject and the guard's `403` to everyone else, whatever query it is sent. It is the grant and nothing more: why-not shows what a policy requires, so an agent served by `qadi mcp` reads the why-not section of an explanation only behind it, and the route takes no subject, policy or resource and computes nothing. It lists itself in `PermissionRegistry` and sits inside the `devtoolsCors` allowlist. `devtoolsRoutes` takes `whyNot?: { permission, policy? }` and mounts the route only when it is given; the policy defaults to the read policy and `hasPermission(permission)` together, so neither permission alone grants it. `DevtoolsRoute` gains `"whyNot"`, so an exhaustive match over it, or a `Record<DevtoolsRoute, …>`, gains a case; `devtoolsCors` with no `routes` option now answers the why-not path too; and `DevtoolsPermissionShared`'s `grant` gains `"whyNot"`, thrown when the why-not permission equals the read permission.
+
+Upgrade: add the `whyNot` case wherever a `DevtoolsRoute` or a `DevtoolsPermissionShared` grant is matched or a table is keyed by it. A host that never matched either union and does not mount the route needs nothing.

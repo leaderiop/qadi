@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-23                                    |
-> | Revision       | 1.30                                            |
+> | Revision       | 1.31                                            |
 > | Effective Date | 2026-11-08                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.30 (2026-12-04): logDenial's line becomes no span event (BEH-QD-902, CCR-QD-527)<br>1.29 (2026-12-04): BEH-QD-888: a body not declared application/json is Malformed; Vary: Cookie by design (code review IN-02, CCR-QD-515)<br>1.28 (2026-12-04): BEH-QD-888: the defect's line names the thrown value; an empty body arrives as null (code review IN-01, IN-03, CCR-QD-515)<br>1.27 (2026-12-04): BEH-QD-888: the presentation-not-enforcement paragraph cites the Effect UI example's forged-projection test (CCR-QD-514)<br>1.26 (2026-12-03): BEH-QD-888: its first client is @qadi/effect-ui's remoteEvaluation (BEH-QD-891, CCR-QD-511)<br>1.25 (2026-12-03): BEH-QD-888: the route logs no unguarded-route warning, and its request log lines are named (code review WR-03, CCR-QD-510)<br>1.24 (2026-12-03): BEH-QD-888: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.23 (2026-12-03): BEH-QD-888 Pinned by names the hostile-size and byte-cap tests (CCR-QD-510)<br>1.22 (2026-12-03): BEH-QD-888 new: the decisions route answers only the session's own decisions, and enforces nothing (ADR-QD-229, CCR-QD-510)<br>1.21 (2026-11-29): BEH-QD-830 new: the response body and a sink record carry a MissingResourceId without relation (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.20 (2026-11-23): BEH-QD-260: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-260: a member is absent whenever the member's schema refuses the request's value (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-260: the signature and history bodies carry a member only when the error has it (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-11): BEH-QD-470: a bare guarded route discharges the subject from its handler and not its loader, the paragraph on the removed guardRoute reworded (ARCH-75, CCR-QD-417)<br>1.16 (2026-11-10): BEH-QD-180: both registry routes take a prefix and answer at devtoolsPath("permissions", prefix); the unguarded route's warning names the path it serves, prefix included (ARCH-66, ADR-QD-130, CCR-QD-408)<br>1.15 (2026-11-10): addGuardedRoute's loadResource is optional; the declared-unguarded routes share one constructor with a closed cadence (ARCH-61, lost ARCH-57 L1a/L1b, CCR-QD-402)<br>1.14 (2026-11-10): BEH-QD-321 and BEH-QD-335 name the public mode; BEH-QD-359 added — a public endpoint logs a denial its own handler raises (ARCH-61, ADR-QD-108 addendum, CCR-QD-399)<br>1.13 (2026-11-10): BEH-QD-174, 180, 320, 328 and 335 — `guardApi` reads each endpoint's access once into an access plan the middleware only looks up by endpoint value (`AccessPlan.ts`, package-private); an undeclared endpoint fails the build (`AccessNotDeclared`); `ApiGuardRefusal` has three members; the readers and the endpoint member key are gone; BEH-QD-180 states the ARCH-36 residual (ARCH-59, ADR-QD-118, CCR-QD-396)<br>1.12 (2026-11-08): BEH-QD-338: the port routes and their client share one address, and the client reads the reply from the body whatever the status (ARCH-52, CCR-QD-391)<br>1.11 (2026-11-08): BEH-QD-335 and BEH-QD-336 added — every request path enforces and logs through one module, and an unguarded port route logs a subject-extraction failure; BEH-QD-321 amended — the surfaces authorize through the request-enforcement module (`portRoutes` and `portRoutesUnguarded` named), whose handler step logs a handler-raised denial (ARCH-46, ADR-QD-108, CCR-QD-385)<br>1.10 (2026-10-08): BEH-QD-328 — a guarded `HttpApi` is registered by the layer that guards it (`guardApi`); BEH-QD-180 and BEH-QD-320 name `guardApi` in place of `registerApi`; `RequirePermissionLive`, `registerApi` and `guardRoute` leave the surface; `authorizeRequest` registers nothing (ARCH-36, CCR-QD-311)<br>1.9 (2026-10-08): states that an HTTP-guarded route passes no obligation handler (ARCH-30, CCR-QD-220)<br>1.8 (2026-10-08): BEH-QD-321 — a denial is logged once by the step that turned it into a response (the edge, or the surface for a handler's own `guard`), annotated `qadi.denial_site`; `guardRoute`'s handler error channel is `HttpEnforcementFailure` (ARCH-45, CCR-QD-265)<br>1.7 (2026-10-07): BEH-QD-321 — every `@qadi/http` surface authorizes through `authorizeRequest`; `toResponse` answers all twelve tags and `handleEnforcementErrors`/`subjectExtractionFailedResponse` are removed; BEH-QD-177's prose follows (ADR-QD-036 Rev 1.5, CCR-QD-197)<br>1.6 (2026-10-07): BEH-QD-320 — an endpoint's access is read once, from the endpoint, by `RequirePermission` and `registerApi` through `endpointAccess`; a `RequiredPermission` or `PublicEndpoint` on a group or API is refused by both (`MisplacedAccessDeclaration`); BEH-QD-180's `registerApi` signature corrected and it lists an endpoint only if the middleware enforces it (CCR-QD-196)<br>1.5 (2026-10-04): BEH-QD-177 gains a derived-status requirement and `ENFORCEMENT_ERROR_WIRE`, the one table every status, wire schema and `RequirePermission` error list derives from; BEH-QD-260 corrected — the two tag-only bodies were never empty, and the hand-converted arms are one in-channel projection; BEH-QD-263's list is derived (ADR-QD-081, CCR-QD-155)<br>1.4 (2026-09-14): BEH-QD-263 — a generated client's static error type for a `RequirePermission`-guarded endpoint now includes every enforcement outcome automatically, via `requiredForClient`/`clientError` and the new generic `passthroughClientLayer` helper, rather than a per-endpoint hand-declared `error:` subset; the disclosed `PublicEndpoint` over-approximation limitation is recorded alongside it (ADR-QD-075, CCR-QD-151)<br>1.3 (2026-09-08): BEH-QD-260 — the `HttpApiMiddleware` adapter's response body now carries real fields for the nine `EnforcementError` tags that are not a denial, declared through `httpApiStatus`-annotated schemas rather than produced by `toResponse`'s hand table; the bare-`HttpRouter` adapter is unchanged (ADR-QD-072, CCR-QD-141)<br>1.2 (2026-09-07): BEH-QD-177's status table was missing two of the eleven mappings `enforcementErrorTags` actually covers — `CustomPredicateError` and `SignatureHistoryUnavailable`, both 502, added to the row (CCR-QD-110)<br>1.1 (2026-08-24): BEH-QD-180 — `/__permissions` is guarded by default; the open question closed (CCR-QD-062)<br>1.0 (2026-08-23): Initial release (CCR-QD-059) |
+> | Change History | 1.31 (2026-12-05): BEH-QD-913 (an exact-origin CORS allowlist answered ahead of the guard) and BEH-QD-914 (the guarded diagnostics route) new (CCR-QD-529)<br>1.30 (2026-12-04): logDenial's line becomes no span event (BEH-QD-902, CCR-QD-527)<br>1.29 (2026-12-04): BEH-QD-888: a body not declared application/json is Malformed; Vary: Cookie by design (code review IN-02, CCR-QD-515)<br>1.28 (2026-12-04): BEH-QD-888: the defect's line names the thrown value; an empty body arrives as null (code review IN-01, IN-03, CCR-QD-515)<br>1.27 (2026-12-04): BEH-QD-888: the presentation-not-enforcement paragraph cites the Effect UI example's forged-projection test (CCR-QD-514)<br>1.26 (2026-12-03): BEH-QD-888: its first client is @qadi/effect-ui's remoteEvaluation (BEH-QD-891, CCR-QD-511)<br>1.25 (2026-12-03): BEH-QD-888: the route logs no unguarded-route warning, and its request log lines are named (code review WR-03, CCR-QD-510)<br>1.24 (2026-12-03): BEH-QD-888: a defect's one error log line is fixed and carries no part of the defect (code review WR-01, CCR-QD-510)<br>1.23 (2026-12-03): BEH-QD-888 Pinned by names the hostile-size and byte-cap tests (CCR-QD-510)<br>1.22 (2026-12-03): BEH-QD-888 new: the decisions route answers only the session's own decisions, and enforces nothing (ADR-QD-229, CCR-QD-510)<br>1.21 (2026-11-29): BEH-QD-830 new: the response body and a sink record carry a MissingResourceId without relation (ARCH-145, ADR-QD-211, CCR-QD-490)<br>1.20 (2026-11-23): BEH-QD-260: a member is absent when the request's value is unreadable or not admitted by its schema (code review iteration 2 IN-02, ADR-QD-189, CCR-QD-468)<br>1.19 (2026-11-23): BEH-QD-260: a member is absent whenever the member's schema refuses the request's value (code review WR-02, ADR-QD-189, CCR-QD-468)<br>1.18 (2026-11-23): BEH-QD-260: the signature and history bodies carry a member only when the error has it (ARCH-123, ADR-QD-189, CCR-QD-468)<br>1.17 (2026-11-11): BEH-QD-470: a bare guarded route discharges the subject from its handler and not its loader, the paragraph on the removed guardRoute reworded (ARCH-75, CCR-QD-417)<br>1.16 (2026-11-10): BEH-QD-180: both registry routes take a prefix and answer at devtoolsPath("permissions", prefix); the unguarded route's warning names the path it serves, prefix included (ARCH-66, ADR-QD-130, CCR-QD-408)<br>1.15 (2026-11-10): addGuardedRoute's loadResource is optional; the declared-unguarded routes share one constructor with a closed cadence (ARCH-61, lost ARCH-57 L1a/L1b, CCR-QD-402)<br>1.14 (2026-11-10): BEH-QD-321 and BEH-QD-335 name the public mode; BEH-QD-359 added — a public endpoint logs a denial its own handler raises (ARCH-61, ADR-QD-108 addendum, CCR-QD-399)<br>1.13 (2026-11-10): BEH-QD-174, 180, 320, 328 and 335 — `guardApi` reads each endpoint's access once into an access plan the middleware only looks up by endpoint value (`AccessPlan.ts`, package-private); an undeclared endpoint fails the build (`AccessNotDeclared`); `ApiGuardRefusal` has three members; the readers and the endpoint member key are gone; BEH-QD-180 states the ARCH-36 residual (ARCH-59, ADR-QD-118, CCR-QD-396)<br>1.12 (2026-11-08): BEH-QD-338: the port routes and their client share one address, and the client reads the reply from the body whatever the status (ARCH-52, CCR-QD-391)<br>1.11 (2026-11-08): BEH-QD-335 and BEH-QD-336 added — every request path enforces and logs through one module, and an unguarded port route logs a subject-extraction failure; BEH-QD-321 amended — the surfaces authorize through the request-enforcement module (`portRoutes` and `portRoutesUnguarded` named), whose handler step logs a handler-raised denial (ARCH-46, ADR-QD-108, CCR-QD-385)<br>1.10 (2026-10-08): BEH-QD-328 — a guarded `HttpApi` is registered by the layer that guards it (`guardApi`); BEH-QD-180 and BEH-QD-320 name `guardApi` in place of `registerApi`; `RequirePermissionLive`, `registerApi` and `guardRoute` leave the surface; `authorizeRequest` registers nothing (ARCH-36, CCR-QD-311)<br>1.9 (2026-10-08): states that an HTTP-guarded route passes no obligation handler (ARCH-30, CCR-QD-220)<br>1.8 (2026-10-08): BEH-QD-321 — a denial is logged once by the step that turned it into a response (the edge, or the surface for a handler's own `guard`), annotated `qadi.denial_site`; `guardRoute`'s handler error channel is `HttpEnforcementFailure` (ARCH-45, CCR-QD-265)<br>1.7 (2026-10-07): BEH-QD-321 — every `@qadi/http` surface authorizes through `authorizeRequest`; `toResponse` answers all twelve tags and `handleEnforcementErrors`/`subjectExtractionFailedResponse` are removed; BEH-QD-177's prose follows (ADR-QD-036 Rev 1.5, CCR-QD-197)<br>1.6 (2026-10-07): BEH-QD-320 — an endpoint's access is read once, from the endpoint, by `RequirePermission` and `registerApi` through `endpointAccess`; a `RequiredPermission` or `PublicEndpoint` on a group or API is refused by both (`MisplacedAccessDeclaration`); BEH-QD-180's `registerApi` signature corrected and it lists an endpoint only if the middleware enforces it (CCR-QD-196)<br>1.5 (2026-10-04): BEH-QD-177 gains a derived-status requirement and `ENFORCEMENT_ERROR_WIRE`, the one table every status, wire schema and `RequirePermission` error list derives from; BEH-QD-260 corrected — the two tag-only bodies were never empty, and the hand-converted arms are one in-channel projection; BEH-QD-263's list is derived (ADR-QD-081, CCR-QD-155)<br>1.4 (2026-09-14): BEH-QD-263 — a generated client's static error type for a `RequirePermission`-guarded endpoint now includes every enforcement outcome automatically, via `requiredForClient`/`clientError` and the new generic `passthroughClientLayer` helper, rather than a per-endpoint hand-declared `error:` subset; the disclosed `PublicEndpoint` over-approximation limitation is recorded alongside it (ADR-QD-075, CCR-QD-151)<br>1.3 (2026-09-08): BEH-QD-260 — the `HttpApiMiddleware` adapter's response body now carries real fields for the nine `EnforcementError` tags that are not a denial, declared through `httpApiStatus`-annotated schemas rather than produced by `toResponse`'s hand table; the bare-`HttpRouter` adapter is unchanged (ADR-QD-072, CCR-QD-141)<br>1.2 (2026-09-07): BEH-QD-177's status table was missing two of the eleven mappings `enforcementErrorTags` actually covers — `CustomPredicateError` and `SignatureHistoryUnavailable`, both 502, added to the row (CCR-QD-110)<br>1.1 (2026-08-24): BEH-QD-180 — `/__permissions` is guarded by default; the open question closed (CCR-QD-062)<br>1.0 (2026-08-23): Initial release (CCR-QD-059) |
 
 _Previous: [22 — The Promise Facade](./22-promise-facade.md)_
 
@@ -1056,6 +1056,115 @@ The route is registered directly, through `HttpRouter.add`, because it has no pe
 The route is an adapter: decoding, the row cap, duplicate ids, the key comparison and evaluation are [BEH-QD-886](19-hydration.md#beh-qd-886-a-decisions-request-is-answered-for-the-sessions-own-subject-or-refused-before-any-evaluation)'s, and the subject is extracted and its failure logged by [BEH-QD-335](#beh-qd-335-a-request-is-enforced-through-one-module)'s module. `TooLarge` is the one reason only a transport produces.
 
 Pinned by `packages/http/test/DecisionsRoute.test.ts` ("answers alice's own batch with her key, in request order, never cached", "refuses a request that carries another subject's key, and reads no port for it", "lists nothing in the permission registry and logs no warning", "logs, for a session subject that cannot be keyed, only core's one warning with the refusal's tag", the status table "decisionsRoute answers every status with both cache headers", "logs a defect's 500 as the one fixed line, annotated with the thrown value's name and nothing of its message", "answers alice, bob and an over-cap request sent at once, each by its own subject and cap", "reads a body of exactly the byte cap and refuses one byte more", the content type "the decisions route reads only a body declared JSON" ("refuses a body whose content type is not application/json as Malformed, and reads no port", "reads application/json whatever its letter case and parameters", "checks the content type before the body: an oversize text/plain body is Malformed, not TooLarge"), the hostile sizes "the decisions route refuses hostile sizes at its default cap" (a 10 000-level resource `TooDeep`, 101 rows `TooManyRows`, a body past the cap `TooLarge`, none a `RangeError`, a defect or a 500) and the edges "the decisions route's byte cap and its edges" (262 144 bytes read and 262 145 refused, 100 rows answered and 101 refused, the byte cap before the row count and the depth guard before it, an empty batch and an empty body, the cap counted in UTF-8 bytes, a bad `maxBodyBytes` thrown at wiring, the two sizes sent at once)) and `packages/http/test/DecisionsRoute.tst.ts` (the unkeyed route needs `Digest`, the keyed one `Mac`, neither layer can fail).
+
+## BEH-QD-913: The devtools routes answer an exact-origin allowlist ahead of the guard
+
+> **Invariant:** [INV-QD-472](../invariants.md#inv-qd-472-the-devtools-cors-layer-never-answers-a-non-allowlisted-origin)
+>
+> **See:** [ADR-QD-236](../decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md),
+> [BEH-QD-419](./26-decision-stream.md#beh-qd-419-each-devtools-route-answers-at-one-address-and-its-client-derives-it)
+
+```ts
+export interface DevtoolsCorsOptions {
+  readonly origins: ReadonlyArray<string>;
+  readonly credentials?: boolean;
+  readonly prefix?: `/${string}`;
+  readonly routes?: ReadonlyArray<DevtoolsRoute>;
+}
+export const devtoolsCors: (options: DevtoolsCorsOptions) => Layer<…>;
+// DevtoolsRoutesOptions gains `cors?: { origins; credentials? }`
+```
+
+```
+REQUIREMENT: An origin MUST be an exact serialized origin: `http` or `https`, written
+             `scheme://host[:port]`, equal to what `new URL(origin).origin` gives.
+             `devtoolsCors` MUST throw when it is built for an empty list, `*`, `null`, a
+             path (a trailing slash included), a query, a fragment, another scheme and a
+             duplicate; the message MUST name the offending value.
+REQUIREMENT: The layer MUST act only on the exact devtools route paths for the prefix,
+             `devtoolsPath(route, prefix)` of each mounted route, and MUST NOT act on
+             any other path under the prefix: a host route that shares the prefix MUST
+             get no header from it.
+REQUIREMENT: A request from an allowlisted origin MUST be answered with
+             `access-control-allow-origin` set to that origin, `Vary: Origin`, allowed
+             method `GET`, allowed headers `authorization` and `last-event-id`, and
+             `access-control-allow-credentials: true` only when `credentials` is set.
+REQUIREMENT: A request from any other origin, or with none, MUST get `Vary: Origin` and
+             no `access-control-*` header.
+REQUIREMENT: A preflight MUST be answered by the layer before the guard runs, with no
+             subject extraction, and no `OPTIONS` route MAY be registered: the
+             permission registry lists none. A denied subject's following request MUST
+             be answered 403 with the CORS headers, so the browser can read the refusal.
+REQUIREMENT: The layer MUST NOT use `HttpRouter.cors`, and MUST NOT use
+             `HttpMiddleware.cors`'s array form of `allowedOrigins`.
+```
+
+A browser on another origin cannot read the stream, the backlog or the diagnostics reading unless
+the server answers CORS, and each shortcut hands the feed to an origin that holds the viewer's
+cookie. Read from effect 4.2.0's source: an empty array of allowed origins answers `*`, a one-origin array
+sends that origin to **every** requester, and `credentials` sends
+`access-control-allow-credentials` to every requester. So the layer calls `HttpMiddleware.cors`
+with a **predicate** for an allowlisted origin only, and answers every other origin itself with
+`Vary: Origin` alone. `HttpRouter.cors` was rejected: it is global to the host's whole application
+and takes only the array form.
+
+The preflight is answered ahead of the guard and no `OPTIONS` route exists because an `OPTIONS`
+route that skipped the guard would be a bypass for any later method. The allowed headers are exactly
+the two a devtools reader sends: `@qadi/devtools`' `sourceFromStream` turns tracer propagation off,
+because `b3` and `traceparent` request headers would otherwise fail a preflight that does not list
+them ([BEH-QD-916](./27-devtools-timeline.md#beh-qd-916-a-stream-source-states-its-connection-and-fetches-with-its-headers)).
+
+**A host's own CORS layer** also sees the devtools paths. A global router middleware wraps the
+handler that finds the route, so an `OPTIONS` for a GET-only path reaches it before the router's 404,
+and the first-added middleware is the outermost. The host MUST exclude the devtools paths
+(`devtoolsPath(...)`) from its own CORS layer; the order observed on the installed effect is pinned by
+a test, and the module's documentation says so. Scope to the exact paths exists because the prefix may
+hold the host's own API.
+
+## BEH-QD-914: The diagnostics reading is a guarded devtools route
+
+> **See:** [ADR-QD-236](../decisions/236-the-devtools-routes-reauthorize-by-default-allow-exact-origins-and-serve-diagnostics.md),
+> [BEH-QD-915](./25-inspection.md#beh-qd-915-the-diagnostics-wire-carries-no-reason-text-and-projects-every-port-call-row),
+> [BEH-QD-420](./26-decision-stream.md#beh-qd-420-one-guarded-call-mounts-the-devtools-surface)
+
+```ts
+export type DevtoolsRoute = "decisions" | "backlog" | "permissions" | "diagnostics";
+export const diagnosticsRoute: (
+  permission: Permission,
+  policy: Policy,
+  read: Effect.Effect<Schema.Json>,
+  options?: DevtoolsRouteOptions,
+) => Layer<…>;
+// DevtoolsRoutesOptions gains `diagnostics?: Effect<Schema.Json>`
+```
+
+```
+REQUIREMENT: The diagnostics route MUST answer at `devtoolsPath("diagnostics", prefix)`:
+             `/__diagnostics` when no prefix is given and `<prefix>/__diagnostics` when
+             one is. It MUST answer `GET` only and MUST be guarded by a permission and a
+             policy, with no unguarded form.
+REQUIREMENT: `devtoolsRoutes` MUST mount it under the same guard and prefix as the
+             other routes when given `diagnostics`, and MUST mount nothing new when not.
+REQUIREMENT: It MUST answer 200 with `content-type: application/json` for a permitted
+             subject, and 403 for a denied subject and for an anonymous request.
+REQUIREMENT: Every response MUST carry `cache-control: private, no-store` and
+             `vary: Cookie`.
+REQUIREMENT: A defect in `read` MUST answer 500 and log one fixed line, and the body MUST
+             carry no text from the defect.
+REQUIREMENT: `@qadi/http` MUST learn no devtools type: `read` is an `Effect` of a JSON
+             value.
+```
+
+The wiring report, the port activity and the port-call rows were readable in the host's own process
+only. A viewer that is a browser on another origin or a CLI needs them over HTTP, and they are
+as sensitive as the decisions, so the route takes the stream's shape: declare-do-not-infer, a
+permission and a policy, no unguarded form (ARCH-66,
+[BEH-QD-420](./26-decision-stream.md#beh-qd-420-one-guarded-call-mounts-the-devtools-surface)).
+`DevtoolsRoute` gains `"diagnostics"` as a full edit of the closed union.
+
+The route is also what a later preset probes to learn whether a host is wired, so its status
+behaviour is pinned here: 200 for a permitted subject, the guard's 403 otherwise. What it carries is
+[BEH-QD-915](./25-inspection.md#beh-qd-915-the-diagnostics-wire-carries-no-reason-text-and-projects-every-port-call-row)'s.
 
 ---
 

@@ -10,6 +10,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { longTitleArticle, nadiaCanaryDraft } from "../src/domain/articles.ts";
 import type { Persona } from "../src/domain/users.ts";
+import { decideQuiet } from "./support/Waits.ts";
 
 test.use({ viewport: { width: 375, height: 812 } });
 
@@ -17,10 +18,10 @@ const signIn = async (page: Page, user: Persona): Promise<void> => {
   expect((await page.request.post("/session", { data: { user } })).status()).toBe(204);
 };
 
-/** The client has adopted the page and asked for its re-check, and the network is quiet. */
+/** The client has adopted the page and asked for its re-check, and its decisions requests are quiet (the dock's stream stays open). */
 const settled = async (page: Page): Promise<void> => {
   await page.waitForFunction(() => (window.newsroomE2e?.decisionFetches().length ?? 0) > 0);
-  await page.waitForLoadState("networkidle");
+  await decideQuiet(page);
 };
 
 /** How far the page is wider than the window: positive is a sideways scroll. */

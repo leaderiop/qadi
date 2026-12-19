@@ -1,0 +1,13 @@
+ADDED @qadi/devtools FetchDiagnosticsOptions (type)
+ADDED @qadi/devtools RemoteDiagnostics (type)
+ADDED @qadi/devtools fetchDiagnostics (value)
+ADDED @qadi/devtools-ui DevtoolsLoad (type)
+ADDED @qadi/react ProvidedDevtoolsFeed (type)
+ADDED @qadi/react useProvidedDevtoolsFeed (value)
+ENTRY @qadi/devtools/server is only in the second snapshot
+# `compare` prints a new entry point as the one line above and does not list its names. The names it
+# must export, held by the exact-shape type pins and the packed-package probe, are:
+# @qadi/devtools/server DevtoolsDeployment (type)
+# @qadi/devtools/server DevtoolsServer (type)
+# @qadi/devtools/server DevtoolsServerOptions (type)
+# @qadi/devtools/server devtoolsServer (value)

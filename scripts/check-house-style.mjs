@@ -72,10 +72,10 @@
  * is built, and an audit store call bounded, only by the guarded store call, so no second
  * caller can choose its own probe bound (AGENTS.md section 6).
  *
- * **`effect-ui-imports`** reads every module reach of `packages/{core,http,react,testing}/src`
+ * **`effect-ui-imports`** reads every module reach of `packages/{core,devtools,http,react,testing}/src`
  * and of `packages/effect-ui/{src,test}` from the syntax tree (`scripts/lib/signature-leaf-scan.mjs`:
  * an import, `import type`, `export … from`, `import()`, `require()`, an `import("…")` type and a
- * triple-slash reference, whatever the line break). The four sibling packages may reach no
+ * triple-slash reference, whatever the line break). The five sibling packages may reach no
  * `effect/ui*` module at all; `@qadi/effect-ui` may reach `effect/ui` and `effect/ui/testing` and no
  * other `effect/ui` path, and no specifier that is not a string literal. One allowance:
  * a file under `packages/effect-ui/test/hydration/` may also reach `effect/ui/html` and
@@ -83,6 +83,101 @@
  * (ADR-QD-230, AGENTS.md section 13a). A specifier is compared whole: `effect/uikit` is not under
  * `effect/ui`. The companion `effect-ui-no-run-sync` is a line rule scoped by `under`. Both
  * carry planted self-tests.
+ *
+ * **`devtools-ui-imports`** reads every module reach of `packages/devtools-ui/{src,test}` from the same
+ * syntax tree and holds each directory of the island to its own import set, so the headless state and
+ * lens code reaches neither React nor `effect/ui*`, the React wrapper reaches `react` only, the Effect UI
+ * wrapper reaches `effect/ui` and, as a namespace import for the time-travel layer, `effect/ui/html` (ADR-QD-246),
+ * and every other file reaches neither. The rows are matched
+ * first-match-wins from the longest path prefix, a specifier is compared whole, and a specifier that is
+ * not a string literal is refused in every row. It fails when its walk of `src` finds no file or its scan
+ * cannot run, and it carries planted self-tests in both directions (BEH-QD-935, INV-QD-478, AGENTS.md
+ * section 13b). Its `src/sandbox/` row, and the tests beside it, hold the sandbox controller to the headless set of `state/`
+ * (no `react*`, no `effect/ui*`), as its `src/banner/` row holds the banner's framework-free host. The `@qadi/effect-ui` root, an optional peer of the island, is reached by `src/effect-ui/`
+ * and `test/effect-ui/` alone and by no path under it (ADR-QD-248). Its `src/dock/` row is the renderer's, from the spike's verdict: `react` and
+ * `react-dom/client` only, no `effect/ui*`. Three test directories have a row of their own, because a test
+ * of a wrapper drives its framework: `test/react/` reaches `react`, `react-dom/client` and
+ * `@testing-library/react`, `test/effect-ui/` the four `effect/ui` modules a test may name and no React, and
+ * `test/host-kinds/`, the one test that renders every host kind, the union of both. Every other test
+ * directory follows its source directory's row and gains nothing: no `@testing-library/*` and no `effect/ui*`
+ * module beyond what that row allows.
+ *
+ * **`cli-imports`** reads every module reach of `packages/cli/{src,bin,island,test}` from the same syntax tree and
+ * holds each directory to its own closed import set: `src/` reaches `effect/*` namespaces (no `effect/ui*`),
+ * `@qadi/core`, `@qadi/http`, `@qadi/devtools` and relative `.ts` paths inside `src/` and nothing else, so no Node
+ * built-in and no platform runtime enters it; `bin/`, the one runtime file, reaches `@effect/platform-node`
+ * subpaths (never the root barrel), `effect/*` namespaces, relative paths into `src/`, and
+ * a `node:*` module only where `CLI_BIN_BUDGET` counts it; `island/`, the browser entry of the page it serves, reaches `effect/*`
+ * namespaces (no `effect/ui*`), `@qadi/core`, `@qadi/devtools` and the `@qadi/devtools-ui` root, each by its root and no path under
+ * it, and relative `.ts` paths inside `island/`, with `vite` in `vite.config.ts` alone, so no Node built-in, no framework and no
+ * development-only subpath can enter the production page; `test/` also reaches `@effect/vitest`, `vitest`, `node:*`,
+ * the platform subpaths and `@qadi/devtools/server`, which the fixture upstream serves a real `devtoolsServer` from. A specifier that is not a string literal is refused in every row. It fails when its
+ * walk of `src` finds no file or its scan cannot run, and it carries planted self-tests in both directions
+ * (BEH-QD-1043, INV-QD-506, AGENTS.md section 13c). `CLI_BIN_BUDGET` counts the bin's `node:*` reaches per
+ * file, checked in both directions with a names guard and a check against section 13c's table, and
+ * `POLICY_WALK_PREFIXES` covers `packages/cli/src/` with no budget row, so the CLI cannot walk a policy.
+ *
+ * **`sandbox-dev-only`** reads every module reach of `packages/{devtools-ui,react,effect-ui}/{src,test}` from the same
+ * syntax tree and refuses any reach whose specifier ends in a `Sandbox…Live` module (`SandboxLive`, `SandboxSeamLive`)
+ * or in `JoinsLive`, the island's live joins, which `#joins` reaches as `#sandbox` reaches the sandbox (ADR-QD-249),
+ * with or without an extension, and any reach whose specifier is not a string literal. A live sandbox module is
+ * reached only through the package `imports` specifier `#sandbox`, which a production condition resolves to an off
+ * module; the one allowance is a test of a package naming a live module of its own `src/` by a relative path, to
+ * unit-test it. It fails when its walk finds no file or its scan cannot run, and every run plants a relative `.ts`
+ * import, a `.js` import, a dynamic `import()` and a re-export that it must refuse, and the `#sandbox` form and a
+ * same-package test import that it must accept (ADR-QD-248, INV-QD-501, T-126-14, AGENTS.md section 13b).
+ *
+ * **`devtools-ui-renderer`** reads the syntax tree of every file under `packages/devtools-ui/src/dock/`
+ * (`scripts/lib/renderer-sink-scan.mjs`) and refuses an identifier `runSync` (and `runSyncExit`,
+ * `runSyncWith`, `runSyncExitWith`), `innerHTML`, `outerHTML`, `insertAdjacentHTML`,
+ * `dangerouslySetInnerHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`, `srcdoc` or `createContextualFragment`;
+ * one of the HTML names as the string index of an element access, an object-literal key (quoted or
+ * computed) or a string argument of `Reflect.*`, `set`, `defineProperty` or `setAttribute`; and a
+ * `document.write` or `document.writeln` call. A comment or any other string names nothing. It fails when its walk finds no
+ * file or its scan cannot run, and carries planted self-tests in both directions (INV-QD-478).
+ *
+ * **`dock-panel-words`** reads the syntax tree of every `.ts` and `.tsx` file under `packages/devtools-ui/src/dock/` (the walk is the list, so a
+ * new panel is read the day it is written; `[dock-panel-words-walk]` fails when it stops short of a file it must read)
+ * (`scripts/lib/panel-words-scan.mjs`), and refuses an ASCII letter in JSX text, in a string or template that is a JSX child
+ * (directly or as a branch of a conditional or logical expression, behind `as`, `satisfies` or `!`), and in the string value of
+ * `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label` or a component's `group`, `all`, `heading` or `idLabel`;
+ * a module-level `const` that is directly a string of letters only (`const LENS = "Lens"`, read in every dock file, `.ts` included);
+ * and, in any file, a string that reads as a sentence or a label of several words. So a panel's English words live in
+ * `@qadi/devtools`' text modules and the panel paints them as text nodes (ADR-QD-248 section i., INV-QD-478). Punctuation and glyphs are
+ * not words. A walk that finds no file is `[dock-panel-words-missing]`, a scan that cannot run is `[dock-panel-words-scan]`, and every
+ * run plants one violation per form and one accepted form each, failing `[dock-panel-words-self-test]` when the reading disagrees
+ * with a plant.
+ *
+ * **`state-words`** gives every `.ts` file under `packages/devtools-ui/src/state/` the one form of the scan above that needs no JSX: a
+ * string that reads as a sentence or a label of several words (a one-word label is a key by its text and is held by review, so the
+ * module-level const form is not read there). It fails `[state-words-missing]` when its walk finds no file, and plants violations and
+ * accepted controls on every run (`[state-words-self-test]`).
+ *
+ * **`e2e-waits`** reads the syntax tree (`scripts/lib/e2e-waits-scan.mjs`) of every file under an example's `e2e/` directory and every
+ * `playwright*.config.ts` of an example (the one rule that reads the examples' code), and refuses `networkidle` in any string or template
+ * part, a `waitForTimeout` outside a function bound to `quietFor`, a `setTimeout` or `setInterval` there too, a `retries` whose value
+ * is not the numeric literal `0`, and any `retries` set per project or through `test.describe.configure`, even at zero (ADR-QD-251). The
+ * `waitForTimeout`s and timers inside `quietFor` are counted per file against `E2E_QUIET_BUDGET` (AGENTS.md section 6), checked in
+ * both directions (`[e2e-waits-table]`), and every run plants one violation of each form and five controls (`[e2e-waits-self-check]`).
+ *
+ * **`credential-on-argv`** reads every `README.md` under `packages/` and `examples/` and every `.md` and `.mdx` under
+ * `apps/website/src/content/docs/` from text (`scripts/lib/credential-argv-scan.mjs`) and refuses a documented `qadi` (or `npx @qadi/cli`)
+ * command, of a fenced block or an inline code span, whose argv holds a `--header` naming one of the CLI's own `CREDENTIAL_HEADERS` (read from
+ * `packages/cli/src/Credentials.ts`) or a URL with userinfo, the two things the CLI refuses (`CredentialOnArgv`, `CredentialInUrl`). A header
+ * passed through `QADI_HEADERS` and a variable filled by `read -rs` are not on argv. A walk that finds no file or no `qadi` command is
+ * `[credential-on-argv-walk]`, and every run plants violations and accepted controls (`[credential-on-argv-self-check]`) (CCR-QD-627, AGENTS.md
+ * section 13c). It runs inside this gate, so `pnpm check`'s steps do not change.
+ *
+ * **`axe-judge-copies`** compares the two copies of the e2e axe helper (`examples/plain-page/e2e/support/Axe.ts` and
+ * `examples/effect-ui-newsroom/e2e/support/Axe.ts`, which share no package) between their `qadi-axe-judge` marker lines: the two sections
+ * (the helpers with the accepted-row table, and the incomplete-result loop of `violationsIn`) must be byte-identical, so an undecided node
+ * is decided alike in both (INV-QD-517). A copy with another count of sections, or a marker with no partner, is refused, and every run
+ * plants pairs that agree and pairs that do not (`[axe-judge-copies-self-check]`).
+ *
+ * **`effect-ui-hydration-counts`** is an allow-list: in `packages/effect-ui/src` only
+ * `HydrationCounts.ts` (its one `EXEMPTIONS` entry) may name core's five hydration counters, which
+ * it writes to the default registry the dock reads, so an on-fiber write cannot detach the reader
+ * (ADR-QD-240, ADR-QD-052). It carries planted self-tests in both directions.
  *
  * The three whole-file, cross-line-break checks below (`no-prefixed-error-tag`,
  * `no-catchtags-object-form`, `no-named-effect-submodule-import`) already run
@@ -117,15 +212,18 @@
  *     consuming the published packages, not this library's own
  *     implementation. `examples/nextjs-newsroom` and `examples/effect-ui-newsroom`
  *     are exercised instead by `pnpm --filter @qadi/example-nextjs check`
- *     (step 15 of `pnpm check`) and `pnpm --filter @qadi/example-effect-ui check`
- *     (step 16), and `apps/website` by `node scripts/check-website-build.mjs`
- *     (step 26) — each holds its code to its own toolchain's rules, not this
- *     library's.
+ *     (step 15 of `pnpm check`), `pnpm --filter @qadi/example-effect-ui check`
+ *     (step 16) and `pnpm --filter @qadi/example-plain-page check` (step 17), and `apps/website` by `node scripts/check-website-build.mjs`
+ *     (step 30) — each holds its code to its own toolchain's rules, not this
+ *     library's. `e2e-waits` is the one rule that reads `examples/*` (their
+ *     `e2e/` trees and Playwright configs), because an e2e wait is a property
+ *     of the gate, not of the consumer code the examples otherwise are.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { credentialsOnArgv, qadiCommandCount } from "./lib/credential-argv-scan.mjs";
 import { planningIdComments, planningIdTitles } from "./lib/planning-id-scan.mjs";
 import { RAW_DECISION_READ } from "./lib/raw-decision-read.mjs";
 import { CHARACTERISATION, walkTypeTests } from "./lib/type-tests.mjs";
@@ -348,6 +446,21 @@ const RULES = [
     under: "packages/effect-ui/src/",
   },
   {
+    id: "effect-ui-hydration-counts",
+    // Core's five hydration counters are written by one effect-ui module, `HydrationCounts.ts`
+    // (its `EXEMPTIONS` entry), into the default registry the dock reads (ADR-QD-240). A
+    // second module naming one is a second write path, and an on-fiber `Metric.update` there
+    // would land in whatever `MetricRegistry` the fiber carries and detach the reader. A
+    // line rule over the raw text, so a name on a line of its own in a multi-line import is
+    // caught; a comment may name one.
+    re: /\bhydration(?:Dehydrated|Seeded|Dropped|Rechecks|Mismatches)Total\b/,
+    message:
+      "Core's five hydration counters are written only by packages/effect-ui/src/HydrationCounts.ts, into the default registry the dock reads (ADR-QD-240). Call countDehydrated, countSeeded, countDropped, countRecheck or countMismatch.",
+    raw: true,
+    skipLineComments: true,
+    under: "packages/effect-ui/src/",
+  },
+  {
     id: "no-refusal-annotation-outside-core",
     // A refused record's path and annotations are read once, in
     // `packages/core/src/JsonRefusal.ts` (`encodeRefusalPath`,
@@ -404,18 +517,26 @@ const RULES = [
   },
   {
     id: "react-free-write-side",
-    // The gate write side (`GateWriter.ts`) is the lower layer both `useGate.ts`
-    // and the atom set stand on. A React import into it is a layering break no
+    // The gate write side is core's registry contract (`GateRegistry.ts`, which every
+    // binding registers into), react's `GateWriter.ts`, the lower layer both
+    // `useGate.ts` and the atom set stand on, and effect-ui's `GateRegistration.ts`, the
+    // one module a mounted `Can` or `Cannot` registers through (ADR-QD-239, ADR-QD-140,
+    // ADR-QD-240). A React import
+    // into any of them is a layering break no
     // behaviour test sees, and this rule alone holds the claim that the leaf is
     // React-free. A fixed file list with zero allowed, and a raw per-line
     // pattern over `from` and `import` (a static, side-effect, multi-line or
     // dynamic form each carries one of the two words and the quoted specifier on
     // one line), so a `//` comment naming a module is not exempt: the rule reads
     // every line of the file.
-    files: ["packages/react/src/GateWriter.ts"],
+    files: [
+      "packages/core/src/GateRegistry.ts",
+      "packages/react/src/GateWriter.ts",
+      "packages/effect-ui/src/GateRegistration.ts",
+    ],
     re: /\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`](?:react|react-dom|@effect\/atom-react)(?:\/[^"'`]*)?["'`]/,
     message:
-      "The gate write side is the React-free leaf below the atom set (ADR-QD-140): GateWriter.ts imports nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
+      "The gate write side is React-free (ADR-QD-140, ADR-QD-239, ADR-QD-240): GateRegistry.ts, GateWriter.ts and GateRegistration.ts import nothing from react, react-dom or @effect/atom-react. React-aware code belongs in useGate.ts or a component module.",
     raw: true,
   },
   {
@@ -439,6 +560,23 @@ const RULES = [
     re: /^(?!import type \{[^}]*\} from "\.\/(?:Policy|Signature)\.ts";$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
     message:
       "SignatureMatch.ts is a leaf that imports only types from Policy.ts and Signature.ts, each as a single-line `import type`. A port module or LeafNeeds.ts imported here passes `pnpm circular` and still ends the leaf.",
+    raw: true,
+  },
+  {
+    id: "gate-registry-leaf",
+    // `GateRegistry.ts` is the contract every binding registers into, and it imports `effect`
+    // namespaces, `GateState.ts`, `PolicyCatalog.ts` and `PortKey.ts`, and the types of
+    // `Policy.ts` and `Resource.ts`, and nothing else (ADR-QD-239, ADR-QD-140). `pnpm
+    // circular` finds a cycle only once a loop closes, and a forward import of a port or
+    // evaluation module closes none, yet it stops the module being a leaf, so this rule
+    // holds the import list itself. Built like `signature-row-leaf`: a fixed one-file list,
+    // an allow-list over the raw text (every line carrying `from` or `import` before a
+    // quoted specifier is refused unless the whole line is one allowed single-line import),
+    // and the file read as a whole through `scripts/lib/signature-leaf-scan.mjs`, below.
+    files: ["packages/core/src/GateRegistry.ts"],
+    re: /^(?!(?:import \* as \w+ from "effect\/\w+";|import (?:type )?\{[^}]*\} from "\.\/(?:GateState|PolicyCatalog|PortKey)\.ts";|import type \{[^}]*\} from "\.\/(?:Policy|Resource)\.ts";)$).*\b(?:from|import)\s*\(?\s*(?:\/\*.*?\*\/\s*)?["'`]/,
+    message:
+      "GateRegistry.ts is a leaf that imports only `effect/*` namespaces, GateState.ts, PolicyCatalog.ts, PortKey.ts and the types of Policy.ts and Resource.ts, each as a single-line import. Another core module imported here passes `pnpm circular` and still ends the leaf.",
     raw: true,
   },
   {
@@ -477,6 +615,8 @@ const EXEMPTIONS = {
   // fails the gate (`[stale-exemption]` below), so a rename cannot silently
   // ungate the new name.
   "packages/react/src/DeveloperSignals.ts": ["no-ambient-console"],
+  // The one effect-ui module that names core's five hydration counters (ADR-QD-240).
+  "packages/effect-ui/src/HydrationCounts.ts": ["effect-ui-hydration-counts"],
 };
 
 /**
@@ -704,6 +844,20 @@ const SINK_READ = /serviceOption\(\s*DecisionSink\s*\)/;
 const SINK_READ_ALLOWED = {
   "packages/core/src/SinkEmit.ts": 1,
   "packages/devtools/src/model/Wiring.ts": 1,
+};
+
+/** A call of a method named `record`: a sink's `record(`, or another module's own. */
+const SINK_DELIVER_TOKEN = /\.record\(/g;
+
+/**
+ * Where a sink's `record(` is called in `packages/*\/src`, by exact count: `deliverRecord`, the
+ * one delivery, which projects each record by the sink's redaction first (ADR-QD-235,
+ * INV-QD-467). A second call hands a sink a record that was never projected.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const SINK_DELIVER_BUDGET = {
+  "packages/core/src/SinkEmit.ts": 1,
 };
 
 /**
@@ -1064,7 +1218,10 @@ const NOT_CALLABLE_PIN_BUDGET = {
   "packages/core/test/UntrustedDecode.tst.ts": { callable: 9, constructable: 0 },
   "packages/core/test/WalkEnvironment.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Diagnostics.tst.ts": { callable: 3, constructable: 0 },
+  "packages/devtools/test/model/ExportTest.tst.ts": { callable: 2, constructable: 0 },
   "packages/devtools/test/model/Gates.tst.ts": { callable: 2, constructable: 0 },
+  "packages/devtools/test/server/DevtoolsServer.tst.ts": { callable: 7, constructable: 0 },
+  "packages/devtools/test/surface.tst.ts": { callable: 1, constructable: 0 },
   "packages/effect-ui/test/Asking.tst.ts": { callable: 4, constructable: 0 },
   "packages/effect-ui/test/Gates.tst.ts": { callable: 2, constructable: 0 },
   "packages/effect-ui/test/Reading.tst.ts": { callable: 1, constructable: 0 },
@@ -1223,6 +1380,11 @@ const PORT_DOUBLE_BUDGET = {
   "packages/core/test/PortAccess.test.ts": 2,
   // The port's own error must survive translation as the same instance.
   "packages/core/test/Predicate.test.ts": 1,
+  // A redaction replaces an error's host `cause` and its resource id, so each error
+  // must exist as a value to be projected (ADR-QD-235).
+  "packages/core/test/Redaction.test.ts": 8,
+  // The same errors as generated records' host text, planted with sentinels the record exit must not carry.
+  "packages/core/test/Redaction.property.test.ts": 5,
   // The port's own error must reach the caller as the same instance.
   "packages/core/test/SignatureHistory.test.ts": 1,
   // Every error round-trips through the wire codec, and a resolver error's
@@ -1237,7 +1399,8 @@ const PORT_DOUBLE_BUDGET = {
   // A staging error as a value: the `CommitFailed` cause the outcome carries.
   "packages/audit/test/AuditWriteOutcome.test.ts": 1,
   // A comparison row's error, as data handed to the table.
-  "packages/devtools/test/react/WhatIfTable.test.tsx": 1,
+  // The same row, in the island: a comparison row's error, as data handed to the table. Plan 34 deletes the old row with the old file.
+  "packages/devtools-ui/test/ported/WhatIfTable.test.ts": 1,
   // Every enforcement error's response mapping.
   "packages/http/test/QadiHttpError.test.ts": 12,
   // A `Failed` record carrying a resolver `cause`, as data a frame must carry
@@ -1489,6 +1652,8 @@ const schemaErrorNames = new Set();
 /** @type {Map<string, number[]>} */
 const decisionReadLines = new Map();
 const sinkReadLines = new Map();
+/** @type {Map<string, number[]>} */
+const sinkDeliverLines = new Map();
 const admissionLines = new Map();
 const maxDepthDefaultLines = new Map();
 const portDoubleLines = new Map();
@@ -1583,7 +1748,7 @@ for (const file of sources) {
     // file. A codebase-wide regex sweep for the plain English word "any"
     // is not safe to run more broadly than that: it false-positives on
     // ordinary prose in doc comments (confirmed — it matched "reach back to
-    // any sink's own log" in a `DevtoolsDock.tsx` JSX comment). Counts every
+    // any sink's own log" in a JSX comment of the old React dock). Counts every
     // `any` token on the line, not just whether the line has one — a single
     // line here (`HttpApiMiddleware<any, any, any>`) legitimately carries
     // several.
@@ -1652,6 +1817,16 @@ for (const file of sources) {
       const found = sinkReadLines.get(rel) ?? [];
       found.push(index + 1);
       sinkReadLines.set(rel, found);
+    }
+    // Library source only: a record reaches a sink in one place, `deliverRecord`, so the sink's
+    // declared redaction is applied before any sink sees it (ADR-QD-235, INV-QD-467).
+    if (!isTestFile && /^packages\/[^/]+\/src\//.test(rel)) {
+      const matches = line.match(SINK_DELIVER_TOKEN) ?? [];
+      if (matches.length > 0) {
+        const found = sinkDeliverLines.get(rel) ?? [];
+        for (let i = 0; i < matches.length; i += 1) found.push(index + 1);
+        sinkDeliverLines.set(rel, found);
+      }
     }
     // Library source only: admission (the depth gate and the `maxDepth` default)
     // is shared by both interpreters, so it has one home (ARCH-41).
@@ -1973,6 +2148,33 @@ for (const [rel, count] of Object.entries(SINK_READ_ALLOWED)) {
     console.error(
       `${rel}  [sink-read-once] declares ${count} DecisionSink read(s), found ${found.length}.\n` +
         `    Update SINK_READ_ALLOWED in scripts/check-house-style.mjs so it agrees with the code.`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-235 / INV-QD-467 — a record reaches a sink through `deliverRecord` only,
+// which projects it by the sink's declared redaction first. A `.record(` call in
+// package source outside `SinkEmit.ts` is a second delivery path that skips the
+// projection. Checked in both directions like sink-read-once above.
+// ---------------------------------------------------------------------------
+
+for (const [rel, found] of sinkDeliverLines) {
+  if (rel in SINK_DELIVER_BUDGET) continue;
+  failures += 1;
+  console.error(
+    `${rel}:${found.join(", ")}  [sink-deliver-once] a \`.record(\` call outside deliverRecord.\n` +
+      `    Hand a record to a sink through deliverRecord (packages/core/src/SinkEmit.ts) so its redaction applies (INV-QD-467).`,
+  );
+}
+
+for (const [rel, count] of Object.entries(SINK_DELIVER_BUDGET)) {
+  const found = sinkDeliverLines.get(rel) ?? [];
+  if (found.length !== count) {
+    failures += 1;
+    console.error(
+      `${rel}  [sink-deliver-once] declares ${count} \`.record(\` call(s), found ${found.length}.\n` +
+        `    Update SINK_DELIVER_BUDGET in scripts/check-house-style.mjs so it agrees with the code.`,
     );
   }
 }
@@ -2646,24 +2848,27 @@ for (const file of sources) {
 // before: "type " between `import` and `{` means `\s+\{` never matches right
 // after `import`.
 //
-// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` may import
-// `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889), the form
-// the installed guide uses. Anything else there, and either specifier anywhere else, is still
-// refused. Five planted self-tests keep both edges honest.
+// One more exemption, exactly two specifiers: a file under `packages/effect-ui/` or
+// `packages/devtools-ui/` (whose Effect UI wrapper and its tests are the other `effect/ui` caller) may
+// import `effect/ui` and `effect/ui/testing` by name (D-07, AGENTS.md section 1, BEH-QD-889, BEH-QD-956),
+// the form the installed guide uses. Anything else there, and either specifier anywhere else, is still
+// refused. Planted self-tests keep both edges honest.
 // ---------------------------------------------------------------------------
 
 const NAMED_EFFECT_SUBMODULE_IMPORT = /^[ \t]*import\s+\{[^}]*\}\s+from\s+["'](effect\/[^"']+)["']/gm;
 
-// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` imports `effect/ui` and
-// `effect/ui/testing`, and only those two specifiers, by name, as the installed guide does. Nothing
-// else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in the same package,
-// and not either specifier in a sibling package, which `effect-ui-imports` refuses outright anyway.
+// The one exemption (D-07, AGENTS.md section 1, BEH-QD-889): `@qadi/effect-ui` and `@qadi/devtools-ui`
+// import `effect/ui` and `effect/ui/testing`, and only those two specifiers, by name, as the installed
+// guide does. Nothing else is exempt: not `effect/ui/<anything>`, not a named `effect/<Module>` import in
+// the same package, and not either specifier in a sibling package, which `effect-ui-imports` refuses
+// outright anyway.
 const NAMED_EFFECT_UI_SPECIFIERS = new Set(["effect/ui", "effect/ui/testing"]);
+const NAMED_EFFECT_UI_PACKAGES = ["packages/effect-ui/", "packages/devtools-ui/"];
 
 /** The named `effect/*` imports of `text` this rule refuses, for a file at repo-relative path `rel`. */
 const namedEffectSubmoduleImportRefusals = (rel, text) =>
   [...text.matchAll(NAMED_EFFECT_SUBMODULE_IMPORT)].filter(
-    (m) => !(rel.startsWith("packages/effect-ui/") && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
+    (m) => !(NAMED_EFFECT_UI_PACKAGES.some((root) => rel.startsWith(root)) && NAMED_EFFECT_UI_SPECIFIERS.has(m[1])),
   );
 
 for (const file of sources) {
@@ -2684,6 +2889,10 @@ for (const plant of [
   { what: "a named `effect/ui/testing` import in effect-ui", rel: "packages/effect-ui/test/P.ts", text: 'import { TestQuery } from "effect/ui/testing";\n', refused: false },
   { what: "a named `effect/Effect` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
   { what: "a named `effect/ui/Query` import in effect-ui", rel: "packages/effect-ui/src/P.ts", text: 'import { Query } from "effect/ui/Query";\n', refused: true },
+  { what: "a named `effect/ui` import in devtools-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: 'import { Mount } from "effect/ui";\n', refused: false },
+  { what: "a named `effect/ui/testing` import in devtools-ui", rel: "packages/devtools-ui/test/effect-ui/P.ts", text: 'import { Scene } from "effect/ui/testing";\n', refused: false },
+  { what: "a named `effect/ui/html` import in devtools-ui", rel: "packages/devtools-ui/test/effect-ui/P.ts", text: 'import { BrowserHost } from "effect/ui/html";\n', refused: true },
+  { what: "a named `effect/Effect` import in devtools-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: 'import { Effect } from "effect/Effect";\n', refused: true },
   { what: "a named `effect/ui` import in packages/react/src", rel: "packages/react/src/P.ts", text: 'import { Query } from "effect/ui";\n', refused: true },
 ]) {
   const refused = namedEffectSubmoduleImportRefusals(plant.rel, plant.text).length > 0;
@@ -2877,8 +3086,12 @@ for (const rel of sources
 const NAMED_BARRELS = [
   "packages/audit/src/index.ts",
   "packages/core/src/index.ts",
+  "packages/devtools-ui/src/effect-ui/index.ts",
+  "packages/devtools-ui/src/index.ts",
+  "packages/devtools-ui/src/react/index.ts",
   "packages/devtools/src/index.ts",
   "packages/devtools/src/react/index.ts",
+  "packages/devtools/src/server/index.ts",
   "packages/effect-ui/src/index.ts",
   "packages/react/src/index.ts",
 ];
@@ -3169,7 +3382,7 @@ for (const file of srcSources) {
 
 // A reader that re-declares reads zero: nothing outside `packages/*/src` may declare a `qadi_*` metric.
 {
-  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "dist-e2e", "lib", ".turbo"]);
+  const SKIP_DIRS = new Set(["node_modules", ".next", "dist", "dist-e2e", "dist-dev", "lib", ".turbo"]);
   const walk = (dir) => {
     /** @type {string[]} */
     const out = [];
@@ -3338,7 +3551,7 @@ const SPAN_KEY_LITERAL_BUDGET = {
   // It pins the shared subject id key on a port call.
   "packages/devtools/test/model/PortCalls.test.ts": 1,
   // It pins that devtools' own log line carries no reason key.
-  "packages/devtools/test/model/Source.test.ts": 2,
+  "packages/devtools/test/model/StreamSource.test.ts": 2,
   // An arbitrary attribute in a tracer test.
   "packages/testing/test/CollectingTracer.test.ts": 2,
 };
@@ -3675,7 +3888,7 @@ if (spanKeyRule) {
       return [];
     }
     return entries.flatMap((entry) => {
-      if (entry === "node_modules" || entry === "lib" || entry === "dist" || entry === "dist-e2e") return [];
+      if (entry === "node_modules" || entry === "lib" || entry === "dist" || entry === "dist-e2e" || entry === "dist-dev") return [];
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) return walk(full);
       return /\.(?:tsx?|feature)$/.test(entry) ? [full] : [];
@@ -4077,6 +4290,46 @@ if (spanKeyRule) {
   }
 }
 
+// `effect-ui-hydration-counts` plants, in both directions: a counter named in another module is
+// refused, a comment naming one and an unrelated metric are not, and the counts file is the one
+// module the rule exempts.
+{
+  const rule = RULES.find((candidate) => candidate.id === "effect-ui-hydration-counts");
+  const plants = [
+    { raw: 'import { hydrationRechecksTotal } from "@qadi/core";', hit: true },
+    { raw: "  hydrationDroppedTotal,", hit: true },
+    { raw: "yield* Metric.update(hydrationMismatchesTotal, 1);", hit: true },
+    { raw: "const seeded = hydrationSeededTotal.valueUnsafe(registry);", hit: true },
+    { raw: "hydrationDehydratedTotal.updateUnsafe(1, registry);", hit: true },
+    { raw: "yield* Metric.update(subjectMismatchesTotal, 1);", hit: false },
+    { raw: " * counts hydrationDroppedTotal under its mapped reason", hit: false },
+    { raw: "// hydrationSeededTotal is written by HydrationCounts.ts", hit: false },
+  ];
+  for (const { raw, hit } of plants) {
+    const refused = rule !== undefined && !isCommentOnlyLine(raw) && rule.re.test(raw);
+    if (refused !== hit) {
+      failures += 1;
+      console.error(
+        `scripts/check-house-style.mjs  [effect-ui-hydration-counts-self-test] a planted ${hit ? "violation was not refused" : "clean line was refused"}: ${raw}`,
+      );
+    }
+  }
+  const exempted = Object.entries(EXEMPTIONS)
+    .filter(([, ids]) => ids.includes("effect-ui-hydration-counts"))
+    .map(([file]) => file);
+  if (
+    rule === undefined ||
+    rule.raw !== true ||
+    rule.under !== "packages/effect-ui/src/" ||
+    exempted.join() !== "packages/effect-ui/src/HydrationCounts.ts"
+  ) {
+    failures += 1;
+    console.error(
+      "scripts/check-house-style.mjs  [effect-ui-hydration-counts-self-test] the rule is not raw, not scoped to packages/effect-ui/src/, or exempts anything but HydrationCounts.ts.",
+    );
+  }
+}
+
 // An exemption is a path, and a path outlives the file it named: renaming or
 // deleting the exempted module leaves a dead entry that silently ungates
 // whatever takes its place (an orphan `settled.ts` entry sat here for exactly
@@ -4158,11 +4411,12 @@ for (const line of reactFreeAllowed) {
 if (
   reactFreeRule === undefined ||
   reactFreeRule.raw !== true ||
-  reactFreeRule.files?.join() !== "packages/react/src/GateWriter.ts"
+  reactFreeRule.files?.join() !==
+    "packages/core/src/GateRegistry.ts,packages/react/src/GateWriter.ts,packages/effect-ui/src/GateRegistration.ts"
 ) {
   failures += 1;
   console.error(
-    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateWriter.ts.",
+    "[react-free-write-side-self-test] the rule is not raw, or does not list exactly GateRegistry.ts, GateWriter.ts and GateRegistration.ts.",
   );
 }
 
@@ -4218,8 +4472,7 @@ if (
 // opens a string that is not there and can blank an import after it: the syntax-tree reading
 // below does not have that gap, and this one is kept as a second, independent reading.
 /** Each `import`, `from` or `require` of `source` outside an allowed single-line `import type`, as `{ line, word }`. */
-const signatureLeafReaches = (source) => {
-  const allowed = /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm;
+const leafReaches = (source, allowed) => {
   const withoutAllowed = blankCode(source, { keepStrings: true }).replace(allowed, (statement) =>
     " ".repeat(statement.length),
   );
@@ -4229,6 +4482,8 @@ const signatureLeafReaches = (source) => {
     word: found[0],
   }));
 };
+const signatureLeafReaches = (source) =>
+  leafReaches(source, /^import type \{[^}\n]*\} from "\.\/(?:Policy|Signature)\.ts";[ \t]*$/gm);
 // Each source is a whole file, so a break inside a statement is a form the per-line refused
 // list above cannot hold. Every refused line above is read here too, as a one-line file.
 const signatureLeafRefusedFiles = [
@@ -4329,13 +4584,17 @@ const signatureLeafScanPlants = [
   { what: "`/// <reference lib>`, which names no module", text: '/// <reference lib="es2020" />\nexport const none = 1;\n', refused: false },
   { what: "a file with no import", text: "export const none = 1;\n", refused: false },
 ];
-{
-  const scratch = mkdtempSync(join(tmpdir(), "signature-leaf-"));
+/**
+ * Reads `rule`'s one file, and each plant, through the syntax-tree scan, and fails for a reach `mayHold`
+ * refuses in the file or for a plant the reading judges differently from `plant.refused`.
+ */
+const scanLeafSyntax = ({ rule, mayHold, plants, allowedText }) => {
+  const scratch = mkdtempSync(join(tmpdir(), `${rule.id}-`));
   try {
-    const realRels = signatureLeafRule?.files ?? [];
+    const realRels = rule.files ?? [];
     const texts = [
       ...realRels.map((rel) => (existsSync(join(ROOT, rel)) ? readFileSync(join(ROOT, rel), "utf8") : undefined)),
-      ...signatureLeafScanPlants.map((plant) => plant.text),
+      ...plants.map((plant) => plant.text),
     ];
     const names = texts.map((_, i) => `f${i}.ts`);
     texts.forEach((text, i) => {
@@ -4356,20 +4615,20 @@ const signatureLeafScanPlants = [
     realRels.forEach((rel, i) => {
       // `[rule-file-missing]` reports a listed file that is gone
       if (texts[i] === undefined) return;
-      for (const reach of reachesOf(i).filter((one) => !signatureLeafMayHold(one))) {
+      for (const reach of reachesOf(i).filter((one) => !mayHold(one))) {
         failures += 1;
         console.error(
-          `${rel}:${reach.line}  [signature-row-leaf] a ${describeSignatureLeafReach(reach)} outside a named ` +
-            `\`import type\` of Policy.ts or Signature.ts. ${signatureLeafRule.message}`,
+          `${rel}:${reach.line}  [${rule.id}] a ${describeSignatureLeafReach(reach)} outside ${allowedText}. ` +
+            rule.message,
         );
       }
     });
-    signatureLeafScanPlants.forEach((plant, j) => {
-      const refused = reachesOf(realRels.length + j).some((one) => !signatureLeafMayHold(one));
+    plants.forEach((plant, j) => {
+      const refused = reachesOf(realRels.length + j).some((one) => !mayHold(one));
       if (refused !== plant.refused) {
         failures += 1;
         console.error(
-          `${JSON.stringify(plant.text)}  [signature-row-leaf-self-test] the syntax-tree reading ` +
+          `${JSON.stringify(plant.text)}  [${rule.id}-self-test] the syntax-tree reading ` +
             `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
         );
       }
@@ -4377,12 +4636,171 @@ const signatureLeafScanPlants = [
   } catch (error) {
     failures += 1;
     console.error(
-      `scripts/lib/signature-leaf-scan.mjs  [signature-row-leaf-scan] could not read the leaf with ` +
+      `scripts/lib/signature-leaf-scan.mjs  [${rule.id}-scan] could not read the leaf with ` +
         `typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
         `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+};
+scanLeafSyntax({
+  rule: signatureLeafRule,
+  mayHold: signatureLeafMayHold,
+  plants: signatureLeafScanPlants,
+  allowedText: "a named `import type` of Policy.ts or Signature.ts",
+});
+
+// The `gate-registry-leaf` rule is an allow-list too, read three ways like `signature-row-leaf`: per
+// line over the raw text, as a whole file through the text reader, and through the syntax tree.
+// Each form that is not an allowed single-line import must be refused, and each allowed one pass.
+const gateLeafRule = RULES.find((rule) => rule.id === "gate-registry-leaf");
+const gateLeafRefused = [
+  'import { walk } from "./Walk.ts";',
+  'import type { Port } from "./PortAccess.ts";',
+  'import { isLeaf } from "./Policy.ts";',
+  'import { type Policy } from "./Policy.ts";',
+  'import { Effect } from "effect";',
+  'import { Effect } from "effect/Effect";',
+  'export { policyHashOf } from "./PolicyCatalog.ts";',
+  'const loaded = import("./Walk.ts");',
+  "const loaded = import(`./Walk.ts`);",
+  '} from "./PolicyCatalog.ts";',
+];
+const gateLeafAllowed = [
+  'import * as Option from "effect/Option";',
+  'import type { GateState } from "./GateState.ts";',
+  'import { policyHashOf } from "./PolicyCatalog.ts";',
+  'import type { PolicyRefWire } from "./PolicyCatalog.ts";',
+  'import { canonicalKey } from "./PortKey.ts";',
+  'import type { Policy } from "./Policy.ts";',
+  'import type { Resource } from "./Resource.ts";',
+];
+for (const line of gateLeafRefused) {
+  if (gateLeafRule === undefined || !gateLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [gate-registry-leaf-self-test] the rule did not refuse this line.`);
+  }
+}
+for (const line of gateLeafAllowed) {
+  if (gateLeafRule === undefined || gateLeafRule.re.test(line)) {
+    failures += 1;
+    console.error(`${line}  [gate-registry-leaf-self-test] the rule refused this line.`);
+  }
+}
+if (
+  gateLeafRule === undefined ||
+  gateLeafRule.raw !== true ||
+  gateLeafRule.files?.join() !== "packages/core/src/GateRegistry.ts"
+) {
+  failures += 1;
+  console.error("[gate-registry-leaf-self-test] the rule is not raw, or does not list exactly GateRegistry.ts.");
+}
+const gateLeafReaches = (source) =>
+  leafReaches(
+    source,
+    /^(?:import \* as \w+ from "effect\/\w+";|import (?:type )?\{[^}\n]*\} from "\.\/(?:GateState|PolicyCatalog|PortKey)\.ts";|import type \{[^}\n]*\} from "\.\/(?:Policy|Resource)\.ts";)[ \t]*$/gm,
+  );
+const gateLeafRefusedFiles = [
+  'import { walk } from\n  "./Walk.ts";\n',
+  'const loaded = await import(\n  "./Walk.ts",\n);\n',
+  'import type {\n  Policy,\n} from "./Policy.ts";\n',
+  'import { policyHashOf,\n  canonicalKey } from "./PolicyCatalog.ts";\n',
+  'export * from\n  "./Walk.ts";\n',
+  ...gateLeafRefused.map((line) => `${line}\n`),
+];
+const gateLeafAllowedFiles = [
+  '// import { walk } from "./Walk.ts";\n/* from\n  "./Walk.ts" */\nimport type { Policy } from "./Policy.ts";\nexport const word = "import from";\n',
+  ...gateLeafAllowed.map((line) => `${line}\n`),
+];
+for (const source of gateLeafRefusedFiles) {
+  if (gateLeafReaches(source).length === 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [gate-registry-leaf-self-test] the whole-file reading did not refuse this file.`,
+    );
+  }
+}
+for (const source of gateLeafAllowedFiles) {
+  if (gateLeafReaches(source).length > 0) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(source)}  [gate-registry-leaf-self-test] the whole-file reading refused this file.`,
+    );
+  }
+}
+for (const rel of gateLeafRule?.files ?? []) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) continue; // `[rule-file-missing]` reports a listed file that is gone
+  for (const reach of gateLeafReaches(readFileSync(path, "utf8").replace(/\r\n/g, "\n"))) {
+    failures += 1;
+    console.error(
+      `${rel}:${reach.line}  [gate-registry-leaf] \`${reach.word}\` outside an allowed single-line import. ` +
+        gateLeafRule.message,
+    );
+  }
+}
+/** Whether the leaf may hold this reach: an `effect/*` namespace, a named import of its three modules, or a named type import of two. */
+const gateLeafMayHold = (reach) =>
+  reach.form === "import" &&
+  reach.attributes === false &&
+  ((reach.bindings === "other" && reach.typeOnly === false && /^effect\/\w+$/.test(reach.specifier ?? "")) ||
+    (reach.bindings === "named" &&
+      (["./GateState.ts", "./PolicyCatalog.ts", "./PortKey.ts"].includes(reach.specifier) ||
+        (reach.typeOnly === true && ["./Policy.ts", "./Resource.ts"].includes(reach.specifier)))));
+scanLeafSyntax({
+  rule: gateLeafRule,
+  mayHold: gateLeafMayHold,
+  plants: [
+    { what: "value import of an evaluation module", text: 'import { walk } from "./Walk.ts";\n', refused: true },
+    { what: "type import of a port module", text: 'import type { Port } from "./PortAccess.ts";\n', refused: true },
+    { what: "value import of Policy.ts", text: 'import { isLeaf } from "./Policy.ts";\n', refused: true },
+    { what: "inline `type` in an import of Policy.ts", text: 'import { type Policy } from "./Policy.ts";\n', refused: true },
+    { what: "namespace import of an allowed module", text: 'import * as Catalog from "./PolicyCatalog.ts";\n', refused: true },
+    { what: "named import of the `effect` barrel", text: 'import { Effect } from "effect";\n', refused: true },
+    { what: "import with attributes", text: 'import type { Policy } from "./Policy.ts" with { type: "json" };\n', refused: true },
+    { what: "`from` and its specifier on two lines", text: 'import { walk } from\n  "./Walk.ts";\n', refused: true },
+    { what: "`await import(` with the specifier on the next line", text: 'const loaded = await import(\n  "./Walk.ts",\n);\n', refused: true },
+    { what: "dynamic import of a name", text: "const loaded = import(specifier);\n", refused: true },
+    { what: "`export … from`", text: 'export { policyHashOf } from "./PolicyCatalog.ts";\n', refused: true },
+    { what: "`require`", text: 'const loaded = require("./Walk.ts");\n', refused: true },
+    { what: "`import(…)` type", text: 'type Port = import("./PortAccess.ts").Port;\n', refused: true },
+    { what: "`/// <reference path>`", text: '/// <reference path="./Walk.ts" />\nexport const none = 1;\n', refused: true },
+    {
+      what: "every allowed form, and a comment and a string that name others",
+      text: '// import { walk } from "./Walk.ts";\nimport * as Option from "effect/Option";\nimport type { GateState } from "./GateState.ts";\nimport { policyHashOf } from "./PolicyCatalog.ts";\nimport type {\n  Policy,\n} from "./Policy.ts";\nimport type { Resource } from "./Resource.ts";\nimport { canonicalKey } from "./PortKey.ts";\nexport const word = "import from ./Walk.ts";\n',
+      refused: false,
+    },
+    { what: "a file with no import", text: "export const none = 1;\n", refused: false },
+  ],
+  allowedText: "an `effect/*` namespace import, a named import of GateState.ts, PolicyCatalog.ts or PortKey.ts, or a named `import type` of Policy.ts or Resource.ts",
+});
+
+// No other core module may import `GateRegistry.ts`: the contract is the barrel's to export and a
+// binding's to build on, and a core module reaching it would put the registry under the evaluator.
+/** Whether `source` names `./GateRegistry.ts` as a module, in any quote form, however its lines are broken. */
+const importsGateRegistry = (source) => /["'`]\.\/GateRegistry\.ts["'`]/.test(blankCode(source, { keepStrings: true }));
+for (const [text, imports] of [
+  ['import { makeGateRegistry } from "./GateRegistry.ts";\n', true],
+  ['export * from\n  "./GateRegistry.ts";\n', true],
+  ["const loaded = import(`./GateRegistry.ts`);\n", true],
+  ['// import { makeGateRegistry } from "./GateRegistry.ts";\nexport const none = 1;\n', false],
+  ['import { policyHashOf } from "./PolicyCatalog.ts";\n', false],
+]) {
+  if (importsGateRegistry(text) !== imports) {
+    failures += 1;
+    console.error(
+      `${JSON.stringify(text)}  [gate-registry-importers-self-test] the reading ${imports ? "did not refuse" : "refused"} this file.`,
+    );
+  }
+}
+for (const name of readdirSync(join(ROOT, "packages", "core", "src"))) {
+  if (!name.endsWith(".ts") || name === "index.ts" || name === "GateRegistry.ts") continue;
+  if (importsGateRegistry(readFileSync(join(ROOT, "packages", "core", "src", name), "utf8"))) {
+    failures += 1;
+    console.error(
+      `packages/core/src/${name}  [gate-registry-importers] imports ./GateRegistry.ts. Only the barrel (index.ts) may: the registry is a leaf the bindings build on, and an importer inside core puts it under the evaluator.`,
+    );
   }
 }
 
@@ -4397,6 +4815,7 @@ const signatureLeafScanPlants = [
 const EFFECT_UI_PACKAGE_ROOTS = ["packages/effect-ui/src/", "packages/effect-ui/test/"];
 const EFFECT_UI_SIBLING_ROOTS = [
   "packages/core/src/",
+  "packages/devtools/src/",
   "packages/http/src/",
   "packages/react/src/",
   "packages/testing/src/",
@@ -4452,6 +4871,7 @@ const effectUiImportPlants = [
   { what: "`effect/ui` import in core src", rel: "packages/core/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in http src", rel: "packages/http/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in react src", rel: "packages/react/src/P.tsx", text: 'import type { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui` import in devtools src", rel: "packages/devtools/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui` import in testing src", rel: "packages/testing/src/P.ts", text: 'import type { Query } from "effect/ui";\n', refused: true },
   { what: "`effect/ui`, `effect/ui/testing`, `effect/Effect` and `effect/http/HttpClient` in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query, Command, Component, UiAtom } from "effect/ui";\nimport { TestQuery } from "effect/ui/testing";\nimport * as Effect from "effect/Effect";\nimport * as HttpClient from "effect/http/HttpClient";\n', refused: false },
   { what: "`effect/ui` import in effect-ui src", rel: EFFECT_UI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: false },
@@ -4517,6 +4937,1803 @@ const effectUiImportPlants = [
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-242 / INV-QD-478 — the import set of each directory of `@qadi/devtools-ui`. The island's
+// headless state reaches neither React nor `effect/ui*`, so the two wrappers stay thin and the
+// renderer stays swappable. Read from the syntax tree through the scan `effect-ui-imports` uses.
+// ---------------------------------------------------------------------------
+const DEVTOOLS_UI_SRC = "packages/devtools-ui/src/";
+const DEVTOOLS_UI_TEST = "packages/devtools-ui/test/";
+/**
+ * Whether a specifier is `react`, `react-dom`, `@qadi/react` or a path under one, compared whole: `react-is` is
+ * none of them. `@qadi/react` counts as React because it is React's binding (ADR-QD-245): only the React wrapper
+ * and the tests that drive it may reach it.
+ */
+const underReact = (specifier) =>
+  specifier === "react" ||
+  specifier.startsWith("react/") ||
+  specifier === "react-dom" ||
+  specifier.startsWith("react-dom/") ||
+  specifier === "@qadi/react" ||
+  specifier.startsWith("@qadi/react/");
+/**
+ * One row per directory of the island: the path prefix it governs, what it may reach, and whether a
+ * specifier is refused there. The rows are sorted longest prefix first below, so first-match-wins is the
+ * most specific row by construction and a row for `src/` never shadows `src/state/`.
+ */
+const DEVTOOLS_UI_ROWS = [
+  {
+    prefix: `${DEVTOOLS_UI_SRC}state/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}lens/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  // The sandbox banner's host row: framework-free like `lens/`, a second island host the renderer draws its content into (ADR-QD-248).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}banner/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  // The sandbox controller's row: headless like `state/`, so what it holds is the same under either binding (ADR-QD-248).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}sandbox/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  // The joins' row, headless like `state/`: the cause join is the same under either binding, and a React host holds none (ADR-QD-249).
+  {
+    prefix: `${DEVTOOLS_UI_SRC}joins/`,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}react/`,
+    description: "react and @qadi/react only among react*, no effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && specifier !== "react" && specifier !== "@qadi/react") || underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_SRC}effect-ui/`,
+    qadiEffectUi: true,
+    description: "effect/ui and effect/ui/html only among effect/ui*, @qadi/effect-ui, no react*",
+    refuses: (specifier) =>
+      underReact(specifier) || (underEffectUi(specifier) && specifier !== "effect/ui" && specifier !== "effect/ui/html"),
+  },
+  // The renderer's row, from the spike's verdict (react): `react` and `react-dom/client` only, no
+  // `effect/ui*`. More specific than the general `src/` row, so it wins for `src/dock/` and its tests.
+  {
+    prefix: `${DEVTOOLS_UI_SRC}dock/`,
+    description: "react and react-dom/client only among react*, no effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && specifier !== "react" && specifier !== "react-dom/client") || underEffectUi(specifier),
+  },
+  // Every other file of src, `src/dock/` excepted: it has the row above.
+  {
+    prefix: DEVTOOLS_UI_SRC,
+    description: "no react*, no effect/ui*",
+    refuses: (specifier) => underReact(specifier) || underEffectUi(specifier),
+  },
+].sort((a, b) => b.prefix.length - a.prefix.length);
+/** The `effect/ui` modules a test of the Effect UI wrapper may name: the vocabulary and its testing modules. */
+const EFFECT_UI_TEST_MODULES = new Set(["effect/ui", "effect/ui/testing", "effect/ui/html", "effect/ui/html/testing"]);
+/** The React modules the one test that renders every host kind may name. */
+const HOST_KINDS_REACT_MODULES = new Set(["react", "react-dom/client", "@testing-library/react", "@qadi/react"]);
+/** The React modules a test of the React wrapper may name: React, its client renderer, its testing library and the binding. */
+const REACT_WRAPPER_TEST_MODULES = HOST_KINDS_REACT_MODULES;
+/**
+ * The test directories that have a row of their own, longest prefix first like the source rows. Every
+ * other test directory is held to the row of the source directory it sits beside and gains nothing:
+ * a test of `state/` or `lens/` reaches neither React nor `effect/ui*`, and a test of `dock/` reaches
+ * `react` and `react-dom/client` only. A wrapper's test drives its framework, so `test/react/` reaches
+ * `react`, `react-dom/client` and `@testing-library/react` and `test/effect-ui/` reaches the
+ * `effect/ui` testing modules; `test/host-kinds/` is the one test that renders every host kind, so it
+ * reaches both, and no other directory gains that union (BEH-QD-955, BEH-QD-956, INV-QD-478,
+ * AGENTS.md section 13b).
+ */
+const DEVTOOLS_UI_TEST_ROWS = [
+  {
+    prefix: `${DEVTOOLS_UI_TEST}react/`,
+    testingLibrary: true,
+    description: "react, react-dom/client, @testing-library/react and @qadi/react among react*, no effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && !REACT_WRAPPER_TEST_MODULES.has(specifier)) ||
+      (specifier.startsWith("@testing-library/") && !REACT_WRAPPER_TEST_MODULES.has(specifier)) ||
+      underEffectUi(specifier),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_TEST}effect-ui/`,
+    qadiEffectUi: true,
+    description: "effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing, no react*",
+    refuses: (specifier) =>
+      underReact(specifier) ||
+      specifier === "@testing-library/react" ||
+      (underEffectUi(specifier) && !EFFECT_UI_TEST_MODULES.has(specifier)),
+  },
+  {
+    prefix: `${DEVTOOLS_UI_TEST}host-kinds/`,
+    testingLibrary: true,
+    description:
+      "react, react-dom/client, @testing-library/react and @qadi/react among react*, effect/ui, effect/ui/testing, effect/ui/html and effect/ui/html/testing among effect/ui*",
+    refuses: (specifier) =>
+      (underReact(specifier) && !HOST_KINDS_REACT_MODULES.has(specifier)) ||
+      (underEffectUi(specifier) && !EFFECT_UI_TEST_MODULES.has(specifier)),
+  },
+].sort((a, b) => b.prefix.length - a.prefix.length);
+/** The row that governs the file at `rel`: a test is held to the row of the source directory it sits beside. */
+const devtoolsUiRowOf = (rel) => {
+  const own = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_TEST_ROWS.find((row) => rel.startsWith(row.prefix)) : undefined;
+  if (own !== undefined) return { ...own, own: true };
+  const asSource = rel.startsWith(DEVTOOLS_UI_TEST) ? DEVTOOLS_UI_SRC + rel.slice(DEVTOOLS_UI_TEST.length) : rel;
+  return DEVTOOLS_UI_ROWS.find((row) => asSource.startsWith(row.prefix));
+};
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const devtoolsUiImportRefusal = (rel, reach) => {
+  const row = devtoolsUiRowOf(rel);
+  if (row === undefined) return undefined;
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
+  // The React testing library belongs to the two test directories that render React and to nothing else.
+  if (reach.specifier.startsWith("@testing-library/") && row.testingLibrary !== true) {
+    return `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}, and no @testing-library module`;
+  }
+  // The Effect UI binding's root belongs to the Effect UI wrapper and the tests that drive it (ADR-QD-248): an optional
+  // peer, so no other directory may name it, and no path under it is reachable at all.
+  if (underQadiEffectUi(reach.specifier) && (row.qadiEffectUi !== true || reach.specifier !== "@qadi/effect-ui")) {
+    return `${describeSignatureLeafReach(reach)}: only src/effect-ui and test/effect-ui reach the \`@qadi/effect-ui\` root, the optional peer`;
+  }
+  return row.refuses(reach.specifier)
+    ? `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`
+    : undefined;
+};
+/** Whether a specifier is the Effect UI binding or a path under it, compared whole. */
+const underQadiEffectUi = (specifier) => specifier === "@qadi/effect-ui" || specifier.startsWith("@qadi/effect-ui/");
+const DEVTOOLS_UI_PLANT_STATE = `${DEVTOOLS_UI_SRC}state/P.ts`;
+const devtoolsUiImportPlants = [
+  { what: "`useState` import from `react` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import { useState } from "react";\n', refused: true },
+  { what: "namespace import of `effect/Effect` in src/state", rel: DEVTOOLS_UI_PLANT_STATE, text: 'import * as Effect from "effect/Effect";\n', refused: false },
+  { what: "`useState` import from `react` in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`effect/ui` import in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { Mount } from "effect/ui";\n', refused: true },
+  { what: "`@qadi/devtools` import in src/joins", rel: `${DEVTOOLS_UI_SRC}joins/P.ts`, text: 'import { causedBy } from "@qadi/devtools";\n', refused: false },
+  { what: "`import type` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import type { ReactNode } from \"react\";\n", refused: true },
+  { what: "`react-dom/server` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`effect/ui` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`export … from` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "export { useState } from \"react\";\n", refused: true },
+  { what: "`from` and `react` on two lines in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { useState } from\n  \"react\";\n", refused: true },
+  { what: "`require` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "const r = require(\"react\");\n", refused: true },
+  { what: "`import(…)` type of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "type R = import(\"react\").ReactNode;\n", refused: true },
+  { what: "`/// <reference types>` of `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "/// <reference types=\"react\" />\nexport const none = 1;\n", refused: true },
+  { what: "`effect/uikit`, a different module not under `effect/ui`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { x } from \"effect/uikit\";\n", refused: false },
+  { what: "a file with no import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "export const none = 1;\n", refused: false },
+  { what: "a comment and a string that name `react` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "// import { useState } from \"react\";\nexport const word = \"react\";\n", refused: false },
+  { what: "`@qadi/react` import in src/state, which counts as React", rel: "packages/devtools-ui/src/state/P.ts", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/react, the React wrapper's row", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: false },
+  { what: "`@qadi/react` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { QadiProvider } from \"@qadi/react\";\n", refused: false },
+  { what: "`react-is`, a different package not under `react`, in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { isElement } from \"react-is\";\n", refused: false },
+  { what: "`react` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` import in src/lens", rel: "packages/devtools-ui/src/lens/P.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`react` import in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`react-dom/client` import in src/banner, where the renderer's row does not reach", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { createRoot } from \"react-dom/client\";\n", refused: true },
+  { what: "`effect/ui` import in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` and `@qadi/devtools` imports in src/banner", rel: "packages/devtools-ui/src/banner/P.ts", text: "import * as Effect from \"effect/Effect\";\nimport type { ReadableStore } from \"@qadi/devtools\";\n", refused: false },
+  { what: "`react` import in a test of src/banner", rel: "packages/devtools-ui/test/banner/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/banner", rel: "packages/devtools-ui/test/banner/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`@qadi/react` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { useProvidedDevtoolsFeed } from \"@qadi/react\";\n", refused: true },
+  { what: "`effect/ui` import in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/Effect` and `@qadi/devtools` imports in src/sandbox", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import * as Effect from \"effect/Effect\";\nimport type { Hold } from \"@qadi/devtools\";\n", refused: false },
+  { what: "`react` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`effect/Effect` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "`@qadi/effect-ui` import in src/dock, the renderer", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/sandbox, the headless controller", rel: "packages/devtools-ui/src/sandbox/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a file of src outside every directory row", rel: "packages/devtools-ui/src/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` root import in src/effect-ui, the Effect UI wrapper's row", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { sandboxSeamOf } from \"@qadi/effect-ui\";\n", refused: false },
+  { what: "`@qadi/effect-ui` deep path import in src/effect-ui, where only the root is reachable", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { sandboxSeamLayer } from \"@qadi/effect-ui/SandboxSeamLive\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: false },
+  { what: "`@qadi/effect-ui` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`@qadi/effect-ui` import in a test of src/sandbox", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: "import { Can } from \"@qadi/effect-ui\";\n", refused: true },
+  { what: "`react` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
+  { what: "`react-dom/server` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`react-dom` import in src/react, where only `react` is allowed", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { createRoot } from \"react-dom\";\n", refused: true },
+  { what: "`effect/ui` import in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/ui` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: false },
+  { what: "`effect/ui/kit` import in src/effect-ui, where only `effect/ui` and `effect/ui/html` are allowed", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Button } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`effect/ui/html` namespace import in src/effect-ui, the time-travel layer's reach (ADR-QD-246)", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import * as UiHtml from \"effect/ui/html\";\n", refused: false },
+  { what: "`effect/ui/html/testing` import in src/effect-ui, which stays refused", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { Ssr } from \"effect/ui/html/testing\";\n", refused: true },
+  { what: "`effect/ui/html` import in src/state, where no `effect/ui*` is allowed", rel: "packages/devtools-ui/src/state/P.ts", text: "import * as UiHtml from \"effect/ui/html\";\n", refused: true },
+  { what: "`react` import in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`react` import in src, outside every named directory", rel: "packages/devtools-ui/src/P.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`effect/ui` import in src, where the same import in src/effect-ui stands", rel: "packages/devtools-ui/src/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`react` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { useRef } from \"react\";\n", refused: false },
+  { what: "`react-dom/client` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`react-dom/server` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`react-dom` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { flushSync } from \"react-dom\";\n", refused: true },
+  { what: "`effect/ui` import in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/ui/html` import in src/dock, where no `effect/ui*` is allowed", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Html } from \"effect/ui/html\";\n", refused: true },
+  { what: "`effect/ui/kit` import in src/dock, where no `effect/ui*` is allowed", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { Tabs } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`effect/ui/internal` import in src/dock, where no `effect/ui*` is allowed", rel: "packages/devtools-ui/src/dock/P.ts", text: "import { host } from \"effect/ui/internal/host\";\n", refused: true },
+  { what: "`react/jsx-runtime` import in src/dock, where only `react` and `react-dom/client` are allowed", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import { jsx } from \"react/jsx-runtime\";\n", refused: true },
+  { what: "`import type` of `react-dom/client` in src/dock, the renderer's row", rel: "packages/devtools-ui/src/dock/P.tsx", text: "import type { Root } from \"react-dom/client\";\n", refused: false },
+  { what: "`effect/Effect` import in src/dock, which is not under `effect/ui`", rel: "packages/devtools-ui/src/dock/P.ts", text: "import * as Effect from \"effect/Effect\";\n", refused: false },
+  { what: "a non-literal `import(name)` in src/dock", rel: "packages/devtools-ui/src/dock/P.tsx", text: "const m = import(name);\n", refused: true },
+  { what: "`react` import in src/support, which falls under the general src row", rel: "packages/devtools-ui/src/support/P.ts", text: "import { act } from \"react\";\n", refused: true },
+  { what: "`react` import in a test of src/dock", rel: "packages/devtools-ui/test/dock/P.test.ts", text: "import { act } from \"react\";\n", refused: false },
+  { what: "a non-literal `import(name)` in src", rel: "packages/devtools-ui/src/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/react", rel: "packages/devtools-ui/src/react/P.tsx", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/effect-ui", rel: "packages/devtools-ui/src/effect-ui/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in src/state", rel: "packages/devtools-ui/src/state/P.ts", text: "const m = import(name);\n", refused: true },
+  { what: "a non-literal `import(name)` in a test", rel: "packages/devtools-ui/test/P.test.ts", text: "const m = import(name);\n", refused: true },
+  { what: "`effect/ui/testing` import in a test outside `test/effect-ui/` and `test/host-kinds/`", rel: "packages/devtools-ui/test/P.test.ts", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: true },
+  { what: "`effect/ui/html/testing` import in a test outside `test/effect-ui/` and `test/host-kinds/`", rel: "packages/devtools-ui/test/P.test.ts", text: "import { Ssr } from \"effect/ui/html/testing\";\n", refused: true },
+  { what: "`effect/ui/testing` import in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: true },
+  { what: "`effect/ui/testing` import in a test of src/lens", rel: "packages/devtools-ui/test/lens/P.test.ts", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/lens", rel: "packages/devtools-ui/test/lens/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/dock", rel: "packages/devtools-ui/test/dock/P.test.tsx", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`@testing-library/dom` import in a test of src/react, where only the React testing library is named", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { screen } from \"@testing-library/dom\";\n", refused: true },
+  { what: "`react-dom/server` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`react/jsx-runtime` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { jsx } from \"react/jsx-runtime\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { render } from \"@testing-library/react\";\n", refused: false },
+  { what: "`effect/ui/html` import in a test outside the two directories that name it", rel: "packages/devtools-ui/test/P.test.ts", text: "import { Html } from \"effect/ui/html\";\n", refused: true },
+  { what: "`react` import in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { useState } from \"react\";\n", refused: true },
+  { what: "`react` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { useState } from \"react\";\n", refused: false },
+  { what: "`react-dom/client` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`effect/ui` import in a test of src/react", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { Query } from \"effect/ui\";\n", refused: true },
+  { what: "`effect/ui/testing` import in a test of src/react, which the row does not name", rel: "packages/devtools-ui/test/react/P.test.tsx", text: "import { TestQuery } from \"effect/ui/testing\";\n", refused: true },
+  { what: "`effect/ui` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Mount } from \"effect/ui\";\n", refused: false },
+  { what: "`effect/ui/testing` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Scene } from \"effect/ui/testing\";\n", refused: false },
+  { what: "`effect/ui/html` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { BrowserHost } from \"effect/ui/html\";\n", refused: false },
+  { what: "`effect/ui/html/testing` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { HtmlPlay } from \"effect/ui/html/testing\";\n", refused: false },
+  { what: "`effect/ui/kit` import in a test of src/effect-ui, which the row does not name", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { Tabs } from \"effect/ui/kit\";\n", refused: true },
+  { what: "`react` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { useRef } from \"react\";\n", refused: true },
+  { what: "`@testing-library/react` import in a test of src/effect-ui", rel: "packages/devtools-ui/test/effect-ui/P.test.ts", text: "import { render } from \"@testing-library/react\";\n", refused: true },
+  { what: "`react`, `react-dom/client` and `@testing-library/react` imports in the host-kinds test", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { StrictMode } from \"react\";\nimport { createRoot } from \"react-dom/client\";\nimport { render } from \"@testing-library/react\";\n", refused: false },
+  { what: "`effect/ui`, `effect/ui/testing`, `effect/ui/html` and `effect/ui/html/testing` imports in the host-kinds test", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { Mount } from \"effect/ui\";\nimport { Scene } from \"effect/ui/testing\";\nimport { BrowserHost } from \"effect/ui/html\";\nimport { HtmlPlay } from \"effect/ui/html/testing\";\n", refused: false },
+  { what: "`react-dom/server` import in the host-kinds test, which the union does not name", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { renderToString } from \"react-dom/server\";\n", refused: true },
+  { what: "`effect/ui/kit` import in the host-kinds test, which the union does not name", rel: "packages/devtools-ui/test/host-kinds/P.test.tsx", text: "import { Tabs } from \"effect/ui/kit\";\n", refused: true },
+  { what: "the host-kinds union, `effect/ui` and `react-dom/client`, in a test of src/state", rel: "packages/devtools-ui/test/state/P.test.ts", text: "import { Mount } from \"effect/ui\";\nimport { createRoot } from \"react-dom/client\";\n", refused: true },
+  { what: "`react-dom/client` import in a test of src/dock, where the source row allows it", rel: "packages/devtools-ui/test/dock/P.test.tsx", text: "import { createRoot } from \"react-dom/client\";\n", refused: false },
+  { what: "`effect/ui` import in a test of src/dock", rel: "packages/devtools-ui/test/dock/P.test.tsx", text: "import { Mount } from \"effect/ui\";\n", refused: true },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-imports-"));
+  try {
+    const real = [DEVTOOLS_UI_SRC, DEVTOOLS_UI_TEST]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith(DEVTOOLS_UI_SRC))) {
+      throw new Error(`the walk of ${DEVTOOLS_UI_SRC} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...devtoolsUiImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = devtoolsUiImportRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [devtools-ui-imports] ${reason} (BEH-QD-935, AGENTS.md section 13b).`);
+      }
+    });
+    devtoolsUiImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [devtools-ui-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [devtools-ui-imports-scan] could not read the island's reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-250 / INV-QD-506 — the import set of each directory of `@qadi/cli`. `src` is runtime-neutral:
+// it reaches `effect/*` namespaces (no `effect/ui*`), the three Qadi roots it serves and its own files, so
+// no Node built-in and no platform runtime can enter a module a test drives without a process. The bin is
+// the one runtime file. Read from the syntax tree through the scan `effect-ui-imports` uses, so a line break,
+// an alias or a string is not a way round it.
+// ---------------------------------------------------------------------------
+/**
+ * The `node:*` reaches of the CLI's bin, by file and exact count (ADR-QD-250, AGENTS.md section 13c).
+ *
+ * The bin is the one runtime file of `@qadi/cli`, and its `node:*` reaches are counted so a second
+ * runtime reach is a reviewed edit and not a drive-by import. Its one row is `packages/cli/bin/qadi.ts: 1`,
+ * `createServer` from `node:http`, the dock's loopback listener, because every `NodeHttpServer` layer takes a
+ * server factory. A file with no row may reach no `node:*` module
+ * (`[cli-imports]`), a row's count is checked in both directions (`[cli-bin-budget]`), the
+ * declaration each row's reach binds is checked to exist (`[cli-bin-budget-names]`), and AGENTS.md
+ * section 13c's table is checked against it (`[cli-bin-budget-table]`). `src/` and `test/` are not
+ * counted: `src` reaches no `node:*` module at all, and a test reaches them freely.
+ *
+ * @type {Readonly<Record<string, number>>}
+ */
+const CLI_BIN_BUDGET = { "packages/cli/bin/qadi.ts": 1 };
+
+/**
+ * The name each `CLI_BIN_BUDGET` file's reach binds, checked to appear in the file's code (the rename
+ * guard `GUARDED_STORE_CALL_BUDGET_NAMES` gives its table). A budget row with no entry here fails too.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const CLI_BIN_BUDGET_NAMES = { "packages/cli/bin/qadi.ts": ["createServer"] };
+
+const CLI_SRC = "packages/cli/src/";
+const CLI_BIN = "packages/cli/bin/";
+const CLI_TEST = "packages/cli/test/";
+const CLI_ISLAND = "packages/cli/island/";
+const CLI_ISLAND_CONFIG = `${CLI_ISLAND}vite.config.ts`;
+/** The one file of `src/` the page reaches: the session header's name and the configuration body, which both sides read. */
+const CLI_ISLAND_CONTRACT = `${CLI_SRC}IslandContract.ts`;
+const CLI_MANIFEST = "packages/cli/package.json";
+/** The Qadi packages the CLI's `src` and tests reach, each by its root and no path under it. */
+const CLI_QADI_ROOTS = new Set(["@qadi/core", "@qadi/http", "@qadi/devtools"]);
+/**
+ * The one Qadi subpath a CLI test reaches: the fixture upstream serves a real `devtoolsServer` (`test/support/FixtureUpstream.ts`),
+ * which only `@qadi/devtools/server` exports. `src/` stays on the roots, so the CLI itself never links the server preset.
+ */
+const CLI_TEST_QADI_SUBPATHS = new Set(["@qadi/devtools/server"]);
+/** Whether a specifier is a namespace of `effect/` that is not `effect/ui` or a path under it. */
+const cliEffectNamespace = (specifier) => specifier.startsWith("effect/") && !underEffectUi(specifier);
+/** Whether a specifier is a `@effect/platform-node` subpath: the root barrel loads every runtime, so it is no subpath. */
+const cliPlatformSubpath = (specifier) => /^@effect\/platform-node\/[A-Za-z][A-Za-z0-9/._-]*$/.test(specifier);
+/** The page's own Qadi reaches: each package by its root, and `@qadi/devtools-ui`'s root with no subpath, the development-only ones included. */
+const CLI_ISLAND_QADI_ROOTS = new Set(["@qadi/core", "@qadi/devtools", "@qadi/devtools-ui"]);
+/** Whether a relative `.ts` specifier written in the file at `rel` lands under one of `within` (or is exactly `manifest`). */
+const cliRelativeWithin = (rel, specifier, within, manifest) => {
+  if (!specifier.startsWith("./") && !specifier.startsWith("../")) return false;
+  const landed = posix.join(posix.dirname(rel), specifier);
+  if (manifest === true && landed === CLI_MANIFEST) return true;
+  return specifier.endsWith(".ts") && within.some((dir) => landed.startsWith(dir));
+};
+/**
+ * One row per directory of the package: the path prefix it governs, what it may reach, and whether a
+ * specifier stands there. A row allows only what it names, so a runtime, a framework or a Node built-in
+ * is refused by default. `bin/` also allows a `node:*` reach in a file `CLI_BIN_BUDGET` counts (the
+ * budget check holds the count).
+ */
+const CLI_ROWS = [
+  {
+    prefix: CLI_SRC,
+    description:
+      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools and relative .ts paths inside src/",
+    allows: (rel, specifier) =>
+      cliEffectNamespace(specifier) || CLI_QADI_ROOTS.has(specifier) || cliRelativeWithin(rel, specifier, [CLI_SRC]),
+  },
+  {
+    prefix: CLI_BIN,
+    description:
+      "@effect/platform-node subpaths, effect/* namespaces outside effect/ui*, relative paths into src/, and a node:* reach only where CLI_BIN_BUDGET counts it",
+    allows: (rel, specifier, budget) =>
+      cliPlatformSubpath(specifier) ||
+      cliEffectNamespace(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_SRC]) ||
+      (specifier.startsWith("node:") && (budget[rel] ?? 0) > 0),
+  },
+  {
+    prefix: CLI_ISLAND,
+    description:
+      "effect/* namespaces outside effect/ui*, @qadi/core, @qadi/devtools and @qadi/devtools-ui by their roots, relative .ts paths inside island/ and src/IslandContract.ts alone of src/, and vite in vite.config.ts alone",
+    allows: (rel, specifier) =>
+      cliEffectNamespace(specifier) ||
+      CLI_ISLAND_QADI_ROOTS.has(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_ISLAND]) ||
+      (specifier.endsWith(".ts") && posix.join(posix.dirname(rel), specifier) === CLI_ISLAND_CONTRACT) ||
+      (rel === CLI_ISLAND_CONFIG && specifier === "vite"),
+  },
+  {
+    prefix: CLI_TEST,
+    description:
+      "@effect/vitest, vitest, fast-check, tstyche (in a .tst.ts file only), node:*, @effect/platform-node subpaths, effect/* namespaces outside effect/ui*, @qadi/core, @qadi/http, @qadi/devtools, @qadi/devtools/server and relative .ts paths inside the package",
+    allows: (rel, specifier) =>
+      specifier === "@effect/vitest" ||
+      specifier === "vitest" ||
+      specifier === "fast-check" ||
+      (specifier === "tstyche" && rel.endsWith(".tst.ts")) ||
+      specifier.startsWith("node:") ||
+      cliPlatformSubpath(specifier) ||
+      cliEffectNamespace(specifier) ||
+      CLI_QADI_ROOTS.has(specifier) ||
+      CLI_TEST_QADI_SUBPATHS.has(specifier) ||
+      cliRelativeWithin(rel, specifier, [CLI_SRC, CLI_BIN, CLI_ISLAND, CLI_TEST], true),
+  },
+];
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const cliImportRefusal = (rel, reach, budget = CLI_BIN_BUDGET) => {
+  const row = CLI_ROWS.find((one) => rel.startsWith(one.prefix));
+  if (row === undefined) return undefined;
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier`;
+  return row.allows(rel, reach.specifier, budget)
+    ? undefined
+    : `${describeSignatureLeafReach(reach)}: this directory reaches ${row.description}`;
+};
+/**
+ * The rows of `budget` whose count disagrees with the `node:*` reaches counted per file, as
+ * `[rel, budgeted, found]`: a count above and a count below both, and a row whose file has none.
+ * A file with reaches and no row is `cli-imports`' to refuse, with its line.
+ */
+const cliBinBudgetMismatches = (budget, counts) =>
+  Object.entries(budget).flatMap(([rel, budgeted]) => {
+    const found = counts.get(rel) ?? 0;
+    return found === budgeted ? [] : [[rel, budgeted, found]];
+  });
+const cliBinBudgetPlants = [
+  { what: "a count that matches", budget: { "b.ts": 1 }, counts: new Map([["b.ts", 1]]), mismatches: 0 },
+  { what: "a count above its row", budget: { "b.ts": 1 }, counts: new Map([["b.ts", 2]]), mismatches: 1 },
+  { what: "a count below its row", budget: { "b.ts": 2 }, counts: new Map([["b.ts", 1]]), mismatches: 1 },
+  { what: "a row whose file has no reach", budget: { "b.ts": 1 }, counts: new Map(), mismatches: 1 },
+  { what: "a reach in a file with no row, which `cli-imports` refuses instead", budget: {}, counts: new Map([["b.ts", 1]]), mismatches: 0 },
+];
+const CLI_PLANT_SRC = `${CLI_SRC}P.ts`;
+const CLI_PLANT_BIN = `${CLI_BIN}P.ts`;
+const CLI_PLANT_TEST = `${CLI_TEST}P.test.ts`;
+const CLI_PLANT_TYPE_TEST = `${CLI_TEST}P.tst.ts`;
+const CLI_PLANT_ISLAND = `${CLI_ISLAND}P.ts`;
+/** A budget that counts the planted bin file, so a plant can show a counted `node:*` reach standing. */
+const CLI_PLANT_BIN_BUDGET = { [CLI_PLANT_BIN]: 1 };
+// A plant is one file the reading must answer refused or not; `budget` replaces `CLI_BIN_BUDGET` for it.
+const cliImportPlants = [
+  { what: "`node:fs` import in src", rel: CLI_PLANT_SRC, text: 'import * as Fs from "node:fs";\n', refused: true },
+  { what: "`import type` of `node:fs` in src", rel: CLI_PLANT_SRC, text: 'import type { Stats } from "node:fs";\n', refused: true },
+  { what: "`export … from` of `node:path` in src", rel: CLI_PLANT_SRC, text: 'export { join } from "node:path";\n', refused: true },
+  { what: "`import(\"node:fs\")` in src", rel: CLI_PLANT_SRC, text: 'const m = import("node:fs");\n', refused: true },
+  { what: "`require(\"node:fs\")` in src", rel: CLI_PLANT_SRC, text: 'const m = require("node:fs");\n', refused: true },
+  { what: "`import(\"node:fs\")` type in src", rel: CLI_PLANT_SRC, text: 'type S = import("node:fs").Stats;\n', refused: true },
+  { what: "`/// <reference types>` of `node` in src", rel: CLI_PLANT_SRC, text: '/// <reference types="node" />\nexport const none = 1;\n', refused: true },
+  { what: "a bare `fs` import in src", rel: CLI_PLANT_SRC, text: 'import * as Fs from "fs";\n', refused: true },
+  { what: "`@effect/platform-node` subpath import in src", rel: CLI_PLANT_SRC, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\n', refused: true },
+  { what: "`effect/ui` import in src", rel: CLI_PLANT_SRC, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`effect/ui/html` import in src", rel: CLI_PLANT_SRC, text: 'import * as Html from "effect/ui/html";\n', refused: true },
+  { what: "`react` import in src", rel: CLI_PLANT_SRC, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@qadi/react` import in src", rel: CLI_PLANT_SRC, text: 'import { QadiProvider } from "@qadi/react";\n', refused: true },
+  { what: "`@qadi/devtools-ui` import in src, a different package from `@qadi/devtools`", rel: CLI_PLANT_SRC, text: 'import { mountDevtools } from "@qadi/devtools-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in src, where only the root stands", rel: CLI_PLANT_SRC, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: true },
+  { what: "`@qadi/audit` import in src", rel: CLI_PLANT_SRC, text: 'import { Retention } from "@qadi/audit";\n', refused: true },
+  { what: "a relative import out of src, into the bin", rel: CLI_PLANT_SRC, text: 'import { run } from "../bin/qadi.ts";\n', refused: true },
+  { what: "a relative `.js` import in src", rel: CLI_PLANT_SRC, text: 'import { run } from "./Flags.js";\n', refused: true },
+  { what: "a non-literal `import(name)` in src", rel: CLI_PLANT_SRC, text: "const m = import(name);\n", refused: true },
+  { what: "`effect/Effect`, `effect/cli/Command`, the three Qadi roots and a relative `.ts` import in src", rel: CLI_PLANT_SRC, text: 'import * as Effect from "effect/Effect";\nimport * as Command from "effect/cli/Command";\nimport { guard } from "@qadi/core";\nimport { guardApi } from "@qadi/http";\nimport { simulate } from "@qadi/devtools";\nimport { qadiCommand } from "./Program.ts";\n', refused: false },
+  { what: "a comment and a string that name `node:fs` and `react` in src", rel: CLI_PLANT_SRC, text: '// import * as Fs from "node:fs";\nexport const word = "react";\n', refused: false },
+  { what: "`@effect/platform-node` root barrel import in bin", rel: CLI_PLANT_BIN, text: 'import * as NodeContext from "@effect/platform-node";\n', refused: true },
+  { what: "`@effect/platform-node` subpath imports in bin", rel: CLI_PLANT_BIN, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\nimport * as NodeServices from "@effect/platform-node/NodeServices";\n', refused: false },
+  { what: "an unbudgeted `node:http` import in bin", rel: CLI_PLANT_BIN, text: 'import { createServer } from "node:http";\n', refused: true },
+  { what: "an unbudgeted `export … from` of `node:http` in bin", rel: CLI_PLANT_BIN, text: 'export { createServer } from "node:http";\n', refused: true },
+  { what: "an unbudgeted `import(\"node:http\")` in bin", rel: CLI_PLANT_BIN, text: 'const m = import("node:http");\n', refused: true },
+  { what: "a budgeted `node:http` import in bin", rel: CLI_PLANT_BIN, text: 'import { createServer } from "node:http";\n', refused: false, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "a budgeted `node:http` import in another bin file", rel: `${CLI_BIN}Q.ts`, text: 'import { createServer } from "node:http";\n', refused: true, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "a bare `http` import in bin, even where a `node:*` reach is budgeted", rel: CLI_PLANT_BIN, text: 'import { createServer } from "http";\n', refused: true, budget: CLI_PLANT_BIN_BUDGET },
+  { what: "`effect/ui` import in bin", rel: CLI_PLANT_BIN, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`react` import in bin", rel: CLI_PLANT_BIN, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@qadi/core` import in bin, which the runtime file has no use for", rel: CLI_PLANT_BIN, text: 'import { guard } from "@qadi/core";\n', refused: true },
+  { what: "a relative import of a bin sibling", rel: CLI_PLANT_BIN, text: 'import { other } from "./Other.ts";\n', refused: true },
+  { what: "`effect/*` and relative imports into src in bin", rel: CLI_PLANT_BIN, text: 'import * as Command from "effect/cli/Command";\nimport { qadiCommand } from "../src/Program.ts";\n', refused: false },
+  { what: "a `../package.json` import in bin, which nothing needs since the manifest is read as a file", rel: CLI_PLANT_BIN, text: 'import manifest from "../package.json" with { type: "json" };\n', refused: true },
+  { what: "a non-literal `import(name)` in bin", rel: CLI_PLANT_BIN, text: "const m = import(name);\n", refused: true },
+  { what: "`react` import in island", rel: CLI_PLANT_ISLAND, text: 'import { createRoot } from "react";\n', refused: true },
+  { what: "`react-dom/client` import in island", rel: CLI_PLANT_ISLAND, text: 'import { createRoot } from "react-dom/client";\n', refused: true },
+  { what: "`@qadi/devtools-ui/react` import in island, the wrapper subpath a Vue or plain page has no use for", rel: CLI_PLANT_ISLAND, text: 'import { QadiDevtools } from "@qadi/devtools-ui/react";\n', refused: true },
+  { what: "`@qadi/devtools-ui/effect-ui` import in island", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsMount } from "@qadi/devtools-ui/effect-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in island, the server preset a page cannot run", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: true },
+  { what: "`@qadi/http` import in island", rel: CLI_PLANT_ISLAND, text: 'import { devtoolsPath } from "@qadi/http";\n', refused: true },
+  { what: "`node:fs` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Fs from "node:fs";\n', refused: true },
+  { what: "`import(\"node:url\")` in island", rel: CLI_PLANT_ISLAND, text: 'const m = import("node:url");\n', refused: true },
+  { what: "`effect/ui` import in island", rel: CLI_PLANT_ISLAND, text: 'import { Query } from "effect/ui";\n', refused: true },
+  { what: "`@effect/platform-node` subpath import in island", rel: CLI_PLANT_ISLAND, text: 'import * as NodeRuntime from "@effect/platform-node/NodeRuntime";\n', refused: true },
+  { what: "a relative import out of island, into src beyond the one contract file", rel: CLI_PLANT_ISLAND, text: 'import { qadiCommand } from "../src/Program.ts";\n', refused: true },
+  { what: "a relative import of `src/Secret`-like sibling of the contract, which is no contract", rel: CLI_PLANT_ISLAND, text: 'import { mintSecret } from "../src/devtools/Secret.ts";\n', refused: true },
+  { what: "a relative `.js` import of the contract file in island", rel: CLI_PLANT_ISLAND, text: 'import { SESSION_HEADER } from "../src/IslandContract.js";\n', refused: true },
+  { what: "the contract file's own import in island", rel: CLI_PLANT_ISLAND, text: 'import { SESSION_HEADER } from "../src/IslandContract.ts";\n', refused: false },
+  { what: "the contract file imported by a test of the page", rel: CLI_PLANT_TEST, text: 'import { SESSION_HEADER } from "../src/IslandContract.ts";\n', refused: false },
+  { what: "`vite` import in an island module other than vite.config.ts", rel: CLI_PLANT_ISLAND, text: 'import { defineConfig } from "vite";\n', refused: true },
+  { what: "a non-literal `import(name)` in island", rel: CLI_PLANT_ISLAND, text: "const m = import(name);\n", refused: true },
+  { what: "`effect/*`, `@qadi/core`, `@qadi/devtools`, the `@qadi/devtools-ui` root and a relative `.ts` import in island", rel: CLI_PLANT_ISLAND, text: 'import * as Effect from "effect/Effect";\nimport * as FetchHttpClient from "effect/http/FetchHttpClient";\nimport { untrustedDecoder } from "@qadi/core";\nimport { cliText } from "@qadi/devtools";\nimport { mountDevtools } from "@qadi/devtools-ui";\nimport { readSession } from "./Session.ts";\n', refused: false },
+  { what: "`vite` import in island/vite.config.ts", rel: CLI_ISLAND_CONFIG, text: 'import { defineConfig } from "vite";\n', refused: false },
+  { what: "`react` import in island/vite.config.ts, where only `vite` stands", rel: CLI_ISLAND_CONFIG, text: 'import react from "react";\n', refused: true },
+  { what: "`fast-check` import in a test, the sentinel arbitraries' generator", rel: CLI_PLANT_TEST, text: 'import * as FastCheck from "fast-check";\n', refused: false },
+  { what: "`fast-check` import in src, where only a test generates", rel: CLI_PLANT_SRC, text: 'import * as FastCheck from "fast-check";\n', refused: true },
+  { what: "`tstyche` import in a type test, where a type pin is written", rel: CLI_PLANT_TYPE_TEST, text: 'import { expect, test } from "tstyche";\n', refused: false },
+  { what: "`tstyche` import in a runtime test, which pins no type", rel: CLI_PLANT_TEST, text: 'import { expect, test } from "tstyche";\n', refused: true },
+  { what: "`react` import in a test", rel: CLI_PLANT_TEST, text: 'import { useState } from "react";\n', refused: true },
+  { what: "`@testing-library/react` import in a test", rel: CLI_PLANT_TEST, text: 'import { render } from "@testing-library/react";\n', refused: true },
+  { what: "`effect/ui/testing` import in a test", rel: CLI_PLANT_TEST, text: 'import { TestQuery } from "effect/ui/testing";\n', refused: true },
+  { what: "`@effect/platform-node` root barrel import in a test", rel: CLI_PLANT_TEST, text: 'import * as NodeContext from "@effect/platform-node";\n', refused: true },
+  { what: "`@qadi/devtools-ui` import in a test", rel: CLI_PLANT_TEST, text: 'import { mountDevtools } from "@qadi/devtools-ui";\n', refused: true },
+  { what: "`@qadi/devtools/server` import in a test, the fixture upstream's one subpath", rel: CLI_PLANT_TEST, text: 'import { devtoolsServer } from "@qadi/devtools/server";\n', refused: false },
+  { what: "`@qadi/devtools/server/DevtoolsServer` deep import in a test, where only the one subpath stands", rel: CLI_PLANT_TEST, text: 'import { devtoolsServer } from "@qadi/devtools/server/DevtoolsServer";\n', refused: true },
+  { what: "`@qadi/devtools/react` import in a test, a subpath the CLI has no use for", rel: CLI_PLANT_TEST, text: 'import { useDevtoolsFeed } from "@qadi/devtools/react";\n', refused: true },
+  { what: "a non-literal `import(name)` in a test", rel: CLI_PLANT_TEST, text: "const m = import(name);\n", refused: true },
+  { what: "`@effect/vitest`, `node:child_process`, platform-node subpath, `effect/*` and relative imports in a test", rel: CLI_PLANT_TEST, text: 'import { it } from "@effect/vitest";\nimport { spawnSync } from "node:child_process";\nimport * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";\nimport * as Effect from "effect/Effect";\nimport { qadiCommand } from "../src/Program.ts";\nimport { belowNodeFloor } from "./NodeFloor.ts";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "cli-imports-"));
+  try {
+    const real = [CLI_SRC, CLI_BIN, CLI_ISLAND, CLI_TEST]
+      .flatMap((root) => listEffectUiFiles(join(ROOT, root)))
+      .map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith(CLI_SRC))) {
+      throw new Error(`the walk of ${CLI_SRC} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...cliImportPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = cliImportRefusal(judged[i].rel, reach, judged[i].budget);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [cli-imports] ${reason} (BEH-QD-1043, AGENTS.md section 13c).`);
+      }
+    });
+    cliImportPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [cli-imports-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+    // The bin's `node:*` reaches against `CLI_BIN_BUDGET`, counted from the same reaches, in both directions.
+    const nodeReaches = new Map(
+      real.flatMap((rel, i) =>
+        rel.startsWith(CLI_BIN)
+          ? [[rel, parsed[i].filter((reach) => reach.specifier?.startsWith("node:") === true).length]]
+          : [],
+      ),
+    );
+    for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+      if (nodeReaches.has(rel)) continue;
+      failures += 1;
+      console.error(`${rel}  [cli-bin-budget] is in CLI_BIN_BUDGET but is no file of ${CLI_BIN}.`);
+    }
+    for (const [rel, budgeted, found] of cliBinBudgetMismatches(CLI_BIN_BUDGET, nodeReaches)) {
+      if (!nodeReaches.has(rel)) continue;
+      failures += 1;
+      console.error(
+        `${rel}  [cli-bin-budget] reaches ${found} node:* module(s) where CLI_BIN_BUDGET allows ${budgeted}.\n` +
+          `    The bin is the one runtime file; update CLI_BIN_BUDGET and AGENTS.md section 13c's table together (ADR-QD-250).`,
+      );
+    }
+    for (const plant of cliBinBudgetPlants) {
+      const found = cliBinBudgetMismatches(plant.budget, plant.counts).length;
+      if (found !== plant.mismatches) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify([...plant.counts])}  [cli-imports-self-test] the bin budget check found ${found} ` +
+            `mismatch(es) in a planted ${plant.what}, expected ${plant.mismatches}.`,
+        );
+      }
+    }
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [cli-imports-scan] could not read the CLI's reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// The declaration each `CLI_BIN_BUDGET` file's reach binds must appear in the file's code, so a rename cannot leave
+// the budget describing nothing; a budget row with no names entry escapes that guard and fails too.
+for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+  if (rel in CLI_BIN_BUDGET_NAMES) continue;
+  failures += 1;
+  console.error(`${rel}  [cli-bin-budget-names] is in CLI_BIN_BUDGET with no entry in CLI_BIN_BUDGET_NAMES.`);
+}
+for (const [rel, names] of Object.entries(CLI_BIN_BUDGET_NAMES)) {
+  const path = join(ROOT, rel);
+  if (!existsSync(path)) {
+    failures += 1;
+    console.error(
+      `${rel}  [cli-bin-budget-names] ${rel} is named by CLI_BIN_BUDGET_NAMES but does not exist: ` +
+        `it was renamed or removed without the budget following.`,
+    );
+    continue;
+  }
+  const code = blankCode(readFileSync(path, "utf8").replace(/\r\n/g, "\n"));
+  for (const name of names) {
+    if (new RegExp(`\\b${name}\\b`).test(code)) continue;
+    failures += 1;
+    console.error(
+      `${rel}  [cli-bin-budget-names] CLI_BIN_BUDGET_NAMES names \`${name}\`, but it appears nowhere in ` +
+        `this file's code: it was renamed without the budget's names following.`,
+    );
+  }
+}
+
+// AGENTS.md section 13c's table is the budget stated for readers: its file column must be exactly the budget's keys,
+// with the same counts. The table may be empty, and its header may not be missing.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Bin runtime reach\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*(\d+)\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [cli-bin-budget-table] the section 13c `| Bin runtime reach | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in CLI_BIN_BUDGET && CLI_BIN_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [cli-bin-budget-table] section 13c lists ${rel} (${count}), which CLI_BIN_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(CLI_BIN_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [cli-bin-budget-table] ${rel} is in CLI_BIN_BUDGET with no row in section 13c's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-248 / INV-QD-501 / T-126-14 — a live sandbox module is reached only through `#sandbox`. Each of
+// `@qadi/devtools-ui`, `@qadi/react` and `@qadi/effect-ui` resolves `#sandbox` by its package `imports`
+// map to the live module under `development` and to an off module elsewhere, so any other way of naming a
+// module called `Sandbox…Live` puts the development-only sandbox into a production bundle. Every reach of
+// `packages/{devtools-ui,react,effect-ui}/{src,test}` is read from the syntax tree through the scan
+// `effect-ui-imports` uses: an import, `export … from`, `import()`, `require()`, an `import("…")` type, whatever the
+// line break and the extension. A specifier whose last segment, without `.ts`, `.tsx`, `.js` or the like, is
+// `Sandbox` then any letters or digits then `Live` is refused, and so is a reach whose specifier is not a string
+// literal, in any form. The one allowance: a test of a package may name a live module of its own `src/`
+// by a relative path, to unit-test it. `#sandbox` names no such module and stands everywhere.
+// ---------------------------------------------------------------------------
+const SANDBOX_DEV_ONLY_ROOTS = ["devtools-ui", "react", "effect-ui"].flatMap((pkg) => [
+  `packages/${pkg}/src/`,
+  `packages/${pkg}/test/`,
+]);
+/**
+ * Whether the last segment of a specifier, extension dropped, names a live sandbox module or the live joins (`JoinsLive`).
+ *
+ * The joins' live module is reached only through `#joins` as the sandbox's is through `#sandbox`, so one rule holds both
+ * (ADR-QD-249, INV-QD-516).
+ */
+const namesLiveSandboxModule = (specifier) =>
+  /^(?:Sandbox[A-Za-z0-9]*|Joins[A-Za-z0-9]*)Live$/.test((specifier.split("/").at(-1) ?? "").replace(/\.[cm]?[jt]sx?$/, ""));
+/** Why this reach is refused in the file at `rel`, or `undefined` when it may stand. */
+const sandboxDevOnlyRefusal = (rel, reach) => {
+  if (reach.specifier === null) return `${reach.form} with a non-literal module specifier, which could name a live sandbox module`;
+  if (!namesLiveSandboxModule(reach.specifier)) return undefined;
+  const own = /^(packages\/[^/]+\/)test\//.exec(rel);
+  if (own !== null && reach.specifier.startsWith(".")) {
+    const target = posix.normalize(posix.join(posix.dirname(rel), reach.specifier));
+    if (target.startsWith(`${own[1]}src/`)) return undefined;
+  }
+  return `${describeSignatureLeafReach(reach)}: a live sandbox module is reached only through \`#sandbox\`, and the live joins only through \`#joins\``;
+};
+const SANDBOX_PLANT_SRC = "packages/devtools-ui/src/sandbox/Sandbox.ts";
+const sandboxDevOnlyPlants = [
+  { what: "relative `.ts` import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "relative `.js` import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive.js";\n', refused: true },
+  { what: "extensionless import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxLive";\n', refused: true },
+  { what: "type-only import of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import type { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "dynamic `import()` of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'const live = await import("./SandboxLive.ts");\n', refused: true },
+  { what: "dynamic `import()` of `SandboxLive` with the specifier on the next line", rel: SANDBOX_PLANT_SRC, text: 'const live = await import(\n  "./SandboxLive.ts",\n);\n', refused: true },
+  { what: "`export * from` of `SandboxLive` in src", rel: SANDBOX_PLANT_SRC, text: 'export * from "./SandboxLive.ts";\n', refused: true },
+  { what: "named `export … from` of `SandboxLive` in src", rel: SANDBOX_PLANT_SRC, text: 'export { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "`import(…)` type of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'type Live = import("./SandboxLive.ts").X;\n', refused: true },
+  { what: "`require` of `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'const live = require("./SandboxLive.js");\n', refused: true },
+  { what: "import of `SandboxSeamLive` in react src", rel: "packages/react/src/P.tsx", text: 'import { slot } from "./SandboxSeamLive.ts";\n', refused: true },
+  { what: "import of `SandboxSeamLive` in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { slot } from "./SandboxSeamLive.ts";\n', refused: true },
+  { what: "package import of the packed `SandboxLive.js` in react src", rel: "packages/react/src/P.tsx", text: 'import { sandboxController } from "@qadi/devtools-ui/lib/sandbox/SandboxLive.js";\n', refused: true },
+  { what: "non-literal `import(name)` in react src", rel: "packages/react/src/P.tsx", text: "const m = import(name);\n", refused: true },
+  { what: "import of `SandboxLive` in a test of another package", rel: "packages/react/test/P.test.tsx", text: 'import { sandboxController } from "../../devtools-ui/src/sandbox/SandboxLive.ts";\n', refused: true },
+  { what: "import of `SandboxLive` by a test, from the test directory and not its own `src`", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "./SandboxLive.ts";\n', refused: true },
+  { what: "package import of `SandboxLive.js` in a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "@qadi/devtools-ui/lib/sandbox/SandboxLive.js";\n', refused: true },
+  { what: "relative `.ts` import of `JoinsLive`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "./JoinsLive.ts";\n', refused: true },
+  { what: "dynamic `import()` of `JoinsLive`", rel: "packages/devtools-ui/src/Mount.ts", text: 'const live = await import("./joins/JoinsLive.ts");\n', refused: true },
+  { what: "package import of the packed `JoinsLive.js` in effect-ui src", rel: "packages/effect-ui/src/P.ts", text: 'import { joins } from "@qadi/devtools-ui/lib/joins/JoinsLive.js";\n', refused: true },
+  { what: "import of `JoinsLive` in a test of another package", rel: "packages/react/test/P.test.tsx", text: 'import { joins } from "../../devtools-ui/src/joins/JoinsLive.ts";\n', refused: true },
+  { what: "`#joins` import in src", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "#joins";\n', refused: false },
+  { what: "import of `JoinsLive` by a test of its own package", rel: "packages/devtools-ui/test/joins/P.test.ts", text: 'import { joins } from "../../src/joins/JoinsLive.ts";\n', refused: false },
+  { what: "import of `JoinsOff`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { joins } from "./JoinsOff.ts";\n', refused: false },
+  { what: "import of a module whose name only begins with `JoinsLive`", rel: "packages/devtools-ui/src/joins/Joins.ts", text: 'import { x } from "./JoinsLiveness.ts";\n', refused: false },
+  { what: "`#sandbox` import in src", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "#sandbox";\n', refused: false },
+  { what: "`#sandbox` import in a test", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "#sandbox";\n', refused: false },
+  { what: "import of `SandboxLive` by a test of its own package", rel: "packages/devtools-ui/test/sandbox/P.test.ts", text: 'import { sandboxController } from "../../src/sandbox/SandboxLive.ts";\n', refused: false },
+  { what: "import of `SandboxSeamLive` by a test of its own package", rel: "packages/react/test/P.test.tsx", text: 'import { slot } from "../src/SandboxSeamLive.ts";\n', refused: false },
+  { what: "import of `SandboxOff`", rel: SANDBOX_PLANT_SRC, text: 'import { sandboxController } from "./SandboxOff.ts";\n', refused: false },
+  { what: "import of `SandboxService`", rel: SANDBOX_PLANT_SRC, text: 'import type { SandboxController } from "./SandboxService.ts";\n', refused: false },
+  { what: "import of a module whose name only begins with `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: 'import { x } from "./SandboxLiveness.ts";\n', refused: false },
+  { what: "import of a module whose name only ends with `Live`", rel: SANDBOX_PLANT_SRC, text: 'import { x } from "./TimeTravelLive.ts";\n', refused: false },
+  { what: "a comment and a string that name `SandboxLive`", rel: SANDBOX_PLANT_SRC, text: '// import { x } from "./SandboxLive.ts";\nexport const word = "./SandboxLive.ts";\n', refused: false },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "sandbox-dev-only-"));
+  try {
+    const real = SANDBOX_DEV_ONLY_ROOTS.flatMap((root) => listEffectUiFiles(join(ROOT, root))).map((file) => relative(ROOT, file));
+    if (!real.some((rel) => rel.startsWith("packages/devtools-ui/src/"))) {
+      throw new Error("the walk of packages/devtools-ui/src/ found no file, so there is nothing to judge");
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...sandboxDevOnlyPlants,
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(SIGNATURE_LEAF_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    const refusalsOf = (i) =>
+      parsed[i].flatMap((reach) => {
+        const reason = sandboxDevOnlyRefusal(judged[i].rel, reach);
+        return reason === undefined ? [] : [{ reach, reason }];
+      });
+    real.forEach((rel, i) => {
+      for (const { reach, reason } of refusalsOf(i)) {
+        failures += 1;
+        console.error(`${rel}:${reach.line}  [sandbox-dev-only] ${reason} (ADR-QD-248, INV-QD-501, AGENTS.md section 13b).`);
+      }
+    });
+    sandboxDevOnlyPlants.forEach((plant, j) => {
+      const refused = refusalsOf(real.length + j).length > 0;
+      if (refused !== plant.refused) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [sandbox-dev-only-self-test] the syntax-tree reading ` +
+            `${plant.refused ? "did not refuse" : "refused"} a planted ${plant.what}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/signature-leaf-scan.mjs  [sandbox-dev-only-scan] could not read the sandbox reaches ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-242 / INV-QD-478 — what the island's renderer may not name. `runSync` runs an effect
+// without letting a fiber interrupt it, and the eight HTML sinks turn a string into markup; either one
+// in `packages/devtools-ui/src/dock/` is refused, read from the syntax tree
+// (`scripts/lib/renderer-sink-scan.mjs`) so a comment or an unrelated string names nothing.
+// ---------------------------------------------------------------------------
+const RENDERER_SINK_SCAN = join(ROOT, "scripts", "lib", "renderer-sink-scan.mjs");
+const RENDERER_SINK_PREFIX = `${DEVTOOLS_UI_SRC}dock/`;
+const RENDERER_SINK_PLANT = `${RENDERER_SINK_PREFIX}P.tsx`;
+const rendererSinkPlants = [
+  { what: "`Effect.runSync` call", text: "const x = Effect.runSync(program);\n", token: "runSync" },
+  { what: "`runSync` import binding", text: 'import { runSync } from "effect/Effect";\n', token: "runSync" },
+  { what: "`innerHTML` assignment", text: 'el.innerHTML = "<b>x</b>";\n', token: "innerHTML" },
+  { what: "`outerHTML` read", text: "const h = el.outerHTML;\n", token: "outerHTML" },
+  { what: "`insertAdjacentHTML` call", text: 'el.insertAdjacentHTML("beforeend", s);\n', token: "insertAdjacentHTML" },
+  { what: "`dangerouslySetInnerHTML` JSX attribute", text: "export const v = <div dangerouslySetInnerHTML={{ __html: s }} />;\n", token: "dangerouslySetInnerHTML" },
+  { what: "`dangerouslySetInnerHTML` object key", text: "export const p = { dangerouslySetInnerHTML: { __html: s } };\n", token: "dangerouslySetInnerHTML" },
+  { what: '`el["innerHTML"]` element access', text: 'el["innerHTML"] = s;\n', token: "innerHTML" },
+  { what: "`runSyncExit` call", text: "const x = Effect.runSyncExit(program);\n", token: "runSyncExit" },
+  { what: "`runSyncWith` call", text: "const x = Effect.runSyncWith(refs)(program);\n", token: "runSyncWith" },
+  { what: "`setHTMLUnsafe` call", text: "el.setHTMLUnsafe(s);\n", token: "setHTMLUnsafe" },
+  { what: "`parseHTMLUnsafe` call", text: "const d = Document.parseHTMLUnsafe(s);\n", token: "parseHTMLUnsafe" },
+  { what: "`srcdoc` assignment", text: "frame.srcdoc = s;\n", token: "srcdoc" },
+  { what: "`createContextualFragment` call", text: "const f = range.createContextualFragment(s);\n", token: "createContextualFragment" },
+  { what: "`document.write` call", text: "document.write(s);\n", token: "document.write" },
+  { what: "`document.writeln` call", text: "document.writeln(s);\n", token: "document.writeln" },
+  { what: "`globalThis.document.write` call", text: "globalThis.document.write(s);\n", token: "document.write" },
+  { what: "`el[`innerHTML`]` template-literal element access", text: "el[`innerHTML`] = s;\n", token: "innerHTML" },
+  { what: "quoted object-literal key", text: 'Object.assign(el, { "innerHTML": s });\n', token: "innerHTML" },
+  { what: "computed object-literal key", text: 'Object.assign(el, { ["outerHTML"]: s });\n', token: "outerHTML" },
+  { what: "`Reflect.set` with the property name as a string", text: 'Reflect.set(el, "innerHTML", s);\n', token: "innerHTML" },
+  { what: "`Object.defineProperty` with the property name as a string", text: 'Object.defineProperty(el, "outerHTML", { value: s });\n', token: "outerHTML" },
+  { what: '`setAttribute("srcdoc", …)` call', text: 'frame.setAttribute("srcdoc", s);\n', token: "srcdoc" },
+  { what: "a comment, a string and a template that name every token", text: '// el.innerHTML = s; Effect.runSync(p); dangerouslySetInnerHTML outerHTML insertAdjacentHTML\nexport const w = "innerHTML runSync";\nexport const t = `outerHTML`;\n', token: null },
+  { what: "`textContent` assignment and an `Effect.runPromise` call", text: "el.textContent = s;\nEffect.runPromise(p);\n", token: null },
+  { what: "a stream's `write`, a keyed `textContent` and a `Reflect.get` of an unrelated name", text: 'stream.write(s);\nObject.assign(el, { "textContent": s });\nReflect.get(el, "id");\nel.setAttribute("class", c);\nmap.set("srcdocs", 1);\n', token: null },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-ui-renderer-"));
+  try {
+    const real = listEffectUiFiles(join(ROOT, RENDERER_SINK_PREFIX)).map((file) => relative(ROOT, file));
+    if (real.length === 0) {
+      throw new Error(`the walk of ${RENDERER_SINK_PREFIX} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...rendererSinkPlants.map(({ text }) => ({ rel: RENDERER_SINK_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(RENDERER_SINK_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { line, token } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [devtools-ui-renderer] \`${token}\` is named in the island's renderer, which may ` +
+            `neither run an effect synchronously nor render an HTML string (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    rendererSinkPlants.forEach((plant, j) => {
+      const tokens = parsed[real.length + j].map(({ token }) => token);
+      const ok = plant.token === null ? tokens.length === 0 : tokens.length === 1 && tokens[0] === plant.token;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [devtools-ui-renderer-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(tokens)} in a planted ${plant.what}, expected ${plant.token === null ? "nothing" : plant.token}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/renderer-sink-scan.mjs  [devtools-ui-renderer-scan] could not read the renderer's ` +
+        `names with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-248 section i. / INV-QD-478 — a dock panel writes no English word. Every label, sentence and card of a new
+// panel is `@qadi/devtools`' (`dockText` and the `*Text` modules), which the CLI and an MCP server read too, so a panel
+// that wrote a word itself would be a second wording nothing tests. Every `.ts` and `.tsx` file under `dock/` is read
+// from the syntax tree (`scripts/lib/panel-words-scan.mjs`); every run plants one violation per form and one accepted form
+// each, and a planted violation the reading does not refuse fails the gate.
+// ---------------------------------------------------------------------------
+const PANEL_WORDS_SCAN = join(ROOT, "scripts", "lib", "panel-words-scan.mjs");
+// Every `.ts` and `.tsx` file under `src/dock/`: a new panel is judged the day it is written, with no list to join (ADR-QD-248 section i.,
+// dated note 2026-12-16).
+const PANEL_WORDS_DIR = `${DEVTOOLS_UI_SRC}dock/`;
+const PANEL_WORDS_WALK_MUST_HOLD = [
+  `${DEVTOOLS_UI_SRC}dock/Shell.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/Log.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/Popover.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/panels/ServicesPanel.tsx`,
+  `${DEVTOOLS_UI_SRC}dock/panels/PolicyExplorer.tsx`,
+];
+const PANEL_WORDS_PLANT = `${DEVTOOLS_UI_SRC}dock/Shell.tsx`;
+const PANEL_WORDS_PLANT_TS = `${DEVTOOLS_UI_SRC}dock/Store.ts`;
+const panelWordsPlants = [
+  { what: "JSX text", text: "export const v = <p>Planted words</p>;\n", forms: ["JSX text"] },
+  { what: "string-literal JSX child", text: 'export const v = <p>{"Planted"}</p>;\n', forms: ["string child"] },
+  { what: "template-literal JSX child", text: "export const v = <p>{`Planted`}</p>;\n", forms: ["string child"] },
+  { what: "template with a substitution as a JSX child", text: "export const v = <p>{`Planted ${n}`}</p>;\n", forms: ["string child"] },
+  { what: "string in a conditional JSX child", text: 'export const v = <p>{open ? "Hide" : label}</p>;\n', forms: ["string child"] },
+  { what: "string in a logical JSX child", text: 'export const v = <p>{open && "Open"}</p>;\n', forms: ["string child"] },
+  { what: "`aria-label` string", text: 'export const v = <p aria-label="Planted" />;\n', forms: ["`aria-label`"] },
+  { what: "`aria-description` string", text: 'export const v = <p aria-description="Planted" />;\n', forms: ["`aria-description`"] },
+  { what: "`title` string", text: 'export const v = <p title="Planted" />;\n', forms: ["`title`"] },
+  { what: "`placeholder` string", text: 'export const v = <input placeholder="Planted" />;\n', forms: ["`placeholder`"] },
+  { what: "`alt` string", text: 'export const v = <img alt="Planted" />;\n', forms: ["`alt`"] },
+  { what: "`label` string", text: 'export const v = <option label="Planted" />;\n', forms: ["`label`"] },
+  { what: "`group` string", text: 'export const v = <Segment group="Planted" />;\n', forms: ["`group`"] },
+  { what: "`all` string", text: 'export const v = <Segment all="Planted" />;\n', forms: ["`all`"] },
+  { what: "`heading` string", text: 'export const v = <Card heading="planted" />;\n', forms: ["`heading`"] },
+  { what: "`idLabel` string", text: 'export const v = <Card idLabel="id" />;\n', forms: ["`idLabel`"] },
+  { what: "`title` expression holding a string", text: 'export const v = <p title={"Planted"} />;\n', forms: ["`title`"] },
+  { what: "string in an `||` JSX child", text: 'export const v = <p>{label || "Planted"}</p>;\n', forms: ["string child"] },
+  { what: "string in a `+` JSX child", text: 'export const v = <p>{"Planted " + n}</p>;\n', forms: ["string child"] },
+  { what: "a string compared in the condition of an `&&` and `?:` child", text: 'export const v = <p>{tab === "log" && <b>{n}</b>}{kind === "a" ? <i /> : null}</p>;\n', forms: [] },
+  { what: "string behind `as` in a JSX child", text: 'export const v = <p>{"Planted" as string}</p>;\n', forms: ["string child"] },
+  { what: "string behind `satisfies` in a JSX child", text: 'export const v = <p>{"Planted" satisfies string}</p>;\n', forms: ["string child"] },
+  { what: "string behind `!` in a JSX child", text: 'export const v = <p>{"Planted"!}</p>;\n', forms: ["string child"] },
+  { what: "`title` string behind `as`", text: 'export const v = <p title={"Planted" as string} />;\n', forms: ["`title`"] },
+  { what: "`aria-label` string behind `satisfies`", text: 'export const v = <p aria-label={"Planted" satisfies string} />;\n', forms: ["`aria-label`"] },
+  { what: "a model word behind `as`, `satisfies` and `!`", text: 'export const v = <p title={words.title as string}>{words.a satisfies string}{words.b!}</p>;\n', forms: [] },
+  { what: "an expression child, a class name, a data attribute and punctuation", text: 'export const v = <p className="qd-card" data-label="Planted" title={words.title}>{words.body} · ›</p>;\n', forms: [] },
+  { what: "glyphs, whitespace and a non-word attribute", text: 'export const v = <div id="access" role="tabpanel"> ✓ <b>{n}</b> </div>;\n', forms: [] },
+  { what: "a module-level string const of letters only", text: 'const name = "Planted"; export const v = <p>{name}</p>;\n', forms: ["module-level string const"] },
+  { what: "a module-level string const that reads as a sentence", text: 'const NOTE = "Waiting for the first sample.";\n', forms: ["string that reads as a sentence"] },
+  { what: "a module-level object holding a two-word label", text: 'const FLAG = { label: "not keyable" };\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence returned by an arm of a module-level match", text: 'export const line = Match.type<S>().pipe(Match.tagsExhaustive({ A: () => "Outcome not yet reported." }));\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a template with a substitution, in a function", text: "export const f = (n: number) => `Gate outcome: ${n}`;\n", forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a `.ts` file of the dock", ext: ".ts", text: 'export const sentence = "Nothing to show here.";\n', forms: ["string that reads as a sentence"] },
+  { what: "class lists, an id, a selector, an enum value and a string type in module-level consts", text: 'export const TONE = { error: "qd-ink--error", plain: "qd-muted qd-small" }; const PANEL_ID = "qadi-panel"; const AXIS = { h: "horizontal" }; const SELECTOR = \'[data-focus="pill"]\'; type Key = "not keyable" | "x"; const ON = (a: boolean) => (a ? "qd-button qd-button--on" : "qd-button");\n', forms: [] },
+  { what: "a module-level letters-only const in a `.ts` file of the dock", ext: ".ts", text: 'export const LABEL = "Pin";\n', forms: ["module-level string const"] },
+  { what: "an id and a dotted name in a `.ts` file of the dock", ext: ".ts", text: 'export const SPAN = "qadi.devtoolsUi.say"; export const ids = ["matrix", "qadi-id"];\n', forms: [] },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "dock-panel-words-"));
+  try {
+    const present = listEffectUiFiles(join(ROOT, PANEL_WORDS_DIR)).map((file) => relative(ROOT, file));
+    if (present.length === 0) {
+      failures += 1;
+      console.error(`${PANEL_WORDS_DIR}  [dock-panel-words-missing] the walk found no file, so there is nothing to judge.`);
+    }
+    // The files a closed list once left out must be in the walk, so a walk that stops short of a directory is refused.
+    for (const rel of PANEL_WORDS_WALK_MUST_HOLD) {
+      if (!present.includes(rel)) {
+        failures += 1;
+        console.error(`${rel}  [dock-panel-words-walk] the walk of ${PANEL_WORDS_DIR} did not reach a file the rule must read.`);
+      }
+    }
+    const judged = [
+      ...present.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...panelWordsPlants.map(({ text, ext }) => ({ rel: ext === ".ts" ? PANEL_WORDS_PLANT_TS : PANEL_WORDS_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(PANEL_WORDS_SCAN, ["--module-consts", scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    present.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [dock-panel-words] a ${form} writes an English word in a dock panel: the words are ` +
+            `\`@qadi/devtools\`' text modules, which the panel paints as text nodes (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    panelWordsPlants.forEach((plant, j) => {
+      const forms = parsed[present.length + j].map(({ form }) => form);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [dock-panel-words-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/panel-words-scan.mjs  [dock-panel-words-scan] could not read the panels' words ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// INV-QD-478 — the island's `state/` modules compose no sentence of their own. They turn a model's values into views, labels and
+// accessible names, and every word of one is `@qadi/devtools`' (`dockText` and the `*Text` modules). `state/` has no JSX, so the
+// JSX forms of `dock-panel-words` cannot read it; what can be read exactly is a string that reads as a sentence or a label of
+// several words (`scripts/lib/panel-words-scan.mjs`, the same reading `dock-panel-words` gives a `.ts` file of `dock/`): two or more
+// whitespace-separated parts, one of them letters with the punctuation of prose. A class list, an id, a selector or a dotted name
+// has a code character in every part and is not read. A one-word label is indistinguishable from a key by its text and is held by
+// review; AGENTS.md section 13b says so. Every `.ts` file under `packages/devtools-ui/src/state/` is read, and every run plants
+// violations and accepted controls and fails when the reading disagrees with one.
+// ---------------------------------------------------------------------------
+const STATE_WORDS_DIR = `${DEVTOOLS_UI_SRC}state/`;
+const STATE_WORDS_PLANT = `${DEVTOOLS_UI_SRC}state/P.ts`;
+const stateWordsPlants = [
+  { what: "a sentence in a module-level const", text: 'export const NOTE = "Nothing to show here.";\n', forms: ["string that reads as a sentence"] },
+  { what: "a two-word label in an object", text: 'export const LABELS = { a: "not keyable" };\n', forms: ["string that reads as a sentence"] },
+  { what: "a sentence in a template with a substitution", text: "export const say = (n: number) => `Closest: ${n} requirements away`;\n", forms: ["string that reads as a sentence"] },
+  { what: "a sentence behind `??`", text: 'export const at = (a?: string) => [a ?? "no action"];\n', forms: ["string that reads as a sentence"] },
+  { what: "a module-level letters-only const, which `state/` does not read (its one-word labels are held by review)", text: 'export const LABEL = "Pin";\n', forms: [] },
+  { what: "ids, tags, a dotted name, a class list and a string type", text: 'export const ID = "qadi-id"; export const SPAN = "qadi.devtoolsUi.say"; export const TAGS = ["matrix", "whoCan"]; export const CLASS = "qd-muted qd-small"; export type Kind = "not keyable" | "x";\n', forms: [] },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "state-words-"));
+  try {
+    const present = listEffectUiFiles(join(ROOT, STATE_WORDS_DIR)).map((file) => relative(ROOT, file));
+    if (present.length === 0) {
+      failures += 1;
+      console.error(`${STATE_WORDS_DIR}  [state-words-missing] the walk found no file, so there is nothing to judge.`);
+    }
+    const judged = [
+      ...present.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...stateWordsPlants.map(({ text }) => ({ rel: STATE_WORDS_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(PANEL_WORDS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    present.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [state-words] a ${form} writes English words in a state module: the words are ` +
+            `\`@qadi/devtools\`' text modules (INV-QD-478, AGENTS.md section 13b).`,
+        );
+      }
+    });
+    stateWordsPlants.forEach((plant, j) => {
+      const forms = parsed[present.length + j].map(({ form }) => form);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [state-words-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in a planted ${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/panel-words-scan.mjs  [state-words-scan] could not read the state modules' words ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-246 / ADR-QD-004 — no second evaluator. Devtools explains and simulates, and a verdict
+// comes only from core's `evaluate` through `simulate`, so a module of `@qadi/devtools`,
+// `@qadi/devtools-ui` or `@qadi/cli` (whose `src` serves the MCP tools, ADR-QD-249) that walks policy tags
+// or trace tags could become one. The CLI's `src` has no budget row. The six names that
+// walk (`foldPolicyCases`, `PolicyCases`, `POLICY_TAGS`, `foldTraceCases`, `TraceCases`,
+// `childrenOf`) are counted per file, read from the syntax tree
+// (`scripts/lib/policy-walk-scan.mjs`) so a comment or a string names nothing (a string used as an
+// element index, `core["childrenOf"]`, is the one string that does), and allowed only
+// where AGENTS.md section 6's table lists the file with a reason. Checked in both directions;
+// every run plants one violation per name and form into a scratch copy and requires the reading
+// to count each (`[policy-walk-self-check]`).
+// ---------------------------------------------------------------------------
+const POLICY_WALK_SCAN = join(ROOT, "scripts", "lib", "policy-walk-scan.mjs");
+const POLICY_WALK_PREFIXES = ["packages/devtools/src/", DEVTOOLS_UI_SRC, "packages/cli/src/"];
+/** @type {Readonly<Record<string, number>>} */
+const POLICY_WALK_BUDGET = {
+  // Enumerating the candidate requirements of a policy: the `PolicyCases` annotation of
+  // `requirementCases`, the `foldPolicyCases` call of `requirementsOf` and the two import bindings.
+  "packages/devtools/src/model/Remedies.ts": 4,
+  // Addressing the sub-policy at a branch's path: the `childrenOf` import binding and its one call in
+  // `subPolicyAt`, so evaluate-all runs exactly that part through `simulate`.
+  "packages/devtools/src/model/WhyNot.ts": 2,
+};
+/**
+ * The declarations each `POLICY_WALK_BUDGET` file's count belongs to, checked to be top-level
+ * declarations of the file, so a rename cannot leave the reason describing nothing.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const POLICY_WALK_BUDGET_NAMES = {
+  "packages/devtools/src/model/Remedies.ts": ["requirementCases", "requirementsOf"],
+  "packages/devtools/src/model/WhyNot.ts": ["subPolicyAt"],
+};
+const POLICY_WALK_PLANT = "packages/devtools/src/model/P.ts";
+const POLICY_WALK_PLANT_DOCK = `${DEVTOOLS_UI_SRC}dock/P.tsx`;
+const POLICY_WALK_PLANT_CLI = `${CLI_SRC}P.ts`;
+// A plant is one file the reading must count exactly once as `name`; a `name` of null is a control
+// it must count as nothing.
+const policyWalkPlants = [
+  { what: "`childrenOf` import binding", rel: POLICY_WALK_PLANT, text: 'import { childrenOf } from "@qadi/core";\n', name: "childrenOf" },
+  { what: "`foldPolicyCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldPolicyCases(p, cases);\n", name: "foldPolicyCases" },
+  { what: "`PolicyCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: PolicyCases<number> = cases;\n", name: "PolicyCases" },
+  { what: "`POLICY_TAGS` reference", rel: POLICY_WALK_PLANT, text: "export const t = POLICY_TAGS;\n", name: "POLICY_TAGS" },
+  { what: "`foldTraceCases` call", rel: POLICY_WALK_PLANT, text: "export const n = foldTraceCases(t, cases);\n", name: "foldTraceCases" },
+  { what: "`TraceCases` type annotation", rel: POLICY_WALK_PLANT, text: "export const c: TraceCases<number> = cases;\n", name: "TraceCases" },
+  { what: "`childrenOf` call in a `.tsx` file under devtools-ui's dock", rel: POLICY_WALK_PLANT_DOCK, text: "export const v = <ul>{childrenOf(p).map(render)}</ul>;\n", name: "childrenOf" },
+  { what: "`childrenOf` call in the CLI's src, which no budget row allows", rel: POLICY_WALK_PLANT_CLI, text: "export const n = childrenOf(p).length;\n", name: "childrenOf" },
+  { what: "`foldPolicyCases` call in the CLI's src", rel: POLICY_WALK_PLANT_CLI, text: "export const n = foldPolicyCases(p, cases);\n", name: "foldPolicyCases" },
+  { what: "a string-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["childrenOf"](p);\n', name: "childrenOf" },
+  { what: "a template-literal element access that names a walk", rel: POLICY_WALK_PLANT, text: "export const n = core[`foldPolicyCases`](p, cases);\n", name: "foldPolicyCases" },
+  { what: "an element access that names no walk", rel: POLICY_WALK_PLANT, text: 'export const n = core["other"](p) + words["childrenOf is a name"];\n', name: null },
+  { what: "a line comment that names every walk", rel: POLICY_WALK_PLANT, text: "// foldPolicyCases PolicyCases POLICY_TAGS foldTraceCases TraceCases childrenOf\nexport const a = 1;\n", name: null },
+  { what: "a doc comment and a string that name every walk", rel: POLICY_WALK_PLANT, text: '/** childrenOf(p) and foldPolicyCases(p, c) */\nexport const w = "foldTraceCases TraceCases POLICY_TAGS";\nexport const t = `PolicyCases`;\n', name: null },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "devtools-policy-walk-"));
+  try {
+    const real = POLICY_WALK_PREFIXES.flatMap((prefix) =>
+      listEffectUiFiles(join(ROOT, prefix)).map((file) => relative(ROOT, file)),
+    );
+    if (real.length === 0) {
+      throw new Error(`the walk of ${POLICY_WALK_PREFIXES.join(" and ")} found no file, so there is nothing to judge`);
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...policyWalkPlants.map(({ rel, text }) => ({ rel, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(POLICY_WALK_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      const { count, names: found } = parsed[i];
+      const budget = POLICY_WALK_BUDGET[rel] ?? 0;
+      if (count === budget) return;
+      failures += 1;
+      const where = found.map(({ line, name }) => `${name} (line ${line})`).join(", ");
+      console.error(
+        `${rel}  [policy-walk] names ${count} policy or trace walk identifier(s) where POLICY_WALK_BUDGET allows ${budget}` +
+          `${count > 0 ? `: ${where}` : ""}.\n` +
+          `    A walk over policy or trace tags could become a second evaluator (ADR-QD-246, AGENTS.md section 6). ` +
+          `Update POLICY_WALK_BUDGET in scripts/check-house-style.mjs and section 6's policy-walk table, ` +
+          `with the reason, so they agree.`,
+      );
+    });
+    for (const rel of Object.keys(POLICY_WALK_BUDGET)) {
+      const at = real.indexOf(rel);
+      if (at === -1) {
+        failures += 1;
+        console.error(`${rel}  [policy-walk] is in POLICY_WALK_BUDGET but is no file of @qadi/devtools, @qadi/devtools-ui or @qadi/cli src.`);
+        continue;
+      }
+      for (const name of POLICY_WALK_BUDGET_NAMES[rel] ?? []) {
+        if (parsed[at].declared.includes(name)) continue;
+        failures += 1;
+        console.error(
+          `${rel}  [policy-walk-names] POLICY_WALK_BUDGET's reason names \`${name}\`, but the file declares no ` +
+            `such top-level binding any more: renamed without updating the budget's names.`,
+        );
+      }
+    }
+    policyWalkPlants.forEach((plant, j) => {
+      if (!POLICY_WALK_PREFIXES.some((prefix) => plant.rel.startsWith(prefix))) {
+        failures += 1;
+        console.error(
+          `${plant.rel}  [policy-walk-self-check] a planted ${plant.what} lies under no prefix of POLICY_WALK_PREFIXES, ` +
+            `so the walk would not read a file like it.`,
+        );
+      }
+      const found = parsed[real.length + j].names.map(({ name }) => name);
+      const ok = plant.name === null ? found.length === 0 : found.length === 1 && found[0] === plant.name;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [policy-walk-self-check] the syntax-tree reading found ` +
+            `${JSON.stringify(found)} in a planted ${plant.what}, expected ${plant.name === null ? "nothing" : plant.name}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/policy-walk-scan.mjs  [policy-walk-scan] could not read the devtools packages' and the CLI's source ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// AGENTS.md section 6's policy-walk table is the budget stated for readers: its file column must be
+// exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*Policy walk\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*`?(\d+)`?\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [policy-walk-table] the section 6 `| Policy walk | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in POLICY_WALK_BUDGET && POLICY_WALK_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [policy-walk-table] section 6 lists ${rel} (${count}), which POLICY_WALK_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(POLICY_WALK_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [policy-walk-table] ${rel} is in POLICY_WALK_BUDGET with no row in section 6's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-251 — an example's e2e waits on named states, never on the network going quiet or on a
+// fixed sleep. `networkidle` never settles while the dock holds its decision stream open, and a
+// sleep passes or fails by the host's load, so either turns a failing claim into a flaky one. In
+// every `.ts` file under an `examples/*/e2e/` directory, read from the syntax tree
+// (`scripts/lib/e2e-waits-scan.mjs`) so a comment names nothing, `networkidle` in any string or
+// template part is refused, and so is a `waitForTimeout`, a `setTimeout` or a `setInterval` (an
+// identifier, or a member of a global object) outside a function bound to `quietFor`, the one
+// absence window each example's `e2e/support/Waits.ts` declares. `test.setTimeout` sets a test's
+// deadline and `page.clock` moves the page's time, so neither is read. A retry turns a flaky
+// claim into a passing one, so in those files and in every `examples/*/playwright*.config.ts` a
+// `retries` whose value is not the numeric literal `0` is refused, and so is any `retries` set per
+// project or through `test.describe.configure`. The `waitForTimeout`s and timers
+// inside `quietFor` are counted per file and allowed only where AGENTS.md section 6's
+// `E2E quiet window` table lists the file. Checked in both directions; every run plants one
+// violation per form into a scratch copy and requires each refused (`[e2e-waits-self-check]`).
+// ---------------------------------------------------------------------------
+const E2E_WAITS_SCAN = join(ROOT, "scripts", "lib", "e2e-waits-scan.mjs");
+// Every example that has an e2e tree, so a new example is read without an edit here.
+const E2E_WAITS_PREFIXES = readdirSync(join(ROOT, "examples"))
+  .filter((example) => existsSync(join(ROOT, "examples", example, "e2e")))
+  .map((example) => `examples/${example}/e2e/`);
+/** @type {Readonly<Record<string, number>>} */
+const E2E_QUIET_BUDGET = {
+  // The plain page's `quietFor`: the windows in which nothing may be fetched or drawn.
+  "examples/plain-page/e2e/support/Waits.ts": 1,
+  // The Effect UI newsroom's `quietFor`, which `decideQuiet` also waits through for its request path.
+  "examples/effect-ui-newsroom/e2e/support/Waits.ts": 1,
+  // The Next.js newsroom's `quietFor`: the windows after a refusal in which nothing is fetched.
+  "examples/nextjs-newsroom/e2e/support/Waits.ts": 1,
+};
+// Every example's Playwright configs, `playwright.config.ts` and any `playwright.<name>.config.ts`.
+const E2E_WAITS_CONFIGS = readdirSync(join(ROOT, "examples")).flatMap((example) =>
+  statSync(join(ROOT, "examples", example)).isDirectory()
+    ? readdirSync(join(ROOT, "examples", example))
+        .filter((entry) => /^playwright[^/]*\.config\.ts$/.test(entry))
+        .map((entry) => `examples/${example}/${entry}`)
+    : [],
+);
+const isE2eWaitsConfig = (rel) => /^examples\/[^/]+\/playwright[^/]*\.config\.ts$/.test(rel);
+/**
+ * The declaration each `E2E_QUIET_BUDGET` file's count belongs to, checked to be a top-level
+ * declaration of the file, so a rename cannot leave the reason describing nothing.
+ *
+ * @type {Readonly<Record<string, ReadonlyArray<string>>>}
+ */
+const E2E_QUIET_BUDGET_NAMES = {
+  "examples/plain-page/e2e/support/Waits.ts": ["quietFor"],
+  "examples/effect-ui-newsroom/e2e/support/Waits.ts": ["quietFor"],
+  "examples/nextjs-newsroom/e2e/support/Waits.ts": ["quietFor"],
+};
+const E2E_WAITS_PLANT = "examples/plain-page/e2e/P.ts";
+const E2E_WAITS_PLANT_CONFIG = "examples/plain-page/playwright.planted.config.ts";
+// A plant is one file the reading must answer with exactly the forms in `refused`, and with `quiet`
+// windows inside `quietFor` (0 when absent); an empty `refused` is a control it must pass.
+const e2eWaitsPlants = [
+  { what: "`networkidle` as a `waitForLoadState` argument", rel: E2E_WAITS_PLANT, text: 'await page.waitForLoadState("networkidle");\n', refused: ["networkidle"] },
+  { what: "`networkidle` as a `goto` option's `waitUntil`", rel: E2E_WAITS_PLANT, text: 'await page.goto("/", { waitUntil: "networkidle" });\n', refused: ["networkidle"] },
+  { what: "`networkidle` in a template literal", rel: E2E_WAITS_PLANT, text: "await page.waitForLoadState(`networkidle`);\n", refused: ["networkidle"] },
+  { what: "`networkidle` in a template part", rel: E2E_WAITS_PLANT, text: "await page.waitForLoadState(`networkidle${suffix}`);\n", refused: ["networkidle"] },
+  { what: "`networkidle` in a variable later passed", rel: E2E_WAITS_PLANT, text: 'const state = "networkidle";\nawait page.waitForLoadState(state);\n', refused: ["networkidle"] },
+  { what: "`waitForTimeout` in a spec body", rel: E2E_WAITS_PLANT, text: 'test("t", async ({ page }) => {\n  await page.waitForTimeout(300);\n});\n', refused: ["waitForTimeout"] },
+  { what: "`waitForTimeout` in a helper not named `quietFor`", rel: E2E_WAITS_PLANT, text: "export const settle = async (page: Page) => {\n  await page.waitForTimeout(300);\n};\n", refused: ["waitForTimeout"] },
+  { what: "`waitForTimeout` as a string-literal element access", rel: E2E_WAITS_PLANT, text: 'await page["waitForTimeout"](300);\n', refused: ["waitForTimeout"] },
+  { what: "config with `retries: 1`", rel: E2E_WAITS_PLANT_CONFIG, text: "export default defineConfig({ retries: 1 });\n", refused: ["retries"] },
+  { what: "config with `retries: process.env.CI ? 2 : 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: process.env["CI"] ? 2 : 0 });\n', refused: ["retries"] },
+  { what: "config with a project's `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p", retries: 0 }] });\n', refused: ["retries per project"] },
+  { what: "`test.describe.configure({ retries: 1 })` in a spec", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 1 });\n", refused: ["retries in describe.configure"] },
+  { what: "`test.describe.configure({ retries: 0 })` in a spec, refused even at zero", rel: E2E_WAITS_PLANT, text: "test.describe.configure({ retries: 0 });\n", refused: ["retries in describe.configure"] },
+  { what: "a shorthand `retries` in a config", rel: E2E_WAITS_PLANT_CONFIG, text: "export default defineConfig({ retries });\n", refused: ["retries"] },
+  { what: "comment naming `networkidle` and `waitForTimeout`", rel: E2E_WAITS_PLANT, text: '// networkidle, page.waitForTimeout(300)\n/** page.waitForLoadState("networkidle") and page.waitForTimeout(300) */\nexport const a = 1;\n', refused: [] },
+  { what: "`waitForTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (page: Page, millis: number, reason: string): Promise<void> => {\n  await page.waitForTimeout(millis);\n};\n", refused: [], quiet: 1 },
+  { what: "`setTimeout` sleep in a spec body", rel: E2E_WAITS_PLANT, text: "await new Promise((resolve) => setTimeout(resolve, 25));\n", refused: ["timer"] },
+  { what: "`setInterval` in a helper not named `quietFor`", rel: E2E_WAITS_PLANT, text: "export const poll = (check: () => void) => setInterval(check, 25);\n", refused: ["timer"] },
+  { what: "`globalThis.setTimeout`", rel: E2E_WAITS_PLANT, text: "globalThis.setTimeout(() => undefined, 300);\n", refused: ["timer"] },
+  { what: "`window.setTimeout` inside `page.evaluate`", rel: E2E_WAITS_PLANT, text: "await page.evaluate(() => new Promise((resolve) => window.setTimeout(resolve, 300)));\n", refused: ["timer"] },
+  { what: "`setInterval` as a string-literal element access on `window`", rel: E2E_WAITS_PLANT, text: 'window["setInterval"](() => undefined, 300);\n', refused: ["timer"] },
+  { what: "`setTimeout` from `node:timers/promises`", rel: E2E_WAITS_PLANT, text: 'import { setTimeout as sleep } from "node:timers/promises";\nawait sleep(300);\n', refused: ["timer"] },
+  { what: "`test.setTimeout`, `testInfo.setTimeout` and `page.clock`", rel: E2E_WAITS_PLANT, text: 'test("t", async ({ page }, testInfo) => {\n  test.setTimeout(90_000);\n  testInfo.setTimeout(90_000);\n  await page.clock.install();\n  await page.clock.fastForward(5_000);\n});\n', refused: [] },
+  { what: "`setTimeout` inside `quietFor`", rel: E2E_WAITS_PLANT, text: "export const quietFor = async (millis: number, reason: string): Promise<void> => {\n  await new Promise((resolve) => setTimeout(resolve, millis));\n};\n", refused: [], quiet: 1 },
+  { what: "config with `retries: 0`", rel: E2E_WAITS_PLANT_CONFIG, text: 'export default defineConfig({ retries: 0, projects: [{ name: "p" }] });\n', refused: [] },
+];
+/** The refused forms of one file's reading, one entry per finding. */
+const e2eWaitsFindings = ({ networkidle, stray, timer, retries }) => [
+  ...networkidle.map((line) => ({ form: "networkidle", line })),
+  ...stray.map((line) => ({ form: "waitForTimeout", line })),
+  ...timer.map((line) => ({ form: "timer", line })),
+  ...retries.flatMap(({ line, kind, zero }) =>
+    kind === "describe"
+      ? [{ form: "retries in describe.configure", line }]
+      : kind === "project"
+        ? [{ form: "retries per project", line }]
+        : zero
+          ? []
+          : [{ form: "retries", line }],
+  ),
+];
+const E2E_WAITS_SAYS = {
+  networkidle: "`networkidle` names a wait",
+  waitForTimeout: "`waitForTimeout` outside `quietFor`",
+  timer: "`setTimeout` or `setInterval` outside `quietFor` is a timer sleep",
+  retries: "`retries` is not the literal `0`",
+  "retries per project": "`retries` is set per project",
+  "retries in describe.configure": "`retries` is set through `test.describe.configure`",
+};
+{
+  const scratch = mkdtempSync(join(tmpdir(), "e2e-waits-"));
+  try {
+    const specs = E2E_WAITS_PREFIXES.flatMap((prefix) =>
+      listEffectUiFiles(join(ROOT, prefix)).map((file) => relative(ROOT, file)),
+    );
+    if (specs.length === 0) {
+      throw new Error(`the walk of ${E2E_WAITS_PREFIXES.join(" and ") || "examples/*/e2e/"} found no file, so there is nothing to judge`);
+    }
+    if (E2E_WAITS_CONFIGS.length === 0) {
+      throw new Error("the walk of examples/*/playwright*.config.ts found no config, so there is nothing to judge");
+    }
+    const real = [...specs, ...E2E_WAITS_CONFIGS];
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...e2eWaitsPlants.map(({ rel, text }) => ({ rel, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(E2E_WAITS_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { form, line } of e2eWaitsFindings(parsed[i])) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [e2e-waits] ${E2E_WAITS_SAYS[form]}.\n` +
+            `    An e2e wait is a named state from the example's e2e/support/Waits.ts, an absence window its one ` +
+            `\`quietFor\`, and a run is never retried (ADR-QD-251, AGENTS.md section 6).`,
+        );
+      }
+      const { quiet } = parsed[i];
+      const budget = E2E_QUIET_BUDGET[rel] ?? 0;
+      if (quiet === budget) return;
+      failures += 1;
+      console.error(
+        `${rel}  [e2e-waits] holds ${quiet} \`waitForTimeout\`(s) or timer(s) inside \`quietFor\` where E2E_QUIET_BUDGET allows ${budget}.\n` +
+          `    Update E2E_QUIET_BUDGET in scripts/check-house-style.mjs and section 6's E2E quiet window table, ` +
+          `with the reason, so they agree.`,
+      );
+    });
+    for (const rel of Object.keys(E2E_QUIET_BUDGET)) {
+      const at = real.indexOf(rel);
+      if (at === -1) {
+        failures += 1;
+        console.error(`${rel}  [e2e-waits] is in E2E_QUIET_BUDGET but is no file of an example's e2e tree.`);
+        continue;
+      }
+      for (const name of E2E_QUIET_BUDGET_NAMES[rel] ?? []) {
+        if (parsed[at].declared.includes(name)) continue;
+        failures += 1;
+        console.error(
+          `${rel}  [e2e-waits-names] E2E_QUIET_BUDGET's reason names \`${name}\`, but the file declares no ` +
+            `such top-level binding any more: renamed without updating the budget's names.`,
+        );
+      }
+    }
+    e2eWaitsPlants.forEach((plant, j) => {
+      if (!E2E_WAITS_PREFIXES.some((prefix) => plant.rel.startsWith(prefix)) && !isE2eWaitsConfig(plant.rel)) {
+        failures += 1;
+        console.error(
+          `${plant.rel}  [e2e-waits-self-check] a planted ${plant.what} lies under no prefix of E2E_WAITS_PREFIXES ` +
+            `and is no Playwright config, so the walk would not read a file like it.`,
+        );
+      }
+      const reading = parsed[real.length + j];
+      const found = e2eWaitsFindings(reading).map(({ form }) => form);
+      if (isDeepStrictEqual(found, plant.refused) && reading.quiet === (plant.quiet ?? 0)) return;
+      failures += 1;
+      console.error(
+        `${JSON.stringify(plant.text)}  [e2e-waits-self-check] the syntax-tree reading found ` +
+          `${JSON.stringify(found)} and ${reading.quiet} quiet window(s) in a planted ${plant.what}, ` +
+          `expected ${JSON.stringify(plant.refused)} and ${plant.quiet ?? 0}.`,
+      );
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/e2e-waits-scan.mjs  [e2e-waits-scan] could not read the examples' e2e files and Playwright configs ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// AGENTS.md section 6's E2E quiet window table is the budget stated for readers: its file column must
+// be exactly the budget's keys, with the same counts.
+{
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8").replace(/\r\n/g, "\n").split("\n");
+  const header = agents.findIndex((l) => /^\|\s*E2E quiet window\s*\|\s*Count\s*\|\s*Why\s*\|/.test(l));
+  /** @type {Map<string, number>} */
+  const listed = new Map();
+  if (header !== -1) {
+    for (let i = header + 2; i < agents.length && agents[i].startsWith("|"); i += 1) {
+      const m = /^\|\s*`([^`]+)`\s*\|\s*`?(\d+)`?\s*\|/.exec(agents[i]);
+      if (m !== null) listed.set(m[1], Number(m[2]));
+    }
+  }
+  if (header === -1) {
+    failures += 1;
+    console.error("AGENTS.md  [e2e-waits-table] the section 6 `| E2E quiet window | Count | Why |` table was not found.");
+  }
+  for (const [rel, count] of listed) {
+    if (rel in E2E_QUIET_BUDGET && E2E_QUIET_BUDGET[rel] === count) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [e2e-waits-table] section 6 lists ${rel} (${count}), which E2E_QUIET_BUDGET does not match.`);
+  }
+  for (const rel of Object.keys(E2E_QUIET_BUDGET)) {
+    if (listed.has(rel)) continue;
+    failures += 1;
+    console.error(`AGENTS.md  [e2e-waits-table] ${rel} is in E2E_QUIET_BUDGET with no row in section 6's table.`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ADR-QD-245 / INV-QD-483 — nothing global. A write to a property of a global object, or a
+// `Symbol.for` key, would let any script on the page enumerate what a package registered, so
+// `packages/*/src` makes neither, read from the syntax tree (`scripts/lib/global-write-scan.mjs`).
+// There is no budget: no write to a global is legitimate, so a finding is a defect to remove.
+// ---------------------------------------------------------------------------
+const GLOBAL_WRITE_SCAN = join(ROOT, "scripts", "lib", "global-write-scan.mjs");
+const GLOBAL_WRITE_PLANT = "packages/core/src/P.ts";
+// A plant is one file the reading must answer with exactly its `form`; a `form` of null is a
+// control it must answer with nothing.
+const globalWritePlants = [
+  { what: "`globalThis` assignment", text: "globalThis.__qadi = 1;\n", form: "=" },
+  { what: "`window` assignment two properties deep", text: "window.a.b = 1;\n", form: "=" },
+  { what: "`self` assignment", text: "self.x = 1;\n", form: "=" },
+  { what: "`global` assignment", text: "global.x = 1;\n", form: "=" },
+  { what: "`top` assignment", text: "top.x = 1;\n", form: "=" },
+  { what: "`parent` assignment", text: "parent.x = 1;\n", form: "=" },
+  { what: "`frames` assignment", text: "frames.x = 1;\n", form: "=" },
+  { what: "`opener` assignment", text: "opener.x = 1;\n", form: "=" },
+  { what: "`document.defaultView` assignment", text: "document.defaultView.x = 1;\n", form: "=" },
+  { what: '`document["defaultView"]` assignment', text: 'document["defaultView"].x = 1;\n', form: "=" },
+  { what: "element-access assignment", text: 'globalThis["k"] = 1;\n', form: "=" },
+  { what: "computed element-access assignment", text: "window[key] = 1;\n", form: "=" },
+  { what: "assignment through a type assertion", text: "(globalThis as { x?: number }).x = 1;\n", form: "=" },
+  { what: "assignment inside a function", text: "export const f = () => { window.x = 1; };\n", form: "=" },
+  { what: "`+=` assignment", text: "globalThis.x += 1;\n", form: "+=" },
+  { what: "`**=` assignment", text: "globalThis.x **= 2;\n", form: "**=" },
+  { what: "`>>>=` assignment", text: "globalThis.x >>>= 1;\n", form: ">>>=" },
+  { what: "`??=` assignment", text: "globalThis.x ??= 1;\n", form: "??=" },
+  { what: "`||=` assignment", text: "globalThis.x ||= 1;\n", form: "||=" },
+  { what: "`&&=` assignment", text: "globalThis.x &&= 1;\n", form: "&&=" },
+  { what: "`++` on a property", text: "globalThis.x++;\n", form: "++" },
+  { what: "`--` on a property", text: "--window.x;\n", form: "--" },
+  { what: "`delete` of a property", text: "delete globalThis.x;\n", form: "delete" },
+  { what: "`delete` of a property two deep", text: 'delete self.a["b"];\n', form: "delete" },
+  { what: "`Object.defineProperty` call", text: 'Object.defineProperty(globalThis, "x", { value: 1 });\n', form: "Object.defineProperty" },
+  { what: "`Object.defineProperties` call", text: "Object.defineProperties(window, {});\n", form: "Object.defineProperties" },
+  { what: "`Object.assign` call", text: "Object.assign(self, { x: 1 });\n", form: "Object.assign" },
+  { what: "`Object.assign` call on a property of a global", text: "Object.assign(window.registry, {});\n", form: "Object.assign" },
+  { what: "`Object.setPrototypeOf` call", text: "Object.setPrototypeOf(globalThis, {});\n", form: "Object.setPrototypeOf" },
+  { what: "`Reflect.setPrototypeOf` call", text: "Reflect.setPrototypeOf(window, {});\n", form: "Reflect.setPrototypeOf" },
+  { what: "`Reflect.set` call", text: 'Reflect.set(global, "x", 1);\n', form: "Reflect.set" },
+  { what: "`Reflect.defineProperty` call", text: 'Reflect.defineProperty(document.defaultView, "x", { value: 1 });\n', form: "Reflect.defineProperty" },
+  { what: "`Reflect.deleteProperty` call", text: 'Reflect.deleteProperty(globalThis, "x");\n', form: "Reflect.deleteProperty" },
+  { what: '`Object["assign"]` call', text: 'Object["assign"](globalThis, {});\n', form: "Object.assign" },
+  { what: "`Symbol.for` call", text: 'export const k = Symbol.for("qadi.x");\n', form: "Symbol.for" },
+  { what: '`Symbol["for"]` call', text: 'export const k = Symbol["for"]("qadi.x");\n', form: "Symbol.for" },
+  { what: "array destructuring target", text: "[globalThis.a] = [1];\n", form: "=" },
+  { what: "object destructuring target", text: "({ k: window.b } = o);\n", form: "=" },
+  { what: "`for...of` variable", text: "for (globalThis.k of ks) {}\n", form: "for...of" },
+  { what: "`for...in` variable", text: "for (self.k in o) {}\n", form: "for...in" },
+  { what: "a `self` parameter written to", text: "export const f = (self: { x: number }) => { self.x = 1; };\n", form: null },
+  { what: "a `self` parameter of a method and of a nested closure", text: "export class A { m(self: { x: number }) { return () => { self.x = 1; }; } }\n", form: null },
+  { what: "a `window` variable of the module", text: "const window = { x: 0 };\nwindow.x = 1;\nObject.assign(window, {});\ndelete window.x;\n", form: null },
+  { what: "a `top` parameter and a `parent` variable written to", text: "const parent = { x: 0 };\nparent.x = 1;\nexport const f = (top: { x: number }) => { top.x = 1; };\n", form: null },
+  { what: "a `global` function parameter", text: "export function f(global: { x: number }) { global.x = 1; }\n", form: null },
+  { what: "a `catch` binding called `self`", text: "try { f(); } catch (self) { self.x = 1; }\n", form: null },
+  { what: "an import called `self`", text: 'import self from "x";\nself.x = 1;\n', form: null },
+  { what: "a `var` called `self` hoisted out of a block", text: "export function f() { { var self = { x: 0 }; } self.x = 1; }\n", form: null },
+  { what: "a `window` parameter written from an inner closure", text: "export const f = (window: { x: number }) => () => { window.x = 1; };\n", form: null },
+  { what: "a read of `window.location` and `globalThis.fetch`", text: "export const a = window.location;\nexport const b = globalThis.fetch;\nexport const c = document.defaultView;\n", form: null },
+  { what: "writes to a local object", text: 'const o = { x: 1 };\no.x = 2;\nObject.assign(o, {});\ndelete o.x;\nObject.defineProperty(o, "y", {});\nReflect.set(o, "z", 1);\n', form: null },
+  { what: "a comment, a string and a template that name every form", text: '// globalThis.x = 1; delete window.x; Object.assign(self, {}); Symbol.for("k")\nexport const s = "globalThis.x = 1; Symbol.for(k)";\nexport const t = `Reflect.set(global, k, 1)`;\n', form: null },
+];
+{
+  const scratch = mkdtempSync(join(tmpdir(), "no-global-write-"));
+  try {
+    const real = readdirSync(packagesDir)
+      .flatMap((pkg) => collect(join(packagesDir, pkg, "src")))
+      .map((file) => relative(ROOT, file));
+    if (real.length === 0) {
+      throw new Error("the walk of packages/*/src found no file, so there is nothing to judge");
+    }
+    const judged = [
+      ...real.map((rel) => ({ rel, text: readFileSync(join(ROOT, rel), "utf8") })),
+      ...globalWritePlants.map(({ text }) => ({ rel: GLOBAL_WRITE_PLANT, text })),
+    ];
+    const names = judged.map(({ rel }, i) => `f${i}${rel.endsWith(".tsx") ? ".tsx" : ".ts"}`);
+    judged.forEach(({ text }, i) => writeFileSync(join(scratch, names[i]), text));
+    writeFileSync(
+      join(scratch, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: { noEmit: true, noResolve: true, types: [], allowImportingTsExtensions: true, jsx: "preserve" },
+        files: names,
+      }),
+    );
+    const parsed = JSON.parse(
+      runTypescriptChild(GLOBAL_WRITE_SCAN, [scratch, ...names], { timeoutMs: SIGNATURE_LEAF_SCAN_TIMEOUT_MS }),
+    );
+    real.forEach((rel, i) => {
+      for (const { line, form } of parsed[i]) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [no-global-write] \`${form}\` writes to, or mints a key in, a global that every ` +
+            `script on the page can read (INV-QD-483, ADR-QD-245).`,
+        );
+      }
+    });
+    globalWritePlants.forEach((plant, j) => {
+      const forms = parsed[real.length + j].map(({ form }) => form);
+      const ok = plant.form === null ? forms.length === 0 : forms.length === 1 && forms[0] === plant.form;
+      if (!ok) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [no-global-write-self-test] the syntax-tree reading found ` +
+            `${JSON.stringify(forms)} in the planted case (${plant.what}), expected ${plant.form === null ? "nothing" : plant.form}.`,
+        );
+      }
+    });
+  } catch (error) {
+    failures += 1;
+    console.error(
+      `scripts/lib/global-write-scan.mjs  [no-global-write-scan] could not read the global writes ` +
+        `with typescript@${installedTypescriptVersion(ROOT)}'s unstable API, which a TypeScript ` +
+        `upgrade can move: ${failureCause(error, SIGNATURE_LEAF_SCAN_TIMEOUT_MS)}`,
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// INV-QD-517 — the plain page and the Effect UI newsroom each carry a copy of the axe helper (the examples share no package), and the
+// two must judge alike: the same accepted rows, the same measurements, the same decision of an undecided node. Each copy marks its
+// judging with `// qadi-axe-judge:begin` and `// qadi-axe-judge:end` lines (two sections: the helpers and the table, and the
+// incomplete-result loop of `violationsIn`), and the text between the markers must be byte-identical in the two files. Only the dock's
+// host, the header comment and `scanBoth`'s options may differ, and they lie outside the markers. A copy with a section missing, or with
+// another count of them, is refused too. Every run plants a pair that agrees and pairs that do not (`[axe-judge-copies-self-check]`).
+// ---------------------------------------------------------------------------
+const AXE_JUDGE_COPIES = [
+  "examples/plain-page/e2e/support/Axe.ts",
+  "examples/effect-ui-newsroom/e2e/support/Axe.ts",
+];
+const AXE_JUDGE_SECTIONS = 2;
+/** The text between each pair of `qadi-axe-judge` marker lines, or a reason the markers are not a clean run of pairs. */
+const axeJudgeSections = (text) => {
+  const sections = [];
+  let open;
+  for (const line of text.split("\n")) {
+    if (line.includes("// qadi-axe-judge:begin")) {
+      if (open !== undefined) return { refused: "a begin marker inside a section" };
+      open = [];
+    } else if (line.includes("// qadi-axe-judge:end")) {
+      if (open === undefined) return { refused: "an end marker with no begin" };
+      sections.push(open.join("\n"));
+      open = undefined;
+    } else if (open !== undefined) open.push(line);
+  }
+  if (open !== undefined) return { refused: "a begin marker with no end" };
+  return sections.length === AXE_JUDGE_SECTIONS ? { sections } : { refused: `${sections.length} section(s), not ${AXE_JUDGE_SECTIONS}` };
+};
+/** What differs between two copies' judging, or `undefined` when they judge alike. */
+const axeJudgeDifference = (a, b) => {
+  const left = axeJudgeSections(a);
+  const right = axeJudgeSections(b);
+  if (left.refused !== undefined) return `the first copy holds ${left.refused}`;
+  if (right.refused !== undefined) return `the second copy holds ${right.refused}`;
+  for (let i = 0; i < AXE_JUDGE_SECTIONS; i += 1) {
+    const x = (left.sections[i] ?? "").split("\n");
+    const y = (right.sections[i] ?? "").split("\n");
+    const at = x.findIndex((line, index) => line !== y[index]);
+    if (at >= 0 || x.length !== y.length) return `section ${i + 1} differs at its line ${(at >= 0 ? at : Math.min(x.length, y.length)) + 1}`;
+  }
+  return undefined;
+};
+{
+  const marked = (...parts) => parts.map((part) => `// qadi-axe-judge:begin\n${part}\n// qadi-axe-judge:end\n`).join("const between = 1;\n");
+  const plants = [
+    { what: "two copies that agree, with different text outside the markers", a: `// one\n${marked("A", "B")}`, b: `// two\nmore();\n${marked("A", "B")}`, differs: false },
+    { what: "a character changed in the first section", a: marked("A", "B"), b: marked("A!", "B"), differs: true },
+    { what: "a line added to the second section", a: marked("A", "B"), b: marked("A", "B\nC"), differs: true },
+    { what: "a copy with one section", a: marked("A"), b: marked("A", "B"), differs: true },
+    { what: "a begin marker with no end", a: "// qadi-axe-judge:begin\nA\n", b: marked("A", "B"), differs: true },
+    { what: "an end marker with no begin", a: marked("A", "B"), b: "A\n// qadi-axe-judge:end\n", differs: true },
+  ];
+  const texts = AXE_JUDGE_COPIES.map((rel) => {
+    try {
+      return readFileSync(join(ROOT, rel), "utf8");
+    } catch {
+      failures += 1;
+      console.error(`${rel}  [axe-judge-copies] is missing, so the two copies of the axe helper cannot be compared.`);
+      return undefined;
+    }
+  });
+  const [plain, newsroom] = texts;
+  if (plain !== undefined && newsroom !== undefined) {
+    const difference = axeJudgeDifference(plain, newsroom);
+    if (difference !== undefined) {
+      failures += 1;
+      console.error(
+        `${AXE_JUDGE_COPIES[1]}  [axe-judge-copies] the judging between the \`qadi-axe-judge\` markers is not byte-identical to ` +
+          `${AXE_JUDGE_COPIES[0]}: ${difference}. The two copies must decide an undecided node alike (INV-QD-517, AGENTS.md section 13b); ` +
+          `edit both.`,
+      );
+    }
+  }
+  for (const plant of plants) {
+    const found = axeJudgeDifference(plant.a, plant.b) !== undefined;
+    if (found !== plant.differs) {
+      failures += 1;
+      console.error(
+        `${JSON.stringify(plant.a)}  [axe-judge-copies-self-check] the comparison ${found ? "refused" : "accepted"} a planted ` +
+          `${plant.what}, expected it to ${plant.differs ? "refuse" : "accept"} it.`,
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// T-127-04 / CCR-QD-627 — a documented `qadi` command line never puts a credential on argv, because argv lands in shell history and
+// `ps`. The CLI refuses it itself (`CredentialOnArgv`, `CredentialInUrl`); this holds the docs a user copies from to the same
+// refusal: every `README.md` under `packages/` and `examples/`, and every `.md` and `.mdx` under
+// `apps/website/src/content/docs/`. A `qadi` (or `npx @qadi/cli`) command of a fenced block or an inline code span is refused when its
+// argv holds a `--header` naming one of the CLI's `CREDENTIAL_HEADERS` (read from `packages/cli/src/Credentials.ts`, so the two
+// cannot drift) or a URL with userinfo. A header passed through `QADI_HEADERS` or `QADI_TOKEN`, and a variable filled by
+// `read -rs`, is not on argv and is not read (`scripts/lib/credential-argv-scan.mjs`, from text, since the inputs are Markdown). A
+// walk that finds no file or no `qadi` command is `[credential-on-argv-walk]`, and every run plants violations and accepted controls
+// and fails `[credential-on-argv-self-check]` when the reading disagrees with one.
+// ---------------------------------------------------------------------------
+const CREDENTIAL_ARGV_SOURCE = "packages/cli/src/Credentials.ts";
+const CREDENTIAL_ARGV_SKIP = new Set(["node_modules", "lib", "dist", ".next", "dist-dev", "dist-e2e", "island-dist", "test-results"]);
+const credentialArgvDocs = (dir, accept) => {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return entries.flatMap((name) => {
+    if (CREDENTIAL_ARGV_SKIP.has(name)) return [];
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return credentialArgvDocs(path, accept);
+    return accept(name) ? [path] : [];
+  });
+};
+const credentialArgvPlants = [
+  { what: "a `--header` naming Authorization", text: "```sh\nqadi tail https://api.example.test/__qadi --header 'Authorization: Bearer abc'\n```\n", forms: ["--header authorization"] },
+  { what: "a `--header=` form naming a cookie", text: "```sh\nqadi tail https://x.test --header=Cookie:a=b\n```\n", forms: ["--header cookie"] },
+  { what: "a credential header whose value is a shell variable, which the shell expands onto argv", text: '```sh\nqadi tail https://x.test --header "X-Api-Key: $KEY"\n```\n', forms: ["--header x-api-key"] },
+  { what: "a credential header cased and padded", text: "```sh\nqadi tail https://x.test --header ' PROXY-Authorization : Basic x'\n```\n", forms: ["--header proxy-authorization"] },
+  { what: "a credential header on a continuation line", text: "```sh\nqadi tail https://x.test \\\n  --header 'X-Auth-Token: t'\n```\n", forms: ["--header x-auth-token"] },
+  { what: "a command run through npx", text: "```sh\nnpx @qadi/cli tail https://x.test --header 'Cookie: s=1'\n```\n", forms: ["--header cookie"] },
+  { what: "a command in an inline code span", text: "Run `qadi tail https://x.test --header 'Authorization: Bearer t'` to read it.\n", forms: ["--header authorization"] },
+  { what: "a URL with a password", text: "```sh\nqadi tail https://user:pw@api.example.test/__qadi\n```\n", forms: ["a URL with userinfo"] },
+  { what: "a URL with a user and no password", text: "```sh\nqadi devtools https://token@api.example.test\n```\n", forms: ["a URL with userinfo"] },
+  { what: "a credential after a command separator of another qadi command", text: "```sh\nqadi tail https://a.test && qadi tail https://b.test --header 'Cookie: x'\n```\n", forms: ["--header cookie"] },
+  { what: "a header passed through QADI_HEADERS", text: "```sh\nQADI_HEADERS='Authorization: Bearer x' qadi tail https://x.test\n```\n", forms: [] },
+  { what: "a token read without echo and exported", text: "```sh\nread -rs QADI_TOKEN && export QADI_TOKEN\nqadi tail https://x.test\n```\n", forms: [] },
+  { what: "a plain header", text: "```sh\nqadi tail https://x.test --header 'X-Request-Id: 1' --header=Accept:text/plain\n```\n", forms: [] },
+  { what: "a credential header on a command that is not qadi", text: "```sh\ncurl --header 'Authorization: Bearer x' https://x.test\n```\n", forms: [] },
+  { what: "prose naming the flag and a header", text: "`--header` refuses `Authorization`; pass it through `QADI_TOKEN`.\n", forms: [] },
+  { what: "an at-sign in a URL path, a package name and a config path", text: "```sh\nqadi tail https://x.test/a@b\nnpm i @qadi/core\nless ~/.config/qadi/headers\n```\n", forms: [] },
+];
+{
+  const source = readFileSync(join(ROOT, CREDENTIAL_ARGV_SOURCE), "utf8");
+  const declared = /export const CREDENTIAL_HEADERS = \[([^\]]*)\] as const;/.exec(source)?.[1];
+  const names = [...(declared ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "");
+  if (names.length === 0) {
+    failures += 1;
+    console.error(`${CREDENTIAL_ARGV_SOURCE}  [credential-on-argv-names] holds no \`CREDENTIAL_HEADERS\` list the rule can read, so the docs are not judged.`);
+  } else {
+    const docs = [
+      ...credentialArgvDocs(join(ROOT, "packages"), (name) => name === "README.md"),
+      ...credentialArgvDocs(join(ROOT, "examples"), (name) => name === "README.md"),
+      ...credentialArgvDocs(join(ROOT, "apps", "website", "src", "content", "docs"), (name) => /\.mdx?$/.test(name)),
+    ].map((path) => relative(ROOT, path));
+    let commands = 0;
+    for (const rel of docs) {
+      const text = readFileSync(join(ROOT, rel), "utf8");
+      commands += qadiCommandCount(text);
+      for (const { line, what } of credentialsOnArgv(text, names)) {
+        failures += 1;
+        console.error(
+          `${rel}:${line}  [credential-on-argv] a documented \`qadi\` command puts a credential on argv (${what}): argv lands in shell history ` +
+            `and \`ps\`, so a credential comes from \`QADI_TOKEN\` or \`QADI_HEADERS\` and nowhere else (AGENTS.md section 13c).`,
+        );
+      }
+    }
+    if (docs.length === 0 || commands === 0) {
+      failures += 1;
+      console.error(
+        `docs  [credential-on-argv-walk] the walk found ${docs.length} file(s) and ${commands} \`qadi\` command(s), so there is nothing to judge.`,
+      );
+    }
+    for (const plant of credentialArgvPlants) {
+      const forms = credentialsOnArgv(plant.text, names).map(({ what }) => what);
+      if (JSON.stringify(forms) !== JSON.stringify(plant.forms)) {
+        failures += 1;
+        console.error(
+          `${JSON.stringify(plant.text)}  [credential-on-argv-self-check] the reading found ${JSON.stringify(forms)} in a planted ` +
+            `${plant.what}, expected ${JSON.stringify(plant.forms)}.`,
+        );
+      }
+    }
   }
 }
 

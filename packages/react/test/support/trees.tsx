@@ -15,9 +15,9 @@ import {
   makeSubject,
   permission,
 } from "@qadi/core";
+import type { GateRegistry } from "@qadi/core";
 import { StrictMode } from "react";
 import type { ReactElement, ReactNode } from "react";
-import type { GateRegistry } from "../../src/GateWriter.ts";
 import { usePolicies } from "../../src/hooks.ts";
 import { makeQadiAtoms } from "../../src/QadiAtoms.ts";
 import type { QadiAtoms } from "../../src/QadiAtoms.ts";

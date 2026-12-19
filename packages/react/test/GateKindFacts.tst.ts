@@ -8,9 +8,10 @@
  * `const` that `expect` reads, and differs from its accepted twin in one thing: the
  * `useQuestions` row is absent.
  */
+import type { GateKind } from "@qadi/core";
 import { expect, test } from "tstyche";
 import { KIND_FACTS } from "../src/GateWriter.ts";
-import type { GateKind, KindFacts } from "../src/GateWriter.ts";
+import type { KindFacts } from "../src/GateWriter.ts";
 
 test("the record's keys are exactly the gate kinds", () => {
   expect<keyof typeof KIND_FACTS>().type.toBe<GateKind>();

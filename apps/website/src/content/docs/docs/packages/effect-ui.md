@@ -76,6 +76,11 @@ only write is `SetSubject`. Its arguments hold the subject as `Schema.Redacted`,
 so the message log prints a placeholder and never a grant or an attribute.
 `subjectInitialValue` seeds the state through the registry's `initialValues`.
 
+`qadiReads` lists two values. `qadiSubject` is the page's subject, for your own code: a query of yours keyed on it
+is asked again only when the page's subject changes. `qadiAsking` is what `decision`, `decisions` and the gates ask
+for, and equals `qadiSubject` except while a development sandbox is on (see
+[the development sandbox seam](#the-development-sandbox-seam)), when it is the sandbox's subject; the readers below take it.
+
 ```typescript
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -119,7 +124,7 @@ its own answer lands.
 
 Two constructors build a decision entry, and they are the only ones that do:
 `decision(ref, { resource })` is one question, `decisions(ref, { resources })` is
-one per resource. Each builds its arguments from the shared subject's key, a
+one per resource. Each builds its arguments from the asking subject's key (`qadiAsking`), a
 policy reference and, when the policy reads a resource, a projection of it, so
 two components asking one question share one entry and one fetch. The arguments
 never hold the subject, and never a policy tree. A component that does not list
@@ -186,7 +191,7 @@ resource. Ask through the constructors, or place `Can` and `Cannot`.
 ## Reading
 
 A view never reads a decision result's fields. It reads it through the readers,
-each pure and each taking the subject state last (`h.reads.qadiSubject`), because a
+each pure and each taking the subject state last (`h.reads.qadiAsking`), because a
 hydrated seed counts as its verdict only for the subject key it was decided for.
 A decision being re-checked, a first ask and an unknown subject all read as pending.
 
@@ -246,11 +251,11 @@ export const rowsOf = (rows: ReadonlyArray<ProjectedResource<typeof own>>) =>
           gate(
             h.queries.canEdit,
             { allowed: () => "You can edit", denied: () => "Read only", pending: () => "…" },
-            h.reads.qadiSubject,
+            h.reads.qadiAsking,
           ) ?? "",
-          isAllowed(h.queries.canEdit, h.reads.qadiSubject) ? "editor tools" : "",
-          isVisible(h.queries.canEdit, "salary", h.reads.qadiSubject) ? "salary column" : "",
-          ...rows.map((row) => (decisionAt(h.queries.rows, own, row, h.reads.qadiSubject)._tag === "Allowed" ? "mine" : "")),
+          isAllowed(h.queries.canEdit, h.reads.qadiAsking) ? "editor tools" : "",
+          isVisible(h.queries.canEdit, "salary", h.reads.qadiAsking) ? "salary column" : "",
+          ...rows.map((row) => (decisionAt(h.queries.rows, own, row, h.reads.qadiAsking)._tag === "Allowed" ? "mine" : "")),
         ),
   });
 ```
@@ -414,7 +419,10 @@ nothing from it: any disagreement (another subject's entry, a seed naming anothe
 key than its arguments, a failure, a static render, a payload nested past the decode
 bound) refuses the whole payload. `PageStateRefusal` is closed over `NotJson`,
 `TooDeep`, `Malformed`, `Static`, `ForeignSubject` and `Failure`, and each refusal is
-counted by `qadi_effect_ui_page_state_refusals_total` before it is returned.
+counted as one `qadi_hydration_dropped_total` under the reason it maps to
+(`MalformedPayload`, `PayloadTooDeep`, `PayloadSubjectMismatch`, `StaticPayload` or
+`PayloadWithFailure`) before it is returned. An adopted page counts its decision
+entries on `qadi_hydration_seeded_total`.
 
 The app's branch is one line: hydrate with the state on `Adopt`, mount fresh on
 `Fresh`. **On a refusal the fresh branch calls `container.replaceChildren()` first**,
@@ -469,6 +477,37 @@ export const start = (container: Element, stateText: string) =>
 See it running: [`examples/effect-ui-newsroom`](https://github.com/leaderiop/qadi/tree/main/examples/effect-ui-newsroom)
 renders a desk of 200 rows per request on the server, hydrates it without a flash,
 and enforces every action with `@qadi/http`.
+
+## The development sandbox seam
+
+The dock's Sandbox tab (the [`@qadi/devtools-ui` page](/docs/packages/devtools-ui/)) decides a page's guards as another subject without touching the
+page's own state, and for an Effect UI page it does so through a seam on the decision layer. Built with `decisionLayer(catalog, { gates })` in the client
+role, the layer registers a seam that can hold an override. While one is set, every `Can`, `Cannot` and `decision` entry is decided in the override's own
+services under a subject key minted for that activation, never through your `evaluate`, your decisions route or `SetSubject`. A hydration seed of the real
+subject is never read for it and the hydration counters do not move. The override ends when it is left, when the page's own subject changes and when
+the layer's scope closes.
+
+`QadiSubject` stays the page's real subject for the whole sandbox: only the binding's own entries read the sandbox's key (through `qadiAsking`), so a
+query of yours keyed on `h.reads.qadiSubject` is asked once, not again because a sandbox started, switched or ended, and leaving asks the host nothing.
+
+`sandboxSeamOf(gates)` is the one public name for it: the seam of the layer built over that gate registry. It exists only under the `development`
+package condition, through an internal `#sandbox` import condition, and answers `undefined` under every other condition, for a layer built without
+`gates` and when none is built over the registry, so a production bundle holds no override and nothing on the page can set one. The seam's type is
+package-private, and the dock is its only caller.
+
+```typescript
+import { makeGateRegistry } from "@qadi/core";
+import { sandboxSeamOf } from "@qadi/effect-ui";
+
+const gates = makeGateRegistry();
+
+// `undefined` until a client-role `decisionLayer(catalog, { gates })` is built over this registry, and always outside development.
+export const seam = sandboxSeamOf(gates);
+```
+
+An Effect UI page that holds its subject as a key only (as the newsroom does) is refused `Yourself` (`KeyOnly`): start it as a declared role, a typed or a pinned subject. A page whose shared subject value carries the full subject can start as itself.
+The sandbox's key is made with Web Crypto, which a browser offers only in a secure context (`https` or `localhost`): a development page opened on a LAN address over plain `http` is refused with `KeyNotMinted`.
+`@qadi/effect-ui` is an optional peer of `@qadi/devtools-ui`, read only by its Effect UI wrapper.
 
 ## What the binding does not do
 

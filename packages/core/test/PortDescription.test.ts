@@ -9,6 +9,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -399,6 +400,34 @@ describe("replyTable", () => {
       assert.strictEqual(error.name, "isOwner");
       assert.strictEqual(error.reason, describeKeyRefusal(refused.failure));
     }));
+
+  it.effect("answers a delayed entry through the table once its duration has passed (ADR-QD-246)", () =>
+    Effect.gen(function* () {
+      const double = scriptedPort(
+        probePort,
+        replyTable(probePort, [[["alice", "level"], PortReply.after(Duration.millis(1), PortReply.answer(3))]]),
+      );
+      const reading = yield* Effect.forkChild(ProbePort.ask("alice", "level").pipe(Effect.provide(double.layer)), {
+        startImmediately: true,
+      });
+      assert.isUndefined(reading.pollUnsafe());
+      yield* TestClock.adjust("1 millis");
+      assert.strictEqual(yield* Fiber.join(reading), 3);
+    }));
+});
+
+describe("PortReply.after's inner reply (ADR-QD-246)", () => {
+  it("takes an Answer, a Fail or a Die, and refuses a Throw or another After", () => {
+    const wait = Duration.millis(1);
+    // Positive twins: the same calls with the inner reply an immediate one.
+    assert.strictEqual(PortReply.after(wait, PortReply.answer(true))._tag, "After");
+    assert.strictEqual(PortReply.after(wait, PortReply.fail("x"))._tag, "After");
+    assert.strictEqual(PortReply.after(wait, PortReply.die("x"))._tag, "After");
+    // @ts-expect-error a Throw is synchronous, so it has no time to be delayed by
+    PortReply.after(wait, PortReply.throw("x"));
+    // @ts-expect-error an After does not nest
+    PortReply.after(wait, PortReply.after(wait, PortReply.answer(true)));
+  });
 });
 
 describe("recordingPort", () => {

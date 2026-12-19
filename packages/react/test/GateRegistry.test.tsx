@@ -14,8 +14,10 @@ import {
   eq,
   hasAttribute,
   literal,
+  makeGateRegistry,
   portsLayer,
 } from "@qadi/core";
+import type { GateInstance, Policy } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type { ReactNode } from "react";
@@ -25,7 +27,6 @@ import { renderToString } from "react-dom/server";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Can, Cannot } from "../src/components.tsx";
-import { makeGateRegistry } from "../src/GateWriter.ts";
 import {
   useCan,
   useDecision,
@@ -83,6 +84,19 @@ const rerenderedGate = (strict: boolean, first: ReactNode, second: ReactNode) =>
 /** The guards listed by the most recent `mount`'s atom set. */
 const gateInstances = () => current.gates.instances();
 
+/**
+ * The policy body a react guard registered, by identity: a guard registers the body it holds,
+ * as `GatePolicy.Body`, and the assertions here compare that body and not its wrapper.
+ */
+const bodyOf = (instance: GateInstance | undefined): Policy | undefined =>
+  instance?.policy._tag === "Body" ? instance.policy.policy : undefined;
+
+/** The first guard's marker as a DOM element: core types it `object`, and a DOM test reads it as one. */
+const firstElement = (): Element | undefined => {
+  const element = gateInstances()[0]?.element;
+  return element instanceof Element ? element : undefined;
+};
+
 afterEach(() => {
   document.body.innerHTML = "";
 });
@@ -119,7 +133,7 @@ describe("instrumented, a guard says it exists", () => {
     const instances = gateInstances();
     expect(instances).toHaveLength(1);
     expect(instances[0]?.kind).toBe("Can");
-    expect(instances[0]?.policy).toBe(canRead);
+    expect(bodyOf(instances[0])).toBe(canRead);
     expect(instances[0]?.state).toBe("Allowed");
   });
 
@@ -276,7 +290,7 @@ describe("instrumented, a guard says it exists", () => {
 describe("locating a guard", () => {
   it("carries the marker element for a Can", () => {
     mount(<Can policy={canRead}>allowed</Can>, true);
-    const element = gateInstances()[0]?.element;
+    const element = firstElement();
 
     expect(element).toBeDefined();
     expect(element?.getAttribute("data-qadi-gate")).toBe(gateInstances()[0]?.id);
@@ -287,7 +301,7 @@ describe("locating a guard", () => {
     // "Why is this button missing" is answered by pointing at where it is not.
     // A guard rendering `null` still has a marker sitting at that position.
     mount(<Can policy={isAdmin}>hidden</Can>, true);
-    const element = gateInstances()[0]?.element;
+    const element = firstElement();
 
     expect(element).toBeDefined();
     expect(element?.textContent).toBe("");
@@ -365,8 +379,8 @@ describe("scoped to its atom set", () => {
         </QadiProvider>
       </>,
     );
-    expect(tenantA.gates.instances().map((one) => one.policy)).toEqual([canRead]);
-    expect(tenantB.gates.instances().map((one) => one.policy)).toEqual([isAdmin]);
+    expect(tenantA.gates.instances().map(bodyOf)).toEqual([canRead]);
+    expect(tenantB.gates.instances().map(bodyOf)).toEqual([isAdmin]);
   });
 
   it("two hydrated roots sharing one atom set both stay listed", () => {
@@ -476,7 +490,7 @@ describe("scoped to its atom set", () => {
     expect(plain.notifications).toBe(2);
     expect(strict.notifications).toBe(plain.notifications);
     expect(strict.instances).toHaveLength(1);
-    expect(strict.instances[0]?.policy).toBe(canWrite);
+    expect(bodyOf(strict.instances[0])).toBe(canWrite);
     expect(strict.instances[0]?.id).toBe(strict.idAtMount);
     expect(strict.instances[0]?.element).toBeDefined();
     expect(strict.left).toHaveLength(0);

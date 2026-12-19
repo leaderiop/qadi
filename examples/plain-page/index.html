@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Qadi dock on a hostile page</title>
+    <link rel="stylesheet" href="/src/hostile.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-testid="host-heading">A page that does not want the dock</h1>
+      <p data-testid="host-paragraph">The host paragraph, set in the host's own styles.</p>
+      <label>Host field <input data-testid="host-input" type="text" /></label>
+      <host-widget data-testid="host-widget"></host-widget>
+      <button data-testid="mount-dock" type="button">Mount the dock</button>
+      <button data-testid="linked-action" type="button">Linked action</button>
+      <button data-testid="open-host-dialog" type="button">Open the host dialog</button>
+      <dialog data-testid="host-dialog">
+        <p>The host's modal dialog.</p>
+        <button data-testid="close-host-dialog" type="button">Close the host dialog</button>
+      </dialog>
+      <div id="dock-mount" data-testid="dock-mount"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

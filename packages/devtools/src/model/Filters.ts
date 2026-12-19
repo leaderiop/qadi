@@ -31,6 +31,13 @@ export const noFilters: Filters = { text: "", environment: undefined, verdict: u
 export const isUnfiltered = (filters: Filters): boolean =>
   filters.text.trim() === "" && filters.environment === undefined && filters.verdict === undefined;
 
+/**
+ * Each entry's search text, built once: an entry is immutable, and a filter re-runs over every held entry on every
+ * update, so building the text each time was a string per entry per frame (128-25's profile). Weak, so it lives as long
+ * as the entry does.
+ */
+const searchTexts = new WeakMap<TimelineEntry, string>();
+
 export const applyFilters = (
   entries: ReadonlyArray<TimelineEntry>,
   filters: Filters,
@@ -86,8 +93,13 @@ export const environmentsOf = (
  * by subject reaches the rows where that subject's attribute lookup broke,
  * which are often the interesting ones.
  */
-export const searchTextOf = (entry: TimelineEntry): string =>
-  partsOf(entry).join(" ").toLowerCase();
+export const searchTextOf = (entry: TimelineEntry): string => {
+  const known = searchTexts.get(entry);
+  if (known !== undefined) return known;
+  const text = partsOf(entry).join(" ").toLowerCase();
+  searchTexts.set(entry, text);
+  return text;
+};
 
 /**
  * Absent values are **omitted**, never rendered as a placeholder.

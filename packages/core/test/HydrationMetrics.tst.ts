@@ -47,6 +47,8 @@ test("each reason union, written out", () => {
     | "UnsupportedPayloadVersion"
     | "MalformedPayload"
     | "PayloadTooDeep"
+    | "StaticPayload"
+    | "PayloadWithFailure"
   >();
   expect<DehydrationDropReason>().type.toBe<"ForeignSubject" | "UnencodablePolicy">();
   expect<ClientHydrationDropReason>().type.toBe<
@@ -57,6 +59,8 @@ test("each reason union, written out", () => {
     | "UnsupportedPayloadVersion"
     | "MalformedPayload"
     | "PayloadTooDeep"
+    | "StaticPayload"
+    | "PayloadWithFailure"
   >();
 });
 
@@ -86,6 +90,8 @@ test("each kind holds exactly its reasons, written out", () => {
     | "UnsupportedPayloadVersion"
     | "MalformedPayload"
     | "PayloadTooDeep"
+    | "StaticPayload"
+    | "PayloadWithFailure"
   >();
   expect<HydrationDropReasonOf<"entry">>().type.toBe<
     "MalformedEntry" | "UndecodablePolicy" | "EntryTooDeep"

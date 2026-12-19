@@ -1009,3 +1009,45 @@ describe("sameElements", () => {
     assert.isTrue(sameElements(list, list));
   });
 });
+
+describe("makeDerivedStore, lazy", () => {
+  it.effect("computes nothing while no listener is subscribed, computes once on the first read after a move, and is eager again while one listens", () =>
+    Effect.gen(function* () {
+      const parent = makeExternalStore({ n: 1 });
+      let computes = 0;
+      const store = yield* makeDerivedStore({
+        parents: [parent],
+        key: () => ({ value: parent.getSnapshot() }),
+        compute: (key) => {
+          computes += 1;
+          return { seen: key.value.n };
+        },
+        lazy: true,
+      });
+      assert.strictEqual(computes, 1);
+
+      parent.set({ n: 2 });
+      parent.set({ n: 3 });
+      assert.strictEqual(computes, 1);
+      assert.strictEqual(store.getSnapshot().seen, 3);
+      assert.strictEqual(computes, 2);
+      // Read again with nothing moved: nothing is computed.
+      store.getSnapshot();
+      assert.strictEqual(computes, 2);
+
+      let heard = 0;
+      const stop = store.subscribe(() => {
+        heard += 1;
+      });
+      parent.set({ n: 4 });
+      assert.strictEqual(computes, 3);
+      assert.strictEqual(heard, 1);
+
+      // Once the last listener has gone the store is lazy again, and a release twice is no second release.
+      stop();
+      stop();
+      parent.set({ n: 5 });
+      assert.strictEqual(computes, 3);
+      assert.strictEqual(store.getSnapshot().seen, 5);
+    }));
+});

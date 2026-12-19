@@ -16,11 +16,12 @@
 import type {
   AuthSubject,
   DecisionResult,
+  GateRegistry,
   Policy,
   Resource,
   StandingEvaluationServices,
 } from "@qadi/core";
-import { DecisionCache } from "@qadi/core";
+import { DecisionCache, makeGateRegistry } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -29,9 +30,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type HydrationTarget, hydrateWith } from "./HydrationEngine.ts";
 import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
-import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
-import type { GateRegistry } from "./GateWriter.ts";
-import { buildGateRegistry } from "./GateWriter.ts";
+import { gateIdCollisionReporter, reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import { isBookCapacity, makeQuestionBook } from "./QuestionBook.ts";
 import { type SeededQuestion, DECISIONS_KEY, makeSeededQuestion } from "./SeededQuestion.ts";
@@ -64,6 +63,27 @@ export type QadiLayer = Layer.Layer<
   never,
   AtomRegistry.AtomRegistry | Reactivity.Reactivity
 >;
+
+/**
+ * Clears the decision cache and then invalidates `keys`, so a question re-asked is asked of the ports and not answered from memory.
+ *
+ * The ordering is the whole of `QadiAtoms.invalidate`'s fix (see there). `serviceOption`, because `DecisionCache` is optional.
+ */
+const invalidateKeys = (keys: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const cache = yield* Effect.serviceOption(DecisionCache);
+    if (Option.isSome(cache)) yield* cache.value.clear;
+    yield* Reactivity.invalidate(keys);
+  });
+
+/**
+ * A write-only atom that re-asks the questions registered under one reactivity key, for `atoms`' runtime.
+ *
+ * The sandbox seam's way to re-ask one held question without re-asking the others: the key is
+ * {@link questionReactivityKey}'s. Package-private: out of the barrel.
+ */
+export const makeQuestionInvalidator = (runtime: QadiAtoms["runtime"]): Atom.AtomResultFn<string, void> =>
+  runtime.fn<string>()((key) => invalidateKeys([key]));
 
 /**
  * An atom set: the runtime, the subject and every question one provider tree asks.
@@ -229,10 +249,14 @@ export const makeQadiAtoms = (
     "makeQadiAtoms",
     options?.onHydrationMismatch,
   );
-  const gates = buildGateRegistry(
-    reporterFor(SIGNALS.GateIdCollision, "makeQadiAtoms", options?.onGateIdCollision),
-    reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew),
-  );
+  // Core's options leave a reporter out rather than naming it `undefined` (`exactOptionalPropertyTypes`),
+  // and an absent reporter there reports nothing, so a signal that does not speak is left out.
+  const onIdCollision = gateIdCollisionReporter(options?.onGateIdCollision);
+  const onListenerThrew = reporterFor(SIGNALS.GateListenerThrew, "makeQadiAtoms", options?.onGateListenerThrew);
+  const gates = makeGateRegistry({
+    ...(onIdCollision === undefined ? {} : { onIdCollision }),
+    ...(onListenerThrew === undefined ? {} : { onListenerThrew }),
+  });
 
   // One pending sweep per atom set; the book signals it and the sweep reads the book.
   const scheduler = makeSweepScheduler(() => book.sweep(), sweepForkOf(options));
@@ -305,13 +329,7 @@ export const makeQadiAtoms = (
    * `serviceOption`, because `DecisionCache` is optional — an atom set without
    * one must not fail here, and most do not have one.
    */
-  const invalidate = runtime.fn<void>()(() =>
-    Effect.gen(function* () {
-      const cache = yield* Effect.serviceOption(DecisionCache);
-      if (Option.isSome(cache)) yield* cache.value.clear;
-      yield* Reactivity.invalidate([DECISIONS_KEY]);
-    })
-  );
+  const invalidate = runtime.fn<void>()(() => invalidateKeys([DECISIONS_KEY]));
 
   const atoms: QadiAtoms = {
     runtime,

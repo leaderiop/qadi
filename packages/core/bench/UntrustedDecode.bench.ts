@@ -25,7 +25,7 @@ import { test } from "vitest";
 import { decodeSinkRecord, decodeStoredRecord } from "../src/SinkCodec.ts";
 import * as P from "../src/Policy.ts";
 import { untrustedDecoder } from "../src/UntrustedDecode.ts";
-import * as V2 from "../test/fixtures/sinkWireV2.ts";
+import * as V1 from "../test/fixtures/sinkWireV1.ts";
 
 const options = { time: 1000, warmupTime: 300 };
 
@@ -90,8 +90,8 @@ for (const [name, policy] of policies) {
   });
 }
 
-// A decision record as it arrives in an audit row: the V2 fixture's decided allow.
-const record = JSON.parse(V2.V2_DECIDED_ALLOW);
+// A decision record as it arrives in an audit row: the V1 fixture's decided allow.
+const record = JSON.parse(V1.V1_DECIDED_ALLOW);
 const row = { record, sequenceNumber: 1 };
 
 test("audit — a decision record: one decoder or two", async ({ bench }) => {

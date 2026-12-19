@@ -26,6 +26,7 @@ import {
   makeDecisionLog,
   makeSubject,
   makeSubjectId,
+  NO_DROPS,
   permission,
   permissionKey,
   portsLayer,
@@ -52,7 +53,7 @@ import * as Sse from "effect/encoding/Sse";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import { decisionStreamRoute } from "../src/DecisionStreamRoute.ts";
+import { DEFAULT_REAUTH_INTERVAL, decisionStreamRoute } from "../src/DecisionStreamRoute.ts";
 import { recordData, sseText } from "../src/DecisionLogHttp.ts";
 import type { DecisionLogServeOptions } from "../src/DecisionLogHttp.ts";
 import { authorizeRequest } from "../src/AuthorizeRequest.ts";
@@ -61,6 +62,7 @@ import type { HttpEnforcementTag } from "../src/QadiHttpError.ts";
 import { PermissionRegistryLive } from "../src/PermissionRegistry.ts";
 import { permissionRegistryRouteUnguarded } from "../src/PermissionRegistryRoute.ts";
 import { SubjectExtractionFailed, subjectExtractorBearer } from "../src/SubjectExtractor.ts";
+import type { SubjectExtractor } from "../src/SubjectExtractor.ts";
 import { stack } from "./fixtures/stack.ts";
 
 const readPermission = permission("devtools", "read");
@@ -142,8 +144,8 @@ const stored = (record: SinkRecord, environment = "Server"): StoredRecord => new
 
 /** A reader that holds nothing and streams nothing: for routes this file only constructs. */
 const emptyReader: DecisionLogReader = {
-  read: Effect.succeed({ backlog: [], live: Stream.empty }),
-  readEntries: () => Effect.succeed({ backlog: [], live: Stream.empty }),
+  read: Effect.succeed({ backlog: [], live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
+  readEntries: () => Effect.succeed({ backlog: [], live: Stream.empty, dropped: Effect.succeed(NO_DROPS) }),
 };
 
 /** The `data:` of a frame — the text after `data: `, up to the blank line. */
@@ -158,8 +160,11 @@ const eventOf = (framed: string): string =>
  * log that answers with `read`, each frame through the route's SSE writer — the
  * route's body, before UTF-8.
  */
-const sseOf = (read: DecisionLogEntries, options?: DecisionLogServeOptions) =>
-  encodeDecisionStream({ readEntries: () => Effect.succeed(read) }, { encodeRecord: recordData(options) }).pipe(
+const sseOf = (read: Pick<DecisionLogEntries, "backlog" | "live">, options?: DecisionLogServeOptions) =>
+  encodeDecisionStream(
+    { readEntries: () => Effect.succeed({ ...read, dropped: Effect.succeed(NO_DROPS) }) },
+    { encodeRecord: recordData(options) },
+  ).pipe(
     Stream.map(sseText),
   );
 
@@ -518,6 +523,125 @@ describe("reauth", () => {
       assert.strictEqual(result._tag, "Failure");
     })),
   );
+});
+
+/**
+ * Reauthorization is on by default (BEH-QD-912): an absent `reauth` runs the recheck, `"off"` is
+ * the one opt-out, and a refusal ends the body with no frame of its own (INV-QD-471).
+ *
+ * The route's response body bridges to the platform on wall-clock time, so these tests lean on
+ * `Effect.repeat` running its first iteration at once: the recheck has run, or not, as soon as the
+ * body is pulled, with no clock to drive. The extractor counts its calls, and a revoked subject is
+ * one the extractor stops answering for after its first call (the connect-time check).
+ */
+describe("reauth is on by default", () => {
+  /** An extractor that answers alice at connect and `afterConnect` from then on, counting every call. */
+  const countingExtractor = (afterConnect: AuthSubject) => {
+    const state = { calls: 0 };
+    const layer = subjectExtractorBearer(() =>
+      Effect.sync(() => {
+        state.calls += 1;
+        return state.calls === 1 ? alice : afterConnect;
+      }),
+    );
+    return { state, layer };
+  };
+
+  /** Waits real time: the response body's bridge is not on `TestClock`. */
+  const wallMillis = (millis: number) =>
+    Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, millis)));
+
+  const connect = (
+    route: ReturnType<typeof decisionStreamRoute>,
+    layer: Layer.Layer<SubjectExtractor>,
+  ) => {
+    const { handler } = HttpRouter.toWebHandler(stack(route, layer, EvaluationServicesTest));
+    return Effect.promise(() =>
+      handler(new Request("http://localhost/__decisions", { headers: bearer(ALICE) })),
+    );
+  };
+
+  const readerOf = (response: Response) => {
+    const body = response.body;
+    if (body === null) throw new Error("no body");
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    const state = { text: "" };
+    const readUntil = (marker: string) =>
+      Effect.gen(function* () {
+        while (!state.text.includes(marker)) {
+          const chunk = yield* Effect.promise(() => reader.read());
+          if (chunk.done) break;
+          state.text += decoder.decode(chunk.value);
+        }
+      });
+    return { state, readUntil, cancel: Effect.promise(() => reader.cancel()) };
+  };
+
+  it("the default interval is one minute", () => {
+    assert.strictEqual(DEFAULT_REAUTH_INTERVAL, "1 minute");
+  });
+
+  it.effect("beh-reauth: with no reauth option, a revoked subject's stream ends at the recheck", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const { state, layer } = countingExtractor(bob);
+      const response = yield* connect(decisionStreamRoute(readPermission, readPolicy, log), layer);
+      assert.strictEqual(response.status, 200);
+      // The body ends, and with no frame of its own: nothing but the prelude can be in it
+      // (inv-refused-terminal).
+      const text = yield* Effect.promise(async () => {
+        try {
+          return await response.text();
+        } catch {
+          return "";
+        }
+      });
+      assert.notInclude(text, "event: refused");
+      assert.isAtLeast(state.calls, 2);
+    }));
+
+  it.effect("beh-reauth: reauth \"off\" builds the bare feed, and a revoked subject's stream stays open", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const { state, layer } = countingExtractor(bob);
+      const response = yield* connect(decisionStreamRoute(readPermission, readPolicy, log, { reauth: "off" }), layer);
+      const read = readerOf(response);
+      yield* read.readUntil("event: synced");
+      yield* log.ingest(
+        new ObligationRecord({ evaluationId: "after-off", at: 1, outcome: "Discharged", obligationIds: ["o"] }),
+      );
+      yield* read.readUntil('"evaluationId":"after-off"');
+      yield* read.cancel;
+      assert.include(read.state.text, '"evaluationId":"after-off"');
+      // Only the connect-time extraction ran: no recheck was built.
+      assert.strictEqual(state.calls, 1);
+    }));
+
+  it.effect("beh-reauth: an interval names the recheck's period, and a cancelled body stops it", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      const { state, layer } = countingExtractor(alice);
+      const route = decisionStreamRoute(readPermission, readPolicy, log, { reauth: { interval: "20 millis" } });
+      const read = readerOf(yield* connect(route, layer));
+      yield* read.readUntil("event: synced");
+      yield* wallMillis(150);
+      // Connect, the immediate recheck, and several on the interval.
+      assert.isAtLeast(state.calls, 3);
+      yield* read.cancel;
+      yield* wallMillis(50);
+      const settled = state.calls;
+      yield* wallMillis(150);
+      assert.strictEqual(state.calls, settled);
+    }));
+
+  it("an \"off\" reauth builds a route, and an explicit non-positive interval still throws", () => {
+    assert.doesNotThrow(() => decisionStreamRoute(readPermission, readPolicy, emptyReader, { reauth: "off" }));
+    assert.throws(
+      () => decisionStreamRoute(readPermission, readPolicy, emptyReader, { reauth: { interval: 0 } }),
+      "decisionStreamRoute: reauth.interval must be a positive duration, got 0ms.",
+    );
+  });
 });
 
 /**
@@ -883,14 +1007,14 @@ describe("one record cannot end the feed", () => {
 });
 
 /**
- * Each frame is written as wire version 3 (ADR-QD-096, ADR-QD-214). The obligation
+ * Each frame is written as wire version 1 (ADR-QD-096, ADR-QD-214, ADR-QD-238); `packages/core/test/fixtures/sinkWireV1.ts` holds the same bytes as `V1_OBLIGATIONS`. The obligation
  * record's bytes are short enough to pin whole.
  */
-describe("a frame is written as wire version 3", () => {
+describe("a frame is written as wire version 1", () => {
   const record = new ObligationRecord({ evaluationId: "g", at: 1, outcome: "Discharged", obligationIds: ["audit.log"] });
-  const V2 = '{"_tag":"Obligations","version":3,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
+  const OBLIGATIONS_V1 = '{"_tag":"Obligations","version":1,"evaluationId":"g","at":1,"outcome":"Discharged","obligationIds":["audit.log"]}';
 
-  it.effect("a frame's data is the record's version-3 bytes in the envelope", () =>
+  it.effect("a frame's data is the record's version-1 bytes in the envelope", () =>
     Effect.gen(function* () {
       const cursor = { epoch: 1_700, seq: 4 };
       const framed = Array.from(
@@ -900,7 +1024,7 @@ describe("a frame is written as wire version 3", () => {
       );
       assert.deepStrictEqual(framed, [
         `event: synced\ndata: {"backlog":0}\n\n`,
-        `id: 1700.4\ndata: {"environment":"Edge","record":${V2}}\n\n`,
+        `id: 1700.4\ndata: {"environment":"Edge","record":${OBLIGATIONS_V1}}\n\n`,
       ]);
     }));
 });

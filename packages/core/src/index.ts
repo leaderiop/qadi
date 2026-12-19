@@ -100,16 +100,17 @@ export type {
   ActedQuery,
   DecisionHistoryShape,
 } from "./DecisionHistory.ts";
-export { DEFAULT_LOG_CAPACITY, makeDecisionLog } from "./DecisionLog.ts";
+export { DEFAULT_LOG_CAPACITY, GapCount, NO_DROPS, addDropped, makeDecisionLog } from "./DecisionLog.ts";
 export type {
   DecisionLog,
   DecisionLogEntries,
   DecisionLogRead,
   DecisionLogReader,
+  DroppedRecords,
   LogCursor,
   LogEntry,
 } from "./DecisionLog.ts";
-export { DecisionOutcome, currentDecision, outcomeOf } from "./DecisionOutcome.ts";
+export { DecisionOutcome, currentDecision, decisionIdOf, outcomeOf } from "./DecisionOutcome.ts";
 export type { DecisionResult } from "./DecisionOutcome.ts";
 export {
   Decided,
@@ -117,10 +118,17 @@ export {
   Failed,
   ObligationRecord,
   StoredRecord,
+  Withheld,
   sinkRecordOrder,
   storedRecordOrder,
 } from "./DecisionRecord.ts";
-export type { EvaluationOutcome, ObligationOutcome, SinkRecord } from "./DecisionRecord.ts";
+export type {
+  DecisionRecordOutcome,
+  EvaluationOutcome,
+  ObligationOutcome,
+  SinkRecord,
+  WithheldKept,
+} from "./DecisionRecord.ts";
 export { DecisionSink } from "./DecisionSink.ts";
 export type { DecisionSinkShape } from "./DecisionSink.ts";
 export { decisionSinkAll, decisionSinkForwarding } from "./DecisionSinkForwarding.ts";
@@ -224,6 +232,7 @@ export type {
   StandingEvaluationServices,
 } from "./EvaluationServices.ts";
 export { EvaluationServicesNone } from "./EvaluationServicesNone.ts";
+export { EVALUATE_SPAN_NAME } from "./EvaluationSpan.ts";
 export {
   explain,
   foldAligned,
@@ -247,6 +256,16 @@ export type {
   RowResult,
   Table,
 } from "./Explanation.ts";
+export { GatePolicy, gateKeyOf, gateWriterFor, makeGateRegistry } from "./GateRegistry.ts";
+export type {
+  GateBinding,
+  GateHandle,
+  GateInstance,
+  GateKind,
+  GateRegistry,
+  GateRegistryOptions,
+  GateWriter,
+} from "./GateRegistry.ts";
 export { gateStates, isGateState } from "./GateState.ts";
 export type { GateState } from "./GateState.ts";
 export { createGuardHealthCheck } from "./GuardHealthCheck.ts";
@@ -407,8 +426,14 @@ export type {
   RuleResult,
   SignatureOptions,
 } from "./Policy.ts";
-export { PolicyRefWire, definePolicies } from "./PolicyCatalog.ts";
-export type { PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
+export {
+  DeclaredPolicies,
+  PolicyRefWire,
+  declaredPolicies,
+  definePolicies,
+  policyHashOf,
+} from "./PolicyCatalog.ts";
+export type { DeclaredPoliciesShape, PolicyCatalog, PolicyRefOf } from "./PolicyCatalog.ts";
 export {
   KeyRefusal,
   PortReply,
@@ -527,6 +552,15 @@ export type {
 } from "./Qadi.ts";
 export { questionOf } from "./Question.ts";
 export type { EvaluateOptions, Question, QuestionOptions } from "./Question.ts";
+export {
+  ERASED_TEXT,
+  NO_REDACTION,
+  ResourceRedaction,
+  redactPortRow,
+  redactRecord,
+  redaction,
+} from "./Redaction.ts";
+export type { Redaction, SubjectAttributesRedaction } from "./Redaction.ts";
 export {
   RelatedResult,
   RelationshipEdge,

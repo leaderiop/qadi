@@ -40,6 +40,8 @@ import {
   DecisionRecord,
   DecisionStreamEvent,
   DecisionStreamSynced,
+  GapCount,
+  NO_DROPS,
   ObligationRecord,
   decodeDecisionStream,
   decodeStoredRecordString,
@@ -96,7 +98,7 @@ const byId = (record: StoredRecord): Effect.Effect<Option.Option<string>> =>
   );
 
 /** A log that answers every read with `read`, and remembers each cursor it was asked after. */
-const fakeLog = (read: DecisionLogEntries) => {
+const fakeLog = (read: Pick<DecisionLogEntries, "backlog" | "live">) => {
   const asked: Array<LogCursor | undefined> = [];
   return {
     asked,
@@ -104,13 +106,13 @@ const fakeLog = (read: DecisionLogEntries) => {
       readEntries: (after?: LogCursor) =>
         Effect.sync(() => {
           asked.push(after);
-          return read;
+          return { ...read, dropped: Effect.succeed(NO_DROPS) };
         }),
     },
   };
 };
 
-const framesOf = (read: DecisionLogEntries, after?: string) =>
+const framesOf = (read: Pick<DecisionLogEntries, "backlog" | "live">, after?: string) =>
   Effect.map(
     Stream.runCollect(encodeDecisionStream(fakeLog(read).log, { after, encodeRecord: byId })),
     (frames) => Array.from(frames),
@@ -1048,4 +1050,157 @@ describe("the order, written and read back (ARCH-60)", () => {
           )),
         { numRuns: 100, seed: 12_022 },
       )));
+});
+
+describe("decodeDecisionStream — dropped records from frame ids (BEH-QD-911, INV-QD-470)", () => {
+  const data = (evaluationId: string): string =>
+    Result.getOrElse(
+      encodeStoredRecordString(
+        new StoredRecord({
+          environment: "Server",
+          record: new ObligationRecord({ evaluationId, at: 1, outcome: "Discharged", obligationIds: ["o"] }),
+        }),
+      ),
+      () => assert.fail(`${evaluationId} did not encode`),
+    );
+  const record = (
+    event: "backlog" | "message",
+    id: string | undefined,
+    connection?: number,
+  ): ReceivedFrame => ({ event, data: data(`r-${id ?? "none"}`), id, connection });
+  const synced: ReceivedFrame = { event: "synced", data: '{"backlog":0}' };
+  const exact = (count: number) => GapCount.Exact({ count });
+
+  /** Reads a finite frame list to its end, then what the read says was dropped and its cursor. */
+  const dropped = (frames: ReadonlyArray<ReceivedFrame>, after?: string) =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const read = yield* decodeDecisionStream(Stream.fromIterable(frames), { decodeRecord: fromCodec, after });
+        yield* Stream.runDrain(read.live);
+        return { dropped: yield* read.dropped, cursor: yield* read.cursor };
+      }),
+    );
+
+  it.effect("ids e.1, e.2, e.5 on one connection: two lost to the server's queue", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([record("message", "7.1"), record("message", "7.2"), record("message", "7.5")]);
+      assert.deepStrictEqual(got.dropped, { serverQueue: 2, disconnectGap: exact(0) });
+    }));
+
+  it.effect("backlog and message frames both advance the expected seq", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([
+        record("backlog", "7.1"),
+        record("backlog", "7.2"),
+        synced,
+        record("message", "7.3"),
+        record("message", "7.4"),
+      ]);
+      assert.deepStrictEqual(got.dropped, NO_DROPS);
+    }));
+
+  it.effect("a gap across a change of connection is the disconnect gap, not the queue", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([record("message", "7.1", 0), record("message", "7.2", 0), record("message", "7.5", 1)]);
+      assert.deepStrictEqual(got.dropped, { serverQueue: 0, disconnectGap: exact(2) });
+    }));
+
+  it.effect("a connection cut mid-prelude whose resume continues at the next seq counts nothing", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([
+        record("backlog", "7.1", 0),
+        record("backlog", "7.2", 0),
+        record("backlog", "7.3", 1),
+        synced,
+        record("message", "7.4", 1),
+      ]);
+      assert.deepStrictEqual(got.dropped, NO_DROPS);
+    }));
+
+  it.effect("a change of epoch across connections is Unknown, never 0", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([record("message", "7.1", 0), record("message", "7.2", 0), record("backlog", "8.1", 1)]);
+      assert.strictEqual(got.dropped.disconnectGap._tag, "Unknown");
+    }));
+
+  it.effect("Unknown absorbs a later exact gap", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([
+        record("message", "7.1", 0),
+        record("backlog", "8.1", 1),
+        record("message", "8.4", 2),
+      ]);
+      assert.strictEqual(got.dropped.disconnectGap._tag, "Unknown");
+    }));
+
+  it.effect("after: the first record is measured against the resume cursor", () =>
+    Effect.gen(function* () {
+      assert.deepStrictEqual((yield* dropped([record("backlog", "7.6")], "7.3")).dropped.disconnectGap, exact(2));
+      assert.deepStrictEqual((yield* dropped([record("backlog", "7.4")], "7.3")).dropped.disconnectGap, exact(0));
+      assert.deepStrictEqual((yield* dropped([record("backlog", "7.6")])).dropped.disconnectGap, exact(0));
+    }));
+
+  it.effect("after from another epoch is Unknown, and so is text that is not a cursor", () =>
+    Effect.gen(function* () {
+      assert.strictEqual((yield* dropped([record("backlog", "7.6")], "6.3")).dropped.disconnectGap._tag, "Unknown");
+      assert.strictEqual((yield* dropped([record("backlog", "7.6")], "garbage")).dropped.disconnectGap._tag, "Unknown");
+      assert.strictEqual((yield* dropped([synced], "garbage")).dropped.disconnectGap._tag, "Unknown");
+    }));
+
+  it.effect("a frame id that is not a cursor is Unknown and never a crash", () =>
+    Effect.gen(function* () {
+      const got = yield* dropped([record("message", "7.1"), record("message", "garbage"), record("message", "7.9")]);
+      assert.strictEqual(got.dropped.disconnectGap._tag, "Unknown");
+      assert.strictEqual(got.cursor, "7.9");
+    }));
+
+  it.effect("frames without ids count nothing, and the gap stays as after decides", () =>
+    Effect.gen(function* () {
+      const frames = [record("message", undefined), record("message", undefined)];
+      assert.deepStrictEqual((yield* dropped(frames)).dropped, NO_DROPS);
+      assert.deepStrictEqual((yield* dropped(frames, "7.3")).dropped, NO_DROPS);
+      assert.strictEqual((yield* dropped(frames, "garbage")).dropped.disconnectGap._tag, "Unknown");
+    }));
+
+  it.effect("cursor is the last record frame's id, and undefined before any", () =>
+    Effect.gen(function* () {
+      assert.strictEqual((yield* dropped([synced])).cursor, undefined);
+      assert.strictEqual(
+        (yield* dropped([record("backlog", "7.1"), synced, record("message", "7.2")])).cursor,
+        "7.2",
+      );
+    }));
+
+  it.effect("a backlog that evicted the reader's frames is still counted at arrival", () =>
+    Effect.gen(function* () {
+      const frames = [1, 2, 3, 4, 9].map((seq) => record("message", `7.${seq}`));
+      const got = yield* Effect.scoped(
+        Effect.gen(function* () {
+          const read = yield* decodeDecisionStream(Stream.fromIterable(frames), { decodeRecord: fromCodec, capacity: 2 });
+          yield* Stream.runDrain(read.live);
+          return yield* read.dropped;
+        }),
+      );
+      assert.strictEqual(got.serverQueue, 4);
+    }));
+
+  it.effect("decode(encode(log)) reports nothing dropped (the round trip holds)", () =>
+    Effect.gen(function* () {
+      const log = yield* makeDecisionLog({ environment: "Server" });
+      yield* log.ingest(new ObligationRecord({ evaluationId: "a", at: 2, outcome: "Discharged", obligationIds: ["o"] }));
+      yield* log.ingest(new ObligationRecord({ evaluationId: "b", at: 1, outcome: "Discharged", obligationIds: ["o"] }));
+      const frames = Array.from(
+        yield* Stream.runCollect(
+          Stream.take(
+            encodeDecisionStream(log, {
+              encodeRecord: (stored) => Effect.succeed(Result.getSuccess(encodeStoredRecordString(stored))),
+            }),
+            3,
+          ),
+        ),
+      );
+      const got = yield* dropped(frames);
+      assert.deepStrictEqual(got.dropped, NO_DROPS);
+      assert.strictEqual(got.cursor, frames.find((frame) => frame.event === "backlog" && frame.id?.endsWith(".2"))?.id);
+    }));
 });

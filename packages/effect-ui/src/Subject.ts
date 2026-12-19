@@ -40,19 +40,57 @@ export type SubjectState = typeof SubjectState.Type;
  */
 const subjectAtom = Atom.make<SubjectState>(undefined).pipe(Atom.keepAlive);
 
-/** The read-only projection of {@link subjectAtom}: `UiAtom.share` of it returns a `Shared` with no `set`. */
-const readOnlySubject = Atom.readable((get) => get(subjectAtom));
+/**
+ * The subject a development sandbox decides as, while one is set: `undefined` outside one.
+ *
+ * Module-private like {@link subjectAtom}, and written only by {@link setSandboxSubject}, which the sandbox seam
+ * calls. It is a second atom beside the subject, never a write of it, so a sandbox changes what every gate and the
+ * fetcher read without touching the session's value or dispatching {@link SetSubject} (ADR-QD-248, INV-QD-502).
+ * Kept alive: its value is the whole of the override, and a node dropped for want of a reader would end it.
+ */
+const sandboxSubjectAtom = Atom.make<NonNullable<SubjectState> | undefined>(undefined).pipe(Atom.keepAlive);
+
+/**
+ * The read-only projection of the real subject alone: what host code reads as {@link QadiSubject}, and what a sandbox's
+ * "as yourself" and its end-by-subject-change read.
+ */
+const realSubject = Atom.readable((get) => get(subjectAtom));
+
+/**
+ * The read-only projection the binding's own entries and the fetcher read: the sandbox's subject while one is set,
+ * else the real one.
+ *
+ * Private to the binding: `UiAtom.share` of it is {@link QadiAskingSubject}, which `decision`, `decisions` and the
+ * headless gates read and a component never lists on its own.
+ */
+const askingSubject = Atom.readable((get) => get(sandboxSubjectAtom) ?? get(subjectAtom));
 
 /**
  * The subject as a value shared with every component that lists it in `reads`, read-only.
  *
- * The shared value's key is what a decision's args are built from; a subject switch is one
- * {@link SetSubject}, after which every decision keyed on the old subject is for someone else.
+ * It is the page's real subject for the whole of a development sandbox (CR-C-01, BEH-QD-1034): a host query keyed on it
+ * is not asked again because a sandbox started, switched or ended. The shared value's key is what a host query's args are
+ * built from; a subject switch is one {@link SetSubject}, after which every decision keyed on the old subject is for
+ * someone else.
  */
-export const QadiSubject = UiAtom.share(readOnlySubject, { name: "qadi/Subject", schema: SubjectState });
+export const QadiSubject = UiAtom.share(realSubject, { name: "qadi/Subject", schema: SubjectState });
 
-/** The `reads` a component lists to read the subject: `reads: qadiReads`. */
-export const qadiReads = { qadiSubject: QadiSubject };
+/**
+ * The subject the binding's own entries are asked for, read-only: the sandbox's while one is set, else {@link QadiSubject}.
+ *
+ * Package-private: out of the barrel, reached through {@link qadiReads}. Outside a sandbox it holds what
+ * {@link QadiSubject} holds.
+ */
+export const QadiAskingSubject = UiAtom.share(askingSubject, { name: "qadi/AskingSubject", schema: SubjectState });
+
+/**
+ * The `reads` a component lists to read the subject and to ask decisions: `reads: qadiReads`.
+ *
+ * `qadiSubject` is the page's subject, for host code. `qadiAsking` is what `decision`, `decisions` and the gates build
+ * their args from and what a development sandbox replaces, so a component that asks a decision lists this and a host
+ * query that must not follow a sandbox reads `qadiSubject`.
+ */
+export const qadiReads = { qadiSubject: QadiSubject, qadiAsking: QadiAskingSubject };
 
 /**
  * An `AtomRegistry.layerOptions({ initialValues })` entry that seeds the subject's state.
@@ -91,13 +129,43 @@ export const setSubjectLayer = SetSubject.toLayer(
 );
 
 /**
- * The registry's current subject state, which the decision fetcher compares keys against.
+ * The registry's current subject state, which the decision fetcher compares keys against: the sandbox's while one
+ * is set, else the real one.
  *
  * Package-private: out of the barrel.
  */
 export const currentSubjectState: Effect.Effect<SubjectState, never, AtomRegistry.AtomRegistry> = Effect.gen(
   function* () {
     const registry = yield* AtomRegistry.AtomRegistry;
-    return registry.get(subjectAtom);
+    return registry.get(askingSubject);
   },
 );
+
+/**
+ * The registry's real subject state, whatever a sandbox is set: a sandbox's "as yourself" and its end by a subject
+ * change read it.
+ *
+ * Package-private: out of the barrel.
+ */
+export const realSubjectState = (registry: AtomRegistry.AtomRegistry): SubjectState => registry.get(realSubject);
+
+/**
+ * Calls `listener` with the real subject state whenever it changes.
+ *
+ * Returns the unsubscription. Package-private: out of the barrel.
+ */
+export const onRealSubjectChange = (
+  registry: AtomRegistry.AtomRegistry,
+  listener: (state: SubjectState) => void,
+): (() => void) => registry.subscribe(realSubject, listener);
+
+/**
+ * Sets, or with `undefined` clears, the subject every gate and the fetcher read in `registry`.
+ *
+ * The one write of {@link sandboxSubjectAtom}, called only by the development sandbox seam. It never writes the
+ * real subject. Package-private: out of the barrel.
+ */
+export const setSandboxSubject = (
+  registry: AtomRegistry.AtomRegistry,
+  state: NonNullable<SubjectState> | undefined,
+): void => registry.set(sandboxSubjectAtom, state);

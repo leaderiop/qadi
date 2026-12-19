@@ -57,7 +57,7 @@ const readDoc = decision(catalog.ref("readDoc"));
 const argsFor = <A>(
   entry: { readonly args: ($: Asker<unknown, unknown>) => A },
   state: SubjectState,
-): A => entry.args({ props: undefined, model: undefined, reads: { qadiSubject: state } });
+): A => entry.args({ props: undefined, model: undefined, reads: { qadiAsking: state } });
 
 describe("decision: one question for the current subject", () => {
   it.effect("a component asks one decision for the current subject and holds the answer", () =>

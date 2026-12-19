@@ -140,8 +140,18 @@ export type HydrationDropReporter<A, R extends HydrationDropReason = ClientHydra
  * partitions `ClientHydrationDropReason`, and a new payload reason joins this
  * group from its row. It does not compile until `HydrationEngine.ts`'s producer
  * record states what raises it (ADR-QD-183).
+ *
+ * Except two rows: `StaticPayload` and `PayloadWithFailure` are `@qadi/effect-ui`'s page-state
+ * refusals, and this package's payload has no `static` flag and no failure entry, so it never
+ * receives either. Naming a producer for them would be one nothing can raise, the unconformable
+ * row ADR-QD-183 removed, so they are excluded here, once and by name: a third payload reason
+ * this package can receive still does not compile until it has a producer (ADR-QD-240, which
+ * amends ADR-QD-183).
  */
-export type PayloadRefusalReason = HydrationDropReasonOf<"payload">;
+export type PayloadRefusalReason = Exclude<
+  HydrationDropReasonOf<"payload">,
+  "StaticPayload" | "PayloadWithFailure"
+>;
 
 /**
  * The reasons that drop some entries of a payload and seed the rest.
