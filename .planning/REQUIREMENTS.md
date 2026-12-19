@@ -104,7 +104,7 @@ Owner decisions:
 
 ### Docs that teach (LEARN) — last phase, after v1.16 merges
 
-- [ ] **LEARN-01**: Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny. The gate runs it against the tarball, not only compiles it.
+- [x] **LEARN-01**: Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny. The gate runs it against the tarball, not only compiles it.
 - [ ] **LEARN-02**: A walkthrough of `examples/nextjs-newsroom`, excerpted from the real files at build time, with `examples/http-advanced` linked as the next step.
 - [ ] **LEARN-03**: The Concepts sidebar is in teaching order (explicit slugs, not alphabetical).
 - [ ] **LEARN-04**: Guides exist for:
@@ -187,7 +187,7 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | SUX-04 | Phase 135 | Complete |
 | SUX-05 | Phase 135 | Complete |
 | SUX-06 | Phase 135 | Complete |
-| LEARN-01 | Phase 136 | Pending |
+| LEARN-01 | Phase 136 | Complete |
 | LEARN-02 | Phase 136 | Pending |
 | LEARN-03 | Phase 136 | Pending |
 | LEARN-04 | Phase 136 | Pending |
