@@ -116,6 +116,18 @@ a:not(.sl-badge) {
 }
 
 /*
+ * The sidebar's first group, Getting Started, holds the two pages a reader opens first. Starlight indents a group's entries
+ * by a hairline and 17px (8px margin, 1px border, 8px padding), which put Quickstart at 41px where the page's first link
+ * used to start at 24px, the column the other group labels and the menu's header rows start in. Its entries keep that
+ * column: 16px of pane padding and the link's own 8px. The first group is the one this reaches, whatever it is called.
+ */
+.sidebar-content ul.top-level > li:first-child > details > ul > li {
+  margin-inline-start: 0;
+  border-inline-start: 0;
+  padding-inline-start: 0;
+}
+
+/*
  * PageFrame.astro sizes the outer header to a fixed
  * `height: var(--sl-nav-height)`. Header.astro's single row is built to
  * fit that by design, but `height: auto` is kept as a safety margin so a
