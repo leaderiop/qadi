@@ -2,13 +2,28 @@
 title: "@qadi/predicate-sql"
 description: Compiles a @qadi/core Predicate into a parameterized PostgreSQL, MySQL, or SQLite WHERE fragment — authorize at the query, not after fetching rows.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/predicate-sql` compiles a [`@qadi/core`](/docs/packages/core/)
 `Predicate` into a parameterized SQL fragment, for PostgreSQL, MySQL, or
 SQLite.
 
-```sh
-pnpm add @qadi/predicate-sql @qadi/core effect
+<PackageInstall pkg="@qadi/predicate-sql" />
+
+One policy becomes one `WHERE` fragment:
+
+```typescript
+import * as Effect from "effect/Effect";
+import { toPredicate } from "@qadi/core";
+import type { Policy } from "@qadi/core";
+import { compileSql } from "@qadi/predicate-sql";
+
+declare const visible: Policy;
+
+export const fragment = toPredicate(visible).pipe(
+  Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
+);
+// yields { text: '"tenantId" = $1', params: ["t-1"] }
 ```
 
 `@qadi/core`'s `toPredicate` turns a policy into an abstract, dialect-free
@@ -19,17 +34,6 @@ fragment, so row-level security can be pushed into the query instead of
 applied by filtering rows after they're fetched. For what a `Predicate` is
 and why some policy nodes fold away while others refuse to translate at all,
 see [Predicates](/docs/concepts/predicates/).
-
-```ts
-import * as Effect from "effect/Effect";
-import { toPredicate } from "@qadi/core";
-import { compileSql } from "@qadi/predicate-sql";
-
-const fragment = toPredicate(visible).pipe(
-  Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
-);
-// { text: '"tenantId" = $1', params: ["t-1"] }
-```
 
 ## Refuses rather than approximates
 

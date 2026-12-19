@@ -42,6 +42,11 @@ import {
   runLandingSamplesSelfCheck,
 } from "./lib/landing-samples.mjs";
 import { PACK_SANDBOX_SELF_CHECK, packSandbox, runPackSandboxSelfCheck } from "./lib/pack-sandbox.mjs";
+import {
+  PACKAGE_PAGE_OPENING_SELF_CHECK,
+  checkPackagePageOpenings,
+  runPackagePageOpeningSelfCheck,
+} from "./lib/package-page-opening.mjs";
 import { refuseRawDecisionReads } from "./lib/raw-decision-read.mjs";
 import { FACTS_SELF_CHECK, readFacts, runFactsSelfCheck } from "./lib/website-facts.mjs";
 
@@ -102,6 +107,25 @@ try {
   console.error(`website-facts: ${error.message}`);
   process.exit(1);
 }
+
+// Every package's overview page opens with its lede, its derived install block and a first example (D-27): the source's
+// order, so the rule reads the MDX and not the build. Planted pages first, so a rule that stopped refusing fails here.
+const openingMisjudged = runPackagePageOpeningSelfCheck();
+for (const label of openingMisjudged) {
+  console.error(
+    `website-doc-examples  [package-page-opening] [self-check] planted case "${label}" was not judged as planted (${PACKAGE_PAGE_OPENING_SELF_CHECK.length} cases)`,
+  );
+}
+if (openingMisjudged.length > 0) process.exit(1);
+console.log(`website-doc-examples: [package-page-opening] self-check passed (${PACKAGE_PAGE_OPENING_SELF_CHECK.length} cases)`);
+const openings = checkPackagePageOpenings({
+  root: ROOT,
+  packages: facts.packages,
+  overview: readFileSync(join(ROOT, "spec/overview.md"), "utf8"),
+});
+for (const problem of openings.problems) console.error(`website-doc-examples  ${problem}`);
+if (openings.problems.length > 0) process.exit(1);
+console.log(`website-doc-examples: [package-page-opening] ${openings.pages} overview page(s) open with their lede, install block and first example`);
 
 // The homepage's multi-line samples are rendered from tokens, so each has a compiled twin
 // (`landing-samples.md`) whose marked region must be the rendered text exactly.

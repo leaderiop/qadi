@@ -2,6 +2,7 @@
 title: "@qadi/audit"
 description: An optional, dependency-free companion package assembling an audit trail, staging, a circuit breaker, retention, and e-signature capture onto @qadi/core's DecisionSink.
 ---
+import PackageInstall from "../../../../../components/PackageInstall.astro";
 
 `@qadi/audit` is an optional companion package that narrows
 [ADR-QD-016](https://github.com/leaderiop/qadi/blob/main/spec/decisions/016-gxp-out-of-scope.md)'s
@@ -17,6 +18,22 @@ through `Effect.serviceOption`, error channel `never` by design — so
 existing. `@qadi/audit` is dependency-free too: it opens no connection,
 generates no key, and assumes no schema. Every capability that needs real
 storage, identity or cryptography is a caller-supplied port.
+
+<PackageInstall pkg="@qadi/audit" />
+
+The smallest wiring is the assembled sink over one port. `AuditTrailPortTest` is the recording
+double that stands in for your store:
+
+```typescript
+import * as Layer from "effect/Layer";
+import { AuditDecisionSinkLive, AuditTrailPortTest } from "@qadi/audit";
+
+const trail = AuditTrailPortTest();
+
+export const AppLayer = AuditDecisionSinkLive({ failureThreshold: 5, resetTimeoutMs: 30_000 }).pipe(
+  Layer.provide(trail.layer),
+);
+```
 
 ## What's in it
 

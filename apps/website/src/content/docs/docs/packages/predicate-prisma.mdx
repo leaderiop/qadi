@@ -2,12 +2,31 @@
 title: "@qadi/predicate-prisma"
 description: Compiles a @qadi/core Predicate into a Prisma WhereInput — the same query-side enforcement as @qadi/predicate-sql, for Prisma consumers.
 ---
+import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/predicate-prisma` compiles a [`@qadi/core`](/docs/packages/core/)
 `Predicate` into a Prisma `WhereInput`.
 
-```sh
-pnpm add @qadi/predicate-prisma @qadi/core effect
+<PackageInstall pkg="@qadi/predicate-prisma" />
+
+One policy becomes one `WhereInput`:
+
+```typescript
+import * as Effect from "effect/Effect";
+import { toPredicate } from "@qadi/core";
+import type { Policy } from "@qadi/core";
+import { compilePrismaWhere } from "@qadi/predicate-prisma";
+
+declare const visible: Policy;
+
+// Which columns accept NULL, and which are Float/Decimal, declared once for the model.
+const nullable = new Set(["deletedAt", "note"]);
+const floating = new Set(["amount"]);
+
+export const where = toPredicate(visible).pipe(
+  Effect.flatMap((predicate) => compilePrismaWhere(predicate, { nullable, floating })),
+);
+// yields { tenantId: "t-1" }, the `where` of a `findMany`, once the effect is run for a subject
 ```
 
 `@qadi/core`'s `toPredicate` turns a policy into an abstract, dialect-free
@@ -18,23 +37,6 @@ can be authorized at the database rather than by filtering rows after
 fetching them. For what a `Predicate` is and why some policy nodes fold away
 while others refuse to translate at all, see
 [Predicates](/docs/concepts/predicates/).
-
-```ts
-import * as Effect from "effect/Effect";
-import { toPredicate } from "@qadi/core";
-import { compilePrismaWhere } from "@qadi/predicate-prisma";
-
-// Which columns accept NULL, and which are Float/Decimal, declared once for the model.
-const nullable = new Set(["deletedAt", "note"]);
-const floating = new Set(["amount"]);
-
-const where = toPredicate(visible).pipe(
-  Effect.flatMap((predicate) => compilePrismaWhere(predicate, { nullable, floating })),
-);
-// { tenantId: "t-1" }
-
-const rows = await prisma.invoice.findMany({ where });
-```
 
 `PrismaWhereInput` is `Record<string, unknown>` deliberately: this package
 never sees a generated Prisma schema, so it cannot claim a narrower type.

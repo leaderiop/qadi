@@ -2,31 +2,15 @@
 title: "@qadi/react"
 description: React bindings for @qadi/core — a binding over effect/reactivity, not a state-management layer of its own.
 ---
+import PackageInstall from "../../../../../components/PackageInstall.astro";
 
 `@qadi/react` is a binding over [`@qadi/core`](/docs/packages/core/), built on
 `effect/reactivity` rather than on component state. Decisions live in
 atoms; React subscribes to them.
 
-```sh
-pnpm add @qadi/react @qadi/core effect @effect/atom-react react
-```
+<PackageInstall pkg="@qadi/react" />
 
-## What it is, and what it is not
-
-It is not a state-management layer of its own. The React glue is a single
-`useSyncExternalStore` call in `QadiProvider`, and the package depends on
-nothing beyond `effect` and `react`. `@effect/atom-react`, the official Effect
-React binding, was considered and rejected for this — it supplies the same
-glue plus Suspense helpers, hydration and scoped atoms this package does not
-use, and fifty lines of binding were not judged worth an extra dependency and
-a `scheduler` peer.
-
-`makeQadiAtoms(layer)` builds one authorization context: a writable `subject`
-atom, an `Atom.family` of decisions keyed by policy (and a second keyed by
-policy *and* resource), and an `invalidate` function atom. `QadiProvider` owns
-one `AtomRegistry` for its life, seeds the subject into it at construction, and
-recycles it in place a macrotask after its last cleanup. Every hook is a read of
-an atom.
+One `makeQadiAtoms` at module scope, one `QadiProvider`, and a `Can` that renders what a policy allows:
 
 ```tsx
 import type { AuthSubject, Policy } from "@qadi/core";
@@ -50,6 +34,23 @@ export const App = () => (
   </QadiProvider>
 );
 ```
+
+## What it is, and what it is not
+
+It is not a state-management layer of its own. The React glue is a single
+`useSyncExternalStore` call in `QadiProvider`, and the package depends on
+nothing beyond `effect` and `react`. `@effect/atom-react`, the official Effect
+React binding, was considered and rejected for this — it supplies the same
+glue plus Suspense helpers, hydration and scoped atoms this package does not
+use, and fifty lines of binding were not judged worth an extra dependency and
+a `scheduler` peer.
+
+`makeQadiAtoms(layer)` builds one authorization context: a writable `subject`
+atom, an `Atom.family` of decisions keyed by policy (and a second keyed by
+policy *and* resource), and an `invalidate` function atom. `QadiProvider` owns
+one `AtomRegistry` for its life, seeds the subject into it at construction, and
+recycles it in place a macrotask after its last cleanup. Every hook is a read of
+an atom.
 
 ## One evaluation per question
 

@@ -602,7 +602,7 @@ for (const { dir, manifest } of publicPackages) {
   }
 }
 
-// The one build, pack, extract and link routine (`scripts/lib/pack-sandbox.mjs`), which step 29 calls too: it builds
+// The one build, pack, extract and link routine (`scripts/lib/pack-sandbox.mjs`), which step 29 (`node scripts/check-website-doc-examples.mjs`) calls too: it builds
 // first, so the tarballs hold this commit's output rather than whatever a previous command left in lib/, packs with
 // `pnpm pack` and not `npm pack`, which is the point, and links the third-party dependencies out of this repository's
 // node_modules, so the sandbox resolves without a registry.
