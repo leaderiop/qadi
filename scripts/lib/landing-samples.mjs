@@ -7,10 +7,8 @@
  * Lines are compared by code point, index by index, with no Unicode normalization, so a
  * swapped line or a decomposed character fails; only trailing whitespace is ignored.
  */
+import { codeRegions } from "./code-regions.mjs";
 import { extractCodeFences } from "./extract-code-fences.mjs";
-
-const START = /^\/\/ landing-sample: (\S+)$/;
-const END = "// landing-sample: end";
 
 /** A rendered line's text: its tokens joined with no separator, trailing whitespace dropped. */
 export const tokenText = (line) => line.t.map(([text]) => text).join("").trimEnd();
@@ -24,23 +22,12 @@ export const mirrorRegions = (source) => {
   const regions = new Map();
   const problems = [];
   for (const fence of extractCodeFences(source)) {
-    let open = null;
-    const close = () => {
-      if (open.lines.length === 0) problems.push(`[empty-region] ${open.name}`);
-      else if (regions.has(open.name)) problems.push(`[duplicate-region] ${open.name}`);
-      else regions.set(open.name, open.lines);
-      open = null;
-    };
-    for (const line of fence.source.split("\n")) {
-      const trimmed = line.trim();
-      const start = START.exec(trimmed);
-      if (open !== null && trimmed === END) close();
-      else if (start !== null && start[1] !== "end") {
-        if (open !== null) problems.push(`[unterminated] ${open.name}`);
-        open = { name: start[1], lines: [] };
-      } else if (open !== null) open.lines.push(line.trimEnd());
+    const found = codeRegions(fence.source, "landing-sample");
+    problems.push(...found.problems);
+    for (const [name, { lines }] of found.regions) {
+      if (regions.has(name)) problems.push(`[duplicate-region] ${name}`);
+      else regions.set(name, lines.map((l) => l.trimEnd()));
     }
-    if (open !== null) problems.push(`[unterminated] ${open.name}`);
   }
   return { regions, problems };
 };

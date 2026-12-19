@@ -1,0 +1,57 @@
+---
+// A named region of a real example file, shown with its path and a link to the exact lines on GitHub (LEARN-02).
+//
+// `file` is workspace-relative and `region` the `// docs-excerpt: <name>` .. `// docs-excerpt: end` block to show. The
+// parser is the one the landing mirror and step 29 read through. There is no try/catch: a missing file or a region that
+// is missing, duplicated, unterminated, nested or empty throws, which fails the build, so no page ships without its
+// excerpt (D-15). The path is joined to the workspace root and must stay inside it (T-136-16).
+import { Code } from "@astrojs/starlight/components";
+import { readFileSync } from "node:fs";
+import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path";
+import { codeRegions, dedent } from "../../../../scripts/lib/code-regions.mjs";
+import { workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+
+interface Props {
+  file: string;
+  region: string;
+}
+
+const { file, region } = Astro.props;
+const root = workspaceRoot(process.cwd());
+const path = resolve(root, file);
+const outside = relative(root, path);
+if (outside === ".." || outside.startsWith(`..${sep}`) || isAbsolute(outside)) throw new Error(`[excerpt] ${file}: outside the workspace`);
+
+let text: string;
+try {
+  text = readFileSync(path, "utf8");
+} catch (error) {
+  if ((error as NodeJS.ErrnoException).code === "ENOENT") throw new Error(`[excerpt] ${file}: no such file`);
+  throw error;
+}
+
+const WORD: Record<string, string> = {
+  "duplicate-region": "duplicated",
+  unterminated: "unterminated",
+  "nested-region": "nested",
+  "empty-region": "empty",
+};
+const { regions, problems } = codeRegions(text, "docs-excerpt");
+for (const problem of problems) {
+  const [, tag, name] = /^\[([a-z-]+)\] (\S+)$/.exec(problem) ?? [];
+  throw new Error(`[excerpt] ${file}: region "${name}" is ${WORD[tag as string] ?? tag}`);
+}
+const found = regions.get(region);
+if (found === undefined) throw new Error(`[excerpt] ${file}: region "${region}" is missing`);
+
+const code = dedent(found.lines).join("\n");
+const lang = extname(file) === ".tsx" ? "tsx" : "ts";
+const name = basename(file);
+const range = found.first === found.last ? `line ${found.first}` : `lines ${found.first}–${found.last}`;
+const href = `https://github.com/leaderiop/qadi/blob/main/${file}#L${found.first}${found.first === found.last ? "" : `-L${found.last}`}`;
+---
+
+<figure class="excerpt">
+  <Code code={code} lang={lang} title={file} />
+  <a class="excerpt-source" href={href}><code>{name}</code>, {range}, on GitHub</a>
+</figure>

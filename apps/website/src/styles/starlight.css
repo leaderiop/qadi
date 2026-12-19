@@ -489,3 +489,31 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
   line-height: 1.5;
   color: var(--sl-color-white); /* parchment */
 }
+
+/*
+ * The excerpt (Excerpt.astro): a region of a real example file under its code frame, with the link to those lines on
+ * GitHub. The link is a 44px target (UI-SPEC S2).
+ */
+.excerpt {
+  margin: 0;
+}
+.excerpt-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sl-color-accent-high); /* verdict teal, bright */
+  text-decoration: underline;
+}
+.excerpt-source code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.excerpt-source:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}

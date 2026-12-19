@@ -1,0 +1,16 @@
+---
+title: The example app
+description: Follow the Next.js newsroom example from its domain to its server to its client, one named region of its real code at a time.
+---
+import Excerpt from "../../../components/Excerpt.astro";
+
+The newsroom is a Next.js app that asks Qadi who may read, write and publish articles. Every block below is a region
+of a real file in [`examples/nextjs-newsroom`](https://github.com/leaderiop/qadi/tree/main/examples/nextjs-newsroom),
+so it is the code the example runs.
+
+## The domain
+
+A permission is a token, not a string. `permission("article", "read")` builds one, and the rest of the app passes the
+token around, so a typo is a compile error instead of a silent denial.
+
+<Excerpt file="examples/nextjs-newsroom/src/domain/permissions.ts" region="permissions" />
