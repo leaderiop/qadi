@@ -181,6 +181,29 @@ const picksSubset = (m) => {
 // is present, so a banner that vanished from the build would leave every one of them green.
 const DOCS_BANNER = /These docs track main\. The last npm release is /;
 const UNRELEASED_NOTICE = /is not on npm yet\. It ships in the next release/;
+// Upgrading is one page split per version (D-34): its notice is owed under each `## <major>.<minor>` heading whose
+// `<major>.<minor>.0` is newer than the last npm release, and under no other (D-35, `ReleaseStatus.astro`).
+const UPGRADING_PAGE = "/docs/reference/upgrading/index.html";
+const VERSION_HEADING = /<h2\b[^>]*>\s*(\d+)\.(\d+)\s*<\/h2>/g;
+const isNewerThan = (major, minor, version) => {
+  const [a, b, c] = version.split("-")[0].split(".").map(Number);
+  return major !== a ? major > a : minor !== b ? minor > b : 0 > c;
+};
+/** One problem per version heading of the built Upgrading page whose notice disagrees with the last npm release. */
+const upgradingProblems = (html, version) => {
+  const headings = [...html.matchAll(VERSION_HEADING)];
+  if (headings.length === 0) return [`[unreleased-notice] ${UPGRADING_PAGE}: the page has no version heading`];
+  return headings.flatMap((heading, i) => {
+    const end = headings[i + 1]?.index ?? html.indexOf("</main>", heading.index);
+    const section = html.slice(heading.index + heading[0].length, end === -1 ? undefined : end);
+    const label = `${heading[1]}.${heading[2]}`;
+    const owed = isNewerThan(Number(heading[1]), Number(heading[2]), version);
+    const notice = UNRELEASED_NOTICE.test(visibleBlocks(section, true).join("\n"));
+    if (owed && !notice) return [`[unreleased-notice] ${UPGRADING_PAGE}: ${label} is not on npm and its notice is missing`];
+    if (!owed && notice) return [`[unreleased-notice] ${UPGRADING_PAGE}: ${label} is on npm and carries the notice`];
+    return [];
+  });
+};
 const FAMILIES = [
   {
     // A figure after "merge gate" is a count only as "merge-gate steps N" or "merge gate N steps"; a figure
@@ -299,6 +322,7 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
   let literals = 0;
   let allowed = 0;
   const noticeDirs = new Set();
+  let upgradingRead = false;
   for (const page of [...pages.keys()].sort(compareCodeUnits)) {
     const found = [];
     const blocks = visibleBlocks(pages.get(page));
@@ -345,13 +369,18 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
       } else if (facts.pendingChanges === 0 && banner) {
         found.push({ at: 0, problem: `[docs-banner] ${page}: the banner shows with nothing pending` });
       }
+      if (page === UPGRADING_PAGE) {
+        for (const problem of upgradingProblems(pages.get(page), facts.version)) found.push({ at: 0, problem });
+        upgradingRead = true;
+      }
       const dir = /^\/docs\/packages\/([^/]+)\//.exec(page)?.[1];
       const owed = dir !== undefined && facts.unreleasedDirs.includes(dir);
       if (owed) noticeDirs.add(dir);
       const notice = UNRELEASED_NOTICE.test(text);
-      if (owed && !notice) {
+      // Upgrading is judged per version above, not as a page of no package.
+      if (page !== UPGRADING_PAGE && owed && !notice) {
         found.push({ at: 0, problem: `[unreleased-notice] ${page}: "${dir}" is unreleased and the page lacks its notice` });
-      } else if (!owed && notice) {
+      } else if (page !== UPGRADING_PAGE && !owed && notice) {
         found.push({ at: 0, problem: `[unreleased-notice] ${page}: the notice stands on a page of no unreleased package` });
       }
     }
@@ -379,6 +408,7 @@ export const checkClaims = ({ pages, facts, allowList, floor = 0 }) => {
   for (const dir of [...facts.unreleasedDirs].sort(compareCodeUnits)) {
     if (!noticeDirs.has(dir)) problems.push(`[unreleased-notice] "${dir}" is unreleased and no built docs page of it was read`);
   }
+  if (!upgradingRead) problems.push(`[unreleased-notice] ${UPGRADING_PAGE} was not read, so its per-version notices are unchecked`);
   for (const sentence of [...admitted].sort(compareCodeUnits)) {
     if (!used.has(sentence)) problems.push(`[stale-allow] allow-list: "${sentence}" admitted no sentence`);
   }
@@ -404,6 +434,14 @@ const BANNER =
 const NOTICE =
   "<code>@qadi/new</code> is not on npm yet. It ships in the next release of the Qadi packages; " +
   "until then the examples on this page track <code>main</code>.";
+// Upgrading's notice, as `ReleaseStatus.astro` words it, and the page's version headings as Starlight emits them.
+const UPGRADING_NOTICE =
+  "<code>0.5.0</code> is not on npm yet. It ships in the next release of the Qadi packages; " +
+  "until then the changes below describe <code>main</code>.";
+const versionHeading = (version) => `<div class="sl-heading-wrapper level-h2"><h2 id="${version.replace(".", "")}">${version}</h2></div>`;
+const upgrading = ({ newer = UPGRADING_NOTICE, older = "" } = {}) =>
+  paragraphs(BANNER) +
+  `<h2 id="how">How to read this page</h2><p>Newest first.</p>${versionHeading("0.5")}<p>${newer}</p>${versionHeading("0.4")}<p>${older}</p>`;
 // A sentence that names a banned word to deny it: the one kind the allow-list admits.
 const NEGATED = 'The gap between "wired" and "compliant" is exactly the gap this page is honest about.';
 const page = (head, body) => `<html><head>${head}</head><body>${body}</body></html>`;
@@ -449,6 +487,7 @@ const site = ({
   docs = paragraphs(BANNER, "A term of art: guarantee."),
   unreleased = paragraphs(BANNER, NOTICE),
   released = paragraphs(BANNER),
+  upgradingHtml = upgrading(),
 } = {}) =>
   new Map(
     Object.entries({
@@ -457,6 +496,7 @@ const site = ({
       "/docs/x/index.html": page("", docs),
       "/docs/packages/new/index.html": page("", unreleased),
       "/docs/packages/old/index.html": page("", released),
+      [UPGRADING_PAGE]: page("", upgradingHtml),
       "/blog/x/index.html": page("", paragraphs("99 packages")),
       "/empty/index.html": page("", ""),
     }),
@@ -512,6 +552,20 @@ export const CLAIMS_SELF_CHECK = Object.freeze([
   planted("the notice on a released package's page", "[unreleased-notice]", { released: paragraphs(BANNER, NOTICE) }),
   planted("the notice on a docs page of no package", "[unreleased-notice]", { docs: paragraphs(BANNER, NOTICE) }),
   planted("an unreleased package with no built page", "[unreleased-notice]", {}, undefined, 1, { ...FACTS, unreleasedDirs: ["new", "gone"] }),
+  planted("Upgrading's notice missing under an unreleased version", "[unreleased-notice] /docs/reference/upgrading/index.html: 0.5 is not on npm", {
+    upgradingHtml: upgrading({ newer: "Nothing to say." }),
+  }),
+  planted("Upgrading's notice under a released version", "[unreleased-notice] /docs/reference/upgrading/index.html: 0.4 is on npm", {
+    upgradingHtml: upgrading({ older: UPGRADING_NOTICE }),
+  }),
+  planted("Upgrading's notice once its version is released", "[unreleased-notice] /docs/reference/upgrading/index.html: 0.5 is on npm", {}, undefined, 1, {
+    ...FACTS,
+    version: "0.5.0",
+  }),
+  planted("Upgrading with no version heading", "[unreleased-notice] /docs/reference/upgrading/index.html: the page has no version heading", {
+    upgradingHtml: paragraphs(BANNER, "Newest first."),
+  }),
+  planted("Upgrading not built", "[unreleased-notice] /docs/reference/upgrading/index.html was not read", without(UPGRADING_PAGE)),
   planted("a Node minor below the floor", "[fact-literal]", withText("Node ≥22.11")),
   planted("a Node patch above the floor", "[fact-literal]", withText("Node &gt;=22.12.1")),
   planted("a package count after our", "[fact-literal]", withText("our twelve packages")),

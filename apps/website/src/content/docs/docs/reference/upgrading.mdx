@@ -1,7 +1,15 @@
 ---
-title: Upgrading to 0.11
-description: 0.11 reads and writes one wire format. What that breaks, and the migration for audit rows written before 0.10.
+title: Upgrading
+description: What changed in each Qadi release, newest first, what breaks and what to do about it.
 ---
+
+import ReleaseStatus from "../../../../components/ReleaseStatus.astro";
+
+## How to read this page
+
+Versions run newest first. Under each version there is one heading per change, saying what changed and what to do
+about it. A version that is not on npm yet says so under its heading, and that mark goes away on its own when the
+release is published.
 
 0.11 drops every wire format older than the ones 0.10 writes. A decision
 record is read only as wire version 2, a decision stream is read only as
@@ -621,6 +629,10 @@ export const describeBaseline = (baseline: Baseline): string =>
 ```
 
 The headless model that decides this is [ADR-QD-047](https://github.com/leaderiop/qadi/blob/main/spec/decisions/047-a-headless-devtools-model.md).
+
+## 0.13
+
+<ReleaseStatus version="0.13.0" />
 
 ## 0.13: onMalformed receives core's DecodeRefusal
 
