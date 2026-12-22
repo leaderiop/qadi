@@ -5,7 +5,7 @@ description: Keep one tenant's data out of another's with one policy over a tena
 
 In a multi-tenant service the question is always the same: may this [subject](/docs/reference/glossary/#subject) touch this row, given that the row belongs
 to a tenant? Qadi has no tenant concept, and needs none. The tenant is an attribute of the subject and an attribute of
-the resource, and "same tenant" is one comparison between them.
+the resource, and "same tenant" is a comparison between them.
 
 ## The tenant is an attribute
 
@@ -13,15 +13,21 @@ A subject carries `tenantId` in its attributes. A resource carries its own `tena
 `eq(subject("tenantId"))`, where the [matcher](/docs/reference/glossary/#matcher) reads the subject's attribute on the other side:
 
 ```typescript
-import { allOf, eq, hasResourceAttribute, hasRole, subject } from "@qadi/core";
+import { allOf, eq, exists, hasAttribute, hasResourceAttribute, hasRole, subject } from "@qadi/core";
 
-const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+const sameTenant = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenant_id", eq(subject("tenantId"))),
+]);
 
 export const canReadInvoice = allOf([hasRole("member"), sameTenant]);
 ```
 
-A resource with no `tenant_id`, or a subject with no `tenantId`, does not match: an absent value on either side of an
-`eq` denies. A row that was never stamped with a tenant is therefore refused rather than shown to everyone.
+The `exists()` line is not optional. `eq` refuses an `undefined` value, but it compares `null` like any other value. In a
+database, a row that was never stamped with a tenant holds `NULL`, and a user without a tenant usually loads as
+`tenantId: null`, so `eq` alone would let that user read every unstamped row. `exists()` refuses both `null` and
+`undefined`, and with the subject's side guarded, a row with no tenant matches nobody. An empty string is still a value:
+`""` matches `""`, so reject it where you build the subject.
 
 ## One policy, also as a row filter
 
@@ -33,22 +39,29 @@ survives. [`@qadi/predicate-sql`](/docs/packages/predicate-sql/) turns that into
 ```typescript
 import * as Effect from "effect/Effect";
 import {
+  allOf,
   currentSubjectLayer,
   eq,
+  exists,
   fromRoles,
+  hasAttribute,
   hasResourceAttribute,
   subject,
   toPredicate,
 } from "@qadi/core";
 import { compileSql } from "@qadi/predicate-sql";
 
-const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+const sameTenant = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenant_id", eq(subject("tenantId"))),
+]);
 
 export const where = toPredicate(sameTenant).pipe(
   Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
   Effect.provide(currentSubjectLayer(fromRoles({ id: "u1", roles: [], attributes: { tenantId: "t-1" } }))),
 );
 // Succeeds with a fragment such as { text: '"tenant_id" = $1', params: ["t-1"] }.
+// A subject whose `tenantId` is null or missing compiles to FALSE, which selects no row.
 ```
 
 The value travels as a parameter and is never written into the SQL text. The page on [predicates](/docs/concepts/predicates/)
@@ -65,16 +78,22 @@ cache can serve both and neither reads the other's entry:
 import * as Effect from "effect/Effect";
 import {
   EvaluationServicesNone,
+  allOf,
   currentSubjectLayer,
   decide,
   decisionCacheLayer,
   eq,
+  exists,
   fromRoles,
+  hasAttribute,
   hasResourceAttribute,
   subject,
 } from "@qadi/core";
 
-const sameTenant = hasResourceAttribute("tenant_id", eq(subject("tenantId")));
+const sameTenant = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenant_id", eq(subject("tenantId"))),
+]);
 const invoice = { id: "inv-1", tenant_id: "t-1" };
 const as = (tenantId: string) =>
   currentSubjectLayer(fromRoles({ id: "u1", roles: [], attributes: { tenantId } }));

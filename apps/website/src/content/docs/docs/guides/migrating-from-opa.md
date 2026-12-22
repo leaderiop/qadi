@@ -135,6 +135,7 @@ import {
   allOf,
   currentSubjectLayer,
   eq,
+  exists,
   fromRoles,
   hasAttribute,
   hasResourceAttribute,
@@ -146,6 +147,7 @@ import { compileSql } from "@qadi/predicate-sql";
 
 const include = allOf([
   hasAttribute("role", eq(literal("director"))),
+  hasAttribute("department", exists()),
   hasResourceAttribute("department", eq(subject("department"))),
 ]);
 
@@ -161,6 +163,9 @@ export const where = toPredicate(include).pipe(
 );
 // Succeeds with a fragment such as { text: '"department" = $1', params: ["engineering"] }.
 ```
+
+The `exists()` line refuses a director whose `department` is `null`: `eq` compares `null` like any other value, so
+without it that director would be given every row whose department is `NULL`.
 
 The value travels as a parameter and is never written into the SQL text. A policy that cannot be translated fails with
 `PolicyNotTranslatable` rather than being approximated ([Predicates](/docs/concepts/predicates/)).

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as C from "@qadi/core";
 import * as Effect from "effect/Effect";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { extractCodeFences } from "../../../scripts/lib/extract-code-fences.mjs";
 
@@ -10,16 +11,31 @@ import { extractCodeFences } from "../../../scripts/lib/extract-code-fences.mjs"
 
 const docs = resolve(import.meta.dirname, "../src/content/docs/docs");
 
-/** The names `names` declared by the page's first fence that declares `names[0]`. */
-const fromPage = (page: string, ...names: [string, ...Array<string>]): Record<string, C.Policy> => {
-  const fence = extractCodeFences(readFileSync(resolve(docs, page), "utf8"))
-    .find((block) => new RegExp(`const ${names[0]} `).test(block.source));
-  if (fence === undefined) throw new Error(`${page}: no fence declares ${names[0]}`);
-  const body = fence.source.replace(/^import [\s\S]*?;$/gm, "").replace(/^export /gm, "");
+/** The `name` that each fence of the page declaring it holds, in page order. */
+const everyFromPage = (page: string, name: string): ReadonlyArray<C.Policy> => {
+  const fences = extractCodeFences(readFileSync(resolve(docs, page), "utf8"))
+    .filter((block) => new RegExp(`const ${name} `).test(block.source));
+  if (fences.length === 0) throw new Error(`${page}: no fence declares ${name}`);
   // The fence's names come from `@qadi/core`; anything else it imports is used only by code it never runs here.
   const scope = { ...C, Effect, compileSql: undefined };
-  return new Function(...Object.keys(scope), `${body}\nreturn { ${names.join(", ")} };`)(...Object.values(scope));
+  return fences.map((fence) => {
+    const js = ts.transpileModule(fence.source, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
+    const body = js.replace(/^import [\s\S]*?;$/gm, "").replace(/^export (?:\{\};$)?/gm, "");
+    return new Function(...Object.keys(scope), `${body}\nreturn ${name};`)(...Object.values(scope));
+  });
 };
+
+const fromPage = (page: string, name: string): C.Policy | undefined => everyFromPage(page, name)[0];
+
+/** The row filter a subject with these attributes gets: its tag, `False` selecting no row. */
+const filterTag = (policy: C.Policy, attributes: Record<string, unknown>) =>
+  Effect.runSync(
+    C.toPredicate(policy).pipe(
+      Effect.map((predicate) => predicate._tag),
+      Effect.provide(C.currentSubjectLayer(C.makeSubject({ id: "u1", attributes }))),
+      Effect.provide(C.EvaluationServicesNone),
+    ),
+  );
 
 const ask = (
   policy: C.Policy | undefined,
@@ -43,14 +59,37 @@ const ask = (
 
 describe("the policies the docs teach answer what their prose says (LEARN-02)", () => {
   it("rule tables: a locked document refuses even its owner", () => {
-    const { documentAccess } = fromPage("concepts/rule-tables.md", "documentAccess");
+    const documentAccess = fromPage("concepts/rule-tables.md", "documentAccess");
     expect(ask(documentAccess, { roles: ["owner"] }, { id: "d", locked: true })).toBe("Deny");
     expect(ask(documentAccess, { roles: ["owner"] }, { id: "d" })).toBe("Allow");
   });
 
   it.each(["ownsResource", "canEdit"])("matchers: %s reads the resource's owner, not the subject's", (name) => {
-    const policy = fromPage("concepts/matchers.md", name)[name];
+    const policy = fromPage("concepts/matchers.md", name);
     expect(ask(policy, { id: "u1" }, { owner: "u1" })).toBe("Allow");
     expect(ask(policy, { id: "u1", attributes: { owner: "u1" } }, { owner: "u2" })).toBe("Deny");
+  });
+
+  it.each([
+    ["guides/multi-tenancy.md", "sameTenant", "tenantId", "tenant_id"],
+    ["guides/migrating-from-opa.md", "include", "department", "department"],
+    ["../../../../../../README.md", "sameTenant", "tenantId", "tenantId"],
+  ] as const)("%s: no %s without a value on the subject, so null never matches null", (page, name, attribute, column) => {
+    const policies = everyFromPage(page, name);
+    const director = { role: "director" };
+    for (const policy of policies) {
+      for (const absent of [{ [attribute]: null }, {}]) {
+        expect(ask(policy, { attributes: { ...director, ...absent } }, { [column]: null })).toBe("Deny");
+        expect(filterTag(policy, { ...director, ...absent })).toBe("False");
+      }
+      const t1 = { ...director, [attribute]: "t-1" };
+      expect(ask(policy, { attributes: t1 }, { [column]: "t-1" })).toBe("Allow");
+      expect(ask(policy, { attributes: t1 }, { [column]: null })).toBe("Deny");
+      expect(filterTag(policy, t1)).toBe("Compare");
+    }
+  });
+
+  it("multi-tenancy: every example of the page is guarded", () => {
+    expect(everyFromPage("guides/multi-tenancy.md", "sameTenant")).toHaveLength(3);
   });
 });

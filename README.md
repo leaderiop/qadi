@@ -261,8 +261,11 @@ it into a `WhereInput`:
 import * as Effect from "effect/Effect";
 import {
   EvaluationServicesNone,
+  allOf,
   currentSubjectLayer,
   eq,
+  exists,
+  hasAttribute,
   hasResourceAttribute,
   makeSubject,
   subject,
@@ -270,7 +273,11 @@ import {
 } from "@qadi/core";
 import { compileSql } from "@qadi/predicate-sql";
 
-const sameTenant = hasResourceAttribute("tenantId", eq(subject("tenantId")));
+// `exists()` first: `eq` compares `null` like any other value, and would match an unstamped row.
+const sameTenant = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenantId", eq(subject("tenantId"))),
+]);
 
 const where = toPredicate(sameTenant).pipe(
   Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
