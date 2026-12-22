@@ -30,8 +30,8 @@ A row's `condition` is evaluated for **applicability**: does this row apply
 to this [subject](/docs/reference/glossary/#subject) and resource, at all? Whether that's a good thing depends on
 the row's `effect`. Inside a `Deny` row, a condition that evaluates as
 *true* — "yes, this applies" — produces a **refusal**, not a [permission](/docs/reference/glossary/#permission). Read
-`denyWhen(hasAttribute("locked", eq(literal(true))))` as "refuse when
-locked," not "check if refusing is allowed."
+`denyWhen(hasResourceAttribute("locked", eq(literal(true))))` as "refuse when
+the document is locked," not "check if refusing is allowed."
 
 See it in the playground: [Suspended editor is denied](/playground/#preset=suspended-editor-refused).
 
@@ -47,9 +47,9 @@ Exactly one row decides under every algorithm, and that row alone supplies
 the [decision](/docs/reference/glossary/#decision)'s field set and [obligations](/docs/reference/glossary/#obligation) — never a merge across rows, the way
 `allOf`/`anyOf` merge across children.
 
-<svg viewBox="0 0 660 300" width="100%" style="max-width: 660px" role="img" aria-label="Diagram: the same three-row rule table — row 1 permits owners, row 2 denies when locked, row 3 permits members — walked by three combining algorithms for a subject who is both owner and locked. FirstApplicable and PermitOverrides both land on row 1, Permit. DenyOverrides lands on row 2, Deny.">
+<svg viewBox="0 0 660 300" width="100%" style="max-width: 660px" role="img" aria-label="Diagram: the same three-row rule table — row 1 permits owners, row 2 denies when the document is locked, row 3 permits members — walked by three combining algorithms for an owner of a locked document. FirstApplicable and PermitOverrides both land on row 1, Permit. DenyOverrides lands on row 2, Deny.">
   <rect x="10" y="10" width="200" height="90" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
-  <text x="20" y="28" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-2)">Subject: owner, locked</text>
+  <text x="20" y="28" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-2)">Subject: owner. Document: locked</text>
   <text x="20" y="46" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">row 1: hasRole(owner) → Permit</text>
   <text x="20" y="62" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">row 2: locked=true → Deny</text>
   <text x="20" y="78" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">row 3: hasRole(member) → Permit</text>
@@ -77,12 +77,12 @@ the [decision](/docs/reference/glossary/#decision)'s field set and [obligations]
 </svg>
 
 ```typescript
-import { denyWhen, eq, hasAttribute, hasRole, literal, permitWhen, rules } from "@qadi/core";
+import { denyWhen, eq, hasResourceAttribute, hasRole, literal, permitWhen, rules } from "@qadi/core";
 
 const documentAccess = rules(
   [
     permitWhen(hasRole("owner")),
-    denyWhen(hasAttribute("locked", eq(literal(true)))),
+    denyWhen(hasResourceAttribute("locked", eq(literal(true)))),
     permitWhen(hasRole("member")),
   ],
   { combining: "DenyOverrides" },

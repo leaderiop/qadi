@@ -1056,7 +1056,7 @@ export const memberUnlessBlocked = rules(
 
 The reason names the row and never a cause: the library cannot know whether a port is unwired, down or answering `"Unknown"`. `DenyOverrides` and `FirstApplicable` stop at that row; under `PermitOverrides` an applying `Permit` row anywhere still wins, and when none applies the denial names the [undetermined](/docs/reference/glossary/#undetermined) row instead of "no rule applied". An undetermined `Permit` row still does not apply, a refusal carries no fields or [obligations](/docs/reference/glossary/#obligation), and a lookup that *fails* still fails the table instead of denying it.
 
-What does not change: a missing attribute and nothing on file are answers, and both still mean the row does not apply. `denyWhen(hasAttribute("locked", eq(literal(true))))` on a resource with no `locked` attribute is skipped, as is `denyWhen(hasSignature("legal-review"))` when nothing is signed. The [rule tables](/docs/concepts/rule-tables/) page states the rule.
+What does not change: a missing attribute and nothing on file are answers, and both still mean the row does not apply. `denyWhen(hasResourceAttribute("locked", eq(literal(true))))` on a resource with no `locked` attribute is skipped, as is `denyWhen(hasSignature("legal-review"))` when nothing is signed. The [rule tables](/docs/concepts/rule-tables/) page states the rule.
 
 #### Keeping the old reading
 
