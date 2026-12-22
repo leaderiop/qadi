@@ -5,16 +5,16 @@ milestone_name: Website — Value and Truth
 current_phase: 136
 current_phase_name: Docs that teach
 status: planning
-stopped_at: Completed 136-14-PLAN.md
-last_updated: "2026-12-19T06:46:12.029Z"
+stopped_at: Completed 136-15-PLAN.md
+last_updated: "2026-12-22T21:09:17.595Z"
 last_activity: 2026-12-07
 last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 10ced29a4d576cc629f6f552890ec261ac9db0cb
+state_head: 8f0d746d17d7cb9bdf0b7025fb773ade1d615d7d
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 77
-  completed_plans: 76
+  completed_plans: 77
   percent: 78
 ---
 
@@ -1397,6 +1397,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | Phase QD-136 P11 | 60min | 3 tasks | 30 files |
 | Phase QD-136 P12 | 60min | 3 tasks | 58 files |
 | Phase QD-136 P13 | 60min | 3 tasks | 9 files |
+| Phase 136 P15 | 5400s mutation + full gate | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2740,6 +2741,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 - [Phase QD-136]: 136-07: WIRE_VERSION is the sink record wire's version, so the persisting guide states policies carry no version
 - [Phase 136]: 08: CASL cited as 'CASL 7' and OPA as 'OPA 1.23.3' (the docs version each page names); the preset rule reads docs pages only
 - [Phase QD-136]: 136-11: MarkdownContent override renders Starlight's own wrapper (it carries the markdown stylesheet); spec ids live only in a page's records list
+- [Phase 136]: Plan 15: Effect packages restored to 4.2.0 in pnpm-lock.yaml; Stryker run with --ignorePatterns .claude; steps 26 to 28 not completed under the 90-minute mutation cap
 
 ### Pending Todos
 
@@ -2889,8 +2891,8 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 
 ## Session Continuity
 
-Last session: 2026-12-19T06:46:11.432Z
-Stopped at: Completed 136-14-PLAN.md
+Last session: 2026-12-22T21:09:09.924Z
+Stopped at: Completed 136-15-PLAN.md
 Resume file: None
 
 ## Operator Next Steps

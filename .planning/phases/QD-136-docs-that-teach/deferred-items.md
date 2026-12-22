@@ -12,3 +12,15 @@ in chromium, firefox and webkit, and `docs`, `compare`, `site` and `nav` pass in
   starts at 41 px, the header rows at 24 px. It fails on a build with `starlight-llms-txt` removed, so it predates plan 13.
   Step 30 (`VITEST_MAX_WORKERS=6 node scripts/check-website-build.mjs`) was green in plan 01, and plans 02 to 12 ran only
   `e2e/docs.spec.ts` in Chromium, so one of them broke this case unseen. Plan 15's full run will meet it.
+
+## Found in plan 15
+
+- Steps 26 (`stryker.devtools-ui.mjs`, stopped at 60% by the 90-minute cap), 27 (`stryker.cli.mjs`, not run) and 28
+  (`node scripts/check-mutation-files.mjs`, needs step 27's report) are not completed. Phase 136 changed nothing under
+  `packages/` and no `stryker*.mjs`; `check.yml` runs the full `pnpm check` on the release PR.
+- Stryker cannot run in the `website` worktree as the gate spells it: `.claude/` there is symlinks into the main checkout
+  (ignored by git, made 5 December) and the sandbox copy fails with `ENOTSUP`. Plan 15 ran every config with
+  `--ignorePatterns .claude`. A worktree setting, not repository code. Four old sandboxes dated 5 December remain in
+  `.stryker-tmp/`.
+- Plan 13's lockfile re-resolve also moved some peer variants from `@types/node` 25.9.5 to 22.20.2 (vitest, prisma).
+  Plan 15's lockfile fix restored the Effect packages only; every step that ran is green with the rest.
