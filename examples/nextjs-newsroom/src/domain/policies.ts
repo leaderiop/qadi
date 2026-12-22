@@ -122,9 +122,11 @@ export const viewArticle: Policy = labeled(
         "sources are Editor and above",
         anyOf([
           hasPermission(readSource),
-          // The branch that restricts. Below Editor this is the only satisfied
-          // arm, and its `fields` is what the intersection lands on.
+          // The two branches that restrict. Below Editor one of them is what
+          // holds, and its `fields` is what the intersection lands on.
           hasPermission(readArticle, { fields: PUBLIC_FIELDS }),
+          // A visitor who holds no permission, the anonymous one included.
+          hasResourceAttribute("status", eq(literal("published")), { fields: PUBLIC_FIELDS }),
         ]),
       ),
     ],

@@ -39,7 +39,7 @@ worth hiding.
 <Excerpt file="examples/nextjs-newsroom/src/domain/resource.ts" region="article-resource" />
 
 Last, the [subject](/docs/reference/glossary/#subject), who is asking. An unknown id is not "the first user in the list". It is nobody, and nobody holds
-nothing, so everything is denied.
+no role or permission, so only a policy that admits everyone admits them. Here that is a published article.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/subjects.ts" region="anonymous-fallback" />
 
@@ -57,8 +57,10 @@ attribute [resolver](/docs/reference/glossary/#resolver). See [services and reso
 <Excerpt file="examples/nextjs-newsroom/src/server/ports.ts" region="ports" />
 
 The API is guarded where it is served. `addGuardedRoute` evaluates the policy in the handler's own layer, so nothing
-upstream, such as a proxy, can decide for it. An unknown article id denies through the policy and does not return a 404,
-so "no such article" and "not yours" look the same to a caller probing for ids. See the
+upstream, such as a proxy, can decide for it. The policy is `viewArticle`, which also says which fields may be seen, and
+the handler releases the article through `enforceProjectedLoaded`, so a field the caller may not see is not in the
+response. An unknown id is decided like any other: a caller the policy refuses gets the same 403 as for an article that
+is not theirs, so probing for ids tells them nothing, and an editor, who may read any article, gets a 404. See the
 [`@qadi/http` package](/docs/packages/http/).
 
 <Excerpt file="examples/nextjs-newsroom/src/server/api.ts" region="article-route" />
@@ -97,7 +99,8 @@ a field the reader may not see is absent from what is sent, not hidden behind a 
 <Excerpt file="examples/nextjs-newsroom/app/newsroom/page.tsx" region="project-content" />
 
 The decision it projects with is a policy whose `allOf` uses the `Intersection` [field strategy](/docs/reference/glossary/#field-strategy). Branches that name a field
-set answer with what both allow, so adding a requirement can only narrow what is visible.
+set answer with what both allow, so adding a requirement can only narrow what is visible. Its last branch admits
+anyone to a published article's public fields, so a visitor who is not signed in reads those and nothing more.
 
 <Excerpt file="examples/nextjs-newsroom/src/domain/policies.ts" region="view-article" />
 

@@ -102,7 +102,7 @@ export const DEFAULT_USER = "yasmine";
 const fallback: DemoUser = {
   id: "anonymous",
   label: "Anonymous",
-  note: "No cookie, or a cookie naming nobody. Holds nothing, and is denied everything.",
+  note: "No cookie, or a cookie naming nobody. Holds nothing, so reads only the public fields of a published article.",
   subject: fromRoles({ id: "anonymous", roles: [], attributes: {} }),
 };
 

@@ -197,8 +197,8 @@ export interface SubjectExtractorShape {
 `extract` can fail, and a failure maps to 502, never 403 — a broken credential
 store is an outage, not a decision about the caller. A request carrying no
 credential at all is a different case and stays a success, resolving to
-`anonymous`, which holds no [roles](/docs/reference/glossary/#role) or permissions and so denies under any real
-policy. `subjectExtractorBearer` is the supplied `Authorization: Bearer …`
+`anonymous`, which holds no [roles](/docs/reference/glossary/#role) or permissions, so only a policy that admits
+everyone admits it. `subjectExtractorBearer` is the supplied `Authorization: Bearer …`
 implementation, matching the scheme case-insensitively per RFC 7235 §2.1.
 
 ## Status mapping
