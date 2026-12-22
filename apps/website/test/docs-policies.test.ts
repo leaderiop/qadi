@@ -47,4 +47,10 @@ describe("the policies the docs teach answer what their prose says (LEARN-02)", 
     expect(ask(documentAccess, { roles: ["owner"] }, { id: "d", locked: true })).toBe("Deny");
     expect(ask(documentAccess, { roles: ["owner"] }, { id: "d" })).toBe("Allow");
   });
+
+  it.each(["ownsResource", "canEdit"])("matchers: %s reads the resource's owner, not the subject's", (name) => {
+    const policy = fromPage("concepts/matchers.md", name)[name];
+    expect(ask(policy, { id: "u1" }, { owner: "u1" })).toBe("Allow");
+    expect(ask(policy, { id: "u1", attributes: { owner: "u1" } }, { owner: "u2" })).toBe("Deny");
+  });
 });
