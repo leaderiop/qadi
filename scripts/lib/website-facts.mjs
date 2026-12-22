@@ -124,6 +124,16 @@ const peerRangeOf = ({ dir, manifest }, catalog) => {
 };
 
 /**
+ * The Qadi packages a manifest depends on, as `{ qadiDependencies }`, or nothing when it has none. No command names a
+ * regular dependency for the reader, yet the package's examples import it, and a package manager that does not hoist
+ * resolves only what the project installed itself (LEARN-05).
+ */
+const qadiDependenciesOf = (manifest) => {
+  const names = Object.keys(manifest.dependencies ?? {}).filter((name) => name.startsWith("@qadi/"));
+  return names.length === 0 ? {} : { qadiDependencies: names };
+};
+
+/**
  * Every peer of a package as `{ name, range, optional }`, in manifest order (LEARN-05, NPMD-02).
  *
  * A `catalog:<name>` range is the workspace catalog's entry for that peer and `workspace:^` is the caret of the fixed
@@ -238,7 +248,7 @@ const countPendingChanges = (root) => {
  *   version: string, nodeFloor: string, applicationNodeFloors: Array<{ name: string, dir: string, floor: string }>,
  *   effectPeer: string,
  *   packages: Array<{
- *     name: string, dir: string, effectPeer: string, released: boolean, binOnly: boolean,
+ *     name: string, dir: string, effectPeer: string, released: boolean, binOnly: boolean, qadiDependencies?: string[],
  *     peers: Array<{ name: string, range: string, optional: boolean }>,
  *   }>,
  *   coverage: { workspace: number, core: number }, gateCount: number, pendingChanges: number,
@@ -313,6 +323,7 @@ export const readFacts = (root) => {
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)),
     effectPeer,
     packages: manifests.map(({ dir, manifest }) => ({
+      ...qadiDependenciesOf(manifest),
       name: manifest.name,
       dir,
       effectPeer: peerRangeOf({ dir, manifest }, catalog),
@@ -583,6 +594,16 @@ export const FACTS_SELF_CHECK = Object.freeze([
     "a bin-only package's effect range read from dependencies.effect",
     { "packages/d/package.json": binOnly({ dependencies: { effect: "catalog:peerUi" } }) },
     { applicationNodeFloors: [{ name: "@fx/d", dir: "d", floor: ">=22.19.0" }] },
+  ),
+  // The install command names a Qadi dependency the examples import (LEARN-05).
+  returning(
+    "a package depending on a Qadi package and a third-party one",
+    { "packages/b/package.json": manifest("@fx/b", { peerDependencies: { effect: "catalog:peerUi" }, dependencies: { "@qadi/a": "workspace:^", left: "1.0.0" } }) },
+    {
+      packages: CONTROL_EXPECT.returns.packages.map((entry) =>
+        entry.dir === "b" ? { qadiDependencies: ["@qadi/a"], ...entry } : entry,
+      ),
+    },
   ),
   // The install block's peer table (LEARN-05, NPMD-02): each range is resolved where its manifest says it lives.
   returningPackages(

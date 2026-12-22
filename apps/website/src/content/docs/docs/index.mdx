@@ -83,11 +83,6 @@ anonymous: Deny
 
 <PackageInstall pkg="@qadi/promise" />
 
-The program also builds its policy with `@qadi/core`, and a package manager that does not hoist (pnpm, for one) only
-lets a file import what its own project installed, so install `@qadi/core` too:
-
-<PackageInstall pkg="@qadi/core" />
-
 Save this as `quickstart.mts`:
 
 ```typescript title="quickstart.mts" quickstart="promise"

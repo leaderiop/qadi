@@ -2,24 +2,26 @@ import { describe, expect, it } from "vitest";
 import { installBlockOf } from "../src/data/install-block.js";
 
 const peer = (name: string, range: string, optional = false) => ({ name, range, optional });
-const pkg = (name: string, released: boolean, peers: ReturnType<typeof peer>[], binOnly = false) => ({
+const pkg = (name: string, released: boolean, peers: ReturnType<typeof peer>[], binOnly = false, ...qadi: string[]) => ({
   name,
   released,
   binOnly,
   peers,
+  qadiDependencies: qadi,
 });
 const facts = {
   nodeFloor: ">=22.12.0",
   applicationNodeFloors: [{ name: "@qadi/cli", floor: ">=22.19.0" }],
   packages: [
     pkg("@qadi/core", true, [peer("effect", "^4.0.0")]),
-    pkg("@qadi/react", true, [
-      peer("@qadi/core", "^1.0.0"),
-      peer("effect", "^4.0.0"),
-      peer("scheduler", ">=0.25.0 <0.29.0"),
-      peer("react-dom", ">=19.2.4", true),
-    ]),
-    pkg("@qadi/testing", true, [peer("effect", "^4.0.0")]),
+    pkg(
+      "@qadi/react",
+      true,
+      [peer("effect", "^4.0.0"), peer("scheduler", ">=0.25.0 <0.29.0"), peer("react-dom", ">=19.2.4", true)],
+      false,
+      "@qadi/core",
+    ),
+    pkg("@qadi/testing", true, [peer("effect", "^4.0.0")], false, "@qadi/core"),
     pkg("@qadi/soon", false, [peer("effect", "^4.0.0")]),
     pkg("@qadi/cli", true, [], true),
     pkg("@qadi/soon-cli", false, [], true),
@@ -46,20 +48,26 @@ describe("the install block (LEARN-05, NPMD-02)", () => {
     });
   });
 
-  it("leaves a required Qadi peer bare and an optional peer out of the command, keeping it in the table", () => {
+  it("names a Qadi dependency bare and leaves an optional peer out of the command, keeping it in the table", () => {
     const block = installBlockOf(facts, cards, "@qadi/react");
     expect(block.commands?.pnpm).toBe('pnpm add @qadi/react @qadi/core "effect@^4.0.0" "scheduler@>=0.25.0 <0.29.0"');
     expect(block.peers.map((p) => [p.name, p.optional])).toContainEqual(["react-dom", true]);
   });
 
-  it("installs a dev package with each manager's dev flag", () => {
+  it("leaves a required Qadi peer bare", () => {
+    const withQadiPeer = { ...facts, packages: [...facts.packages, pkg("@qadi/ui", true, [peer("@qadi/core", "^1.0.0")])] };
+    const block = installBlockOf(withQadiPeer, [...cards, { name: "@qadi/ui", installAs: "dependency" }], "@qadi/ui");
+    expect(block.commands?.pnpm).toBe("pnpm add @qadi/ui @qadi/core");
+  });
+
+  it("installs a dev package with each manager's dev flag, and what it needs at run time without it", () => {
     expect(installBlockOf(facts, cards, "@qadi/testing")).toMatchObject({
       captionTail: " as a dev dependency",
       commands: {
-        pnpm: "pnpm add -D @qadi/testing",
-        npm: "npm install -D @qadi/testing",
-        yarn: "yarn add -D @qadi/testing",
-        bun: "bun add --dev @qadi/testing",
+        pnpm: 'pnpm add @qadi/core "effect@^4.0.0"\npnpm add -D @qadi/testing',
+        npm: 'npm install @qadi/core "effect@^4.0.0"\nnpm install -D @qadi/testing',
+        yarn: 'yarn add @qadi/core "effect@^4.0.0"\nyarn add -D @qadi/testing',
+        bun: 'bun add @qadi/core "effect@^4.0.0"\nbun add --dev @qadi/testing',
       },
     });
   });

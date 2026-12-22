@@ -25,7 +25,7 @@ test.describe("the install tabs (LEARN-05)", () => {
     await expect(next.getByRole("tab", { name: "bun" })).toHaveAttribute("aria-selected", "true");
     await expect(next.locator('[role="tabpanel"]:not([hidden]) .copy button')).toHaveAttribute(
       "data-code",
-      'bun add @qadi/promise "effect@^4.0.0"',
+      'bun add @qadi/promise @qadi/core "effect@^4.0.0"',
     );
   });
 
@@ -130,11 +130,8 @@ test.describe("the quickstart (LEARN-01)", () => {
     const tabs = apiTabs(page);
     await tabs.locator(".pkg-install").first().getByRole("tab", { name: "bun" }).click();
     await tabs.getByRole("tab", { name: "Promise", exact: true }).click();
-    const blocks = tabs.locator(':scope > [role="tabpanel"]:not([hidden]) .pkg-install');
-    await expect(blocks).toHaveCount(2);
-    for (const block of await blocks.all()) {
-      await expect(block.getByRole("tab", { name: "bun" })).toHaveAttribute("aria-selected", "true");
-    }
+    const block = tabs.locator(':scope > [role="tabpanel"]:not([hidden]) .pkg-install');
+    await expect(block.getByRole("tab", { name: "bun" })).toHaveAttribute("aria-selected", "true");
   });
 
   for (const width of [360, 1440]) {

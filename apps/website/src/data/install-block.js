@@ -28,7 +28,10 @@ const MANAGERS = /** @type {const} */ ([
  * @typedef {object} InstallFacts
  * @property {string} nodeFloor
  * @property {ReadonlyArray<{ name: string, floor: string }>} applicationNodeFloors
- * @property {ReadonlyArray<{ name: string, released: boolean, binOnly: boolean, peers: ReadonlyArray<PeerFact> }>} packages
+ * @property {ReadonlyArray<{
+ *   name: string, released: boolean, binOnly: boolean, peers: ReadonlyArray<PeerFact>,
+ *   qadiDependencies?: ReadonlyArray<string>,
+ * }>} packages
  */
 
 /**
@@ -74,9 +77,10 @@ const checkKinds = (facts, cards) => {
 /**
  * The install block of `pkg`: its commands, one-off run, Node floor and peers, all from `facts`.
  *
- * A required Qadi peer is bare in the command and a required third-party peer is quoted with its range, so a narrow
- * peer is never widened to latest; an optional peer is in the table only. A package that is not released has no
- * command (D-26).
+ * A Qadi dependency and a required Qadi peer are bare in the command and a required third-party peer is quoted with its
+ * range, so a narrow peer is never widened to latest; an optional peer is in the table only. A dev package gets two
+ * lines: what it needs at run time is installed without the dev flag, because `npm install -D` and `pnpm add -D` move a
+ * package the project already depends on into `devDependencies`. A package that is not released has no command (D-26).
  *
  * @param {InstallFacts} facts
  * @param {ReadonlyArray<{ name: string, installAs?: string }>} cards
@@ -88,14 +92,20 @@ export const installBlockOf = (facts, cards, pkg) => {
   if (fact === undefined) throw new Error(`[package-install] no public package "${pkg}" in facts`);
   checkKinds(facts, cards);
   const kind = /** @type {"dependency" | "dev" | "bin"} */ (cards.find((card) => card.name === pkg)?.installAs);
-  const peerArgs = fact.peers
-    .filter((peer) => !peer.optional)
-    .map((peer) => (peer.name.startsWith("@qadi/") ? peer.name : `"${peer.name}@${peer.range}"`));
-  const args = kind === "dependency" ? [pkg, ...peerArgs] : [pkg];
-  const dev = kind !== "dependency";
+  const needed = [
+    ...(fact.qadiDependencies ?? []),
+    ...fact.peers
+      .filter((peer) => !peer.optional)
+      .map((peer) => (peer.name.startsWith("@qadi/") ? peer.name : `"${peer.name}@${peer.range}"`)),
+  ];
+  /** The argument lists of one manager's lines; `bin` is run on its own, so it names only itself. */
+  const lines = (devFlag) =>
+    kind === "dependency"
+      ? [[pkg, ...needed]]
+      : [...(kind === "dev" && needed.length > 0 ? [needed] : []), [devFlag, pkg]];
   const commands = fact.released
     ? Object.fromEntries(
-        MANAGERS.map(([label, verb, devFlag]) => [label, [verb, ...(dev ? [devFlag] : []), ...args].join(" ")]),
+        MANAGERS.map(([label, verb, devFlag]) => [label, lines(devFlag).map((args) => [verb, ...args].join(" ")).join("\n")]),
       )
     : undefined;
   return {
