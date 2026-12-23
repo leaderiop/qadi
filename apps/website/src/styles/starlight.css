@@ -481,6 +481,29 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
 }
 
 /*
+ * The scroll box of a table or a diagram (`data/scroll-frames.js`). Its cue shows only while there is more to scroll to,
+ * with no script: the edge lines stay put (`scroll`), and two page-coloured covers that move with the content (`local`)
+ * hide each line when its end of the content is in view, which is always the case when nothing overflows.
+ */
+.scroll-frame {
+  --cue: oklch(0.6 0.01 260); /* footnote */
+  --cue-fade: oklch(0.6 0.01 260 / 0.35);
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--sl-color-bg) 40%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--sl-color-bg) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, var(--cue) 2px, var(--cue-fade) 2px, transparent) left / 16px 100% no-repeat scroll,
+    linear-gradient(to left, var(--cue) 2px, var(--cue-fade) 2px, transparent) right / 16px 100% no-repeat scroll;
+}
+.sl-markdown-content .scroll-frame > table:not(:where(.not-content *)) {
+  display: table;
+  overflow: visible;
+}
+.scroll-frame > svg {
+  display: block;
+}
+
+/*
  * A terminal frame is a window title bar Qadi does not draw: its three dots are decoration that reads as a macOS
  * window, and the frame keeps its hairline and its screen-reader title (S9).
  */
