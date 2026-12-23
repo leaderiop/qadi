@@ -478,3 +478,24 @@ test.describe("UI 134 at 390px", () => {
     expect(await withoutHitArea44(page.locator("#ships .model-pills a"))).toStrictEqual([]);
   });
 });
+
+test("DEVX-02: section 08 ends with one link to the devtools showcase, 44px tall and outside the animated region", async ({
+  page,
+}) => {
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/", { waitUntil: "load" });
+    const section = page.locator("#architecture");
+    const link = section.getByRole("link", { name: "See a denial debugged in the devtools", exact: true });
+    await expect(link).toHaveAttribute("href", "/docs/devtools-showcase/");
+    await expect(section.locator('a[href="/docs/devtools-showcase/"]')).toHaveCount(1);
+    expect(await link.evaluate((el) => el.closest("[data-animated-region]") === null)).toBe(true);
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    // The pause control is the section's last control before the link; the diagram between them takes no focus.
+    await section.getByRole("button").last().focus();
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("outline-style", "solid");
+    await expect(link).toHaveCSS("outline-width", "2px");
+  }
+});

@@ -15,7 +15,7 @@
  * 7,420 / 12,791 px and the ceilings were rebased once, to the trimmed figure plus about 3 %. The 80 % target was not
  * met. The rebased ceilings are never raised.
  *
- * A second dated record, `selfHosted` (2026-12-07, SUX-03), holds the landing measured with the self-hosted brand faces in
+ * A second dated record, `selfHosted` (2026-12-23, SUX-03), holds the landing measured with the self-hosted brand faces in
  * Chromium, Firefox and WebKit. The first record was taken with fonts stubbed; the gate now measures the page a reader
  * gets, so its figures are kept beside the first. The ceilings still derive from the first record alone, and every
  * self-hosted figure sits at least 100 px under them (pinned in `landing-budget.test.ts`).
@@ -81,13 +81,13 @@ export const LANDING_BUDGET = Object.freeze({
     mobile,
   }),
   selfHosted: Object.freeze({
-    date: "2026-12-07",
+    date: "2026-12-23",
     condition:
       "self-hosted brand faces through the Fonts API, macOS 26.6.2 arm64, Chromium 158.0.8127.18, Firefox 159.0, WebKit 27.2 (Playwright 1.65.0), astro preview of the production build, three runs per viewport, the largest kept; the ceilings are the stubbed record's",
     engines: Object.freeze({
-      chromium: Object.freeze({ desktop: selfHostedDesktop(7370), mobile: selfHostedMobile(12944) }),
-      firefox: Object.freeze({ desktop: selfHostedDesktop(7432), mobile: selfHostedMobile(13022) }),
-      webkit: Object.freeze({ desktop: selfHostedDesktop(7370), mobile: selfHostedMobile(13012) }),
+      chromium: Object.freeze({ desktop: selfHostedDesktop(7445), mobile: selfHostedMobile(12977) }),
+      firefox: Object.freeze({ desktop: selfHostedDesktop(7514), mobile: selfHostedMobile(13074) }),
+      webkit: Object.freeze({ desktop: selfHostedDesktop(7450), mobile: selfHostedMobile(13057) }),
     }),
   }),
   ceilings: Object.freeze({ desktop: ceilingOf(desktop.scrollHeight), mobile: ceilingOf(mobile.scrollHeight) }),

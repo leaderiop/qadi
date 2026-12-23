@@ -647,10 +647,10 @@ body.reveal-armed .reveal.in-view {
     padding: 48px 20px 32px !important;
     gap: 32px !important;
   }
-  /* Page length (SUX-03): the section's own top and bottom shrink one step on a phone, where the page is longest. */
+  /* Page length (SUX-03): on a phone, where the page is longest, the section's own top shrinks one step and its bottom two. */
   .landing-section {
     padding-top: 24px;
-    padding-bottom: 32px;
+    padding-bottom: 16px;
   }
   #problem,
   #surfaces,
