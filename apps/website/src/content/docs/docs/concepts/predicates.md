@@ -45,7 +45,7 @@ survive into the `Predicate` tree.
   <line x1="380" y1="38" x2="530" y2="64" stroke="var(--sl-color-gray-3)"/>
   <rect x="20" y="64" width="180" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="110" y="84" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">HasRole("editor")</text>
-  <rect x="400" y="64" width="260" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <rect x="392" y="64" width="276" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="530" y="84" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="9.5" fill="var(--sl-color-white)">HasResourceAttribute("status", eq("published"))</text>
   <path d="M 110 96 L 300 128" fill="none" stroke="var(--sl-color-accent)" stroke-width="1" marker-end="url(#pred-arrow-accent)"/>
   <path d="M 530 96 L 380 128" fill="none" stroke="var(--sl-color-accent)" stroke-width="1" marker-end="url(#pred-arrow-accent)"/>

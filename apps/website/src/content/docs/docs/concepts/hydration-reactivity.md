@@ -31,13 +31,13 @@ companion to this page.)
   <rect x="10" y="66" width="190" height="30" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="105" y="85" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">dehydrateDecisions()</text>
   <line x1="235" y1="0" x2="235" y2="260" stroke="var(--sl-color-hairline)" stroke-dasharray="4 4"/>
-  <text x="235" y="130" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)" transform="rotate(90 235 130)">network — bound to subject id</text>
+  <text x="110" y="180" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">network — bound to subject id</text>
   <path d="M 200 81 L 300 60" fill="none" stroke="var(--sl-color-gray-3)" marker-end="url(#hr-arrow)"/>
   <text x="270" y="16" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" style="letter-spacing:0.08em" fill="var(--sl-color-gray-3)">CLIENT</text>
   <rect x="270" y="22" width="200" height="30" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="370" y="41" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">hydrateDecisions()</text>
   <path d="M 370 52 L 370 74" fill="none" stroke="var(--sl-color-gray-3)" marker-end="url(#hr-arrow)"/>
-  <rect x="200" y="74" width="320" height="166" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
+  <rect x="200" y="74" width="370" height="176" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
   <text x="220" y="94" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" font-weight="500" style="letter-spacing:0.1em" fill="var(--sl-color-accent-high)">ATOM REGISTRY (one per QadiProvider)</text>
   <rect x="220" y="112" width="90" height="30" rx="6" fill="none" stroke="oklch(0.75 0.14 150)"/>
   <text x="265" y="131" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="oklch(0.75 0.14 150)">seed: Allow</text>

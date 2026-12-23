@@ -50,7 +50,7 @@ equal and let each read the other, which is a different, wrong relation.
   <text x="310" y="25" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">Secret</text>
   <text x="310" y="39" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">{ CRYPTO, BIO }</text>
   <text x="310" y="175" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-accent-high)">Secret/CRYPTO and Secret/BIO: incomparable — neither dominates the other</text>
-  <text x="310" y="260" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">top = join(CRYPTO, BIO) · bottom = meet(CRYPTO, BIO)</text>
+  <text x="310" y="252" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">top = join(CRYPTO, BIO) · bottom = meet(CRYPTO, BIO)</text>
 </svg>
 
 ```ts

@@ -48,7 +48,7 @@ the [decision](/docs/reference/glossary/#decision)'s field set and [obligations]
 `allOf`/`anyOf` merge across children.
 
 <svg viewBox="0 0 660 300" width="100%" style="max-width: 660px" role="img" aria-label="Diagram: the same three-row rule table — row 1 permits owners, row 2 denies when the document is locked, row 3 permits members — walked by three combining algorithms for an owner of a locked document. FirstApplicable and PermitOverrides both land on row 1, Permit. DenyOverrides lands on row 2, Deny.">
-  <rect x="10" y="10" width="200" height="90" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <rect x="10" y="10" width="216" height="90" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="20" y="28" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-2)">Subject: owner. Document: locked</text>
   <text x="20" y="46" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">row 1: hasRole(owner) → Permit</text>
   <text x="20" y="62" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">row 2: locked=true → Deny</text>

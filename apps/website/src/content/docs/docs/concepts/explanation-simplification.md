@@ -99,7 +99,7 @@ its own.
   <rect x="80" y="120" width="140" height="26" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="150" y="137" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">hasRole("editor")</text>
   <path d="M 300 85 L 340 85" fill="none" stroke="var(--sl-color-accent)" stroke-width="1.5"/>
-  <text x="320" y="76" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-accent-high)">simplify</text>
+  <text x="310" y="76" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-accent-high)">simplify</text>
   <rect x="340" y="20" width="260" height="130" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
   <text x="360" y="42" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" font-weight="500" style="letter-spacing:0.08em" fill="var(--sl-color-gray-3)">AFTER</text>
   <rect x="380" y="87" width="180" height="26" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>

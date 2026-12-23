@@ -25,19 +25,19 @@ export const hasSignature: (meaning: string | SignatureMeaning, options?: Signat
       <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--sl-color-gray-3)"/>
     </marker>
   </defs>
-  <rect x="20" y="55" width="200" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
-  <text x="120" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureCapturePort</text>
-  <text x="120" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">.capture() — @qadi/audit</text>
-  <rect x="260" y="55" width="160" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-accent)"/>
+  <rect x="10" y="55" width="180" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <text x="100" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureCapturePort</text>
+  <text x="100" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">.capture() — @qadi/audit</text>
+  <rect x="275" y="55" width="130" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-accent)"/>
   <text x="340" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureHistory</text>
   <text x="340" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">port — @qadi/core</text>
-  <rect x="460" y="55" width="200" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
-  <text x="560" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">hasSignature(meaning)</text>
-  <text x="560" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">policy leaf — @qadi/core</text>
-  <path d="M 220 85 L 260 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
-  <text x="240" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">ledger records</text>
-  <path d="M 460 85 L 420 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
-  <text x="440" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">reads</text>
+  <rect x="490" y="55" width="180" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <text x="580" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">hasSignature(meaning)</text>
+  <text x="580" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">policy leaf — @qadi/core</text>
+  <path d="M 190 85 L 275 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
+  <text x="232" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">ledger records</text>
+  <path d="M 490 85 L 405 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
+  <text x="448" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">reads</text>
   <text x="340" y="145" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">Capture runs once, at enforcement time, through an ObligationHandler; a SignatureLedger records it under (signer, resource).</text>
   <text x="340" y="160" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">hasSignature only ever reads what's already there — trust-on-presence, no re-verification.</text>
 </svg>
