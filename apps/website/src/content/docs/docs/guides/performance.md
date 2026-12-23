@@ -9,15 +9,15 @@ of the repository, and compare runs of the same workload before and after a chan
 
 ## Short-circuiting is the default
 
-`anyOf` stops at the first branch that allows and `allOf` at the first that denies. Order is therefore the cheapest
+`anyOf` stops at the first branch that allows, unless its `fieldStrategy` merges fields, and `allOf` at the first that denies. Order is therefore the cheapest
 tuning there is: put the branch that is cheap and usually decisive first, and the one that asks a remote store last.
-A [role](/docs/reference/glossary/#role) check reads the [subject](/docs/reference/glossary/#subject) already in hand and asks no store, so a [policy](/docs/reference/glossary/#policy) such as this one never reaches the
-[resolver](/docs/reference/glossary/#resolver) for an administrator:
+A [role](/docs/reference/glossary/#role) check reads the [subject](/docs/reference/glossary/#subject) already in hand and asks no store, and a relationship check asks
+the relationship [resolver](/docs/reference/glossary/#resolver), so a [policy](/docs/reference/glossary/#policy) such as this one never reaches the resolver for an administrator:
 
 ```typescript
-import { anyOf, eq, hasResourceAttribute, hasRole, subjectId } from "@qadi/core";
+import { anyOf, hasRelationship, hasRole } from "@qadi/core";
 
-export const canEdit = anyOf([hasRole("admin"), hasResourceAttribute("owner", eq(subjectId()))]);
+export const canEdit = anyOf([hasRole("admin"), hasRelationship("editor-of")]);
 ```
 
 [`@qadi/testing`](/docs/guides/testing/) can prove it: a recording [port](/docs/reference/glossary/#port) shows exactly which questions an evaluation put
