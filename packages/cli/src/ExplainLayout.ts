@@ -155,6 +155,7 @@ const whyNotLines = (reading: WhyNot): ReadonlyArray<string> =>
                 return [
                   `${lead}${safe(`${whyNotText.branchLine(branch)} ${whyNotText.branchPath(branch)}`)}`,
                   ...[
+                    ...whyNotText.blockedBy(denied, branch),
                     ...branch.denied.map(whyNotText.denied),
                     ...branch.neverAsked.map(whyNotText.neverAsked),
                     ...branch.undetermined.map(whyNotText.undetermined),

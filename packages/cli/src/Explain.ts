@@ -214,9 +214,14 @@ const whyNotAnswer = (reading: WhyNot): ExplainAnswer["whyNot"] =>
         path: branch.path,
         label: label(branch.label),
         measured: branch.measured,
+        // By path: each blocker is listed once, in `blockers`, with its label.
+        ...(branch.blockedBy.length === 0 ? {} : { blockedBy: branch.blockedBy.map(({ path }) => path) }),
         leaves: [
           ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(leaf.label) })),
-          ...branch.neverAsked.map((leaf) => ({ kind: "neverAsked" as const, label: label(leaf.label) })),
+          ...branch.neverAsked.map((leaf) => ({
+            kind: leaf.effect === "Deny" ? ("denyRowNeverAsked" as const) : ("neverAsked" as const),
+            label: label(leaf.label),
+          })),
           ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(leaf.label) })),
         ],
       })),

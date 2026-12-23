@@ -76,7 +76,7 @@ const Trace = Schema.Union([
 ]);
 
 const WhyNotLeaf = Schema.Struct({
-  kind: Schema.Literals(["denied", "neverAsked", "undetermined"]),
+  kind: Schema.Literals(["denied", "neverAsked", "denyRowNeverAsked", "undetermined"]),
   label: Untrusted,
 });
 
@@ -86,6 +86,8 @@ const WhyNotBranchRow = Schema.Struct({
   label: Untrusted,
   measured: Schema.Boolean,
   leaves: Schema.Array(WhyNotLeaf),
+  /** The paths of the rows of `blockers` that hold this branch; absent when the branch is open. */
+  blockedBy: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 const WhyNotBlockerRow = Schema.Struct({
