@@ -37,24 +37,21 @@ export const App = () => (
 
 ## What it is, and what it is not
 
-It is not a state-management layer of its own. The React glue is a single
-`useSyncExternalStore` call in `QadiProvider`, and the package depends on
-nothing beyond `effect` and `react`. `@effect/atom-react`, the official Effect
-React binding, was considered and rejected for this — it supplies the same
-glue plus Suspense helpers, [hydration](/docs/reference/glossary/#hydration) and scoped atoms this package does not
-use, and fifty lines of binding were not judged worth an extra dependency and
-a `scheduler` peer.
+It is not a state-management layer of its own. It is a binding over
+`effect/reactivity`: the hooks read atoms through `@effect/atom-react`, the
+official Effect React binding, which is a peer dependency together with
+`scheduler`.
 
 `makeQadiAtoms(layer)` builds one authorization context: a writable `subject`
-atom, an `Atom.family` of decisions keyed by policy (and a second keyed by
-policy *and* resource), and an `invalidate` function atom. `QadiProvider` owns
+atom, a book of the questions asked (one decision atom for each policy, or
+policy and resource), and an `invalidate` function atom. `QadiProvider` owns
 one `AtomRegistry` for its life, seeds the [subject](/docs/reference/glossary/#subject) into it at construction, and
 recycles it in place a macrotask after its last cleanup. Every hook is a read of
 an atom.
 
 ## One evaluation per question
 
-`Atom.family` keys **structurally** — comparing with `Equal.equals` — so two
+Questions are keyed **structurally** — compared with `Equal.equals` — so two
 components asking the same question, even with a policy built inline in two
 different places, share one atom and one evaluation. A list of fifty rows
 asking `useCan(canEdit)` performs one evaluation, not fifty. The structural
