@@ -177,17 +177,27 @@ const samples: ReadonlyArray<ReadonlyArray<SentinelRecord>> = FastCheck.sample(s
   seed: SENTINEL_SEED,
 });
 
-/** A fixture holding `records`, each decided as the record says. */
+/** A fixture holding `records`, each decided as the record says, with every grant held so that no section answers `NotGranted`. */
 const fixtureOf = (records: ReadonlyArray<SentinelRecord>) =>
   Effect.gen(function* () {
-    const fixture = yield* fixtureUpstream();
+    const fixture = yield* fixtureUpstream({ whyNot: true, remedies: true, whoCan: true });
     for (const record of records) yield* fixture.decide(record.decide);
     return fixture;
   });
 
-/** The client over `fixture` for one form: the default projection, or the one `--redact <form>` builds. */
-const clientFor = (fixture: FixtureUpstream, form: string | undefined) =>
-  mcpClient(fixture, form === undefined ? {} : { redaction: mcpRedactionOf(Option.getOrThrow(resourceRedactionOf(form))) });
+/**
+ * The client over `fixture` for one form: the default projection, or the one `--redact <form>` builds. Its catalogue names each
+ * record's policy by the record's evaluation id, for the tools that ask about a policy.
+ */
+const clientFor = (fixture: FixtureUpstream, form: string | undefined, records: ReadonlyArray<SentinelRecord> = []) =>
+  mcpClient(fixture, {
+    catalogue: {
+      version: 1,
+      policies: Object.fromEntries(records.flatMap(({ decide, evaluationId }) => (decide.policy === undefined ? [] : [[evaluationId, decide.policy]]))),
+      roles: [],
+    },
+    ...(form === undefined ? {} : { redaction: mcpRedactionOf(Option.getOrThrow(resourceRedactionOf(form))) }),
+  });
 
 describe("the sentinel test, over every registered tool", () => {
   it("names every tool the toolkit registers in the argument table, and reads the names from the toolkit", () => {
@@ -225,7 +235,7 @@ describe("the sentinel test, over every registered tool", () => {
             const planted = records.flatMap((record) => record.planted.map((p) => p.text));
             const forms: ReadonlyArray<string | undefined> = [undefined, ...formsFor(records)];
             for (const form of forms) {
-              const client = yield* clientFor(fixture, form);
+              const client = yield* clientFor(fixture, form, records);
               const resource = Option.getOrThrow(resourceRedactionOf(form ?? "id"));
               for (const name of Object.keys(ReadToolkit.tools)) {
                 const admitted = admittedBy(resource, records, Object.entries(showsPolicyText).some(([tool, shown]) => tool === name && shown));
@@ -235,6 +245,9 @@ describe("the sentinel test, over every registered tool", () => {
                   const answer = yield* callTool(client, name, args);
                   const leaked = planted.filter((text) => answer.raw.includes(text) && !admitted.has(text));
                   expect([form ?? "default", name, JSON.stringify(args), leaked]).toEqual([form ?? "default", name, JSON.stringify(args), []]);
+                  // A section or a tool that was refused has shown nothing, so it proves nothing.
+                  expect([name, answer.raw.includes("NotGranted")]).toEqual([name, false]);
+                  if (name === "who_can") expect([name, answer.raw.includes("UnknownPolicy")]).toEqual([name, false]);
                 }
               }
             }
@@ -242,8 +255,8 @@ describe("the sentinel test, over every registered tool", () => {
         );
       }
     }),
-    // Each of the twelve samples is a server, a client per form and a call per row of every tool.
-    60_000,
+    // Each of the twelve samples is a server, a client per form and a call per row of every tool, remedies run included.
+    120_000,
   );
 
   it.effect("shows each row the resource names its form admits, and the erasure when the form took something out", () =>

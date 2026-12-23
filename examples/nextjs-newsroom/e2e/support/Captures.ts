@@ -15,6 +15,7 @@ import { expect } from "@playwright/test";
 import type { Browser, Locator, Page } from "@playwright/test";
 import * as Schema from "effect/Schema";
 import { dock } from "../dock.ts";
+import { forbiddenIn } from "./Forbidden.ts";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const folder = fileURLToPath(new URL("../../../../apps/website/src/assets/devtools/", import.meta.url));
@@ -180,16 +181,6 @@ const readCrop = (page: Page, clip: Clip) =>
     return { text: whole.join(" ").replace(/\s+/g, " "), marked };
   }, clip);
 
-/** What an image may never hold: a personal path, an address, a phone number, a full evaluation, trace or span id. */
-const FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
-  ["a path", /\/Users\/|\/home\/|[A-Z]:\\/],
-  ["an email address", /[\w.+-]+@[\w-]+\.\w+/],
-  ["a phone number", /\+\d{1,3}(?:[ -]\d{1,4}){2,}/],
-  ["an evaluation id", /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i],
-  ["a trace id", /[0-9a-f]{32}/i],
-  ["a span id", /span [0-9a-f]{16}/i],
-];
-
 /** Checks one row's crop as the page stands, and under a write run writes its file and stamps its row. */
 export const shoot = async (page: Page, row: CaptureRow, variant: Variant, region: Region, stamp: Stamp | undefined) => {
   // No focus ring and no hover: the pointer is parked off the dock and the dock's focused control is blurred.
@@ -202,7 +193,7 @@ export const shoot = async (page: Page, row: CaptureRow, variant: Variant, regio
   const found = await readCrop(page, clip);
   for (const { text } of row.words) expect(found.text, `${row.name} ${variant}: the crop's text`).toContain(text);
   expect(found.marked, `${row.name} ${variant}: focused or hovered in the crop`).toEqual([]);
-  for (const [what, pattern] of FORBIDDEN) expect(found.text, `${row.name} ${variant}: ${what} in the crop`).not.toMatch(pattern);
+  expect(forbiddenIn(found.text), `${row.name} ${variant}: what an image may never hold, in the crop`).toEqual([]);
   // The resize bar paints its box less its padding.
   const bar = await dock(page)
     .getByRole("separator")

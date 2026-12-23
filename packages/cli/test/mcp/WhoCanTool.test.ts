@@ -79,6 +79,22 @@ describe("who_can through the MCP machinery", () => {
     ),
   );
 
+  it.live("says what blocks a denied row under the whoCan grant alone, with whyNot neither held nor asked for", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        const policies = { guarded: allOf([hasRole("editor"), not(hasRole("banned"))]) };
+        const client = yield* mcpClient(fixture, { catalogue: { version: 1, policies, roles: [] } });
+        const candidates = JSON.stringify([{ id: "eve", roles: ["editor", "banned"] }]);
+
+        const { answer } = yield* called(client, asked({ policy: "guarded", candidates }));
+
+        const eve = answer?.rows.find((row) => row.candidate.text.includes("eve"));
+        expect(eve?._tag === "Denied" && eve.blocked).toEqual(untrusted("✕ A negated requirement held: not banned", "reason"));
+        expect(urlsOf(fixture)).toEqual(["/__diagnostics", "/__who-can"]);
+      }),
+    ),
+  );
+
   it.live("adds the typed subjects given, fenced, and states the limits of the answer with CandidatesOnly first", () =>
     withFixture({}, (fixture) =>
       Effect.gen(function* () {

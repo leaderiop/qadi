@@ -247,9 +247,10 @@ export const toolArguments: { readonly [T in Exclude<ToolName, DraftToolName>]: 
     })),
   // The record's resource as the resource asked about and each planted word of a position a form may erase as a typed candidate's
   // id and attribute: what an agent gives is its own text, and the answer must hold no word of the server's records the form erases.
+  // It is asked about each record's own policy, which the client's catalogue names, so the answer holds rows and their blockers.
   who_can: (records) =>
     records.map((record) => ({
-      policy: "no-such-policy",
+      policy: record.evaluationId,
       action: "docs.read",
       resource: JSON.stringify(record.resource),
       candidates: JSON.stringify([{ id: "nobody", attributes: record.resource }]),
