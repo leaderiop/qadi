@@ -237,9 +237,10 @@ export const outage: 502 = HTTP_STATUS_BY_CLASS.outage;
 export const wiringMistake: 500 = HTTP_STATUS_BY_CLASS.wiringMistake;
 ```
 
-Subject extraction failing outright (no credential, or a malformed one the
-extractor rejects) is handled separately from this table — it isn't a member
-of `EnforcementError`, since it happens before enforcement runs at all.
+Subject extraction failing outright (a credential store that did not answer, or
+a credential the extractor rejects) is handled separately from this table — it
+isn't a member of `EnforcementError`, since it happens before enforcement runs
+at all.
 
 The 403/502 split is the library's central rule carried to the wire: a broken
 attribute store must never be reported as "not permitted." The bare-route
