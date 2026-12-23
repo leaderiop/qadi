@@ -73,7 +73,8 @@ export default defineConfig({
       disable404Route: true,
       // `llms.txt`, `llms-full.txt` and `llms-small.txt`, built from the docs; the release state and the page list ride in
       // `details`, derived from the same facts as the page chrome (D-41, D-42).
-      plugins: [starlightLlmsTxt({ details: llmsDetails(workspaceRoot(process.cwd())) })],
+      // The 404 is in the docs collection; demoted, so no file opens with "Page not found".
+      plugins: [starlightLlmsTxt({ details: llmsDetails(workspaceRoot(process.cwd())), demote: ["404"] })],
       customCss: ["./src/styles/starlight.css"],
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.

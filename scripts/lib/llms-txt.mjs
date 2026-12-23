@@ -5,7 +5,8 @@
  * that is not built; the plugin's own links to its sets (`/llms-full.txt`, `/llms-small.txt`) are not docs pages and are
  * not read. `llms-full.txt` is the pages as Markdown, so a component tag of the MDX source (`<PackageInstall`, `<Tabs`)
  * left in it means a component was not rendered; the same text inside a fence is an example and is not read. The functions
- * are pure over in-memory text, so a planted file needs no disk.
+ * are pure over in-memory text, so a planted file needs no disk. No file begins with the 404 page: it is in the docs
+ * collection, so the plugin lists it, and `astro.config.mjs` demotes it to the end.
  */
 import { ORIGIN } from "../../apps/website/src/data/og-card.js";
 
@@ -50,6 +51,7 @@ export const checkLlmsTxt = ({ files, docsPages }) => {
   for (const name of LLMS_FILES) {
     if (files[name] === undefined) problems.push(`[llms-txt] ${name} is not built`);
     else if (files[name].trim() === "") problems.push(`[llms-txt] ${name} is empty`);
+    else if (/^# .*/m.exec(files[name])?.[0] === "# Page not found") problems.push(`[llms-txt] ${name} begins with the 404 page`);
   }
   const counts = new Map();
   for (const line of (files["llms.txt"] ?? "").split("\n")) {
@@ -97,6 +99,8 @@ export const LLMS_TXT_SELF_CHECK = Object.freeze([
   planted("llms-full.txt not built", 1, without("llms-full.txt")),
   planted("llms-small.txt not built", 1, without("llms-small.txt")),
   planted("llms-small.txt empty", 1, { files: { "llms-small.txt": "\n" } }),
+  planted("a file that begins with the 404 page", 1, { files: { "llms-full.txt": "<SYSTEM>Docs</SYSTEM>\n\n# Page not found\n\n# Quickstart\n" } }),
+  planted("the 404 page after the docs", 0, { files: { "llms-full.txt": "# Quickstart\n\n# Page not found\n" } }),
   planted("a built page not listed", 1, { docsPages: [...PAGES, "/docs/guides/testing/"] }),
   planted("a page listed twice", 1, { files: { "llms.txt": `${PAGES.map((p) => item(p)).join("\n")}\n${item("/docs/")}\n` } }),
   planted("a listed page that is not built", 1, { docsPages: ["/docs/"] }),
