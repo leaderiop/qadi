@@ -908,8 +908,21 @@ Plans:
   2. The landing links to the showcase, and the devtools docs page opens with one of those stories before the reference material (DEVX-02).
   3. Every devtools feature the page names exists in the merged `@qadi/devtools`, and the page passes the link and claims gates (DEVX-01, DEVX-02).
 
-**Plans**: TBD
+**Plans:** 0/11 plans complete
 **UI hint**: yes
+
+Plans:
+- [ ] 137-01-PLAN.md (W1): A simulation under the deterministic clock always finishes, with an armed Slow or Timeout too
+- [ ] 137-02-PLAN.md (W1): The example's dock gets the client log and the real ports, and its false sentences go
+- [ ] 137-03-PLAN.md (W1): The capture, alt-text and image-weight rules as a tested library
+- [ ] 137-04-PLAN.md (W2): Why not names a field the record does not carry, and leads with the blocker
+- [ ] 137-05-PLAN.md (W3): The calibration refusal says what differs, in the dock, the CLI and the MCP answer
+- [ ] 137-06-PLAN.md (W4): The register, invariants, overview, matrix and docs of the dock fixes, proven together on built packages
+- [ ] 137-07-PLAN.md (W5): The walk of the four stories, the manifest and the first story's captures
+- [ ] 137-08-PLAN.md (W6): The eighteen captures, from one run, each measured and looked at
+- [ ] 137-09-PLAN.md (W7): The figure component, the devtools page's opening story, the showcase page and its links
+- [ ] 137-10-PLAN.md (W8): The landing link within its measured height, the rules wired into step 36 (`node scripts/check-website-claims.mjs`), the definition of done
+- [ ] 137-11-PLAN.md (W9): Every affected step of the root `check`, one `pnpm coverage` on an idle machine, each touched mutation suite once, DEVX-01 and DEVX-02
 
 ### Progress (v1.17)
 
@@ -926,4 +939,4 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
 | 136. Docs that teach | 15/15 | Complete    | 2026-12-23 |
-| 137. Devtools showcase | 0/TBD | Not started | - |
+| 137. Devtools showcase | 0/11 | Not started | - |
