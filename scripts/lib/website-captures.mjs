@@ -195,11 +195,23 @@ const elementsOf = (html, name) =>
       return { ...tag, html: html.slice(tag.index, end === -1 ? html.length : end) };
     });
 
-/** The files a tag names: its `src` and every candidate of its `srcset`, decoded, query and fragment off. */
+/**
+ * The URLs of a `srcset`, split as a browser splits it: a URL runs to whitespace, so a data URI keeps its commas, and a
+ * comma ends a candidate only after the URL or its descriptor.
+ */
+const srcsetUrls = (srcset) => [...srcset.matchAll(/[\s,]*([^\s,]\S*?)(?:,+(?=\s|$)|\s[^,]*|$)/g)].map(([, url]) => url);
+
+/**
+ * The files a tag names: its `src` and every candidate of its `srcset`, decoded, query and fragment off. A `data:` image
+ * is part of the page and no file, so it is left out.
+ */
 const filesOf = ({ attributes }) =>
-  [attributes.get("src"), ...(attributes.get("srcset") ?? "").split(",")]
-    .map((candidate) => decodeAttribute(candidate ?? "").trim().split(/\s+/)[0].replace(/[?#].*$/, ""))
-    .filter((path) => path !== "");
+  [decodeAttribute(attributes.get("src") ?? "").trim(), ...srcsetUrls(decodeAttribute(attributes.get("srcset") ?? ""))]
+    .filter((url) => url !== "" && !/^data:/i.test(url))
+    .map((url) => url.replace(/[?#].*$/, ""));
+
+/** A URL with a scheme or a host of its own: the build holds no bytes to weigh. */
+const isRemote = (url) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
 
 /**
  * The capture a built figure shows, from its file names (`/_astro/<name>-wide.<hash>.webp` in the `source`, `-narrow`
@@ -357,7 +369,8 @@ export const checkImageBudget = ({ pages, sizes }) => {
 
     for (const file of named) {
       const bytes = sizes.get(file);
-      if (bytes === undefined) problems.push(`[image-budget] ${route}: ${file} is not in the build`);
+      if (isRemote(file)) problems.push(`[image-budget] ${route}: ${file} is a remote image, so its weight is not held`);
+      else if (bytes === undefined) problems.push(`[image-budget] ${route}: ${file} is not in the build`);
       else if (bytes > CAPTURE_FILE_BUDGET) problems.push(`[image-budget] ${route}: ${file} is ${bytes} bytes, at most ${CAPTURE_FILE_BUDGET}`);
     }
     const limit = route === SHOWCASE_PAGE ? SHOWCASE_SET_BUDGET : PAGE_SET_BUDGET;
@@ -529,6 +542,17 @@ const IMAGE_CASES = [
     extra: '<img src="/_astro/loose.webp" alt="Loose">',
     files: { "/_astro/loose.webp": 30_000 },
   }),
+  budgetCase("control: data images are not weighed, and a data URI's comma ends no candidate", [], {
+    wide: [1_000],
+    extra:
+      '<img src="data:image/png;base64,AAAA" alt="Inline">' +
+      '<img srcset="data:image/png;base64,BBBB 1x,/_astro/s0-wide.webp 2x" alt="Either">',
+  }),
+  budgetCase(
+    "a remote image",
+    [heavy(SHOW, "https://example.com/a.png is a remote image, so its weight is not held"), heavy(SHOW, "//example.com/b.png is a remote image, so its weight is not held")],
+    { wide: [1_000], extra: '<img src="https://example.com/a.png" alt="Far"><img srcset="//example.com/b.png 1x" alt="Far">' },
+  ),
   budgetCase("a file the build does not hold", [heavy(SHOW, "/_astro/gone.webp is not in the build")], {
     wide: [1_000],
     extra: '<img src="/_astro/gone.webp" alt="Gone">',
