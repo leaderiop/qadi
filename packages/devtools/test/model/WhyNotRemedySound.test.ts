@@ -21,6 +21,7 @@ import {
   hasAction,
   hasAttribute,
   hasCustom,
+  hasNotActed,
   hasPermission,
   hasResourceAttribute,
   hasRole,
@@ -209,6 +210,20 @@ describe("a remedy the record cannot settle is not certain (BEH-QD-975)", () => 
       assert.deepStrictEqual(
         yield* remedies(policy, who({ roles: ["editor"] }), holders),
         twice([GRANT, "RestsOnUnsupplied Allow", predicateFields]),
+      );
+    }));
+
+  // For a real admin with no history the deny row cannot be established, so the negation above it refuses too.
+  it.effect("under a negation it is not enough that the part denied: whether it could be established counts", () =>
+    Effect.gen(function* () {
+      const policy = allOf([
+        hasAction("publish"),
+        not(rules([denyWhen(allOf([hasRole("admin"), hasNotActed("approved")]))])),
+      ]);
+
+      assert.deepStrictEqual(
+        yield* remedies(policy, who({ roles: ["admin"] })),
+        twice(["with action publish", "RestsOnUnsupplied Allow", ["roles"]]),
       );
     }));
 
