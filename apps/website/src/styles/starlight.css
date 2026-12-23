@@ -580,8 +580,10 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
  * The excerpt (Excerpt.astro): a region of a real example file under its code frame, with the link to those lines on
  * GitHub. The link is a 44px target (UI-SPEC S2).
  */
+/* The figure's side and bottom margins go; its top margin stays Starlight's flow gap from the text above. */
 .excerpt {
-  margin: 0;
+  margin-inline: 0;
+  margin-bottom: 0;
 }
 .excerpt-source {
   display: inline-flex;
@@ -619,7 +621,7 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
 .design-records ul {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 8px 0 0;
 }
 .design-records li {
   margin: 0;
