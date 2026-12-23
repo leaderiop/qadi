@@ -609,7 +609,7 @@ for (const { dir, manifest } of publicPackages) {
 const { modules, installed, problems, link } = packSandbox({ root: ROOT, sandbox: SANDBOX });
 if (installed.length === 0 && problems.length > 0) {
   for (const problem of problems) console.error(problem);
-  console.error("\npackage-install: pnpm build FAILED, so there is no artifact to check.");
+  console.error("\npackage-install: no package could be packed; see the problem(s) above.");
   process.exit(1);
 }
 for (const problem of problems) fail(problem);
