@@ -1,0 +1,256 @@
+---
+title: Devtools showcase
+description: Four debugging stories told with the Qadi devtools dock, in the Next.js example app you can run.
+---
+import Capture from "../../../components/Capture.astro";
+
+A denial is only useful if you can find out why it happened. These four stories start from a question, open the Qadi
+devtools dock in [the example app](/docs/walkthrough/), and say what the dock answers and what it cannot. Every image is
+a capture of that app.
+
+## Before you start
+
+The dock is a devtools panel that the app draws over its own page. Its `Log` tab has one row for each
+[decision](/docs/reference/glossary/#decision): one answer to whether a [subject](/docs/reference/glossary/#subject), the
+one asking, passes a [policy](/docs/reference/glossary/#policy). Click a row and the `Inspector` tab explains it.
+
+In a clone of the [repository](https://github.com/leaderiop/qadi), run:
+
+```sh
+pnpm install
+pnpm build
+pnpm --filter @qadi/example-nextjs dev
+```
+
+1. Open `http://localhost:3210/newsroom`. Use `localhost`, because the development server does not start pages opened at
+   `127.0.0.1`.
+2. Choose who you are under `viewing as`, press `switch`, then reload the page.
+3. Open the dock with the `qadi` button in the page's corner, or with the keyboard shortcut that button names.
+4. Drag the top edge of the dock upwards if you want to see more rows.
+
+Read the dock as `Hakim — Chief editor`, who may. The stories say when to be `Yasmine — Reader`. Reload the page before
+you start each story, so that no filter or setting from the last one stays on.
+
+## Why was this denied?
+
+**The situation.** Yasmine is a reader. She opens the newsroom and may not publish the article `the-tender`. Publishing
+needs the [permission](/docs/reference/glossary/#permission) `article:publish`, and some rules refuse it whatever you
+hold. A refusing rule wins.
+
+**What to do.**
+
+1. As `Yasmine — Reader`, open `/newsroom`. The badge beside `publish:the-tender` reads `Denied`.
+2. As `Hakim — Chief editor`, open `/newsroom`, then the dock.
+3. In `Log`, type `the-tender` in `filter`.
+4. Press `Deny`, so that only refusals are left.
+5. Click the rows for `yasmine` one at a time, going back to `Log` between them, until `Why not` reads
+   `A deny row matched: the embargo has not lifted`.
+6. Press `Verify remedies`. A line appears for each fix the dock tried, with what it gave.
+
+<Capture name="denied-by-a-rule">
+  `Why not` on Yasmine's denial. A deny row matched, so the permission alone `does not suffice: still Deny`.
+</Capture>
+
+**What it tells you.** Under `blocked by` is one reason: `A deny row matched: the embargo has not lifted`. A deny row is
+a rule that refuses whenever it matches, and an embargo holds an article back until a set time. Without that row, one
+branch (one way the policy could allow her) is left. It asks for `article:publish`, but the decision stopped before it
+got there, so the panel lists it under `not fully measured`, as `never asked`.
+
+Under `remedies`, the dock ran the policy again with that permission added. Both lines say
+`does not suffice: still Deny`. Giving Yasmine the permission changes nothing while the embargo holds.
+
+The panel also offers `Evaluate all branches`. It says first how many evaluations that takes and where they run. It then
+runs the skipped part on the same input, and here answers `not measured` for `article:publish`: the record of her
+decision does not carry her permissions.
+
+**See a remedy that works.**
+
+1. Back in `Log`, type `yasmine` in `filter`. Leave `Deny` pressed.
+2. Click her rows until `Why not` reads `1 requirement away: source:read`.
+3. Press `Verify remedies`.
+
+<Capture name="remedy-verified">
+  The source contact is refused for one missing permission. Run again with it, the policy is
+  `verified: this would allow`.
+</Capture>
+
+This row is the refusal to show her an article's source contact. `1 branch could have allowed`, and it is one requirement
+away: `denied: source:read`. Run with that permission added, the policy answers `verified: this would allow`. Here the
+missing permission is the whole answer.
+
+**What it cannot tell you.** A verified remedy says what would allow, not whether you should grant it. The record also
+names Yasmine by her id and carries none of her [roles](/docs/reference/glossary/#role) or permissions, so the dock
+measures only what the record holds.
+
+## Which port was slow or failed?
+
+**The situation.** Nothing is broken. This is a rehearsal: you arm the failure yourself, to see what an outage looks
+like before you meet one. A [port](/docs/reference/glossary/#port) is where a policy asks your system for a fact. Here the
+fact is a subject's standing, and the port is called `AttributeResolver`.
+
+The `Simulator` tab runs a policy against a subject you describe. It reaches none of the app's ports: you type in what
+they would answer.
+
+**What to do.**
+
+1. As `Hakim — Chief editor`, open `/newsroom`, then the dock, and press `Simulator`.
+2. In the menu at the top left, choose `inGoodStanding`.
+3. Under `subject`, set `id` to `hakim`.
+4. In `resolver attributes`, type `standing:"good"` and press Enter.
+5. Press `Show port faults`.
+6. On the `AttributeResolver` line, press `Fail`.
+7. Press `Run`. The result reads `ERROR`.
+
+<Capture name="port-fails">
+  A rehearsal with a fault armed in the dock: `Under faults: AttributeResolver fails`. The port fails, and nothing is
+  decided.
+</Capture>
+
+**What it tells you.** The result is `ERROR`, under the line `Under faults: AttributeResolver fails`. The error is an
+`AttributeResolveError`, and the dock says:
+`A lookup this evaluation depended on failed, so nothing was decided. This is not a denial.` An outage in your store
+reaches your code as an error, never as a quiet refusal.
+
+To rehearse a slow port, press `Deterministic clock`, press `Slow` on the same line, and press `Run`. The result reports
+`2000 virtual ms`. The clock is simulated, so the delay is counted and nothing really waits.
+
+**See the healthy side.**
+
+1. Switch to `Nadia — Author`, then open `http://localhost:3210/edge/divergent`.
+2. Switch to `Hakim — Chief editor`, open `/newsroom`, reload, then open the dock.
+3. In `Log`, type `nadia` in `filter`. It also finds rows about articles she wrote.
+4. Click the rows whose subject is `nadia` until `Trace` lists `AttributeResolver`.
+
+Some of her rows show no table and say `this decision was answered from the cache`: an earlier answer was reused, so no
+port was asked. If none of her rows lists the port, restart the development server and repeat these steps.
+
+<Capture name="port-call">
+  A real decision from the running app. Its call to `AttributeResolver` for `standing` `answered`.
+</Capture>
+
+The `Trace` tab draws one decision over time. Each line says when a step `starts`, how long it `takes` and its
+`outcome`. The `evaluate` line is the whole decision, and reads `decided`. Under it, the call to `AttributeResolver` for
+the attribute `standing` reads `answered`. `cache miss` above the table means no earlier answer could be reused, so the
+port was really asked. The times are milliseconds on the server's clock, counted from the start of the decision.
+
+Now press `Services`, which shows what stands behind each port.
+
+<Capture name="port-wired">
+  The port behind that call, with the `(timing out)`, `(retrying)` and `(bounded 8)` wrappers it was built with.
+</Capture>
+
+The card names what answers: the `newsroom directory`. It has three wrappers. `(timing out)` gives each call a
+deadline, `(retrying)` tries again after a failure, and `(bounded 8)` lets eight calls run at once. The `if defaulted`
+line says what you would get if the app had wired nothing there: a missing attribute is undefined, so an attribute
+policy denies.
+
+Below are recent calls: each asked for `standing`, got `a value` back, and shows how long it took. `served` marks a read
+the server made to answer another process, here the browser checking for itself over HTTP. The number beside the port's
+name counts only the server's own decisions, so it can be smaller than the list.
+
+**What it cannot tell you.** A fault exists only in the dock's own runs, and `the page's real ports are never touched`.
+A rehearsal shows how a policy behaves when a port fails, not whether your production ports are healthy. And the calls on
+the card are `the recent ones rather than all of them`.
+
+## What did the server render, and what did hydration change?
+
+**The situation.** The server renders the page with its answers inside. During
+[hydration](/docs/reference/glossary/#hydration) the browser takes those answers over as seeds, so the page is right from
+the first paint. It then re-checks: it asks each question again itself. On `/edge/divergent` the server allows Hakim,
+and revokes his standing before the page has finished loading.
+
+**What to do.**
+
+1. As `Hakim — Chief editor`, open `http://localhost:3210/edge/divergent`. The `standing` badge ends on `Denied`.
+2. Open the dock.
+3. Press `Guards`. Under `Hydration` are the counts and three notes.
+
+<Capture name="hydration-counts">
+  One question was `re-checked` in the browser, and its answer `disagreed with the server`.
+</Capture>
+
+**What it tells you.** `1 of 1 re-checked question disagreed with the server`. `Nothing was dropped`: the browser
+refused none of what the server sent, and the dock says it watches every reason for refusing. These are
+`Process-wide totals, not this page's.` The last note says this process seeded more than it built, so it is a browser
+reading answers that were rendered elsewhere. That is what you expect here.
+
+Above the notes, the tab counts the seeds. The development server runs React in Strict Mode, which runs the set-up step
+twice, so it counts one seeded question more than once. A production build counts it once.
+
+**See the two answers.**
+
+1. Press `Log`, and find the two rows marked `differs`.
+2. In `filter`, type the first characters of their `id`, which is the same in both.
+
+<Capture name="pair-differs">
+  One question, two answers: the server allowed it, and the browser's re-check denied it.
+</Capture>
+
+Read three columns: `env`, which says where the answer was made, `verdict` and `pair`. The `Server` row says `ALLOW`.
+The `Client` row, the browser's re-check, says `DENY`. Both say `differs`, and both are Hakim's. On a small screen the
+image cuts the other column names short. The page follows the newer answer: the button the server allowed is closed.
+
+**What it cannot tell you.** The counts are `Process-wide totals, not this page's.` The pair says that two answers to one
+question differ, not what changed between them. Here you know it was the revocation, because the example does that on
+purpose.
+
+## Replay this decision with a different subject
+
+**The situation.** Yasmine could not read the draft `night-shift`. Could an editor?
+
+**What to do.**
+
+1. As `Yasmine — Reader`, open `/newsroom`. The badge beside `read:night-shift` reads `Denied`.
+2. As `Hakim — Chief editor`, open `/newsroom`, then the dock.
+3. In `Log`, type `night-shift` in `filter`, then press `Deny`.
+4. Click her rows until `Why not` reads `3 branches could have allowed`.
+5. Press `Replay in simulator`. The `Simulator` tab opens with the question filled in.
+
+<Capture name="yours-to-supply">
+  What the logged row does not carry, and so what the replay needs from you.
+</Capture>
+
+**What it tells you.** The card is headed `seeded from a logged row — these are yours to supply`: the form was filled
+from the log, and these fields could not be. They are `roles`, `permissions`, `subject attributes`,
+`resolver attributes`, `relationships`, `history` and `signatures`. For the first three it says
+`a record names the subject by id and carries nothing else about them`. For the other four it says
+`a record carries what the ports answered inside its trace, never as fixtures a rerun could use`. A fixture is an answer
+you type in for a port.
+
+**Try it as an editor.**
+
+1. In `roles`, type `Editor` and press Enter.
+2. Press `Run`.
+
+<Capture name="allowed-as-editor">
+  The same question with the role `Editor`, run `in this browser, not in the deployment that logged the row`.
+</Capture>
+
+The answer is `ALLOW`. The tree under `may read this article` shows why: `any of` its branches is enough, and
+`you edit here` is ticked, through the role `Editor`. `it is published` is crossed, because the article's status is not
+published. `you wrote it` is crossed too, and reads `(could not be established)`: you supplied no relationships, so
+nothing could say who wrote `night-shift`. That is one of the fields that were yours to supply.
+
+**What it cannot tell you.** This ran in your browser against what you typed, so every field you supplied, or left
+empty, is your assumption. To see the whole page as someone else, use the `Sandbox` tab, which a development build has.
+
+## What needs a development build
+
+The steps above run on the development server. A production build of this example differs:
+
+- Port faults (`Show port faults`): development only. A production dock draws no fault control.
+- The `Sandbox` tab: development only. In production it is one sentence with no control.
+- Pausing a page at a logged decision (`Pause page here`): development only, and only in Effect UI apps.
+- `Verify remedies`: not offered by this example in production. Its server lists only `decisions` and `diagnostics` in
+  [`allowInProduction`](/docs/packages/devtools/#every-option), so the remedies route is not mounted.
+- The `qadi` button: a production build draws none. The keyboard shortcut loads the dock, and only for someone the server
+  lets read it.
+
+The [dock's package page](/docs/packages/devtools-ui/#production) says how each build decides.
+
+## Where next
+
+- [`@qadi/devtools`](/docs/packages/devtools/): the server call that feeds the dock.
+- [`@qadi/devtools-ui`](/docs/packages/devtools-ui/): how to mount the dock in your own app.
+- [Explanation and simplification](/docs/concepts/explanation-simplification/): what the trees in these captures are
+  made of.

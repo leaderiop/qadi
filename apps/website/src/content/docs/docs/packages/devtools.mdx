@@ -34,9 +34,9 @@ export const Dock = () => <QadiDevtools url="/api" />;
 
 ## Why was this denied?
 
-Yasmine, a reader in the [example app](/docs/walkthrough/), may not publish an article called `the-tender`. The dock
-is the devtools panel the app draws over its own page, and there the chief editor opens her denied decision and asks
-why.
+Yasmine, a reader in the [example app](/docs/walkthrough/), is refused when she tries to publish the article
+`the-tender`. Publishing asks for a [permission](/docs/reference/glossary/#permission) and more, so in the dock, the
+devtools panel the app draws over its own page, the chief editor opens that refusal and asks why.
 
 <Capture name="denied-by-a-rule">
   `Why not` on Yasmine's denial. A deny row matched, so the permission alone `does not suffice: still Deny`.
@@ -44,7 +44,7 @@ why.
 
 The dock answers `A deny row matched: the embargo has not lifted`, under `blocked by`. A deny row is a rule that
 refuses whenever it matches. Without that row, one branch (one way the policy could allow her) was left, but the
-decision stopped before asking for the `article:publish` [permission](/docs/reference/glossary/#permission), so the
+decision stopped before asking for the `article:publish` permission, so the
 branch reads `not fully measured` and `never asked`. Under `remedies`, giving her that permission
 `does not suffice: still Deny`. The dock cannot tell you whether she should publish, and the record of her decision
 names her by id and carries none of her [roles](/docs/reference/glossary/#role) or permissions.

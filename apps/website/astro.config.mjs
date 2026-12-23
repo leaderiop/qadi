@@ -114,6 +114,7 @@ export default defineConfig({
           items: [
             { label: "Quickstart", slug: "docs" },
             { label: "The example app", slug: "docs/walkthrough" },
+            { label: "Devtools showcase", slug: "docs/devtools-showcase" },
           ],
         },
         {
