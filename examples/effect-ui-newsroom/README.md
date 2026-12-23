@@ -80,6 +80,11 @@ for a deployment with more than one instance).
 (`GET /api/articles/:id` and `POST /api/articles/:id/publish`). Each evaluates the
 policy against the article **the server holds**, on every request.
 
+It evaluates against that article's attributes (`attributesOf`), never the article
+itself. A decision's resource is recorded in the decision log, refused requests
+included, and the auditor reads that log without being able to read a draft. The body
+is read after the Allow (`src/server/content.ts`).
+
 `/__decide` answers for the resource a client *describes*, because that is what a
 decisions answer is: a question about what to show. A forged projection can make it
 say `Allow`, and the same caller is still refused `403` by both guarded routes. A

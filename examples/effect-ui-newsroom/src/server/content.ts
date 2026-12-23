@@ -1,20 +1,23 @@
 /**
  * Deciding an article's content on the server.
  *
- * `readFields` is the one place a body is released: core's `enforceProjectedLoaded` evaluates
- * `readArticle` against the article the server holds, under the request's subject, and projects it to
- * the fields the decision makes visible. Both fetchers share it: the page's `ArticleContent` layer
+ * `readFields` is the one place a body is released: it decides `readArticle` against the attributes of
+ * the article the server holds, under the request's subject, and projects the article to the fields the
+ * decision makes visible. Never against the article itself: a decision's resource is recorded in the log
+ * the devtools routes serve, refused decisions included. Both fetchers share it: the page's `ArticleContent` layer
  * (a render, answering `Readable` or `Withheld`) and `GET /api/articles/:id` (answering the fields or
  * 403). A denial is `AccessDenied` and becomes `Withheld`; any other failure is an outage, which the
  * query reports as `ArticleUnavailable`, so a render never turns an outage into a refusal.
  */
-import { CurrentSubject, enforceProjectedLoaded } from "@qadi/core";
-import type { AuthSubject, Resource, StandingEvaluationServices } from "@qadi/core";
+import { AccessDenied, CurrentSubject, decide, isAllowed, project } from "@qadi/core";
+import type { AuthSubject, StandingEvaluationServices } from "@qadi/core";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { attributesOf } from "../domain/articles.ts";
+import type { Article } from "../domain/articles.ts";
 import { policies } from "../domain/policies.ts";
 import { announceLayer } from "../ui/Live.ts";
 import { PublishArticle, ReadSubjectKey, SignIn, SignOut } from "../ui/Commands.ts";
@@ -23,12 +26,24 @@ import { ArticleStore } from "./store.ts";
 import type { ArticleStoreShape } from "./store.ts";
 
 /**
- * The fields `readArticle` makes visible of `resource`, or none when the resource holds none (an id
- * nobody holds loads as an empty resource). Fails with the enforcement error of a denial or an outage.
+ * The fields `readArticle` makes visible of `article`, or none for an id nobody holds, which is decided
+ * as an empty resource. Fails with the enforcement error of a denial or an outage. `readArticle` carries
+ * no obligation, so there is none to discharge.
  */
-export const readFields = (resource: Resource) =>
-  enforceProjectedLoaded(policies.readArticle)(Effect.succeed(resource)).pipe(
-    Effect.map((projected) => Schema.decodeUnknownOption(ArticleFields)(projected)),
+export const readFields = (article: Article | undefined) =>
+  decide(policies.readArticle, { resource: article === undefined ? {} : attributesOf(article) }).pipe(
+    Effect.flatMap((decision) =>
+      isAllowed(decision)
+        ? Effect.succeed(Schema.decodeUnknownOption(ArticleFields)(project(decision, { ...article })))
+        : Effect.fail(
+            new AccessDenied({
+              subjectId: decision.subjectId,
+              policyTag: policies.readArticle._tag,
+              reason: decision.reason,
+              trace: decision.trace,
+            }),
+          ),
+    ),
   );
 
 /** What `subject` may read of the article with this id: `Readable`, `Withheld`, or a failure if there is no such article. */
@@ -36,7 +51,7 @@ const answerFor = (store: ArticleStoreShape, services: Context.Context<StandingE
   Effect.flatMap(store.find(id), (article) =>
     article === undefined
       ? Effect.fail(new ArticleUnavailable())
-      : readFields({ ...article }).pipe(
+      : readFields(article).pipe(
           Effect.provideService(CurrentSubject, subject),
           Effect.provide(services),
           Effect.flatMap(
