@@ -170,7 +170,8 @@ which packages are unreleased still comes from the facts, and the card table is 
 
 ## Left for the owner
 
-- `packages/predicate-prisma/README.md:33` has the unguarded tenant `eq` of CR-03. Nothing under `packages/` was changed.
+- Nothing. Corrected after the second review (IN-18): the Prisma README's unguarded tenant `eq` of CR-03 was guarded in
+  be32ad275, and a6e88ae91 changed `packages/cli/vitest.config.ts`, so two commits did change files under `packages/`.
 
 ## Verification
 
