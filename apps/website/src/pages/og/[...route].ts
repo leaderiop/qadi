@@ -16,13 +16,17 @@
  */
 import { getCollection } from "astro:content";
 import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { OGImageRoute } from "astro-og-canvas";
 import sharp from "sharp";
+import { workspaceRoot } from "../../../../../scripts/lib/website-facts.mjs";
 import mark from "../../../public/favicon.svg?raw";
 import { cardTitle, ogKey } from "../../data/og-card.js";
 import { SITE_PAGES } from "../../data/site-pages.js";
 
-const CACHE = "./node_modules/.astro-og-canvas";
+// The app's own directory, so the build reads the same files whatever directory it is started from.
+const NODE_MODULES = join(workspaceRoot(process.cwd()), "apps/website/node_modules");
+const CACHE = join(NODE_MODULES, ".astro-og-canvas");
 const STAR = `${CACHE}/star.png`;
 mkdirSync(CACHE, { recursive: true });
 await sharp(Buffer.from(mark)).resize(96, 96).png().toFile(STAR);
@@ -44,9 +48,9 @@ for (const [key, title] of titles) {
 }
 
 const FONTS = [
-  "./node_modules/@fontsource/marcellus/files/marcellus-latin-400-normal.woff2",
-  "./node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2",
-  "./node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-500-normal.woff2",
+  join(NODE_MODULES, "@fontsource/marcellus/files/marcellus-latin-400-normal.woff2"),
+  join(NODE_MODULES, "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-500-normal.woff2"),
+  join(NODE_MODULES, "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-500-normal.woff2"),
 ];
 
 export const { getStaticPaths, GET } = await OGImageRoute({
