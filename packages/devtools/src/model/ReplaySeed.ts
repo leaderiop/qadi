@@ -75,8 +75,8 @@ export const REPLAY_OPTIONS: SimulationOptions = { source: fixtures, clock: "det
 
 const refused = (reason: UnreplayableReason): ReplaySeed => ReplaySeed.Unreplayable({ reason });
 
-/** Every node of a policy by its trace path, beside the node itself. */
-const nodesByPath = (policy: Policy): ReadonlyMap<string, Policy> => {
+/** Every node of a policy by its trace path, beside the node itself. Package-private. */
+export const nodesByPath = (policy: Policy): ReadonlyMap<string, Policy> => {
   type Below = ReadonlyArray<{ readonly at: string; readonly node: Policy }>;
   const all = foldPolicy<Below>(policy, (node, children) => {
     const found: Array<{ at: string; node: Policy }> = [{ at: "", node }];

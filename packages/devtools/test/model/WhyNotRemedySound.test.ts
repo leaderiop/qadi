@@ -197,7 +197,7 @@ describe("a remedy the record cannot settle is not certain (BEH-QD-975)", () => 
 
       assert.deepStrictEqual(
         yield* remedies(policy, who({ roles: ["editor"] }), editorsDoing("final")),
-        twice(['with resource attribute state = "final"', "RestsOnUnsupplied Allow", predicateFields]),
+        twice(["with resource attribute state = final", "RestsOnUnsupplied Allow", predicateFields]),
       );
     }));
 

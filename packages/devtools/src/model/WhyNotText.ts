@@ -93,6 +93,12 @@ const runRefused = (reason: string): string => `A run would be refused: ${reason
 /** What one remedy's run said, in the words of its class: the glyph and ink are the view's. */
 const remedyResult: (result: RemedyResult) => string = RemedyResult.$match({
   VerifiedAllow: () => "✓ verified: this would allow",
+  RestsOnUnsupplied: ({ verdict, fields }) => {
+    const named = fields.length === 0 ? "the custom predicate's inputs" : fields.join(", ");
+    return verdict === "Allow"
+      ? `○ not certain: would allow if nothing in ${named} refuses. The record does not carry ${named}.`
+      : `○ not certain: still ${verdict}, but the record does not carry ${named}.`;
+  },
   DoesNotSuffice: ({ verdict }) => `does not suffice: still ${verdict}`,
   CouldNotVerify: ({ error }) => `! could not verify: ${error}. A failure is not a denial.`,
 });

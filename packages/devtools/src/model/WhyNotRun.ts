@@ -16,7 +16,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
 import { isAllowed } from "@qadi/core";
-import type { EvaluationOutcome } from "@qadi/core";
+import type { Decision, EvaluationOutcome, Trace } from "@qadi/core";
 import { inspect, inspectEntry } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
@@ -35,7 +35,7 @@ import type { Verdict } from "./Verdict.ts";
 import { sweepPlan, whatIf } from "./WhatIf.ts";
 import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
-import { unsuppliedBy } from "./WhyNotSupply.ts";
+import { restsOn, unsuppliedBy } from "./WhyNotSupply.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -214,11 +214,15 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
 /**
  * What one remedy's own re-evaluation said.
  *
+ * `VerifiedAllow` and `DoesNotSuffice` are said only of an answer that rests on nothing missing.
+ * `RestsOnUnsupplied` is a run that answered `verdict` over `fields` nothing supplied (`WhyNotSupply.ts`), so
+ * the real subject may be answered the other way; no field means only a custom predicate's inputs are missing.
  * `CouldNotVerify` is a run that failed, not a run that denied: a failed lookup is not a denial
  * (INV-QD-006), so it is never `DoesNotSuffice`.
  */
 export type RemedyResult = Data.TaggedEnum<{
   VerifiedAllow: {};
+  RestsOnUnsupplied: { readonly verdict: Decision["_tag"]; readonly fields: ReadonlyArray<string> };
   DoesNotSuffice: { readonly verdict: Verdict };
   CouldNotVerify: { readonly error: string };
 }>;
@@ -260,28 +264,37 @@ export type RemedyReport = Data.TaggedEnum<{
 export const RemedyReport = Data.taggedEnum<RemedyReport>();
 
 /**
- * What a run's outcome means for the remedy that was run.
+ * What a run's outcome means for the remedy that was run. `fieldsOf` answers what its trace rests on that
+ * nothing supplied.
  *
  * A failed outcome is `CouldNotVerify` with the error's tag, never a denial. Any other decision that
  * is not an allow, including a denial the evaluator could not establish (a `Deny` row whose
  * condition was undetermined, ADR-QD-214), is `DoesNotSuffice`: no remedy satisfies such a row, so
  * its whole-policy run keeps denying and it cannot read `VerifiedAllow`.
  */
-const resultOf: (outcome: EvaluationOutcome) => RemedyResult = Match.type<EvaluationOutcome>().pipe(
-  Match.tagsExhaustive({
-    Decided: (outcome) =>
-      isAllowed(outcome.decision)
-        ? RemedyResult.VerifiedAllow()
-        : RemedyResult.DoesNotSuffice({ verdict: verdictOfOutcome(outcome) }),
-    Failed: (outcome) => RemedyResult.CouldNotVerify({ error: outcome.error._tag }),
-  }),
-);
+const resultOf = (
+  outcome: EvaluationOutcome,
+  fieldsOf: (trace: Trace) => ReadonlyArray<string> | undefined,
+): RemedyResult =>
+  Match.value(outcome).pipe(
+    Match.tagsExhaustive({
+      Decided: ({ decision }) => {
+        const fields = fieldsOf(decision.trace);
+        if (fields !== undefined) return RemedyResult.RestsOnUnsupplied({ verdict: decision._tag, fields });
+        return isAllowed(decision)
+          ? RemedyResult.VerifiedAllow()
+          : RemedyResult.DoesNotSuffice({ verdict: verdictOfOutcome(outcome) });
+      },
+      Failed: ({ error }) => RemedyResult.CouldNotVerify({ error: error._tag }),
+    }),
+  );
 
-/** Verified first, then does-not-suffice, then could-not-verify. */
+/** Verified, then would allow, then still denied but not certain, then does not suffice, then could not verify. */
 const resultRank: (result: RemedyResult) => number = RemedyResult.$match({
   VerifiedAllow: () => 0,
-  DoesNotSuffice: () => 1,
-  CouldNotVerify: () => 2,
+  RestsOnUnsupplied: ({ verdict }) => (verdict === "Allow" ? 1 : 2),
+  DoesNotSuffice: () => 3,
+  CouldNotVerify: () => 4,
 });
 
 /** By result, then combined fixes before single remedies, then combined fixes by branch rank. */
@@ -376,12 +389,12 @@ export const planRemedies = (
  * reproduce the record could be wrong, INV-QD-486), then one combined fix per listed branch in rank
  * order (that branch's edits composed and applied to the input), then the single remedies of
  * `whatIf` over the whole policy. Every run is `simulate`, sequential and sealed, and the result is
- * the run's own: a remedy is shown as verified only when its run allowed. `progress` is told after the
- * calibration replay, each combined fix and each evaluation of the sweep.
+ * the run's own: a remedy is shown as verified only when its run allowed and that answer rests on nothing
+ * missing. `progress` is told after the calibration replay, each combined fix and each evaluation of the sweep.
  *
  * A `Deny` row whose condition could not be established is a blocker, not a branch, and
  * `remedyEdits` builds no edit for its condition; the permit rows' remedies still run, and their
- * whole-policy runs keep denying at that row, so they read `DoesNotSuffice`.
+ * whole-policy runs keep denying at that row, so they never read `VerifiedAllow`.
  */
 export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(function* (
   entry: TimelineEntry,
@@ -406,8 +419,14 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
   progress?.(done, total);
   if (Option.isSome(refusal)) return RemedyReport.NotCalibrated(refusal.value);
 
-  const combined = yield* Effect.forEach(runnable, ({ branch, edits, combined }) =>
-    simulate(policy, combined.apply(input), { source: source.source }).pipe(
+  const judged = (outcome: EvaluationOutcome, edited: SimulationInput): RemedyResult =>
+    resultOf(outcome, (trace) =>
+      restsOn({ policy, trace, before: input, edited, source: source.source, recorded: root }),
+    );
+
+  const combined = yield* Effect.forEach(runnable, ({ branch, edits, combined }) => {
+    const edited = combined.apply(input);
+    return simulate(policy, edited, { source: source.source }).pipe(
       Effect.map((outcome): VerifiedRemedy => {
         done += 1;
         progress?.(done, total);
@@ -416,11 +435,11 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
           branchRank: branch.rank,
           label: combined.label,
           edits,
-          result: resultOf(outcome),
+          result: judged(outcome, edited),
         };
       }),
-    ),
-  );
+    );
+  });
   const sweep = yield* whatIf(policy, input, singleRemedies(source.source), () => {
     done += 1;
     progress?.(done, total);
@@ -431,7 +450,7 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
       branchRank: undefined,
       label: row.edit.label,
       edits: [row.edit],
-      result: resultOf(row.outcome),
+      result: judged(row.outcome, row.input),
     }),
   );
   return RemedyReport.Verified({
