@@ -133,6 +133,11 @@ const holds = (whole, part) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(pa
  * other strings, so a match on a part proves nothing. A word the dock composes names in `fixed` the whole string or
  * template piece it comes from, and one of the two holds the other between word boundaries.
  *
+ * So only `fixed` is held to a source: what a composed `text` adds to it is not (`still Allow and it is safe` would pass
+ * with the fixed part `does not suffice: still`). The added part is mostly a runtime value (a verdict, a count, a name)
+ * that no source spells beside it, so requiring one is not possible here; the walk
+ * (`examples/nextjs-newsroom/e2e/dev/showcase.spec.ts`) finds the whole text on screen.
+ *
  * @param {{ manifest: unknown, dock: Record<string, Strings>, sources: Record<string, Strings> }} input `dock` maps each
  *   dock text module to its strings, `sources` each path of `sourcePathsOf` that exists
  * @typedef {{ whole: string[], pieces: string[] }} Strings
