@@ -194,7 +194,7 @@ describe("the matrix and who-can finish as simulate does", () => {
           );
         } else {
           assert.strictEqual(result.failed.length, 2);
-          assert.isTrue(result.failed.every((row) => injectedIn(row.error)));
+          assert.isTrue(result.failed.every((row) => row._tag === "Failed" && injectedIn(row.error)));
         }
       }),
     );

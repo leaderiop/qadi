@@ -70,3 +70,14 @@ export const durationText = (outcome: EvaluationOutcome, clock: EvaluationClock)
     ? dockText.views.words.notMeasured
     : dockText.views.words.measured(outcome.decision.durationMillis);
 };
+
+/**
+ * {@link durationText}, naming the virtual duration of a deterministic run that a delay moved.
+ *
+ * An injected `Slow` or a port's own timer advances the deterministic clock (ADR-QD-248); a run that slept nothing
+ * still reads as not measured.
+ */
+export const simulatedDurationText = (outcome: EvaluationOutcome, clock: EvaluationClock): string | undefined =>
+  outcome._tag === "Decided" && clock === "deterministic" && outcome.decision.durationMillis > 0
+    ? dockText.views.words.virtual(outcome.decision.durationMillis)
+    : durationText(outcome, clock);
