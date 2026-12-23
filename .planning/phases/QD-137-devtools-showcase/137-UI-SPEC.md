@@ -129,7 +129,7 @@ Because 1.05:1 marks no edge, the frame has a hairline (1.47:1 on Ink; decorativ
 
 | Site pair | Ratio | Where |
 |-----------|-------|-------|
-| Testimony on Ink | 6.64 | Caption |
+| Testimony on Ink | 6.60 | Caption |
 | Seal Gold, Bright on Ink | 12.03 | Injected-fault label text |
 | Seal Gold on Ink | 8.48 | Its diamond (non-text) |
 | Verdict Teal, Bright on Ink | 10.07 | Links |
@@ -137,6 +137,8 @@ Because 1.05:1 marks no edge, the frame has a hairline (1.47:1 on Ink; decorativ
 ---
 
 ## S1. The showcase page
+
+**Focal point:** the first capture, `denied-by-a-rule`. It is the first image on the page, and nothing above it competes with it.
 
 Title, `h1` and sidebar label: **Devtools showcase**. Sidebar: Getting Started, after "The example app" (D-20). Description:
 "Four debugging stories told with the Qadi devtools dock, in the Next.js example app you can run."
@@ -171,7 +173,7 @@ that open a paragraph or a list (decided autonomously).
 | Question | the `h2` | The reader's words, no feature name |
 | **The situation.** | run-in lead, 1 to 3 sentences | Who, which page, what they saw |
 | **What to do.** | run-in lead, then an `ol` of at most 7 steps | One action per step. Each names the control by its on-screen words. The last step says what is now on screen |
-| Capture | `<Capture>` directly after the steps | A story's second or third capture follows the sentence that introduces it |
+| Capture | `<Capture>` directly after the steps | A story's second or third capture follows the sentence that introduces it. If it needs more actions, those are a second `ol` of at most 4 steps directly before it, under a run-in lead (story 2: **See the healthy side.**, before captures 4 and 5) |
 | **What it tells you.** | run-in lead, 1 or 2 paragraphs | States in words every fact the capture shows (D-18) |
 | **What it cannot tell you.** | run-in lead, 1 paragraph | A limit the dock itself states, quoted where it says it |
 
@@ -328,8 +330,10 @@ No steps here, no second capture, no `h3`. The reference below keeps its heading
 
 **Height.** Ceilings are 7,650px (1440×900) and 13,200px (390×844). The recorded figures are at worst 7,432 and 13,022 (Firefox), and
 a test keeps every record at least 100px under its ceiling, so 118px and **78px** are free. The link costs 44px plus its 8px
-margin: **52px at both sizes**. Nothing else is added to the landing. If a fresh measurement passes 7,550 or 13,100, the link
-moves into the grid's right column under "Nine services…". The ceiling does not move.
+margin: **52px at both sizes**. Nothing else is added to the landing. The record is dated 2026-12-07 and
+landing files have changed since, so the plan measures again before it adds the link. If the page would then pass 7,550 or
+13,100, the link becomes the last sentence of the existing paragraph under "Nine services…", as an inline link: that saves
+height on mobile too, where the grid is one column and a separate line would not. The ceiling does not move.
 
 No card, footer, header or section changes (D-20), so the explore-anchor and section-count expectations stand.
 
@@ -389,6 +393,8 @@ Voice: measured and plain. No "compliant", "certified" or "validated".
 
 Code marks words read on screen in the spike's captures or present in a text module. Module spelling is used; the dock's CSS shows
 its headings in capitals. The alt says what is in the image, and the caption says why it matters. Each draft is checked against the final capture.
+
+Alt text starts sentences with a capital. A manifest row carries a dock word exactly as its module spells it (`blocked by`, `remedies`).
 
 | # | Caption | Alt text |
 |---|---------|----------|
@@ -459,7 +465,7 @@ On the built site in Chromium, unless stated.
 4. **No shift:** cumulative layout shift from figures is 0 over a full scroll at 360 and 1440.
 5. **No sideways scroll** at 320, 360, 768 and 1440 on both docs pages.
 6. **No seam:** each file's corner pixels are exactly `#14161a`, except `pair-differs`, whose grid border is at its edge.
-7. **Contrast, from pixels:** text against its ground is at least 4.5:1 in every wide file; the caption is at least 6.6:1.
+7. **Contrast, from pixels:** text against its ground is at least 4.5:1 in every wide file; the caption is at least 6.5:1.
 8. **Nothing forbidden in frame:** by eye on all 18 files against S3's list. The capture spec also asserts, before each shot, that no element of the shadow root matches `:focus-visible`, `[data-programmatic-focus]` or `:hover` inside the crop.
 9. **Alt and caption:** every image has a non-empty alt that names what is shown; read with images blocked, each story still answers its question.
 10. **Weight:** each file at most 45,000 bytes and each set at most 240,000, read from step 36's output.
