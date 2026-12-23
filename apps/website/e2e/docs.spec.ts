@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { expectClears, measure } from "./contrast.ts";
 import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 /**
@@ -65,6 +66,33 @@ test.describe("code frames (LEARN-05)", () => {
       return [getComputedStyle(element).outlineColor, colour];
     });
     expect(ring).toBe(gold);
+  });
+});
+
+test.describe("code under a light system theme (LEARN-05)", () => {
+  // The docs are dark only, but Starlight still sets `data-theme="light"` from this setting.
+  test.use({ colorScheme: "light" });
+
+  test("LEARN-05: every token colour of a code block reaches 4.5:1 on its frame", async ({ page }) => {
+    await page.goto("/docs/walkthrough/");
+    // One probe per distinct colour the page really paints code with.
+    const colours = await page.locator(".expressive-code pre .code span").evaluateAll((spans) => {
+      const seen = new Set<string>();
+      for (const span of spans) {
+        const colour = getComputedStyle(span).color;
+        if (span.children.length > 0 || (span.textContent ?? "").trim() === "" || seen.has(colour)) continue;
+        span.setAttribute("data-probe", String(seen.size));
+        seen.add(colour);
+      }
+      return seen.size;
+    });
+    expect(colours).toBeGreaterThan(3);
+    const pairs = Array.from({ length: colours }, (_, index) => ({
+      name: `token colour ${index}`,
+      fg: [`[data-probe="${index}"]`, "color"] as const,
+      min: 4.5 as const,
+    }));
+    expectClears("code, light system theme", await measure(page, pairs));
   });
 });
 

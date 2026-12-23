@@ -78,6 +78,10 @@ export default defineConfig({
       routeMiddleware: "./src/route-middleware.ts",
       // One face for every code block, docs and blog: the variable the `<Font>` line in `HeadMeta.astro` defines.
       expressiveCode: {
+        // The site is dark only, but Starlight still sets `data-theme="light"` from the system setting, so a switching
+        // code theme would paint light-theme (near-black) tokens on the dark frame. Neither switch is left on.
+        useStarlightDarkModeSwitch: false,
+        useDarkModeMediaQuery: false,
         styleOverrides: {
           codeFontFamily: "var(--font-plex-mono)",
           // A diff is history, not a verdict: an inserted line is Verdict Teal and a deleted one neutral, never green or red (S9).
