@@ -34,7 +34,9 @@
         "wide": 720,
         "narrow": 412
       },
-      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts"
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
     },
     {
       "name": "denied-by-a-rule",
@@ -44,7 +46,7 @@
         "/docs/packages/devtools/"
       ],
       "fault": false,
-      "alt": "The Why not view of one denial. Blocked by: A deny row matched: the embargo has not lifted. Not fully measured: the permission article:publish was never asked. Remedies: with permission article:publish does not suffice: still Deny.",
+      "alt": "The Why not view of one denial. Blocked by: A deny row matched: the embargo has not lifted. Not fully measured: the permission article:publish was never asked, and neither was the deny row you have not reviewed it for legal. Remedies: with permission article:publish does not suffice: still Deny.",
       "words": [
         {
           "text": "Why not",
@@ -100,7 +102,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -156,7 +158,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -195,7 +197,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -257,7 +259,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -306,7 +308,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -316,7 +318,7 @@
         "/docs/devtools-showcase/"
       ],
       "fault": false,
-      "alt": "The hydration notes: 1 of 1 re-checked question disagreed with the server. Nothing was dropped. Process-wide totals, not this page's.",
+      "alt": "The Hydration section: counts of dehydrated, seeded, re-checked and mismatched decisions, then notes. 1 of 1 re-checked question disagreed with the server. Nothing was dropped. Process-wide totals, not this page's.",
       "words": [
         {
           "text": "hydration",
@@ -347,7 +349,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -386,7 +388,7 @@
         "narrow": 412
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -440,7 +442,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     },
     {
@@ -487,7 +489,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
       "date": "2026-12-23"
     }
   ]
