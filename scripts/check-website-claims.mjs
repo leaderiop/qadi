@@ -57,11 +57,25 @@
  * names the library this one replaced (a closed phrase list): the history follows the teaching in a note of its own (D-31).
  * Self-checked on planted pages on every run, before the stated skip.
  *
+ * `[capture-words]` holds every word the devtools showcase's manifest (`captures.json`) quotes to a string of the source its row
+ * names, the dock's `*Text.ts` modules or an example's file, and every inline-code word of a built caption to its row. The words
+ * need no build, so they run before the stated skip.
+ *
+ * `[capture-manifest]` holds the manifest, the image folder and the built pages to one another in both directions: every row
+ * has its wide and narrow image, a story on the showcase and its command, commit and date, and every image has a row.
+ *
+ * `[docs-image-alt]` fails a docs page's image with no alt text, and a build whose docs pages hold no image at all, so it never
+ * passes with nothing read.
+ *
+ * `[image-budget]` weighs each docs page's images as built: at most `CAPTURE_FILE_BUDGET` bytes a file, and per set (what a
+ * wide screen downloads, and what a narrow one does) `SHOWCASE_SET_BUDGET` on the showcase and `PAGE_SET_BUDGET` elsewhere.
+ * The four capture rules are self-checked on planted inputs on every run, before the stated skip.
+ *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
  * in no chunk reachable from any other page (PLAY-05).
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { LLMS_FILES } from "./lib/llms-txt.mjs";
@@ -108,6 +122,17 @@ import {
   runBundleSelfCheck,
   runDesignFigureSelfCheck,
 } from "./lib/website-bundle.mjs";
+import {
+  CAPTURES_SELF_CHECK,
+  CAPTURE_FILE_BUDGET,
+  checkCaptureManifest,
+  checkCaptureWords,
+  checkDocsImageAlt,
+  checkImageBudget,
+  readCaptureStrings,
+  runCapturesSelfCheck,
+  sourcePathsOf,
+} from "./lib/website-captures.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
 import {
   INDEX_COUNT_SELF_CHECK,
@@ -404,6 +429,41 @@ const part11DataResult = checkPart11Data({ ...part11Data, exports: rootExports, 
 for (const problem of part11DataResult.problems) console.error(`website-claims  ${problem}`);
 if (part11DataResult.problems.length > 0) process.exit(1);
 
+// The showcase's captures (D-17, D-18, D-19). The quoted words are read from the manifest and the sources alone, so they
+// are held here, before the stated skip; the built pages are judged below.
+const capturesMisjudged = runCapturesSelfCheck();
+for (const label of capturesMisjudged) {
+  console.error(
+    `website-claims  [capture-words] [captures-self-check] planted case "${label}" was not judged as planted (${CAPTURES_SELF_CHECK.length} cases)`,
+  );
+}
+if (capturesMisjudged.length > 0) process.exit(1);
+console.log(`website-captures: self-check passed (${CAPTURES_SELF_CHECK.length} cases)`);
+const CAPTURES_DIR = join(ROOT, "apps/website/src/assets/devtools");
+const DOCK_TEXT_DIR = "packages/devtools/src/model";
+let manifest;
+let captureImages;
+try {
+  manifest = JSON.parse(readFileSync(join(CAPTURES_DIR, "captures.json"), "utf8"));
+  captureImages = readdirSync(CAPTURES_DIR);
+} catch (error) {
+  console.error(`website-claims  [capture-manifest] ${error.message}`);
+  process.exit(1);
+}
+// A named source that does not exist is left out, so the rule itself reports it beside the word that names it.
+const stringsAt = (paths) =>
+  readCaptureStrings(
+    Object.fromEntries(paths.filter((path) => existsSync(join(ROOT, path))).map((path) => [path, readFileSync(join(ROOT, path), "utf8")])),
+  );
+const captureWords = checkCaptureWords({
+  manifest,
+  dock: stringsAt(readdirSync(join(ROOT, DOCK_TEXT_DIR)).filter((file) => file.endsWith("Text.ts")).map((file) => `${DOCK_TEXT_DIR}/${file}`)),
+  sources: stringsAt(sourcePathsOf(manifest)),
+});
+for (const problem of captureWords.problems) console.error(`website-claims  ${problem}`);
+if (captureWords.problems.length > 0) process.exit(1);
+console.log(`website-claims: [capture-words] ${captureWords.words} quoted word(s) of ${captureWords.rows} capture(s) are in their sources`);
+
 const floorResult = astroFloor(join(ROOT, "apps/website"));
 if (floorResult.problem !== undefined) {
   console.error(`website-claims: ${floorResult.problem}`);
@@ -554,6 +614,25 @@ for (const problem of indexCounts.problems) console.error(`website-claims  ${pro
 if (indexCounts.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [index-count] ${indexCounts.literals} literal(s) agree (features ${landing.features.length}, models ${landing.modelCount})`,
+);
+
+// Every capture is listed, shown, labelled and light: the manifest against the images and the pages, then each docs image.
+const captureManifest = checkCaptureManifest({ manifest, images: captureImages, pages: built.pages });
+const imageAlt = checkDocsImageAlt({ pages: built.pages });
+if (imageAlt.images === 0) imageAlt.problems.push("[docs-image-alt] no docs page holds an image, so no alt text was read");
+// Both are printed before the exit: a build that lost its images fails the manifest first, and would hide that none was read.
+const captureProblems = [...captureManifest.problems, ...imageAlt.problems];
+for (const problem of captureProblems) console.error(`website-claims  ${problem}`);
+if (captureProblems.length > 0) process.exit(1);
+const imageBudget = checkImageBudget({
+  pages: built.pages,
+  sizes: new Map([...built.files].map((path) => [path, statSync(join(DIST, path)).size])),
+});
+for (const problem of imageBudget.problems) console.error(`website-claims  ${problem}`);
+if (imageBudget.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [image-budget] ${captureWords.rows} row(s), ${captureWords.words} word(s), ${imageAlt.images} docs image(s) with alt text; ` +
+    `${imageBudget.figures.map((f) => `${f.route} wide ${f.wide} B and narrow ${f.narrow} B of ${f.limit}`).join(", ")}; each file at most ${CAPTURE_FILE_BUDGET} B`,
 );
 
 // `/compare/` states its date, numbers its notes as the data does, links every tool's docs and ends with its closing section.
