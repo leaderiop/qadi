@@ -15,7 +15,7 @@ export const LLMS_FILES = Object.freeze(["llms.txt", "llms-full.txt", "llms-smal
 const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 // The component tags of the docs' MDX: `<Code ` is Expressive Code's, the others are `src/components/`.
-const MDX_TAG = /<(PackageInstall|Excerpt|Tabs|TabItem|ReleaseStatus|Code)(?=[\s/>])/;
+const MDX_TAG = /<(PackageInstall|Excerpt|Tabs|TabItem|ReleaseStatus|Code|Capture)(?=[\s/>])/;
 const LISTED_PAGE = new RegExp(`^- \\[[^\\]]*\\]\\(${ORIGIN.replace(/[.]/g, "\\.")}(/docs/[^)\\s]*)\\)\\s*$`);
 
 /**
@@ -112,6 +112,8 @@ export const LLMS_TXT_SELF_CHECK = Object.freeze([
   planted("a raw Tabs and TabItem", 2, { files: { "llms-full.txt": "<Tabs>\n<TabItem label=\"a\">\n" } }),
   planted("a raw ReleaseStatus tag", 1, { files: { "llms-full.txt": "<ReleaseStatus>\n" } }),
   planted("a raw Code tag", 1, { files: { "llms-full.txt": "<Code code=\"x\" />\n" } }),
+  planted("a raw Capture tag", 1, { files: { "llms-full.txt": "<Capture name=\"x\" />\n" } }),
+  planted("a Capture tag inside a fence", 0, { files: { "llms-full.txt": "```mdx\n<Capture name=\"x\" />\n```\n" } }),
   planted("a component tag inside a fence", 0, { files: { "llms-full.txt": "```mdx\n<Tabs>\n  <TabItem />\n</Tabs>\n```\n" } }),
   planted("a component tag in an inline code span", 0, { files: { "llms-full.txt": "Use `<Tabs>` for it.\n" } }),
   planted("a generic that is no component", 0, { files: { "llms-full.txt": "A <Codec> is not a tag.\n" } }),

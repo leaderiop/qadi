@@ -1,5 +1,6 @@
 /**
- * What keeps the devtools showcase true: the words its captures quote and the images and rows behind them.
+ * What keeps the devtools showcase true: the words its captures quote, the images and rows behind them, and every
+ * docs image's alt text and weight.
  *
  * A capture page goes stale silently: the dock is reworded, an image is dropped, a page stops showing one. These rules
  * are pure functions over in-memory inputs, for step 36 (`node scripts/check-website-claims.mjs`) to run on the real
@@ -23,6 +24,18 @@ export const SHOWCASE_PAGE = "/docs/devtools-showcase/";
 
 /** The `source` of a word any dock text module (`packages/devtools/src/model/*Text.ts`) may hold. */
 export const DOCK_SOURCE = "dock";
+
+/*
+ * The image limits, in bytes of the built file as served (WebP gains nothing from gzip). Measured 2026-12-23 on the
+ * spike's captures as lossless WebP: the largest file 33,986, eight images 163,448 with about 15,000 more expected.
+ * Each limit is that plus about 30%. A limit is never raised to fit an image: the crop shrinks.
+ */
+/** The most one image file a docs page names may weigh. */
+export const CAPTURE_FILE_BUDGET = 45_000;
+/** The most the showcase's images may weigh, its wide set and its narrow set each: a reader downloads one. */
+export const SHOWCASE_SET_BUDGET = 240_000;
+/** The most any other docs page's images may weigh per set: one capture. */
+export const PAGE_SET_BUDGET = 45_000;
 
 const PARSE_TIMEOUT_MS = 120_000;
 
@@ -278,6 +291,86 @@ export const checkCaptureManifest = ({ manifest, images, pages }) => {
   return { problems };
 };
 
+/** Each built docs page with its content, the markup of its `<main>`: the page's chrome is not read. */
+const docsContent = (pages) =>
+  [...pages]
+    .filter(([path]) => path.startsWith("/docs/"))
+    .map(([path, html]) => ({ route: routeOf(path), content: elementsOf(markupOf(html), "main")[0]?.html }));
+
+/**
+ * Every docs content image with no alt text, `[docs-image-alt] …`, captures and others alike, with the number read.
+ *
+ * @param {{ pages: ReadonlyMap<string, string> }} input the built pages by their path
+ */
+export const checkDocsImageAlt = ({ pages }) => {
+  const problems = [];
+  let images = 0;
+  for (const { route, content } of docsContent(pages)) {
+    if (content === undefined) {
+      problems.push(`[docs-image-alt] ${route}: no <main> was found, so no image was read`);
+      continue;
+    }
+    for (const { name, attributes } of tagsOf(content)) {
+      if (name !== "img") continue;
+      images += 1;
+      if (decodeAttribute(attributes.get("alt") ?? "").trim() === "") {
+        problems.push(`[docs-image-alt] ${route}: ${attributes.get("src")} has no alt text`);
+      }
+    }
+  }
+  return { problems, images };
+};
+
+/**
+ * Every docs image file or set over its limit, `[image-budget] …`, with each page's two set weights.
+ *
+ * A page has two sets: what a wide screen downloads (each `picture`'s `source`) and what a narrow one does (its `img`);
+ * an image outside a `picture` is in both. An element with several candidates weighs its heaviest, and a file a page
+ * shows twice is downloaded once.
+ *
+ * @param {{ pages: ReadonlyMap<string, string>, sizes: ReadonlyMap<string, number> }} input `sizes` is the bytes of each
+ *   built file by its path (`/_astro/a.webp`)
+ */
+export const checkImageBudget = ({ pages, sizes }) => {
+  const problems = [];
+  const figures = [];
+  for (const { route, content } of docsContent(pages)) {
+    if (content === undefined) continue;
+    const named = new Set();
+    const sets = { wide: new Set(), narrow: new Set() };
+    const add = (tags, into) => {
+      const files = tags.flatMap(filesOf);
+      for (const file of files) named.add(file);
+      const [heaviest] = files.sort((a, b) => (sizes.get(b) ?? 0) - (sizes.get(a) ?? 0));
+      if (heaviest !== undefined) for (const set of into) sets[set].add(heaviest);
+    };
+    let loose = content;
+    for (const picture of elementsOf(content, "picture")) {
+      loose = loose.replace(picture.html, "");
+      const tags = tagsOf(picture.html);
+      const sources = tags.filter(({ name }) => name === "source");
+      add(sources, ["wide"]);
+      add(tags.filter(({ name }) => name === "img"), sources.length === 0 ? ["wide", "narrow"] : ["narrow"]);
+    }
+    for (const img of tagsOf(loose).filter(({ name }) => name === "img")) add([img], ["wide", "narrow"]);
+    if (named.size === 0) continue;
+
+    for (const file of named) {
+      const bytes = sizes.get(file);
+      if (bytes === undefined) problems.push(`[image-budget] ${route}: ${file} is not in the build`);
+      else if (bytes > CAPTURE_FILE_BUDGET) problems.push(`[image-budget] ${route}: ${file} is ${bytes} bytes, at most ${CAPTURE_FILE_BUDGET}`);
+    }
+    const limit = route === SHOWCASE_PAGE ? SHOWCASE_SET_BUDGET : PAGE_SET_BUDGET;
+    const weigh = (set) => [...set].reduce((total, file) => total + (sizes.get(file) ?? 0), 0);
+    const figure = { route, wide: weigh(sets.wide), narrow: weigh(sets.narrow), limit };
+    figures.push(figure);
+    for (const set of ["wide", "narrow"]) {
+      if (figure[set] > limit) problems.push(`[image-budget] ${route}: the ${set} set is ${figure[set]} bytes, at most ${limit}`);
+    }
+  }
+  return { problems, figures };
+};
+
 const word = (text, source, fixed) => (fixed === undefined ? { text, source } : { text, source, fixed });
 const DOCK_FILE = "packages/devtools/src/model/DockText.ts";
 const EXAMPLE_FILE = "examples/nextjs-newsroom/src/domain/permissions.ts";
@@ -369,6 +462,79 @@ const MANIFEST_CASES = [
   }),
 ];
 
+const altCase = (label, expect, body, path = PACKAGE_FILE) => ({
+  label,
+  rule: "alt",
+  input: { pages: new Map([[path, page(body)]]) },
+  expect,
+});
+const noAlt = "[docs-image-alt] /docs/packages/devtools/: /a.webp has no alt text";
+
+const pictureOf = (i) =>
+  `<picture><source srcset="/_astro/s${i}-wide.webp"><img src="/_astro/s${i}-narrow.webp" alt="The dock"></picture>`;
+/** A page of one picture per entry of `wide`, the i-th weighing `wide[i]` and `narrow[i]` bytes. */
+const budgetCase = (label, expect, { wide, narrow = wide, path = SHOWCASE_FILE, extra = "", files = {} }) => ({
+  label,
+  rule: "budget",
+  input: {
+    pages: new Map([[path, page(wide.map((_, i) => pictureOf(i)).join("") + extra)]]),
+    sizes: new Map([
+      ...wide.flatMap((bytes, i) => [
+        [`/_astro/s${i}-wide.webp`, bytes],
+        [`/_astro/s${i}-narrow.webp`, narrow[i]],
+      ]),
+      ...Object.entries(files),
+    ]),
+  },
+  expect,
+});
+const heavy = (route, detail) => `[image-budget] ${route}: ${detail}`;
+const SHOW = "/docs/devtools-showcase/";
+const PKG = "/docs/packages/devtools/";
+const six = (bytes) => Array(6).fill(bytes);
+
+const IMAGE_CASES = [
+  altCase("control: an image with alt text", [], '<img src="/a.webp" alt="The Log with one denial">'),
+  altCase("control: only the chrome has an image with no alt text", [], "<p>No image.</p>"),
+  altCase("control: a page that is no docs page is not read", [], '<img src="/a.webp">', "/index.html"),
+  altCase("an image with no alt", [noAlt], '<img src="/a.webp">'),
+  altCase("an image with an empty alt", [noAlt], '<img src="/a.webp" alt="">'),
+  altCase("an image with a bare alt", [noAlt], '<img src="/a.webp" alt>'),
+  altCase("an image with only spaces for alt", [noAlt], '<img src="/a.webp" alt="  &#32; ">'),
+  {
+    label: "a docs page with no content to read",
+    rule: "alt",
+    input: { pages: new Map([[PACKAGE_FILE, '<img src="/a.webp">']]) },
+    expect: ["[docs-image-alt] /docs/packages/devtools/: no <main> was found, so no image was read"],
+  },
+  budgetCase("control: a file at its limit", [], { wide: [45_000], path: PACKAGE_FILE }),
+  budgetCase("control: the showcase sets at their limit", [], { wide: six(40_000) }),
+  budgetCase("a file one byte over", [heavy(SHOW, "/_astro/s0-wide.webp is 45001 bytes, at most 45000")], { wide: [45_001], narrow: [1] }),
+  budgetCase("the showcase's wide set over, its narrow set under", [heavy(SHOW, "the wide set is 240006 bytes, at most 240000")], {
+    wide: six(40_001),
+    narrow: six(1_000),
+  }),
+  budgetCase("the showcase's narrow set over, its wide set under", [heavy(SHOW, "the narrow set is 240006 bytes, at most 240000")], {
+    wide: six(1_000),
+    narrow: six(40_001),
+  }),
+  budgetCase("another docs page's set over", [heavy(PKG, "the wide set is 60000 bytes, at most 45000")], {
+    wide: [30_000, 30_000],
+    narrow: [1_000, 1_000],
+    path: PACKAGE_FILE,
+  }),
+  budgetCase("an image outside a picture counts in both sets", [heavy(PKG, "the wide set is 50000 bytes, at most 45000"), heavy(PKG, "the narrow set is 50000 bytes, at most 45000")], {
+    wide: [20_000],
+    path: PACKAGE_FILE,
+    extra: '<img src="/_astro/loose.webp" alt="Loose">',
+    files: { "/_astro/loose.webp": 30_000 },
+  }),
+  budgetCase("a file the build does not hold", [heavy(SHOW, "/_astro/gone.webp is not in the build")], {
+    wide: [1_000],
+    extra: '<img src="/_astro/gone.webp" alt="Gone">',
+  }),
+];
+
 /** The planted inputs every rule must judge as stated: `expect` is the exact problems each must give. */
 export const CAPTURES_SELF_CHECK = Object.freeze([
   words("control: a whole dock string", [], [word("remedies", "dock"), word("blocked by", "dock")]),
@@ -396,9 +562,10 @@ export const CAPTURES_SELF_CHECK = Object.freeze([
   words("no dock source", [NO_DOCK], [word("publish", EXAMPLE_FILE)], { dock: {} }),
   words("dock sources that hold no string", [NO_DOCK], [word("publish", EXAMPLE_FILE)], { dock: { [DOCK_FILE]: "// \"Run\"\nexport const n = 1;\n" } }),
   ...MANIFEST_CASES,
+  ...IMAGE_CASES,
 ]);
 
-const RULES = { words: checkCaptureWords, manifest: checkCaptureManifest };
+const RULES = { words: checkCaptureWords, manifest: checkCaptureManifest, alt: checkDocsImageAlt, budget: checkImageBudget };
 
 /** The labels of the planted inputs not judged as stated; an emptied table, or a reader that cannot run, is itself one. */
 export const runCapturesSelfCheck = () => {
