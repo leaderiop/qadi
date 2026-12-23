@@ -4,7 +4,7 @@ import * as C from "@qadi/core";
 import * as Effect from "effect/Effect";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { extractCodeFences } from "../../../scripts/lib/extract-code-fences.mjs";
+import { extractFences } from "../../../scripts/lib/extract-code-fences.mjs";
 
 // The doc gates compile a fence and never run it, so a policy that answers the opposite of its prose compiles too.
 // These cases run the page's own code and ask it the question the prose answers.
@@ -13,13 +13,23 @@ const docs = resolve(import.meta.dirname, "../src/content/docs/docs");
 
 /** The `name` that each fence of the page declaring it holds, in page order. */
 const everyFromPage = (page: string, name: string): ReadonlyArray<C.Policy> => {
-  const fences = extractCodeFences(readFileSync(resolve(docs, page), "utf8"))
-    .filter((block) => new RegExp(`const ${name} `).test(block.source));
+  // `ts` too: a package README's example can be a fragment no doc gate compiles.
+  const fences = extractFences(readFileSync(resolve(docs, page), "utf8"))
+    .filter((block) => /^(?:ts|tsx|typescript)$/.test(block.lang) && new RegExp(`const ${name} `).test(block.source));
   if (fences.length === 0) throw new Error(`${page}: no fence declares ${name}`);
   // The fence's names come from `@qadi/core`; anything else it imports is used only by code it never runs here.
   const scope = { ...C, Effect, compileSql: undefined };
   return fences.map((fence) => {
-    const js = ts.transpileModule(fence.source, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
+    // Only up to the declaration asked for: what follows it runs the example, with layers and an `await`.
+    const parsed = ts.createSourceFile("fence.ts", fence.source, ts.ScriptTarget.ESNext, true);
+    const declaring = parsed.statements.find(
+      (statement) =>
+        ts.isVariableStatement(statement) &&
+        statement.declarationList.declarations.some((declaration) => declaration.name.getText(parsed) === name),
+    );
+    if (declaring === undefined) throw new Error(`${page}: ${name} is not a top-level const`);
+    const source = fence.source.slice(0, declaring.end);
+    const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
     const body = js.replace(/^import [\s\S]*?;$/gm, "").replace(/^export (?:\{\};$)?/gm, "");
     return new Function(...Object.keys(scope), `${body}\nreturn ${name};`)(...Object.values(scope));
   });
@@ -27,15 +37,17 @@ const everyFromPage = (page: string, name: string): ReadonlyArray<C.Policy> => {
 
 const fromPage = (page: string, name: string): C.Policy | undefined => everyFromPage(page, name)[0];
 
-/** The row filter a subject with these attributes gets: its tag, `False` selecting no row. */
-const filterTag = (policy: C.Policy, attributes: Record<string, unknown>) =>
+/** The row filter a subject with these attributes gets. */
+const filterOf = (policy: C.Policy, attributes: Record<string, unknown>) =>
   Effect.runSync(
     C.toPredicate(policy).pipe(
-      Effect.map((predicate) => predicate._tag),
       Effect.provide(C.currentSubjectLayer(C.makeSubject({ id: "u1", attributes }))),
       Effect.provide(C.EvaluationServicesNone),
     ),
   );
+
+/** Its tag, `False` selecting no row. */
+const filterTag = (policy: C.Policy, attributes: Record<string, unknown>) => filterOf(policy, attributes)._tag;
 
 const ask = (
   policy: C.Policy | undefined,
@@ -87,6 +99,27 @@ describe("the policies the docs teach answer what their prose says (LEARN-02)", 
       expect(ask(policy, { attributes: t1 }, { [column]: null })).toBe("Deny");
       expect(filterTag(policy, t1)).toBe("Compare");
     }
+  });
+
+  // The examples outside the docs site: each admits a matching row only, whatever else its policy asks.
+  const root = "../../../../../../";
+  it.each([
+    [`${root}packages/predicate-prisma/README.md`, "visible", "tenantId", {}, {}],
+    [`${root}spec/behaviors/16-predicates.md`, "visible", "tenantId", {}, { ownerId: "u1" }],
+    [`${root}spec/behaviors/31-predicate-compilation.md`, "visible", "tenantId", {}, {}],
+    [`${root}spec/models/02-abac.md`, "canWorkCase", "site", { clearance: 5 }, { state: "open" }],
+  ] as const)("%s: %s never matches a null %s", (page, name, attribute, held, row) => {
+    const policy = fromPage(page, name);
+    if (policy === undefined) throw new Error(`${page}: no ${name}`);
+    for (const absent of [{ [attribute]: null }, {}]) {
+      expect(ask(policy, { attributes: { ...held, ...absent } }, { ...row, [attribute]: null })).toBe("Deny");
+      expect(filterTag(policy, { ...held, ...absent })).toBe("False");
+    }
+    const at = { ...held, [attribute]: "t-1" };
+    expect(ask(policy, { attributes: at }, { ...row, [attribute]: "t-1" })).toBe("Allow");
+    expect(ask(policy, { attributes: at }, { ...row, [attribute]: null })).toBe("Deny");
+    expect(C.evaluatePredicate(filterOf(policy, at), { ...row, [attribute]: "t-1" })).toBe(true);
+    expect(C.evaluatePredicate(filterOf(policy, at), { ...row, [attribute]: null })).toBe(false);
   });
 
   it("multi-tenancy: every example of the page is guarded", () => {
