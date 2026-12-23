@@ -2,8 +2,14 @@
 "@qadi/devtools": minor
 ---
 
-"Evaluate all branches" no longer states a denial that rests on a field the record does not carry. A record names its subject by id only, so a leaf over roles, permissions, attributes, relationships, history or signatures that nobody supplied now reads as not measured, names the field and is yours to supply in the Simulator; once supplied it is evaluated. Where a deny row or a negation blocks, the why-not summary names it first and states a branch's distance only as what remains without it.
+**Breaking.** Why not states only what the record and your input support, and points only at a way in that exists.
 
-`EvaluateAllOutcome.Evaluated` gains `unsupplied`, a list of `{ path, label, fields }`; `whyNotText` gains `notSupplied`; and `dockText.views.guards` gains `closestBlockedBy`.
+A record names its subject by id only, so "Evaluate all branches" now reads a leaf over roles, permissions, attributes, relationships, history or signatures that nobody supplied as not measured: it names the field, which is yours to supply in the Simulator. Under a `Live` or `Snapshot` source a custom predicate needs the subject's roles, permissions and attributes listed. A field listed and left empty is an answer of none, and `FieldView.emptied` says so.
 
-Upgrade: a hand-built `Evaluated` states `unsupplied` (an empty list is the old reading), a hand-built `WhyNotText` adds `notSupplied: (leaf, fields) => string`, and a hand-built `DockText` adds `views.guards.closestBlockedBy: (blocker: string) => string`. Nothing else needs a change.
+A blocker leads the why-not summary and the guard's closest line only when it holds every branch. Otherwise the first open branch leads and the summary says how many more are blocked. Each branch says what holds it (`WhyNotBranch.blockedBy`), through nested alternatives and by each table's own combining, and `Denied.omittedBlocked` counts the held ones among the branches the bound left out. No distance is said beside a held denial.
+
+A remedy is verified, or said not to suffice, only when its answer rests on nothing the record lacks: `RemedyResult` gains `RestsOnUnsupplied { verdict, fields }`.
+
+`EvaluateAllOutcome.Evaluated` gains `unsupplied`, a list of `{ path, label, fields }`; `InspectNode` gains `precedence`; `whyNotText` gains `notSupplied`, `closest` and `blockedBy`; and `dockText` gains `views.guards.closestBlockedBy` and `fields.none`.
+
+Upgrade: a hand-built `Evaluated` states `unsupplied` (an empty list is the old reading), a hand-built `WhyNotBranch` adds `blockedBy` (empty for an open branch), a hand-built `InspectNode` adds `precedence`, a hand-built `FieldView` adds `emptied`, a hand-built `WhyNotText` adds `notSupplied`, `closest` and `blockedBy`, a hand-built `DockText` adds `views.guards.closestBlockedBy: (blocker: string) => string` and `fields.none`, and an exhaustive match over `RemedyResult` adds `RestsOnUnsupplied`. Spread `whyNotText` or `dockText` where you have no words of your own.

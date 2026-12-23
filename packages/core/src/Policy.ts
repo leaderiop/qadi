@@ -131,7 +131,7 @@ export const isRuleEffect = (value: unknown): value is RuleEffect =>
  * non-strings, so it needs no table. The walk's two comparisons, `toPredicate`'s
  * plan, `explain`, `foldAligned` and `@qadi/devtools`' remedies read it, which is
  * why it is public while `effectiveCombining` stays package-private (devtools
- * reads effects, never combining).
+ * reads effects and `AlignedNode.precedence`, never the combining).
  */
 export const effectiveEffect = (effect: RuleEffect): RuleEffect =>
   effect === "Permit" ? "Permit" : "Deny";

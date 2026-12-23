@@ -626,11 +626,12 @@ through the sealed simulation environment, so nothing here can write a decision,
 
 `whyNot(entry)` lists every alternative that could have allowed a denied decision, closest first. A branch is an
 `Any` part or a `Permit` row of a table; a deny row that matched, a negation that held and a deny row whose
-condition could not be established are **blockers**, which no edit satisfies. A branch the trace did not fully
+condition could not be established are **blockers** (a deny row only where it can win over a permit row), which no edit satisfies. A branch the trace did not fully
 measure is listed after the measured ones and says how many of its requirements were never asked. An allow, a
 failure, a withheld record and an orphan answer `NotADenial`, and a denial whose trace was cut below its root
-answers `Undisclosed`. Where a denial has both a blocker and a branch, the summary names the blocker first and states a branch's
-distance only as what remains without it.
+answers `Undisclosed`. Each branch says what holds it (`blockedBy`, empty when it is open), judged by each table's own
+combining. While a branch is open the summary leads with it and says how many more are blocked; only when every branch is
+held does it name a blocker, and then it states no distance.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -696,11 +697,13 @@ A branch the trace never measured can be measured on request, and the dock does 
 over the selected row: the dock model's `whyNot` store, a `WhyNotSession`. `evaluateAll` runs each never-asked
 part of the denial through `simulate`, one run at a time, against the Simulator's source, after stating how many
 evaluations it makes and whether they reach your stores. `verifyRemedies` builds the edits that would make the
-denial allow and re-evaluates each, so a remedy is only ever `VerifiedAllow`, `DoesNotSuffice` or
-`CouldNotVerify`; it starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
+denial allow and re-evaluates each. A remedy reads `VerifiedAllow` or `DoesNotSuffice` only when its answer rests on
+nothing the record lacks; otherwise it is `RestsOnUnsupplied`, naming those fields, and a run that failed is
+`CouldNotVerify`. Verification starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
 without it the state states no remedy plan. Both runs first replay the whole policy with the same input and
-refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision. A replay that reaches the same verdict
-by another route is refused too, and `NotCalibrated.difference` then says what differs.
+refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision.
+`NotCalibrated.difference` then says more than the two verdicts: `Differs` names the first node that differs where the
+verdicts are the same, and `NotCompared` says a redacted record was not compared.
 
 A record names its subject by id only, so a part that reads roles, permissions, attributes, relationships, history
 or signatures that nobody supplied is counted neither way. It stays not measured, `Evaluated.unsupplied` lists it

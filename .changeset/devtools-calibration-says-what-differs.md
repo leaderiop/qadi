@@ -2,4 +2,4 @@
 "@qadi/devtools": minor
 ---
 
-A "does not reproduce this decision" refusal whose two verdicts are the same now says what differs, instead of "gave Deny where the record says Deny". The `NotCalibrated` member of `EvaluateAllOutcome` and of `RemedyReport` gains an optional `difference`, and `whyNotText.calibrationRefusal` takes it as an optional second argument. A refusal whose verdicts differ reads as before.
+A "does not reproduce this decision" refusal now says more than its two verdicts. The `NotCalibrated` member of `EvaluateAllOutcome` and of `RemedyReport` gains an optional `difference`, `{ _tag: "Differs" | "NotCompared", sentence }`, and `whyNotText.calibrationRefusal` takes it as an optional second argument. `Differs` is carried where the two verdicts are the same and names the first differing node by its label and path with both readings. `NotCompared` says a redacted record was not compared, and its fix asks for a record whose resource was kept, not for supplied fields. A compared record whose verdicts differ reads as before.

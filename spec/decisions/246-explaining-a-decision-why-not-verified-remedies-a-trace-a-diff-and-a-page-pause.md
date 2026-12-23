@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.9                                                                |
+> | Revision       | 1.10                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions); amended 2026-12-09 (ADR-QD-248: one `Grant` and `fetchGrant` replace `RemediesGrant`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.9 (2026-12-23): Amendment: a run on request measures nothing from a field nothing supplied, and a blocker leads the heading and the guard's line (CCR-QD-636)<br>1.8 (2026-12-15): Note: the explaining models as built, the policy-walk scan reads packages/cli/src, DevtoolsCapability has whyNot, five inspector sub-views, and the pill's name sentence reported (CCR-QD-622)<br>1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.10 (2026-12-23): Amendment: a blocker leads only when it holds every branch, and a remedy that rests on what the record does not carry is `RestsOnUnsupplied` (CCR-QD-643)<br>1.9 (2026-12-23): Amendment: a run on request measures nothing from a field nothing supplied, and a blocker leads the heading and the guard's line (CCR-QD-636)<br>1.8 (2026-12-15): Note: the explaining models as built, the policy-walk scan reads packages/cli/src, DevtoolsCapability has whyNot, five inspector sub-views, and the pill's name sentence reported (CCR-QD-622)<br>1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -466,3 +466,25 @@ SUMMARY and edits both files and this section in the same commit.
 > the heading and the guard's closest line lead with a blocker and state a branch's distance only as what remains without it
 > (BEH-QD-972, BEH-QD-989), since no distance allows while a deny row holds.
 
+
+> **Amended 2026-12-23 (CCR-QD-643): a blocker leads only when it holds every branch, and a remedy is certain only when it
+> knows.** A review of the built dock found both of the sentences above wrong in places.
+>
+> *A blocker is a fact about a branch, not about the denial.* The heading led with any blocker, so a negation inside one branch,
+> or a deny row under `PermitOverrides`, told a reader with an open way in to remove something that did not hold it. Each branch
+> now says what holds it, through nested alternatives at any depth (a part with alternatives is held only when every one of them
+> is), and a blocker leads only when every branch is held. Whether a deny row holds a branch is the table's combining rule, which
+> core owns, so core gained `AlignedNode.precedence` (ADR-QD-101) and devtools holds no copy of it, with no new
+> `POLICY_WALK_BUDGET` count. No distance is said beside a held denial: what a branch still lacks behind its blocker was often
+> never asked, and generated denials found "it is 1 requirement away" false there.
+>
+> *A remedy needs a fourth result.* Judged by its verdict alone, a run over a bare record read an empty subject, so a subject
+> who holds a banned role the record never names was told a remedy was verified. `RemedyResult` gains
+> `RestsOnUnsupplied { verdict, fields }`: the run answered `verdict`, and that answer rests on fields the record does not
+> carry. Refusing to run would have hidden the edit, and a caveat on "verified" would have left the word false, so it is neither
+> verified nor said not to suffice. Supply is judged on the input before the edit, and an answer rests only on what decided it
+> (BEH-QD-976).
+>
+> Rejected: judging an edit against the input after it, which makes the edit's own field count as supplied and hides the
+> requirement beside it; counting every evaluated requirement, which hedged needlessly most often (a denied `allOf` rests on one
+> denied part).

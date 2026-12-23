@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-101                                   |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-10-07                                     |
 > | Status         | Accepted — amends ADR-QD-090                   |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.0 (2026-10-07): Initial (CCR-QD-191)         |
+> | Change History | 1.1 (2026-12-23): Amendment: `AlignedNode` carries a rule row's `precedence` (CCR-QD-643)<br>1.0 (2026-10-07): Initial (CCR-QD-191)         |
 
 ---
 
@@ -159,3 +159,9 @@ wording a flip's path through `describeTracePath` (not a local `pathOf`), so tha
 - **Amend ADR-QD-090 in place only.** It asks for an ADR "in so many words", and this decision also
   covers the key format and the field sentence, which are not fold mechanics. ADR-QD-090 carries a
   dated note pointing here.
+
+> **Amended 2026-12-23 (CCR-QD-643): the order a table's rows win is read from core too.** `AlignedNode` gains `precedence`:
+> where a rule table's row stands in the order its rows win, lower first. Devtools' why-not needs to know whether a deny row
+> beats the permit row a branch goes through, which is the combining rule. Core already owns it (`rulesDecisiveEffect`, which
+> stays package-private), so `foldAligned` states the answer per position and a reader of a trace holds no second copy of it. A
+> hand-built `AlignedNode` states the member.

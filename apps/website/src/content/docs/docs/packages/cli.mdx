@@ -187,8 +187,12 @@ in this process, over fixtures, and never reaches your [resolvers](/docs/referen
 not reproduce its decision (a record does not carry [roles](/docs/reference/glossary/#role), relationships or attributes), the
 section says so and lists which fields were not seeded, rather than measure a remedy against a run
 that disagrees. Where the replay reached the
-same verdict by another route, the section says what differs, and `--json` carries it as
-`remedies.difference`.
+same verdict in another way, the section names what differs, and a redacted record says it was not
+compared. `--json` carries either as `remedies.difference`, a `_tag` (`Differs` or `NotCompared`)
+and a sentence.
+
+A remedy reads verified, or `does not suffice`, only when its answer rests on nothing the record
+lacks. Otherwise it reads `not certain` and names the fields.
 
 `--json` prints one line instead: the `ExplainAnswer` the MCP `explain` tool answers, with no
 colour. Every string a record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and
@@ -312,7 +316,7 @@ revoked grant is refused on the next call.
 | Tool | Grant it asks | What it answers |
 | --- | --- | --- |
 | `list_decisions` | read | The recent decisions the server holds, newest last, filtered by verdict, environment or text; `limit` defaults to 50. |
-| `explain` | read; `whyNot` for its why-not section; `whyNot` and `remedies` for its remedies | One held decision: the requirement tree, the trace, and for a denial why it was denied and which verified changes would allow it. |
+| `explain` | read; `whyNot` for its why-not section; `whyNot` and `remedies` for its remedies | One held decision: the requirement tree, the trace, and for a denial why it was denied and which changes would allow it, each verified or marked not certain. |
 | `check` | read | Whether a subject may perform an action on a resource under one policy. |
 | `simulate` | read | A policy evaluated for an imagined subject over the fixture rows you give, `at` an ISO 8601 instant. |
 | `who_can` | read and `whoCan` | Which candidates (the catalogue's roles, a subject with no role, the subjects you give) may perform an action, always with its limits. |

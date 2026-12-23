@@ -2,4 +2,4 @@
 "@qadi/devtools-ui": minor
 ---
 
-The Why not tab shows a leaf it could not measure as not measured, naming the field the record does not carry, instead of counting it as denied. The guard popover's closest line reads "Blocked by: …" where a deny row or a negation blocks a branch.
+The Why not tab shows a leaf it could not measure as not measured, naming the field the record does not carry, instead of counting it as denied. A branch that something holds says `blocked by:` and what, and the guard popover's closest line reads "Blocked by: …" only when every branch is held. A remedy that rests on what the record does not carry reads "not certain", in the warning ink. A field whose last value was removed shows `none`, and the trace table's `takes` cell no longer wraps.

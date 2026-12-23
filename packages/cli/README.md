@@ -143,8 +143,11 @@ refusal it prints no `remedies` heading and no word about remedies, on either st
 the grant, each remedy is run on the whole policy in this process, over fixtures, and never reaches your resolvers. If
 the replay of the record does not reproduce its decision (a record does not carry roles, relationships or attributes),
 the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees. Where the replay reached the
-same verdict by another route, the section says what differs, and `--json` carries it as
-`remedies.difference`.
+same verdict in another way, the section names what differs, and a redacted record says it was not compared. `--json`
+carries either as `remedies.difference`, a `_tag` (`Differs` or `NotCompared`) and a sentence.
+
+A remedy reads verified, or `does not suffice`, only when its answer rests on nothing the record lacks. Otherwise it
+reads `not certain` and names the fields.
 
 `--json` prints one line instead: the `ExplainAnswer` the MCP `explain` tool answers, with no colour. Every string a
 record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capped, and `remedies` is
