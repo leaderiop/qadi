@@ -98,7 +98,11 @@ export const installBlockOf = (facts, cards, pkg) => {
       .filter((peer) => !peer.optional)
       .map((peer) => (peer.name.startsWith("@qadi/") ? peer.name : `"${peer.name}@${peer.range}"`)),
   ];
-  /** The argument lists of one manager's lines; `bin` is run on its own, so it names only itself. */
+  /**
+   * The argument lists of one manager's lines; `bin` is run on its own, so it names only itself.
+   *
+   * @param {string} devFlag
+   */
   const lines = (devFlag) =>
     kind === "dependency"
       ? [[pkg, ...needed]]
