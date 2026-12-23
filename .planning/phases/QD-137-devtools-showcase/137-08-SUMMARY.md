@@ -20,15 +20,15 @@ decisions:
   - "port-call narrow stays at a 360px panel: any wider crop draws text under 9px at a 320px viewport"
 metrics:
   tasks: 2
-  commits: 2
+  commits: 5
   completed: 2026-12-23
 actuals:
   tokens: 2000
   tasks: 2
-  commits: 2
-commits: 2
+  commits: 5
+commits: 5
 plan_head_before: 7f720145f20903b01d93284ac2167a0a3180991d
-plan_head_after: a42b4dbdef67e0a76e251236c807192cce67a32a
+plan_head_after: a1d079a0da84a47164462cc608f77d46d91a3437
 ---
 
 # Phase 137 Plan 08: The eighteen captures Summary
@@ -37,7 +37,11 @@ Eighteen dark captures taken in one run of the showcase walk, each measured and 
 
 ## The run
 
-- **Commit:** `7f720145f20903b01d93284ac2167a0a3180991d`, **date:** 2026-12-23, in all nine rows.
+- **Commit:** `ebebfe62d52e1df6d095ec08448647abecc54f2a`, **date:** 2026-12-23, in all nine rows.
+- **Second run.** The first, at `7f720145f`, showed `'night-shift' could not be established` running into core's reason. The orchestrator
+  bracketed the dock's mark (`ebebfe62d`), and all eighteen were retaken. Seven files changed pixels and were looked at again:
+  `allowed-as-editor` (both, the brackets), `pair-differs-wide`, `port-call` (both) and `port-wired` (both), the last five for new
+  milliseconds, id and served reads. The other eleven are byte for byte the same.
 - **Command** (each row's `command`):
   `pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts`
 - Run here through `.scratch/v117-kit/137/07-run.sh showcase --project development` (ports 3299 and 3298, the config deleted by its trap).
@@ -54,20 +58,20 @@ Contrast is the lowest of a dock text colour on the ground around it, read from 
 | `remedy-verified-narrow.png` | 694x728 | 24,890 | - | same words, wrapped |
 | `port-fails-wide.png` | 1398x282 | 12,224 | 5.87 | result card: ERROR, AttributeResolver fails, not a denial |
 | `port-fails-narrow.png` | 694x368 | 12,784 | - | same words, wrapped |
-| `port-call-wide.png` | 1398x510 | 21,622 | 5.34 | Trace waterfall: `evaluate` decided, AttributeResolver answered |
-| `port-call-narrow.png` | 694x618 | 21,626 | - | table whole, no bars; `standing` breaks as `standin` / `g` |
-| `port-wired-wide.png` | 1398x262 | 14,692 | 5.34 | AttributeResolver card: wrappers, `1 call`, three recent calls |
-| `port-wired-narrow.png` | 694x546 | 14,942 | - | same card, five recent calls |
+| `port-call-wide.png` | 1398x510 | 21,426 | 5.34 | Trace waterfall: `evaluate` decided, AttributeResolver answered |
+| `port-call-narrow.png` | 694x618 | 21,768 | - | table whole, no bars; `standing` breaks as `standin` / `g` |
+| `port-wired-wide.png` | 1398x298 | 14,914 | 5.34 | AttributeResolver card: wrappers, `1 call`, four recent calls, three `served` |
+| `port-wired-narrow.png` | 694x582 | 14,916 | - | five `served` calls and `and 1 earlier`; the evaluator's own call is behind it |
 | `hydration-counts-wide.png` | 1398x146 | 9,698 | 5.87 | disagreement, nothing dropped, process-wide totals |
 | `hydration-counts-narrow.png` | 694x212 | 9,606 | - | same sentences, wrapped |
-| `pair-differs-wide.png` | 1398x200 | 10,120 | 4.57 | Server ALLOW and Client DENY, both `differs`; short id shown |
+| `pair-differs-wide.png` | 1398x200 | 9,896 | 4.57 | Server ALLOW and Client DENY, both `differs`; short id shown |
 | `pair-differs-narrow.png` | 750x200 | 7,004 | - | no ID column; `SU…`, `AC…`, `RES…`, `ha…` cut by the dock |
 | `yours-to-supply-wide.png` | 1398x472 | 27,176 | 5.87 | the card of seven fields a record does not carry |
 | `yours-to-supply-narrow.png` | 694x736 | 24,676 | - | same card, wrapped |
-| `allowed-as-editor-wide.png` | 1398x520 | 29,422 | 5.55 | ALLOW tree: two rows crossed, `you edit here` and `Editor` ticked |
-| `allowed-as-editor-narrow.png` | 694x860 | 28,958 | - | same tree, wrapped |
+| `allowed-as-editor-wide.png` | 1398x520 | 29,544 | 5.55 | ALLOW tree: two rows crossed, `you edit here` and `Editor` ticked |
+| `allowed-as-editor-narrow.png` | 694x860 | 28,930 | - | same tree, wrapped |
 
-**Weight:** wide set 186,192 bytes, narrow set 183,634, of 240,000 each. Largest file 39,148 of 45,000.
+**Weight:** wide set 186,116 bytes, narrow set 183,722, of 240,000 each. Largest file 39,148 of 45,000.
 
 **Against S3, all 18:** no focus ring, hover, pointer, Next.js overlay, resize bar, disabled control, path, address, phone number, token or
 full id. The one id is the Log's shortened one, in the wide crop of `pair-differs`.
@@ -95,24 +99,23 @@ Unchanged from plan 07; each matches both of its crops.
 | RED: the two new image tests | fail with two files and no stamps (`08-red.log`) |
 | Image test | 21 passed |
 | Manifest words against their named sources | 9 rows, 66 words, 0 missing |
-| Plain walk on `e912a507b` (`08-walk.log`) | 5 passed, `git status --short` unchanged, config gone, ports free |
-| `git diff --stat 7f720145f..HEAD -- packages examples` | empty |
+| Plain walk on `a1d079a0d` (`08-walk.log`) | 5 passed, `git status --short` unchanged, config gone, ports free |
+| `git diff --stat ebebfe62d..HEAD -- packages examples` | empty |
 | website `astro check`, house style, gate 11 (`node scripts/check-dod-table.mjs`) | clean |
 
 No existing test expectation changed: the image test gained two cases.
 
 ## Deviations from the plan
 
-None. No capture code changed, so there was one write run.
+None. No capture code changed. The second write run followed the orchestrator's dock fix.
 
 ## Seen in the images, not fixed (the dock's own rendering)
 
 - `port-call`: narrow breaks `standing` as `standin` / `g`; wide breaks `0.5 ms` over two lines.
 - `pair-differs` narrow: the headers and the subject are cut with ellipses, as the UI-SPEC's 412px panel expects.
-- `allowed-as-editor`: a row reads "could confirm the 'author-of' relation to 'night-shift' could not be established". The second phrase is
-  the dock's undetermined mark (`PolicyTree.tsx`) after core's reason (`Walk.ts`), with no separator.
 - `port-wired`: `1 call` sits above several rows, because the count is the evaluator's and the rows marked `served` were reads made to
-  answer another process. The narrow card lists more of them, since its pass runs second on the same server.
+  answer another process. The narrow card lists more of them, since its pass runs second on the same server, and in this run `and 1 earlier`
+  hides the evaluator's own call. How many reads are listed varies between runs.
 
 ## For later plans
 
@@ -120,5 +123,5 @@ None. No capture code changed, so there was one write run.
 
 ## Self-Check: PASSED
 
-The eighteen files exist; `e912a507b` and `a42b4dbde` are ancestors of HEAD. `a42b4dbde` touches only the image test, after the walk
-on `e912a507b`, whose inputs (`packages`, `examples`, the images and manifest) it does not change.
+The eighteen files exist; `e912a507b`, `a42b4dbde` and `a1d079a0d` are ancestors of HEAD. The five commits from `7f720145f` include the
+first summary (`0e9e09225`) and the orchestrator's dock fix (`ebebfe62d`).
