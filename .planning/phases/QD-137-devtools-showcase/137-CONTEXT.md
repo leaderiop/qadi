@@ -86,6 +86,13 @@ Candidate captures and scripts: `.scratch/v117-kit/137/` (git-ignored, throwaway
 - **D-21:** `packages/devtools.mdx` opens with the "why denied" story as its first `##`, before the server call, and links to the
   full page. The walkthrough links to it too.
 - **D-22:** No test expectation from before this phase changes. If one must, the owner is asked once, first.
+  - **Owner's answer (2026-12-23): Approve.** Asked once, through AskUserQuestion, for these three lines and no others:
+    1. `packages/devtools-ui/test/dock/WhyNotPanel.test.ts:70`, `expect(byId(dock, "qadi-whynot-unmeasured")).toBeNull();` becomes one
+       branch listed there.
+    2. `packages/devtools-ui/test/dock/WhyNotPanel.test.ts:71`, `expect(branchLines(dock, "qadi-whynot-measured").length).toBe(2);`
+       becomes `1`.
+    3. `examples/plain-page/e2e/journeys/inspector.spec.ts:158`, the focused heading is `qadi-whynot-unmeasured`'s, not
+       `qadi-whynot-measured`'s.
 </decisions>
 
 <deferred>
