@@ -853,11 +853,11 @@ test.describe("the capture figures against the UI contract (DEVX-01)", () => {
     [1248, "wide"],
     [1440, "wide"],
   ] as const) {
-    test(`DEVX-01: at ${width}px all nine captures are the ${variant} crop, never upscaled, and legible`, async ({ page }) => {
+    test(`DEVX-01: at ${width}px all ten captures are the ${variant} crop, never upscaled, and legible`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(SHOWCASE);
       const captures = await drawnCaptures(page);
-      expect(captures).toHaveLength(9);
+      expect(captures).toHaveLength(10);
       expect(captures.filter((one) => !one.file.includes(`-${variant}.`))).toEqual([]);
       expect(captures.filter((one) => one.drawn > one.cropWidth + 0.5)).toEqual([]);
       // The dock's smallest labels are 11px in the crop. At 320px one crop is allowed under 9px (UI-SPEC S2).
@@ -925,7 +925,7 @@ test.describe("the captures without scripts (DEVX-01)", () => {
   test.use({ javaScriptEnabled: false });
 
   test("DEVX-01: with JavaScript off both pages show every figure", async ({ page }) => {
-    for (const [path, figures] of [[SHOWCASE, 9], [DEVTOOLS, 1]] as const) {
+    for (const [path, figures] of [[SHOWCASE, 10], [DEVTOOLS, 1]] as const) {
       await page.goto(path);
       await expect(figureImages(page)).toHaveCount(figures);
       await settleFigures(page);

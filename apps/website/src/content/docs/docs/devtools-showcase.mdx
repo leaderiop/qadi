@@ -28,14 +28,20 @@ pnpm --filter @qadi/example-nextjs dev
 3. Open the dock with the `qadi` button in the page's corner, or with the keyboard shortcut that button names.
 4. Drag the top edge of the dock upwards if you want to see more rows.
 
-Read the dock as `Hakim — Chief editor`, who may. The stories say when to be `Yasmine — Reader`. Reload the page before
-you start each story, so that no filter or setting from the last one stays on.
+<Capture name="dock-log">
+  The dock's `Log`, with the `filter` box and the `Deny` button the stories use. These are a log's first rows. Yours
+  opens at its newest row.
+</Capture>
+
+Read the dock as `Hakim — Chief editor`, who is allowed to read it. The stories say when to be `Yasmine — Reader`.
+Reload the page before you start each story, so that no filter or setting from the last one stays on.
 
 ## Why was this denied?
 
 **The situation.** Yasmine is a reader. She opens the newsroom and may not publish the article `the-tender`. Publishing
-needs the [permission](/docs/reference/glossary/#permission) `article:publish`, and some rules refuse it whatever you
-hold. A refusing rule wins.
+needs the [permission](/docs/reference/glossary/#permission) `article:publish`. Some rules also refuse it, whatever you
+hold. The dock calls such a rule a deny row, and a deny row wins. One of them here is an embargo, which holds an article
+back until a set time.
 
 **What to do.**
 
@@ -43,30 +49,38 @@ hold. A refusing rule wins.
 2. As `Hakim — Chief editor`, open `/newsroom`, then the dock.
 3. In `Log`, type `the-tender` in `filter`.
 4. Press `Deny`, so that only refusals are left.
-5. Click the rows for `yasmine` one at a time, going back to `Log` between them, until `Why not` reads
-   `A deny row matched: the embargo has not lifted`.
-6. Press `Verify remedies`. A line appears for each fix the dock tried, with what it gave.
+5. Several of her rows look the same, because the page asks more than one question about this article and the Log does
+   not name the policy. Click the rows for `yasmine` one at a time, going back to `Log` between them. A row opens
+   `Inspector`. Stop when its `Why not` view reads `A deny row matched: the embargo has not lifted`.
+6. Press `Verify remedies`. A remedy is a fix that the dock proposes and then tries. A line appears for each one, with
+   what it gave.
 
 <Capture name="denied-by-a-rule">
   `Why not` on Yasmine's denial. A deny row matched, so the permission alone `does not suffice: still Deny`.
 </Capture>
 
-**What it tells you.** Under `blocked by` is one reason: `A deny row matched: the embargo has not lifted`. A deny row is
-a rule that refuses whenever it matches, and an embargo holds an article back until a set time. Without that row, one
-branch (one way the policy could allow her) is left. It asks for `article:publish`, but the decision stopped before it
-got there, so the panel lists it under `not fully measured`, as `never asked`.
+**What it tells you.** Under `blocked by` is one reason: `A deny row matched: the embargo has not lifted`. It is the
+rule that refused her. Without it, one branch is left. A branch is one way the policy could allow her.
 
-Under `remedies`, the dock ran the policy again with that permission added. Both lines say
+That branch has two parts the decision never reached: the permission `article:publish`, and a second deny row,
+`you have not reviewed it for legal`. The decision was settled before it got to them, so each reads `never asked`, under
+`not fully measured`. The short path after `at`, which starts with a dollar sign, says where the branch sits inside the
+policy.
+
+Under `remedies` are two lines. The first is the whole fix for the branch. The second is that permission by itself. Here
+they come to the same thing. The dock ran the policy with the permission added, and both lines say
 `does not suffice: still Deny`. Giving Yasmine the permission changes nothing while the embargo holds.
 
 The panel also offers `Evaluate all branches`. It says first how many evaluations that takes and where they run. It then
-runs the skipped part on the same input, and here answers `not measured` for `article:publish`: the record of her
-decision does not carry her permissions.
+runs the skipped parts on the record, which is what the app logged about her decision. `article:publish` reads
+`not measured`, because the record does not carry her permissions. The second deny row blocks the branch as well:
+`A deny row could not be established: you have not reviewed it for legal`. This does not say that she skipped the review.
+The dock could not find out, and a deny row that cannot be checked refuses. So two rules stand in her way, not one.
 
 **See a remedy that works.**
 
 1. Back in `Log`, type `yasmine` in `filter`. Leave `Deny` pressed.
-2. Click her rows until `Why not` reads `1 requirement away: source:read`.
+2. Click her rows that have nothing under `resource`, until `Why not` reads `1 requirement away: source:read`.
 3. Press `Verify remedies`.
 
 <Capture name="remedy-verified">
@@ -75,26 +89,29 @@ decision does not carry her permissions.
 </Capture>
 
 This row is the refusal to show her an article's source contact. `1 branch could have allowed`, and it is one requirement
-away: `denied: source:read`. Run with that permission added, the policy answers `verified: this would allow`. Here the
-missing permission is the whole answer.
+away: `denied: source:read`. Run with that permission added, the policy answers `verified: this would allow`. Verified
+means that the dock ran it, and that the answer rests on nothing the record leaves out. Here the missing permission is the
+whole answer.
 
 **What it cannot tell you.** A verified remedy says what would allow, not whether you should grant it. The record also
-names Yasmine by her id and carries none of her [roles](/docs/reference/glossary/#role) or permissions, so the dock
-measures only what the record holds.
+names Yasmine by her id and carries none of her [roles](/docs/reference/glossary/#role) or permissions. When a fix would
+rest on something the record does not carry, its line reads `not certain` and names what is missing. A fix that adds a
+role adds the role's name only. The dock does not know what your application gives that role, and the line says so when it
+matters.
 
 ## Which port was slow or failed?
 
 **The situation.** Nothing is broken. This is a rehearsal: you arm the failure yourself, to see what an outage looks
 like before you meet one. A [port](/docs/reference/glossary/#port) is where a policy asks your system for a fact. Here the
-fact is a subject's standing, and the port is called `AttributeResolver`.
+fact is a subject's `standing`, and the port is called `AttributeResolver`.
 
 The `Simulator` tab runs a policy against a subject you describe. It reaches none of the app's ports: you type in what
-they would answer.
+they would answer. A fault is a failure you switch on there.
 
 **What to do.**
 
 1. As `Hakim — Chief editor`, open `/newsroom`, then the dock, and press `Simulator`.
-2. In the menu at the top left, choose `inGoodStanding`.
+2. In the menu at the top left, choose `inGoodStanding`, the policy that asks for good standing.
 3. Under `subject`, set `id` to `hakim`.
 4. In `resolver attributes`, type `standing:"good"` and press Enter.
 5. Press `Show port faults`.
@@ -116,13 +133,14 @@ To rehearse a slow port, press `Deterministic clock`, press `Slow` on the same l
 
 **See the healthy side.**
 
-1. Switch to `Nadia — Author`, then open `http://localhost:3210/edge/divergent`.
+1. Switch to `Nadia — Author`, then open `/edge/divergent`. That page asks about her standing.
 2. Switch to `Hakim — Chief editor`, open `/newsroom`, reload, then open the dock.
 3. In `Log`, type `nadia` in `filter`. It also finds rows about articles she wrote.
-4. Click the rows whose subject is `nadia` until `Trace` lists `AttributeResolver`.
+4. Find the row with the subject `nadia` that reads `ALLOW` and has nothing under `resource`. Scroll the list to reach
+   it. Click it, then press `Trace`, which lists `AttributeResolver`.
 
-Some of her rows show no table and say `this decision was answered from the cache`: an earlier answer was reused, so no
-port was asked. If none of her rows lists the port, restart the development server and repeat these steps.
+If `Trace` says `this decision was answered from the cache` instead, an earlier answer was reused, so no port was asked.
+Restart the development server and repeat these steps.
 
 <Capture name="port-call">
   A real decision from the running app. Its call to `AttributeResolver` for `standing` `answered`.
@@ -148,6 +166,9 @@ Below are recent calls: each asked for `standing`, got `a value` back, and shows
 the server made to answer another process, here the browser checking for itself over HTTP. The number beside the port's
 name counts only the server's own decisions, so it can be smaller than the list.
 
+A real call that ended in an error would show in both places. In the `Trace` table its `outcome` would read
+`failed: error`, and on this card its line would read `no answer`.
+
 **What it cannot tell you.** A fault exists only in the dock's own runs, and `the page's real ports are never touched`.
 A rehearsal shows how a policy behaves when a port fails, not whether your production ports are healthy. And the calls on
 the card are `the recent ones rather than all of them`.
@@ -161,9 +182,9 @@ and revokes his standing before the page has finished loading.
 
 **What to do.**
 
-1. As `Hakim — Chief editor`, open `http://localhost:3210/edge/divergent`. The `standing` badge ends on `Denied`.
+1. As `Hakim — Chief editor`, open `/edge/divergent`. The `standing` badge ends on `Denied`.
 2. Open the dock.
-3. Press `Guards`. Under `Hydration` are the counts and three notes.
+3. Press `Guards`, the tab about the parts of the page that ask. Under `Hydration` are the counts and three notes.
 
 <Capture name="hydration-counts">
   One question was `re-checked` in the browser, and its answer `disagreed with the server`.
@@ -186,9 +207,10 @@ twice, so it counts one seeded question more than once. A production build count
   One question, two answers: the server allowed it, and the browser's re-check denied it.
 </Capture>
 
-Read three columns: `env`, which says where the answer was made, `verdict` and `pair`. The `Server` row says `ALLOW`.
-The `Client` row, the browser's re-check, says `DENY`. Both say `differs`, and both are Hakim's. On a small screen the
-image cuts the other column names short. The page follows the newer answer: the button the server allowed is closed.
+Read three columns: `env`, which says where the answer was made, `verdict`, and `pair`, which says whether two answers
+to one question agree. The `Server` row says `ALLOW`. The `Client` row, the browser's re-check, says `DENY`. Both say
+`differs`, and both are Hakim's. On a small screen the image cuts the other column names short. The page follows the newer
+answer: the badge ends on `Denied`.
 
 **What it cannot tell you.** The counts are `Process-wide totals, not this page's.` The pair says that two answers to one
 question differ, not what changed between them. Here you know it was the revocation, because the example does that on
@@ -196,14 +218,16 @@ purpose.
 
 ## Replay this decision with a different subject
 
-**The situation.** Yasmine could not read the draft `night-shift`. Could an editor?
+**The situation.** Yasmine could not read the draft `night-shift`. Could an editor? To replay a decision is to run its
+question again in the dock, with facts you choose.
 
 **What to do.**
 
 1. As `Yasmine — Reader`, open `/newsroom`. The badge beside `read:night-shift` reads `Denied`.
 2. As `Hakim — Chief editor`, open `/newsroom`, then the dock.
 3. In `Log`, type `night-shift` in `filter`, then press `Deny`.
-4. Click her rows until `Why not` reads `3 branches could have allowed`.
+4. Rows that look alike may have answered different policies. Click her rows until `Why not` reads
+   `3 branches could have allowed`.
 5. Press `Replay in simulator`. The `Simulator` tab opens with the question filled in.
 
 <Capture name="yours-to-supply">

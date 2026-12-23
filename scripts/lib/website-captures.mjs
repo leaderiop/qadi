@@ -400,7 +400,7 @@ const LOG_GRID = "packages/devtools-ui/src/dock/Log.tsx";
 /** What the reader types on the showcase, addresses and form input, which no source holds. An unused entry fails. */
 export const SHOWCASE_TYPED = Object.freeze([
   "http://localhost:3210/newsroom",
-  "http://localhost:3210/edge/divergent",
+  "/edge/divergent",
   "localhost",
   "127.0.0.1",
   "inGoodStanding",
@@ -417,6 +417,9 @@ export const SHOWCASE_QUOTES = Object.freeze({
   "read:night-shift": [[`${APP}client/Newsroom.tsx`, "read"], [`${APP}domain/articles.ts`, "night-shift"]],
   "A deny row matched: the embargo has not lifted": [[`${MODEL}WhyNotText.ts`, "A deny row matched"], [`${APP}domain/policies.ts`, "the embargo has not lifted"]],
   "not measured": [[`${MODEL}WhyNotText.ts`, "not measured"]],
+  "A deny row could not be established: you have not reviewed it for legal": [[`${MODEL}WhyNotText.ts`, "A deny row could not be established"], [`${APP}domain/policies.ts`, "you have not reviewed it for legal"]],
+  "not certain": [[`${MODEL}WhyNotText.ts`, "not certain"]],
+  "no answer": [[`${MODEL}PortReading.ts`, "no answer"]],
   "1 requirement away: source:read": [[`${MODEL}WhyNotText.ts`, "requirement"], [`${MODEL}WhyNotText.ts`, "away"], [`${APP}domain/permissions.ts`, "source"], [`${APP}domain/permissions.ts`, "read"]],
   "1 branch could have allowed": [[`${MODEL}WhyNotText.ts`, "branch"], [`${MODEL}WhyNotText.ts`, "could have allowed"]],
   "3 branches could have allowed": [[`${MODEL}WhyNotText.ts`, "branches"], [`${MODEL}WhyNotText.ts`, "could have allowed"]],
