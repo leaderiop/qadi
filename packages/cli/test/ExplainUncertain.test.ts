@@ -76,8 +76,8 @@ describe("a remedy the record cannot settle", () => {
   it.effect("is its own member in the answer, with the verdict of the run and the fields", () =>
     Effect.gen(function* () {
       assert.deepStrictEqual(resultsOf(yield* banned), [
-        { _tag: "RestsOnUnsupplied", verdict: "Allow", fields: ["roles"] },
-        { _tag: "RestsOnUnsupplied", verdict: "Allow", fields: ["roles"] },
+        { _tag: "RestsOnUnsupplied", verdict: "Allow", fields: ["roles"], beyond: [] },
+        { _tag: "RestsOnUnsupplied", verdict: "Allow", fields: ["roles"], beyond: [] },
       ]);
       // The editor's whole fix is certain and unchanged; the permission alone is not.
       const results = resultsOf(yield* editor);
@@ -108,7 +108,7 @@ describe("a remedy the record cannot settle", () => {
         "history",
         "signatures",
       ];
-      const result = RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields });
+      const result = RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields, beyond: [] });
       const report = RemedyReport.Verified({
         remedies: [{ kind: "single", branchRank: undefined, label: "x", edits: [], result }],
         skipped: [],

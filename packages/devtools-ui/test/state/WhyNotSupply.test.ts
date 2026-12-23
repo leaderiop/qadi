@@ -148,7 +148,7 @@ describe("an uncertain remedy in the list", () => {
     const reading = await readingOf(allOf([author, reader]), []);
     const results = [
       RemedyResult.VerifiedAllow(),
-      RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields: ["roles"] }),
+      RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields: ["roles"], beyond: [] }),
       RemedyResult.DoesNotSuffice({ verdict: "Deny" }),
     ];
     const report = RemedyReport.Verified({

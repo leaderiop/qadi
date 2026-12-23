@@ -2,13 +2,14 @@
  * A remedy reads "verified" or "does not suffice" only when it knows (BEH-QD-975, ADR-QD-246): a record names its
  * subject by id only, so an answer that rests on a field nothing supplied says so and names the field.
  *
- * The property compares each certain result with the real subject, the one the record was made for, given the same
- * edits.
+ * The property compares each certain result with the real subject, the one the record was made for, after the same
+ * edits are made in the host, whose roles and relationship store bring more than the edit's own name (INV-QD-488).
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FastCheck from "fast-check";
 import * as Layer from "effect/Layer";
+import * as Match from "effect/Match";
 import {
   action,
   allOf,
@@ -18,13 +19,18 @@ import {
   Decided,
   denyWhen,
   eq,
+  fixturePortsLayer,
+  fromRoles,
   hasAction,
+  hasActed,
   hasAttribute,
   hasCustom,
   hasNotActed,
   hasPermission,
+  hasRelationship,
   hasResourceAttribute,
   hasRole,
+  hasSignature,
   isAllowed,
   literal,
   makeRoleName,
@@ -34,22 +40,25 @@ import {
   PortReply,
   portsLayer,
   resource,
+  role,
   rules,
   scriptedPort,
   subject,
 } from "@qadi/core";
-import type { AuthSubject, Policy } from "@qadi/core";
+import type { AuthSubject, Policy, Resource, Role } from "@qadi/core";
+import { capturing } from "../../src/model/Capture.ts";
 import { inspectEntry } from "../../src/model/Inspect.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import { simulate } from "../../src/model/Simulation.ts";
+import type { SimulationEdit } from "../../src/model/SimulationEdit.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
-import { fixtures, live, prepareSource } from "../../src/model/SimulationSource.ts";
-import type { PreparedSource } from "../../src/model/SimulationSource.ts";
+import { fixtures, live, prepareSource, snapshot } from "../../src/model/SimulationSource.ts";
+import type { PreparedSource, SimulationSource } from "../../src/model/SimulationSource.ts";
 import { neverAskedLeaves, subPolicyAt, whyNot } from "../../src/model/WhyNot.ts";
 import { evaluateAllBranches, verifyRemedies } from "../../src/model/WhyNotRun.ts";
 import type { VerifiedRemedy } from "../../src/model/WhyNotRun.ts";
 import { ARBITRARY_SEED, inputArb, policyArb } from "../agreement/arbitraries.ts";
-import { decisionRecord } from "../helpers.ts";
+import { decisionRecord, read } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
 const fixturesSource = prepareSource("Fixtures", { ports: undefined, capture: undefined });
@@ -279,73 +288,267 @@ describe("what the record or the form does settle stays certain (BEH-QD-975)", (
 // The property
 // ---------------------------------------------------------------------------
 
-/** Leaves that compare with the request or the subject, which the corpus vocabulary lacks. */
-const referring: FastCheck.Arbitrary<Policy> = FastCheck.constantFrom(
+/**
+ * The world the property asks over: a host whose roles grant permissions and inherit roles, a relationship store that
+ * may read `viewer` off an `owner` edge, and custom predicates that read the subject, the resource and the stores.
+ */
+interface World {
+  readonly roles: ReadonlyMap<string, Role>;
+  readonly ownersView: boolean;
+}
+
+const NAMES = ["admin", "editor", "contractor", "banned"];
+
+const rowArb = FastCheck.record({
+  grants: FastCheck.subarray([read, publish]),
+  inherits: FastCheck.subarray([0, 1, 2]),
+});
+
+const worldArb: FastCheck.Arbitrary<World> = FastCheck.tuple(
+  FastCheck.tuple(...NAMES.map(() => rowArb)),
+  FastCheck.boolean(),
+).map(([rows, ownersView]) => {
+  // A role inherits only the roles built before it, so the graph has no cycle.
+  const built: Array<Role> = [];
+  for (const [at, { grants, inherits }] of rows.entries()) {
+    built.push(role({ name: NAMES[at] ?? "", permissions: grants, inherits: built.filter((_, i) => inherits.includes(i)) }));
+  }
+  return { roles: new Map(built.map((one) => [one.name, one])), ownersView };
+});
+
+const union = <A>(a: Iterable<A>, b: Iterable<A>): Array<A> => [...new Set([...a, ...b])];
+
+/** `input` with each role named also bringing what the host's role brings. */
+const granting = (world: World, input: SimulationInput, names: ReadonlyArray<string>): SimulationInput => {
+  const brought = fromRoles({ id: "alice", roles: names.map((name) => world.roles.get(name) ?? role({ name })) });
+  return {
+    ...input,
+    subject: {
+      ...input.subject,
+      roles: union<string>(input.subject.roles ?? [], brought.roles),
+      permissions: union(input.subject.permissions ?? [], brought.permissions),
+    },
+  };
+};
+
+/** `input` with the relationships as the host's store would answer them. */
+const storing = (world: World, input: SimulationInput): SimulationInput => ({
+  ...input,
+  relationships: (input.relationships ?? []).flatMap((edge) =>
+    world.ownersView && edge.relation === "owner" ? [edge, { ...edge, relation: "viewer" }] : [edge],
+  ),
+});
+
+/** The real person after the same edits are made in the host: a granted role brings its grants, a stored edge its own. */
+const madeReal = (world: World, real: SimulationInput, edits: ReadonlyArray<SimulationEdit>): SimulationInput =>
+  storing(
+    world,
+    edits.reduce((held, edit) => {
+      const edited = edit.apply(held);
+      const had = new Set(held.subject.roles ?? []);
+      return granting(world, edited, (edited.subject.roles ?? []).filter((name) => !had.has(name)));
+    }, real),
+  );
+
+const predicate = (held: SimulationInput, name: string, who: AuthSubject, at: Resource | undefined): boolean =>
+  Match.value(name).pipe(
+    Match.when("ledger", () => (held.history ?? []).length + (held.signatures ?? []).length > 1),
+    Match.when("graph", () => (held.relationships ?? []).length > 0),
+    Match.when("isEditor", () => who.roles.has(makeRoleName("editor"))),
+    Match.when("publisher", () => who.permissions.has("doc:publish")),
+    Match.orElse(() => at?.["status"] === "open" && who.attributes["dept"] === "read"),
+  );
+
+/** The host's own ports over `held`, served live. */
+const stores = (held: SimulationInput) =>
+  fixturePortsLayer({
+    AttributeResolver: { answers: held.attributes ?? {} },
+    RelationshipResolver: { answers: held.relationships ?? [] },
+    DecisionHistory: { answers: held.history ?? [] },
+    SignatureHistory: { answers: held.signatures ?? [] },
+    CustomPredicate: {
+      layer: Layer.succeed(CustomPredicate, {
+        evaluate: (name, who, at) => Effect.succeed(predicate(held, name, who, at)),
+      }),
+    },
+  });
+
+/** Leaves the corpus vocabulary lacks: every kind of port, both scopes, predicates, and matchers that refer. */
+const extraArb: FastCheck.Arbitrary<Policy> = FastCheck.constantFrom<Policy>(
+  hasPermission(publish),
+  hasRelationship("viewer"),
+  hasRelationship("owner", { depth: 2 }),
+  hasCustom("isEditor"),
+  hasCustom("publisher"),
+  hasCustom("open"),
+  hasCustom("ledger"),
+  hasCustom("graph"),
+  hasActed("approved", { scope: "Any" }),
+  hasNotActed("approved", { scope: "Any" }),
+  hasActed("raised", { scope: "Resource" }),
+  hasSignature("approved", { scope: "Any" }),
+  hasSignature("approved", { scope: "Resource", signerRole: "legal" }),
+  hasSignature("reviewed", { scope: "Resource" }),
+  hasAttribute("dept", eq(literal("read"))),
   hasAttribute("dept", eq(action())),
   hasAttribute("dept", eq(resource("status"))),
   hasResourceAttribute("status", eq(subject("dept"))),
 );
 
-/** Half the corpus' policies, and half behind a referring leaf beside a part a remedy edits the request for. */
+/** Half the corpus' policies, and half behind such a leaf beside a part a remedy edits for. */
 const askedArb: FastCheck.Arbitrary<Policy> = FastCheck.oneof(
   policyArb,
   FastCheck.tuple(
-    referring,
-    FastCheck.constantFrom(hasAction("read"), hasResourceAttribute("status", eq(literal("open")))),
+    extraArb,
+    FastCheck.constantFrom<Policy>(
+      hasAction("read"),
+      hasResourceAttribute("status", eq(literal("open"))),
+      hasRole("editor"),
+      hasRole("admin"),
+      hasRelationship("owner"),
+      hasActed("approved", { scope: "Resource" }),
+    ),
     policyArb,
-  ).map(([leaf, edits, rest]) => allOf([not(leaf), edits, rest])),
+    FastCheck.boolean(),
+    FastCheck.boolean(),
+  ).map(([leaf, edits, rest, negated, alone]) => allOf([negated ? not(leaf) : leaf, edits, ...(alone ? [] : [rest])])),
 );
 
-const realArb: FastCheck.Arbitrary<SimulationInput> = FastCheck.tuple(
+/** The corpus' questions, with attributes the subject owns beside resolver ones, and rows for other resources. */
+const realArb = FastCheck.tuple(
+  worldArb,
   inputArb,
-  FastCheck.constantFrom<string | undefined>(undefined, "read", "write", "open", "closed"),
-).map(([input, dept]) =>
-  dept === undefined ? input : { ...input, subject: { ...input.subject, attributes: { dept } } },
-);
+  FastCheck.record({
+    own: FastCheck.record(
+      { dept: FastCheck.constantFrom("read", "open", "write"), clearance: FastCheck.constantFrom(1, 3) },
+      { requiredKeys: [] },
+    ),
+    dept: FastCheck.constantFrom<string | undefined>(undefined, "read", "open"),
+    viewer: FastCheck.boolean(),
+    elsewhere: FastCheck.boolean(),
+    legal: FastCheck.boolean(),
+    anywhere: FastCheck.boolean(),
+    publishes: FastCheck.boolean(),
+  }),
+).map(([world, input, more]) => {
+  const base: SimulationInput = {
+    ...input,
+    subject: {
+      ...input.subject,
+      attributes: more.own,
+      permissions: [...(input.subject.permissions ?? []), ...(more.publishes ? ["doc:publish" as const] : [])],
+    },
+    attributes: { ...input.attributes, ...(more.dept === undefined ? {} : { dept: more.dept }) },
+    relationships: [
+      ...(input.relationships ?? []),
+      ...(more.viewer ? [{ subjectId: "alice", relation: "viewer", resourceId: "doc-1" }] : []),
+    ],
+    history: [
+      ...(input.history ?? []),
+      ...(more.elsewhere ? [{ subjectId: "alice", event: "approved", resourceId: "doc-9" }] : []),
+    ],
+    signatures: [
+      ...(input.signatures ?? []),
+      ...(more.legal ? [{ subjectId: "alice", resourceId: "doc-1", meaning: "approved", signerRole: "legal" }] : []),
+      ...(more.anywhere ? [{ subjectId: "alice", meaning: "approved" }] : []),
+    ],
+  };
+  return { world, real: granting(world, base, input.subject.roles ?? []) };
+});
+
+/** Which parts of the person a reader truthfully listed in the form: none, or some. */
+const FIELDS = ["roles", "permissions", "own", "attributes", "relationships", "history", "signatures"] as const;
+type Listed = (typeof FIELDS)[number];
+const listedArb = FastCheck.oneof(FastCheck.constant<Array<Listed>>([]), FastCheck.subarray<Listed>([...FIELDS]));
+
+const listing = (bare: SimulationInput, truth: SimulationInput, fields: ReadonlyArray<Listed>): SimulationInput => {
+  const has = (field: Listed) => fields.includes(field);
+  return {
+    ...bare,
+    subject: {
+      ...bare.subject,
+      ...(has("roles") ? { roles: truth.subject.roles ?? [] } : {}),
+      ...(has("permissions") ? { permissions: truth.subject.permissions ?? [] } : {}),
+      ...(has("own") ? { attributes: truth.subject.attributes ?? {} } : {}),
+    },
+    ...(has("attributes") ? { attributes: truth.attributes ?? {} } : {}),
+    ...(has("relationships") ? { relationships: truth.relationships ?? [] } : {}),
+    ...(has("history") ? { history: truth.history ?? [] } : {}),
+    ...(has("signatures") ? { signatures: truth.signatures ?? [] } : {}),
+  };
+};
 
 describe("a certain result is never wrong about the real subject", () => {
-  it("over generated policies and subjects, for remedies and for evaluate-all", () => {
-    const seen = new Set<string>();
-    FastCheck.assert(
-      FastCheck.property(askedArb, realArb, (policy, real) =>
-        Effect.runSync(
-          Effect.gen(function* () {
-            const recorded = yield* recordOf(policy, real);
-            if (recorded === undefined) return;
-            const { entry, reading, bare } = recorded;
+  it.effect("over generated hosts, subjects and forms, under all three sources", () =>
+    Effect.sync(() => {
+      const seen = new Set<string>();
+      FastCheck.assert(
+        FastCheck.property(askedArb, realArb, listedArb, (policy, { world, real }, fields) =>
+          Effect.runSync(
+            Effect.gen(function* () {
+              const truth = storing(world, real);
+              const recorded = yield* recordOf(policy, truth, readySource(stores(truth)));
+              if (recorded === undefined) return;
+              const { entry, reading } = recorded;
+              const root = inspectEntry(entry);
+              if (root === undefined) return;
+              const input = listing(recorded.bare, truth, fields);
+              const at = (label: string) =>
+                `${label}: ${JSON.stringify([policy, real, fields, [...world.roles.values()], world.ownersView])}`;
 
-            const report = yield* verifyRemedies(entry, reading, bare, fixturesSource);
-            if (report._tag !== "Verified") return;
-            for (const remedy of report.remedies) {
-              seen.add(resultKey(remedy));
-              const edited = remedy.edits.reduce((input, edit) => edit.apply(input), real);
-              const truth = yield* simulate(policy, edited, { source: fixtures });
-              if (truth._tag !== "Decided") continue;
-              const at = `${remedy.label}: ${JSON.stringify([policy, real])}`;
-              if (remedy.result._tag === "VerifiedAllow") assert.isTrue(isAllowed(truth.decision), at);
-              if (remedy.result._tag === "DoesNotSuffice") assert.isFalse(isAllowed(truth.decision), at);
-            }
+              const check = (mode: string, source: SimulationSource) =>
+                Effect.gen(function* () {
+                  const ready: PreparedSource = { _tag: "Ready", source, captured: undefined };
+                  const report = yield* verifyRemedies(entry, reading, input, ready);
+                  if (report._tag !== "Verified") return;
+                  for (const remedy of report.remedies) {
+                    seen.add(`${mode} ${resultKey(remedy)}`);
+                    const { result } = remedy;
+                    if (result._tag !== "VerifiedAllow" && result._tag !== "DoesNotSuffice") continue;
+                    const after = madeReal(world, real, remedy.edits);
+                    const then = yield* simulate(policy, after, { source: live(stores(after)) });
+                    if (then._tag !== "Decided") continue;
+                    assert.strictEqual(
+                      isAllowed(then.decision),
+                      result._tag === "VerifiedAllow",
+                      at(`${mode} ${remedy.label}`),
+                    );
+                  }
 
-            const run = yield* evaluateAllBranches(entry, reading, bare, fixturesSource);
-            const root = inspectEntry(entry);
-            if (run._tag !== "Evaluated" || root === undefined) return;
-            for (const leaf of neverAskedLeaves(reading)) {
-              if (run.unsupplied.some((one) => one.path === leaf.path)) continue;
-              const part = subPolicyAt(policy, root, leaf);
-              if (part === undefined) continue;
-              const measured = yield* simulate(part, bare, { source: fixtures });
-              const truth = yield* simulate(part, real, { source: fixtures });
-              if (measured._tag !== "Decided" || truth._tag !== "Decided") continue;
-              assert.strictEqual(isAllowed(measured.decision), isAllowed(truth.decision), JSON.stringify([part, real]));
-            }
-          }),
+                  const run = yield* evaluateAllBranches(entry, reading, input, ready);
+                  if (run._tag !== "Evaluated") return;
+                  for (const leaf of neverAskedLeaves(reading)) {
+                    if (run.unsupplied.some((one) => one.path === leaf.path)) continue;
+                    const part = subPolicyAt(policy, root, leaf);
+                    if (part === undefined) continue;
+                    const measured = yield* simulate(part, input, { source });
+                    const then = yield* simulate(part, truth, { source: live(stores(truth)) });
+                    if (measured._tag !== "Decided" || then._tag !== "Decided") continue;
+                    seen.add(`${mode} all certain`);
+                    assert.strictEqual(isAllowed(measured.decision), isAllowed(then.decision), at(`${mode} all`));
+                  }
+                });
+
+              const recorder = capturing(stores(truth));
+              yield* check("fixtures", fixtures);
+              yield* check("live", live(recorder.layer));
+              yield* check("snapshot", snapshot(yield* recorder.answers));
+            }),
+          ),
         ),
-      ),
-      { numRuns: 2000, seed: ARBITRARY_SEED },
-    );
-    assert.deepStrictEqual(
-      [...seen].filter((one) => one !== "CouldNotVerify").sort(),
-      ["DoesNotSuffice", "RestsOnUnsupplied Allow", "RestsOnUnsupplied Deny", "VerifiedAllow"],
-    );
-  });
+        { numRuns: 3000, seed: ARBITRARY_SEED },
+      );
+      const classes = [
+        "CouldNotVerify",
+        "DoesNotSuffice",
+        "RestsOnUnsupplied Allow",
+        "RestsOnUnsupplied Deny",
+        "VerifiedAllow",
+        "all certain",
+      ];
+      assert.deepStrictEqual(
+        [...seen].sort(),
+        ["fixtures", "live", "snapshot"].flatMap((mode) => classes.map((one) => `${mode} ${one}`)),
+      );
+    }), { timeout: 60_000 });
 });

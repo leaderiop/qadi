@@ -42,6 +42,7 @@ import type { PreparedSource } from "../../src/model/SimulationSource.ts";
 import { WhyNot, WhyNotBlocker, whyNot } from "../../src/model/WhyNot.ts";
 import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
 import { evaluateAllBranches, RemedyReport, RemedyResult } from "../../src/model/WhyNotRun.ts";
+import type { Beyond } from "../../src/model/WhyNotSupply.ts";
 import { whyNotText } from "../../src/model/WhyNotText.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
@@ -298,8 +299,9 @@ describe("the heading leads with what blocks (BEH-QD-972)", () => {
 });
 
 describe("an uncertain remedy says so, and is counted apart (BEH-QD-975)", () => {
-  const allow = (fields: ReadonlyArray<string>) => RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields });
-  const deny = (fields: ReadonlyArray<string>) => RemedyResult.RestsOnUnsupplied({ verdict: "Deny", fields });
+  const allow = (fields: ReadonlyArray<string>) => RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields, beyond: [] });
+  const deny = (fields: ReadonlyArray<string>, beyond: ReadonlyArray<Beyond> = []) =>
+    RemedyResult.RestsOnUnsupplied({ verdict: "Deny", fields, beyond });
 
   it("words both verdicts with the fields, and a custom predicate's inputs when no field names them", () => {
     assert.strictEqual(
@@ -311,8 +313,8 @@ describe("an uncertain remedy says so, and is counted apart (BEH-QD-975)", () =>
       "○ not certain: still Deny, but the record does not carry roles.",
     );
     assert.strictEqual(
-      whyNotText.remedyResult(deny([])),
-      "○ not certain: still Deny, but the record does not carry the custom predicate's inputs.",
+      whyNotText.remedyResult(deny([], ["PredicateInputs"])),
+      "○ not certain: still Deny, but what a custom predicate reads is not known here.",
     );
   });
 
