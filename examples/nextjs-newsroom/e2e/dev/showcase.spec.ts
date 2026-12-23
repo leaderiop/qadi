@@ -1,9 +1,11 @@
 /**
  * The devtools showcase, walked: each story of the docs page, step by step as a reader would, in the running example.
  *
- * Every word the page quotes is found on screen in the crop it is quoted from, at both panel widths, so a reworded dock
- * or a changed example fails here before the page goes stale. `QADI_CAPTURES=write` also writes the images. The stories
- * and their rows are `apps/website/src/assets/devtools/captures.json`; a row with no walk fails its story.
+ * Every word a row of `apps/website/src/assets/devtools/captures.json` quotes is found on screen in that row's crop, at
+ * both panel widths, so a reworded dock or a changed example fails here before the page goes stale. The other words the
+ * page quotes are not all looked for here: step 36 (`node scripts/check-website-claims.mjs`) holds them to the sources.
+ * `QADI_CAPTURES=write` also writes the images. The stories and their rows are that manifest; a row with no walk fails
+ * its story.
  */
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";

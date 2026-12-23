@@ -1,10 +1,11 @@
 /**
- * What keeps the devtools showcase true: the words its captures quote, the images and rows behind them, and every
- * docs image's alt text and weight.
+ * What keeps the devtools showcase true: the words its captures quote, the inline code of its page, the images and rows
+ * behind them, and every docs image's alt text and weight.
  *
  * A capture page goes stale silently: the dock is reworded, an image is dropped, a page stops showing one. These rules
  * are pure functions over in-memory inputs, for step 36 (`node scripts/check-website-claims.mjs`) to run on the real
- * manifest and build. Pixels are never compared. There is no allowance list.
+ * manifest and build. Pixels are never compared. The only lists are the showcase's two closed ones below, of what the
+ * reader types and of what the page composes, and an unused entry in either fails.
  *
  * A quoted word is looked for in the strings of the source its row names, read through TypeScript's parse, never in the
  * source text, so a word a doc comment quotes cannot keep a stale page green. The parse runs in a child process, which
@@ -57,11 +58,11 @@ export const sourcePathsOf = (manifest) => [
 
 /**
  * The strings of TypeScript texts, keyed as given: `whole` is every string literal, `pieces` every literal part of a
- * template between its substitutions, each with outer whitespace trimmed. Comments and string types are not read, and
- * neither is JSX text. A key's extension says whether its text is `.ts` or `.tsx`.
+ * template between its substitutions, `jsx` every JSX text, each with outer whitespace trimmed. Comments and string types
+ * are not read. A key's extension says whether its text is `.ts` or `.tsx`.
  *
  * @param {Record<string, string>} texts
- * @returns {Record<string, { whole: string[], pieces: string[] }>}
+ * @returns {Record<string, { whole: string[], pieces: string[], jsx: string[] }>}
  */
 export const readCaptureStrings = (texts) => {
   const keys = Object.keys(texts);
@@ -91,6 +92,7 @@ const printStrings = async (dir, names) => {
   const stringsOf = (file) => {
     const whole = [];
     const pieces = [];
+    const jsx = [];
     const visit = (node) => {
       // A string type is not a word any screen paints.
       if (node.kind === SyntaxKind.LiteralType) return;
@@ -98,11 +100,13 @@ const printStrings = async (dir, names) => {
         whole.push(node.text.trim());
       } else if (node.kind === SyntaxKind.TemplateExpression) {
         pieces.push(node.head.text.trim(), ...node.templateSpans.map((span) => span.literal.text.trim()));
+      } else if (node.kind === SyntaxKind.JsxText && node.text.trim() !== "") {
+        jsx.push(node.text.trim());
       }
       node.forEachChild(visit);
     };
     visit(file);
-    return { whole, pieces };
+    return { whole, pieces, jsx };
   };
   const api = new API({ cwd: dir });
   nameServerPids();
@@ -389,6 +393,107 @@ export const checkImageBudget = ({ pages, sizes }) => {
   return { problems, figures };
 };
 
+const MODEL = "packages/devtools/src/model/";
+const APP = "examples/nextjs-newsroom/src/";
+const LOG_GRID = "packages/devtools-ui/src/dock/Log.tsx";
+
+/** What the reader types on the showcase, addresses and form input, which no source holds. An unused entry fails. */
+export const SHOWCASE_TYPED = Object.freeze([
+  "http://localhost:3210/newsroom",
+  "http://localhost:3210/edge/divergent",
+  "localhost",
+  "127.0.0.1",
+  "inGoodStanding",
+  'standing:"good"',
+]);
+
+/**
+ * What the showcase quotes that no whole string spells: a sentence the app composes, a part of a longer one, or a word of
+ * a module that is no dock text module. Each names the parts it comes from and their files, and the parts must give
+ * every letter of the quote, so what is left over is a runtime value (a number) or punctuation. An unused entry fails.
+ */
+export const SHOWCASE_QUOTES = Object.freeze({
+  "publish:the-tender": [[`${APP}client/Newsroom.tsx`, "publish"], [`${APP}domain/articles.ts`, "the-tender"]],
+  "read:night-shift": [[`${APP}client/Newsroom.tsx`, "read"], [`${APP}domain/articles.ts`, "night-shift"]],
+  "A deny row matched: the embargo has not lifted": [[`${MODEL}WhyNotText.ts`, "A deny row matched"], [`${APP}domain/policies.ts`, "the embargo has not lifted"]],
+  "not measured": [[`${MODEL}WhyNotText.ts`, "not measured"]],
+  "1 requirement away: source:read": [[`${MODEL}WhyNotText.ts`, "requirement"], [`${MODEL}WhyNotText.ts`, "away"], [`${APP}domain/permissions.ts`, "source"], [`${APP}domain/permissions.ts`, "read"]],
+  "1 branch could have allowed": [[`${MODEL}WhyNotText.ts`, "branch"], [`${MODEL}WhyNotText.ts`, "could have allowed"]],
+  "3 branches could have allowed": [[`${MODEL}WhyNotText.ts`, "branches"], [`${MODEL}WhyNotText.ts`, "could have allowed"]],
+  "denied: source:read": [[`${MODEL}WhyNotText.ts`, "denied"], [`${APP}domain/permissions.ts`, "source"], [`${APP}domain/permissions.ts`, "read"]],
+  "2000 virtual ms": [[`${MODEL}ViewText.ts`, "virtual ms"]],
+  "this decision was answered from the cache": [[`${MODEL}TraceText.ts`, "this decision was answered from the cache"]],
+  "if defaulted": [[`${MODEL}PortCards.ts`, "if defaulted"]],
+  served: [[`${MODEL}PortCards.ts`, "served"]],
+  "the page's real ports are never touched": [[`${MODEL}FaultsText.ts`, "the page's real ports are never touched"]],
+  "the recent ones rather than all of them": [[`${MODEL}PanelText.ts`, "the recent ones rather than all of them"]],
+  // The heading is drawn in capitals by the stylesheet.
+  Hydration: [[`${MODEL}PanelText.ts`, "hydration"]],
+  "1 of 1 re-checked question disagreed with the server": [[`${MODEL}HydrationView.ts`, "of"], [`${MODEL}HydrationView.ts`, "re-checked question"], [`${MODEL}HydrationView.ts`, "disagreed with the server"]],
+  env: [[LOG_GRID, "env"]],
+  pair: [[LOG_GRID, "pair"]],
+  "any of": [[`${MODEL}Inspect.ts`, "any of"]],
+  "a record carries what the ports answered inside its trace, never as fixtures a rerun could use": [[`${MODEL}SimulationFields.ts`, "a record carries what the ports answered inside its trace, never as fixtures a rerun could use"]],
+  allowInProduction: [["packages/devtools/src/server/DevtoolsServer.ts", "allowInProduction"]],
+  "@qadi/devtools-ui": [[`${APP}client/Dock.tsx`, "@qadi/devtools-ui"]],
+});
+
+/** The files the quoted entries name, each once. */
+export const quoteSourcePaths = (quoted = SHOWCASE_QUOTES) => [...new Set(Object.values(quoted).flat().map(([file]) => file))];
+
+/** `part` between word boundaries, wherever it stands; `flags` as `RegExp` takes them. */
+const boundedPattern = (part, flags) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(part)}(?![\\p{L}\\p{N}_])`, flags);
+
+/**
+ * Every piece of inline code on the built showcase page that nothing accounts for, `[showcase-code] …`, with the number
+ * of distinct pieces read. Fences are not read, and nothing outside the page's markdown is.
+ *
+ * A piece is a word of a manifest row, a whole string, template piece or JSX text of `open` (the dock text modules, core
+ * and the example app), an entry of `typed`, or an entry of `quoted` whose parts are each in the file it names and give
+ * every letter of it. As with a row's word, a one-word piece survives a rewording while any source still spells it.
+ *
+ * @param {{ pages: ReadonlyMap<string, string>, manifest: unknown, open: Record<string, Strings>,
+ *   sources: Record<string, Strings>, typed: ReadonlyArray<string>, quoted: Record<string, ReadonlyArray<[string, string]>> }} input
+ *   `sources` holds each file of `quoteSourcePaths` that exists
+ */
+export const checkShowcaseCode = ({ pages, manifest, open, sources, typed, quoted }) => {
+  const problems = [];
+  const fail = (detail) => problems.push(`[showcase-code] ${detail}`);
+  const main = elementsOf(markupOf(pages.get(`${SHOWCASE_PAGE}index.html`) ?? ""), "main")[0]?.html ?? "";
+  const start = main.indexOf("sl-markdown-content");
+  const written = start === -1 ? "" : main.slice(start).replace(/<pre\b[\s\S]*?<\/pre\s*>/gi, "");
+  const pieces = new Set(elementsOf(written, "code").map((element) => textOfMarkup(element.html)));
+  if (pieces.size === 0) {
+    fail(`no inline code was read from ${SHOWCASE_PAGE}`);
+    return { problems, pieces: 0 };
+  }
+  const stringsOf = ({ whole, pieces: parts, jsx }) => [...whole, ...parts, ...jsx];
+  const spelled = new Set([
+    ...rowsOf(manifest).flatMap((row) => listOf(row.words).map(({ text }) => String(text).trim())),
+    ...Object.values(open).flatMap(stringsOf),
+  ]);
+  for (const piece of pieces) {
+    if (typed.includes(piece)) continue;
+    if (!Object.hasOwn(quoted, piece)) {
+      if (!spelled.has(piece)) fail(`"${piece}" is no row's word, no string of a dock text module, core or an example file, and is not listed`);
+      continue;
+    }
+    let rest = piece;
+    for (const [file, part] of quoted[piece]) {
+      const source = sources[file];
+      // A screen may draw a heading in capitals, so the piece's side ignores case; the source's side does not.
+      if (!boundedPattern(part, "iu").test(piece)) fail(`"${piece}": its part "${part}" is not in it`);
+      else if (source === undefined) fail(`"${piece}": ${file} was not read`);
+      else if (!stringsOf(source).some((string) => holds(string, part))) fail(`"${piece}": "${part}" is in no string of ${file}`);
+      rest = rest.replace(boundedPattern(part, "giu"), " ");
+    }
+    if (/\p{L}/u.test(rest)) fail(`"${piece}": "${rest.replace(/[^\p{L}\p{N}-]+/gu, " ").trim()}" comes from no part`);
+  }
+  for (const entry of typed) if (!pieces.has(entry)) fail(`"${entry}" is listed as typed and the page does not show it`);
+  for (const entry of Object.keys(quoted)) if (!pieces.has(entry)) fail(`"${entry}" is listed as quoted and the page does not show it`);
+  return { problems, pieces: pieces.size };
+};
+
 const word = (text, source, fixed) => (fixed === undefined ? { text, source } : { text, source, fixed });
 const DOCK_FILE = "packages/devtools/src/model/DockText.ts";
 const EXAMPLE_FILE = "examples/nextjs-newsroom/src/domain/permissions.ts";
@@ -564,6 +669,73 @@ const IMAGE_CASES = [
   }),
 ];
 
+const OPEN_FILE = "examples/nextjs-newsroom/src/ui/Shell.tsx";
+const OPEN_TEXT = [
+  'export const run = "Run the policy";',
+  'export const miss = "cache miss";',
+  "export const could = (n: number) => `${n} branches could have allowed`;",
+  "export const As = () => <span>viewing as</span>;",
+  "// Only in a comment",
+].join("\n");
+const QUOTE_FILE = "packages/devtools/src/model/PortCards.ts";
+const QUOTE_TEXT = [
+  'export const lead = "The calls are the recent ones rather than all of them.";',
+  'export const heading = "hydration";',
+  "export const away = (n: number) => `${n} requirement away: ${n}`;",
+].join("\n");
+const codeSpans = (...texts) => texts.map((text) => `<p><code dir="auto">${text}</code></p>`).join("");
+const codeCase = (label, expect, texts, { typed = [], quoted = {}, html } = {}) => ({
+  label,
+  rule: "code",
+  input: {
+    pages: new Map([[SHOWCASE_FILE, html ?? page(codeSpans(...texts))]]),
+    manifest: { captures: [{ name: "denied", words: [word("blocked by", "dock")] }] },
+    open: { [OPEN_FILE]: OPEN_TEXT },
+    sources: { [QUOTE_FILE]: QUOTE_TEXT },
+    typed,
+    quoted,
+  },
+  expect,
+});
+const unsourced = (text) => `[showcase-code] "${text}" is no row's word, no string of a dock text module, core or an example file, and is not listed`;
+const NO_CODE = "[showcase-code] no inline code was read from /docs/devtools-showcase/";
+
+const CODE_CASES = [
+  codeCase("control: a row's word, a whole string, a template piece and JSX text", [], ["blocked by", "cache miss", "branches could have allowed", "viewing as"]),
+  codeCase("control: a typed entry and a quoted one", [], ["localhost", "2 requirement away", "Hydration", "the recent ones rather than all of them"], {
+    typed: ["localhost"],
+    quoted: {
+      "2 requirement away": [[QUOTE_FILE, "requirement away"]],
+      Hydration: [[QUOTE_FILE, "hydration"]],
+      "the recent ones rather than all of them": [[QUOTE_FILE, "the recent ones rather than all of them"]],
+    },
+  }),
+  codeCase("control: a fence and the site's banner are not inline code of the page", [], [], {
+    html: `<main><div class="sl-banner"><code>nowhere</code></div><div class="sl-markdown-content"><pre><code>pnpm</code></pre>${codeSpans("cache miss")}</div></main>`,
+  }),
+  codeCase("a piece with no source", [unsourced("Verified")], ["Verified"]),
+  codeCase("a piece that is only part of a string", [unsourced("Run")], ["Run"]),
+  codeCase("a piece only in a comment", [unsourced("Only in a comment")], ["Only in a comment"]),
+  codeCase("a typed entry the page does not show", ['[showcase-code] "127.0.0.1" is listed as typed and the page does not show it'], ["cache miss"], { typed: ["127.0.0.1"] }),
+  codeCase("a quoted entry the page does not show", ['[showcase-code] "Hydration" is listed as quoted and the page does not show it'], ["cache miss"], {
+    quoted: { Hydration: [[QUOTE_FILE, "hydration"]] },
+  }),
+  codeCase("a quoted part that left its source", [`[showcase-code] "older ones": "older ones" is in no string of ${QUOTE_FILE}`], ["older ones"], {
+    quoted: { "older ones": [[QUOTE_FILE, "older ones"]] },
+  }),
+  codeCase("a quote with a word no part gives", ['[showcase-code] "stale hydration": "stale" comes from no part'], ["stale hydration"], {
+    quoted: { "stale hydration": [[QUOTE_FILE, "hydration"]] },
+  }),
+  codeCase("a quoted part the quote does not hold", ['[showcase-code] "recent": its part "hydration" is not in it', '[showcase-code] "recent": "recent" comes from no part'], ["recent"], {
+    quoted: { recent: [[QUOTE_FILE, "hydration"]] },
+  }),
+  codeCase("a quoted source that was not read", ['[showcase-code] "gone": examples/gone.ts was not read'], ["gone"], {
+    quoted: { gone: [["examples/gone.ts", "gone"]] },
+  }),
+  codeCase("a page with no inline code", [NO_CODE], []),
+  codeCase("a page with no markdown content", [NO_CODE], [], { html: "<main><code>cache miss</code></main>" }),
+];
+
 /** The planted inputs every rule must judge as stated: `expect` is the exact problems each must give. */
 export const CAPTURES_SELF_CHECK = Object.freeze([
   words("control: a whole dock string", [], [word("remedies", "dock"), word("blocked by", "dock")]),
@@ -592,9 +764,10 @@ export const CAPTURES_SELF_CHECK = Object.freeze([
   words("dock sources that hold no string", [NO_DOCK], [word("publish", EXAMPLE_FILE)], { dock: { [DOCK_FILE]: "// \"Run\"\nexport const n = 1;\n" } }),
   ...MANIFEST_CASES,
   ...IMAGE_CASES,
+  ...CODE_CASES,
 ]);
 
-const RULES = { words: checkCaptureWords, manifest: checkCaptureManifest, alt: checkDocsImageAlt, budget: checkImageBudget };
+const RULES = { words: checkCaptureWords, manifest: checkCaptureManifest, alt: checkDocsImageAlt, budget: checkImageBudget, code: checkShowcaseCode };
 
 /** The labels of the planted inputs not judged as stated; an emptied table, or a reader that cannot run, is itself one. */
 export const runCapturesSelfCheck = () => {
@@ -602,7 +775,7 @@ export const runCapturesSelfCheck = () => {
   // One parse for every planted source, keyed by case so two cases may plant one path differently.
   const texts = {};
   CAPTURES_SELF_CHECK.forEach(({ input }, i) => {
-    for (const group of ["dock", "sources"]) {
+    for (const group of ["dock", "open", "sources"]) {
       for (const [path, text] of Object.entries(input[group] ?? {})) texts[`${i}/${group}/${path}`] = text;
     }
   });
@@ -614,7 +787,8 @@ export const runCapturesSelfCheck = () => {
   }
   return CAPTURES_SELF_CHECK.filter(({ rule, input, expect }, i) => {
     const strings = (group) => Object.fromEntries(Object.keys(input[group] ?? {}).map((path) => [path, read[`${i}/${group}/${path}`]]));
-    const given = rule === "words" ? { ...input, dock: strings("dock"), sources: strings("sources") } : input;
+    const parsed = ["dock", "open", "sources"].filter((group) => group in input).map((group) => [group, strings(group)]);
+    const given = { ...input, ...Object.fromEntries(parsed) };
     return JSON.stringify(RULES[rule](given).problems) !== JSON.stringify(expect);
   }).map(({ label }) => label);
 };

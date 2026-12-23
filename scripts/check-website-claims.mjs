@@ -61,6 +61,12 @@
  * names, the dock's `*Text.ts` modules or an example's file, and every inline-code word of a built caption to its row. The words
  * need no build, so they run before the stated skip.
  *
+ * `[showcase-code]` reads the inline code of the built showcase page and requires each piece to be a manifest row's word, a
+ * string of a dock text module, core or the Next.js example's app, or an entry of one of the two closed lists in
+ * `website-captures.mjs`: what the reader types, and what the page composes, each with the parts it comes from. An unused
+ * entry fails, and so does a page with no piece read. It does not open the dock: whether a word is on screen is the walk's
+ * claim, for the rows' words alone.
+ *
  * `[capture-manifest]` holds the manifest, the image folder and the built pages to one another in both directions: every row
  * has its wide and narrow image, a story on the showcase and its command, commit and date, and every image has a row.
  *
@@ -69,7 +75,7 @@
  *
  * `[image-budget]` weighs each docs page's images as built: at most `CAPTURE_FILE_BUDGET` bytes a file, and per set (what a
  * wide screen downloads, and what a narrow one does) `SHOWCASE_SET_BUDGET` on the showcase and `PAGE_SET_BUDGET` elsewhere.
- * The four capture rules are self-checked on planted inputs on every run, before the stated skip.
+ * The five capture rules are self-checked on planted inputs on every run, before the stated skip.
  *
  * After the claims scan it reads the same `dist/` for the playground route: its JavaScript may not
  * exceed `PLAYGROUND_BUDGET` gzip bytes, and Effect's fingerprint must be in the worker graph and
@@ -129,8 +135,12 @@ import {
   checkCaptureWords,
   checkDocsImageAlt,
   checkImageBudget,
+  checkShowcaseCode,
+  quoteSourcePaths,
   readCaptureStrings,
   runCapturesSelfCheck,
+  SHOWCASE_QUOTES,
+  SHOWCASE_TYPED,
   sourcePathsOf,
 } from "./lib/website-captures.mjs";
 import { readFacts } from "./lib/website-facts.mjs";
@@ -455,11 +465,8 @@ const stringsAt = (paths) =>
   readCaptureStrings(
     Object.fromEntries(paths.filter((path) => existsSync(join(ROOT, path))).map((path) => [path, readFileSync(join(ROOT, path), "utf8")])),
   );
-const captureWords = checkCaptureWords({
-  manifest,
-  dock: stringsAt(readdirSync(join(ROOT, DOCK_TEXT_DIR)).filter((file) => file.endsWith("Text.ts")).map((file) => `${DOCK_TEXT_DIR}/${file}`)),
-  sources: stringsAt(sourcePathsOf(manifest)),
-});
+const dockTextPaths = readdirSync(join(ROOT, DOCK_TEXT_DIR)).filter((file) => file.endsWith("Text.ts")).map((file) => `${DOCK_TEXT_DIR}/${file}`);
+const captureWords = checkCaptureWords({ manifest, dock: stringsAt(dockTextPaths), sources: stringsAt(sourcePathsOf(manifest)) });
 for (const problem of captureWords.problems) console.error(`website-claims  ${problem}`);
 if (captureWords.problems.length > 0) process.exit(1);
 console.log(`website-claims: [capture-words] ${captureWords.words} quoted word(s) of ${captureWords.rows} capture(s) are in their sources`);
@@ -633,6 +640,27 @@ if (imageBudget.problems.length > 0) process.exit(1);
 console.log(
   `website-claims: [image-budget] ${captureWords.rows} row(s), ${captureWords.words} word(s), ${imageAlt.images} docs image(s) with alt text; ` +
     `${imageBudget.figures.map((f) => `${f.route} wide ${f.wide} B and narrow ${f.narrow} B of ${f.limit}`).join(", ")}; each file at most ${CAPTURE_FILE_BUDGET} B`,
+);
+
+// The showcase's prose quotes the dock too: every piece of its inline code has a source or is listed (WR-03).
+const sourceFilesUnder = (dir) =>
+  readdirSync(join(ROOT, dir), { recursive: true }).filter((file) => /\.tsx?$/.test(file)).map((file) => `${dir}/${file}`);
+const showcaseCode = checkShowcaseCode({
+  pages: built.pages,
+  manifest,
+  open: stringsAt([
+    ...dockTextPaths,
+    ...["packages/core/src", "examples/nextjs-newsroom/src", "examples/nextjs-newsroom/app"].flatMap(sourceFilesUnder),
+  ]),
+  sources: stringsAt(quoteSourcePaths()),
+  typed: SHOWCASE_TYPED,
+  quoted: SHOWCASE_QUOTES,
+});
+for (const problem of showcaseCode.problems) console.error(`website-claims  ${problem}`);
+if (showcaseCode.problems.length > 0) process.exit(1);
+console.log(
+  `website-claims: [showcase-code] ${showcaseCode.pieces} piece(s) of inline code on the showcase have a source ` +
+    `(${SHOWCASE_TYPED.length} typed by the reader, ${Object.keys(SHOWCASE_QUOTES).length} composed or partial)`,
 );
 
 // `/compare/` states its date, numbers its notes as the data does, links every tool's docs and ends with its closing section.
