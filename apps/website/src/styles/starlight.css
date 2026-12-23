@@ -671,3 +671,56 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
   outline: 2px solid var(--qadi-seal-gold);
   outline-offset: 2px;
 }
+
+/*
+ * The devtools capture (Capture.astro, UI-SPEC S2). The frame's ground is the dock's own dark surface, `DARK.surface` in
+ * `packages/devtools-ui/src/styles/Tokens.ts`, so a crop narrower than the frame shows no edge. It is not a site token.
+ * No inline padding: a narrow crop gets every pixel of a phone's column.
+ */
+.capture {
+  margin: 16px 0;
+}
+.capture-fault {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(0.85 0.08 80); /* seal gold, bright: an armed fault is not a verdict */
+}
+.capture-fault span {
+  width: 6px;
+  height: 6px;
+  background: var(--qadi-seal-gold);
+  transform: rotate(45deg);
+}
+.capture-frame {
+  padding: 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 8px;
+  background: #14161a;
+  font-size: 13px; /* the alt text of an image that failed to load */
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.capture-frame img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.capture figcaption {
+  max-width: 68ch;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.capture figcaption p {
+  margin: 0;
+}

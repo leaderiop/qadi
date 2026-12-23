@@ -19,6 +19,8 @@ const face = (pkg, weight) => ({
 
 export default defineConfig({
   site: "https://qadi.dev",
+  // The only WebP the site serves is the devtools captures: flat colour and text, so lossless is sharper and smaller.
+  image: { service: { entrypoint: "astro/assets/services/sharp", config: { webp: { lossless: true } } } },
   // The brand faces, served from the site's own origin from the installed `@fontsource` files; nothing is fetched at
   // build or by a reader (SUX-04, SUX-05). CSS reads each face through its variable, never its name, which Astro hashes.
   fonts: [

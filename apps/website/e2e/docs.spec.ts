@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 import sharp from "sharp";
 import { expectClears, measure } from "./contrast.ts";
 import { expect, test, withoutHitArea44 } from "./fixtures.ts";
@@ -737,6 +738,57 @@ test.describe("the scroll cue (136 UI review)", () => {
       expect(await frame.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
       expect(await edge(page, "right")).toBeLessThan(8);
       expect(await edge(page, "left")).toBeLessThan(8);
+    });
+  }
+});
+
+const DEVTOOLS = "/docs/packages/devtools/";
+const SHOWCASE = "/docs/devtools-showcase/";
+const figureImages = (page: Page) => page.locator("figure.capture img");
+
+/** Waits until `image` has chosen and decoded a file, then names it. */
+const chosenFile = async (image: Locator) => {
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+  return image.evaluate((node: HTMLImageElement) => node.currentSrc.split("/").at(-1) ?? "");
+};
+
+test.describe("the devtools story on the package page (DEVX-02)", () => {
+  test("DEVX-02: the story is the page's first h2 and its link comes before the server call", async ({ page }) => {
+    await page.goto(DEVTOOLS);
+    const content = page.locator(".sl-markdown-content");
+    await expect(content.locator("h2").first()).toHaveText("Why was this denied?");
+    const linkFirst = await content.evaluate((root) => {
+      const link = root.querySelector('a[href="/docs/devtools-showcase/"]')!;
+      const server = Array.from(root.querySelectorAll("h2")).find((h) => h.textContent?.startsWith("The server call"))!;
+      return Boolean(link.compareDocumentPosition(server) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(linkFirst).toBe(true);
+    await expect(content.locator("figure.capture").getByRole("img", { name: /^The Why not view of one denial\./ })).toHaveCount(1);
+  });
+
+  test("DEVX-02: the frame has its final size before the image arrives", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/*.webp", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(DEVTOOLS, { waitUntil: "domcontentloaded" });
+    const frame = page.locator(".capture-frame");
+    await frame.scrollIntoViewIfNeeded();
+    const before = await frame.boundingBox();
+    expect(before?.height).toBeGreaterThan(400);
+    release();
+    await chosenFile(figureImages(page));
+    expect((await frame.boundingBox())?.height).toBe(before?.height);
+  });
+
+  for (const [width, variant] of [[360, "narrow"], [1440, "wide"]] as const) {
+    test(`DEVX-02: at ${width}px the ${variant} crop is chosen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(DEVTOOLS);
+      expect(await chosenFile(figureImages(page))).toContain(`-${variant}.`);
     });
   }
 });

@@ -2,6 +2,7 @@
 title: "@qadi/devtools"
 description: A headless decision timeline for @qadi/core, plus the dock island that renders it — observability tooling, not part of enforcement.
 ---
+import Capture from "../../../../components/Capture.astro";
 import PackageInstall from "../../../../components/PackageInstall.astro";
 
 `@qadi/devtools` turns Qadi's [decisions](/docs/reference/glossary/#decision) into something a person reads. Qadi
@@ -30,6 +31,25 @@ import { QadiDevtools } from "@qadi/devtools-ui/react";
 
 export const Dock = () => <QadiDevtools url="/api" />;
 ```
+
+## Why was this denied?
+
+Yasmine, a reader in the [example app](/docs/walkthrough/), may not publish an article called `the-tender`. The dock
+is the devtools panel the app draws over its own page, and there the chief editor opens her denied decision and asks
+why.
+
+<Capture name="denied-by-a-rule">
+  `Why not` on Yasmine's denial. A deny row matched, so the permission alone `does not suffice: still Deny`.
+</Capture>
+
+The dock answers `A deny row matched: the embargo has not lifted`, under `blocked by`. A deny row is a rule that
+refuses whenever it matches. Without that row, one branch (one way the policy could allow her) was left, but the
+decision stopped before asking for the `article:publish` [permission](/docs/reference/glossary/#permission), so the
+branch reads `not fully measured` and `never asked`. Under `remedies`, giving her that permission
+`does not suffice: still Deny`. The dock cannot tell you whether she should publish, and the record of her decision
+names her by id and carries none of her [roles](/docs/reference/glossary/#role) or permissions.
+
+Repeat it, and three more, in the [Devtools showcase](/docs/devtools-showcase/).
 
 ## The server call: `devtoolsServer`
 

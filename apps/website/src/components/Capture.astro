@@ -1,0 +1,44 @@
+---
+// One devtools capture: a wide and a narrow crop of the same words, chosen by viewport (UI-SPEC S2).
+//
+// The alt text, both files and the injected-fault flag come from the manifest, so two pages that show one capture cannot
+// disagree. An unknown name, an empty alt or a missing file fails the build. The slot is the caption.
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import manifest from "../assets/devtools/captures.json";
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const row = manifest.captures.find((one) => one.name === name);
+if (row === undefined) throw new Error(`[capture] ${name}: no manifest row`);
+if (row.alt.trim() === "") throw new Error(`[capture] ${name}: no alt text`);
+
+const files = import.meta.glob<ImageMetadata>("../assets/devtools/*.png", { eager: true, import: "default" });
+const crop = async (variant: "wide" | "narrow") => {
+  const file = files[`../assets/devtools/${name}-${variant}.png`];
+  if (file === undefined) throw new Error(`[capture] ${name}: no such file ${name}-${variant}.png`);
+  const built = await getImage({ src: file, format: "webp" });
+  // The captures have two device pixels per CSS pixel: half the file is the size the dock drew.
+  return { src: built.src, width: Math.round(file.width / 2), height: Math.round(file.height / 2) };
+};
+const wide = await crop("wide");
+const narrow = await crop("narrow");
+
+// Where the docs column holds the wide crop's 11px labels at 9px or more: under the sidebar breakpoint, between it and
+// the right rail, and once the column has widened again beside the rail (UI-SPEC S2).
+const media = "(min-width: 40rem) and (max-width: 49.98rem), (min-width: 60rem) and (max-width: 71.98rem), (min-width: 78rem)";
+---
+
+<figure class="capture not-content">
+  {row.fault && <p class="capture-fault"><span aria-hidden="true"></span>Injected fault</p>}
+  <div class="capture-frame">
+    <picture>
+      <source media={media} srcset={wide.src} width={wide.width} height={wide.height} type="image/webp" />
+      <img src={narrow.src} width={narrow.width} height={narrow.height} alt={row.alt} loading="lazy" decoding="async" />
+    </picture>
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
