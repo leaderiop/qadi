@@ -43,8 +43,11 @@ export interface WhyNotText {
   readonly undisclosed: () => string;
   /** The sentence before an evaluate-all run: how many evaluations, and whether they reach the host. */
   readonly evaluateAllPlan: (plan: { readonly runs: number; readonly causesIO: boolean }) => string;
-  /** The card that replaces every branch result when the replay does not reproduce the record. */
-  readonly calibrationRefusal: (refusal: CalibrationRefusal) => {
+  /**
+   * The card that replaces every branch result when the replay does not reproduce the record; `difference` is given
+   * when both verdicts are the same.
+   */
+  readonly calibrationRefusal: (refusal: CalibrationRefusal, difference?: string) => {
     readonly title: string;
     readonly body: string;
     readonly fix: string;
@@ -189,9 +192,13 @@ export const whyNotText: WhyNotText = {
     `Evaluate all branches runs ${counted(runs, "evaluation", "evaluations")}${
       causesIO ? " against your live resolvers" : ", all in this process"
     }.`,
-  calibrationRefusal: ({ simulated, recorded, unseeded }) => ({
+  calibrationRefusal: ({ simulated, recorded, unseeded }, difference) => ({
     title: CALIBRATION_TITLE,
-    body: `Replaying it with the same input gave ${simulated} where the record says ${recorded}, so a branch result or remedy measured against it could be wrong. These fields were not seeded from the record: ${unseeded.join(", ")}.`,
+    body: `Replaying it with the same input ${
+      difference === undefined
+        ? `gave ${simulated} where the record says ${recorded}, so a`
+        : `also gave ${simulated}, but not in the same way: ${difference}. A`
+    } branch result or remedy measured against it could be wrong. These fields were not seeded from the record: ${unseeded.join(", ")}.`,
     fix: "Fix: open it in the Simulator, supply those fields, then evaluate again.",
   }),
   evaluating: (done, of) => `Evaluating ${done} of ${of}.`,

@@ -62,13 +62,13 @@ const unseeded = unseededByReplay.map((field) => field.field);
 const fields = ` These fields were not seeded from the record: ${unseeded.join(", ")}.`;
 
 describe("a calibration refusal says what differs when the verdicts are the same", () => {
-  it.effect("a denial replayed as another denial names the node that turned, beside an unchanged refusal", () =>
+  it.effect("a denial replayed as another denial says how many nodes differ, beside an unchanged refusal", () =>
     Effect.gen(function* () {
       // The record held role a and was denied at b; the replay holds no role and is denied at a.
       const entry = yield* recorded(["a"]);
       for (const run of yield* bothRuns(entry, entry, holding())) {
         assert.deepStrictEqual(run.refusal, { simulated: "Deny", recorded: "Deny", unseeded });
-        assert.strictEqual(run.difference, "differs — HasRole at $.0 was allowed and is now denied");
+        assert.strictEqual(run.difference, "differs at 2 nodes, with the same verdict");
         assert.strictEqual(
           whyNotText.calibrationRefusal(run.refusal, run.difference).body,
           `Replaying it with the same input also gave Deny, but not in the same way: ${run.difference}. A branch result or remedy measured against it could be wrong.${fields}`,

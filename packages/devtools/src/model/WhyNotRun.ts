@@ -22,6 +22,7 @@ import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
+import type { Baseline } from "./Replay.ts";
 import { simulate } from "./Simulation.ts";
 import { composeEdits } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
@@ -54,6 +55,16 @@ export interface CalibrationRefusal {
 }
 
 /**
+ * A calibration that failed: the refusal and, only when both verdicts are the same, what differs all the same.
+ *
+ * Where the verdicts differ they are the difference, so there is none.
+ */
+export interface NotCalibratedRun {
+  readonly refusal: CalibrationRefusal;
+  readonly difference?: string;
+}
+
+/**
  * A run's progress: called synchronously after each evaluation, calibration included, with how many
  * have finished and how many the run makes (`planEvaluateAll`'s and `planRemedies`' `runs`). Nothing
  * is announced from it; it states a count and decides nothing.
@@ -77,7 +88,7 @@ export type EvaluateAllOutcome = Data.TaggedEnum<{
       readonly fields: ReadonlyArray<string>;
     }>;
   };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  NotCalibrated: NotCalibratedRun;
   Refused: { readonly reason: string };
   Failed: { readonly error: string };
 }>;
@@ -87,8 +98,9 @@ export const EvaluateAllOutcome = Data.taggedEnum<EvaluateAllOutcome>();
 /**
  * Replays the whole policy of `entry` with `input` and `source`, and answers what is wrong with it.
  *
- * `none` when the replay reproduces the record (`matchesBaseline`); otherwise the verdicts that
- * differ and the fields a replay never seeds. A replay that failed reads as the verdict `Error`.
+ * `none` when the replay reproduces the record (`matchesBaseline`); otherwise the two verdicts, the
+ * fields a replay never seeds and, for equal verdicts, the difference. A replay that failed reads as
+ * the verdict `Error`.
  */
 export const calibrate = Effect.fn("qadi.devtools.whyNot.calibrate")(function* (
   entry: TimelineEntry,
@@ -96,13 +108,25 @@ export const calibrate = Effect.fn("qadi.devtools.whyNot.calibrate")(function* (
   source: SimulationSource,
 ) {
   if (entry._tag !== "TimelineDecision") {
-    return Option.some(refusalOf("Unknown", verdictOf(entry)));
+    return Option.some<NotCalibratedRun>({ refusal: refusalOf("Unknown", verdictOf(entry)) });
   }
   const simulated = yield* simulate(entry.decision.policy, input, { source });
-  return matchesBaseline(baselineDiff(entry, simulated))
-    ? Option.none<CalibrationRefusal>()
-    : Option.some(refusalOf(verdictOfOutcome(simulated), verdictOf(entry)));
+  const baseline = baselineDiff(entry, simulated);
+  if (matchesBaseline(baseline)) return Option.none<NotCalibratedRun>();
+  const refusal = refusalOf(verdictOfOutcome(simulated), verdictOf(entry));
+  return Option.some<NotCalibratedRun>(
+    refusal.simulated === refusal.recorded ? { refusal, difference: differenceOf(baseline) } : { refusal },
+  );
 });
+
+/** The baseline's own words for how a replay departs: its caveat's reason where it has one, else its sentence. */
+const differenceOf: (baseline: Baseline) => string = Match.type<Baseline>().pipe(
+  Match.tagsExhaustive({
+    Unavailable: (b) => b.reason,
+    NotCompared: (b) => b.caveat.reason,
+    Checked: (b) => b.caveat?.reason ?? b.reading.sentence,
+  }),
+);
 
 const refusalOf = (simulated: Verdict, recorded: Verdict): CalibrationRefusal => ({
   simulated,
@@ -149,7 +173,7 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
   const refusal = yield* calibrate(entry, input, source.source);
   let done = 1;
   progress?.(done, total);
-  if (Option.isSome(refusal)) return EvaluateAllOutcome.NotCalibrated({ refusal: refusal.value });
+  if (Option.isSome(refusal)) return EvaluateAllOutcome.NotCalibrated(refusal.value);
 
   const policy = entry.decision.policy;
   const run = (leaf: InspectNode) =>
@@ -228,7 +252,7 @@ export type RemedyReport = Data.TaggedEnum<{
     readonly remedies: ReadonlyArray<VerifiedRemedy>;
     readonly skipped: ReadonlyArray<SkippedRemedy>;
   };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  NotCalibrated: NotCalibratedRun;
   Refused: { readonly reason: string };
 }>;
 
@@ -379,7 +403,7 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
   const refusal = yield* calibrate(entry, input, source.source);
   let done = 1;
   progress?.(done, total);
-  if (Option.isSome(refusal)) return RemedyReport.NotCalibrated({ refusal: refusal.value });
+  if (Option.isSome(refusal)) return RemedyReport.NotCalibrated(refusal.value);
 
   const combined = yield* Effect.forEach(runnable, ({ branch, edits, combined }) =>
     simulate(policy, combined.apply(input), { source: source.source }).pipe(

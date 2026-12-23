@@ -171,8 +171,14 @@ const cardOf = (branch: WhyNotBranch, unsupplied: Unsupplied): BranchCard => ({
 const listOf = (heading: string, branches: ReadonlyArray<WhyNotBranch>, unsupplied: Unsupplied): BranchList | undefined =>
   branches.length === 0 ? undefined : { heading, branches: branches.map((branch) => cardOf(branch, unsupplied)) };
 
-const cardFor = (refusal: CalibrationRefusal): RefusalCard => ({
-  ...whyNotText.calibrationRefusal(refusal),
+const cardFor = ({
+  refusal,
+  difference,
+}: {
+  readonly refusal: CalibrationRefusal;
+  readonly difference?: string;
+}): RefusalCard => ({
+  ...whyNotText.calibrationRefusal(refusal, difference),
   action: BUTTON_LABELS.openInSimulator,
 });
 
@@ -221,7 +227,7 @@ const evaluateAllBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial
     ...idleBlock(state.evaluateAll, BUTTON_LABELS.evaluateAll, whyNotText.evaluateAllPlan),
     running: undefined,
     notes: [...stopped, ...said],
-    card: EvaluateAllOutcome.$is("NotCalibrated")(last) ? cardFor(last.refusal) : undefined,
+    card: EvaluateAllOutcome.$is("NotCalibrated")(last) ? cardFor(last) : undefined,
   };
 };
 
@@ -281,7 +287,7 @@ export const remediesIdleBlock = (plan: RemediesPlan, report: RemedyReport | und
     heading: SECTION_HEADINGS.remedies,
     running: undefined,
     notes,
-    card: RemedyReport.$is("NotCalibrated")(report) ? cardFor(report.refusal) : undefined,
+    card: RemedyReport.$is("NotCalibrated")(report) ? cardFor(report) : undefined,
     results: verified === undefined ? undefined : resultsOf(verified),
   };
 };
