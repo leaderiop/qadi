@@ -251,6 +251,7 @@ const claimed: (result: RemedyResult) => Verdict = (result) =>
   Match.value(result).pipe(
     Match.tagsExhaustive({
       VerifiedAllow: (): Verdict => ({ decision: "Allow", failure: undefined, obligations: [] }),
+      RestsOnUnsupplied: ({ verdict }): Verdict => ({ decision: verdict, failure: undefined, obligations: [] }),
       DoesNotSuffice: ({ verdict }): Verdict => ({
         decision: verdict === "Deny" ? "Deny" : undefined,
         failure: verdict === "Deny" ? undefined : `a remedy that did not suffice read ${verdict}`,

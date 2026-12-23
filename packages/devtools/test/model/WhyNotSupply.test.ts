@@ -10,6 +10,7 @@ import {
   allOf,
   anyOf,
   currentSubjectLayer,
+  CustomPredicate,
   Decided,
   eq,
   evaluate,
@@ -208,6 +209,41 @@ describe("a port the source answers itself needs no field in the form", () => {
 
       const role = yield* run(hasRole("editor"), {}, {}, liveSource);
       assert.deepStrictEqual(fieldsOf(role.unsupplied), [["roles"]]);
+    }));
+});
+
+describe("a custom predicate under a live source reads the subject the record does not carry (BEH-QD-974)", () => {
+  const editors: PreparedSource = {
+    _tag: "Ready",
+    source: live(
+      portsLayer({
+        CustomPredicate: Layer.succeed(CustomPredicate, {
+          evaluate: (_name, who) => Effect.succeed(who.roles.has("editor")),
+        }),
+      }),
+    ),
+    captured: undefined,
+  };
+
+  it.effect("is not measured, and names the roles, permissions and subject attributes", () =>
+    Effect.gen(function* () {
+      const { branch, unsupplied } = yield* run(hasCustom("isEditor"), {}, {}, editors);
+
+      assert.deepStrictEqual(fieldsOf(unsupplied), [["roles", "permissions", "subject attributes"]]);
+      assert.deepStrictEqual(branch.neverAsked.map((leaf) => leaf.path), ["$.1"]);
+      assert.strictEqual(branch.measured, false);
+    }));
+
+  it.effect("is measured once the three are supplied", () =>
+    Effect.gen(function* () {
+      const { branch, unsupplied } = yield* run(
+        hasCustom("isEditor"),
+        { roles: ["editor"], permissions: [], attributes: {} },
+        {},
+        editors,
+      );
+
+      assert.deepStrictEqual([branch.neverAsked, unsupplied], [[], []]);
     }));
 });
 

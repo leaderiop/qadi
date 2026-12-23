@@ -1223,8 +1223,8 @@ test("a why-not reading is not a denial, undisclosed, or a denial with its branc
   >();
 });
 
-test("a remedy's result is a verified allow, a verdict that does not suffice, or a run that failed (DVEXP-01, ADR-QD-246)", () => {
-  expect<RemedyResult["_tag"]>().type.toBe<"VerifiedAllow" | "DoesNotSuffice" | "CouldNotVerify">();
+test("a remedy's result is a verified allow, a verdict that rests on what the record does not carry, one that does not suffice, or a run that failed (DVEXP-01, ADR-QD-246)", () => {
+  expect<RemedyResult["_tag"]>().type.toBe<"VerifiedAllow" | "RestsOnUnsupplied" | "DoesNotSuffice" | "CouldNotVerify">();
 });
 
 test("a remedy run is refused with its reason, or planned with its count and its verification (DVCLI-02, ADR-QD-249)", () => {
