@@ -466,6 +466,21 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
 }
 
 /*
+ * One keyboard focus ring for what a reader tabs to inside a docs page: prose and heading links, a code block that
+ * scrolls, and the scroll box of a table or a diagram. Without it a link drew the browser's blue ring, and Expressive
+ * Code's own ring on a `pre` was 1.30:1 on its frame. It sits inside a box that clips.
+ */
+.sl-markdown-content a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+.sl-markdown-content .scroll-frame:focus-visible,
+.expressive-code .frame pre:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
  * A terminal frame is a window title bar Qadi does not draw: its three dots are decoration that reads as a macOS
  * window, and the frame keeps its hairline and its screen-reader title (S9).
  */
