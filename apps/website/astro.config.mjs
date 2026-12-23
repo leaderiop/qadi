@@ -86,6 +86,8 @@ export default defineConfig({
         styleOverrides: {
           codeFontFamily: "var(--font-plex-mono)",
           // A diff is history, not a verdict: an inserted line is Verdict Teal and a deleted one neutral, never green or red (S9).
+          // The "Copied!" tooltip is not a verdict, so it takes Verdict Teal with Ink text, never a green.
+          frames: { tooltipSuccessBackground: "#00c0c2", tooltipSuccessForeground: "#0c1016" },
           textMarkers: {
             insBackground: "#00c0c21a",
             insBorderColor: "#00c0c2",
