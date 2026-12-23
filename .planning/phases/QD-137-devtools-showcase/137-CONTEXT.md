@@ -182,6 +182,16 @@ where D-34 says the owner was asked.
 - **D-35 (left by plan 12, decided autonomously, for plan 14):** D-24 holds for every reader. The MCP's `who_can` says when a row's
   closest branch is blocked, as the dock and the CLI do. Branches past `WHY_NOT_BRANCH_BOUND` are never counted as ones that could have
   allowed when they are blocked: the summary counts open and blocked branches over the whole list, before the bound cuts it.
+- **D-36 (second review, decided autonomously; plan 18, before the captures):** `137-REVIEW-2.md` is closed before plan 16 runs.
+  - **CR-04:** under a live or snapshot source, the relationship, event or signature a remedy adds is answered before the source's own
+    port, and every other question passes through. The remedy is then really run, not hedged.
+  - **CR-05:** listing a resolver attribute never makes the subject's own attributes known; both are needed, as under a live source.
+  - **CR-06:** "with role X" adds the name only, and what the host's role brings is not known here. So a result that a permission or a
+    role brought by X could turn is not certain, whatever the form lists, and the line says that is why. The label stays. Hedging was
+    chosen over a "name only" label because a reader grants the role, not its name.
+  - **WR-04 to WR-08:** fixed as the review proposes. IN-08: the README says how to take the answer back; no new control.
+  - The soundness property's world gains what it lacked: roles that carry permissions and inherit roles, attributes the subject owns
+    beside resolver attributes, all three sources, and forms that list some fields. It must fail on the code as it stands first.
 </decisions>
 
 <deferred>
