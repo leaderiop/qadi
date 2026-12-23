@@ -69,13 +69,13 @@ const stampRow = (name: string, stamp: Stamp): void => {
   writeFileSync(manifestPath, `${JSON.stringify({ captures }, null, 2)}\n`);
 };
 
+/** Taller than any crop: the narrow Simulator draws its result far below its form. */
+const HEIGHT = 3000;
+
 /**
  * A page at one panel width: dock on the right, dark, tall enough that nothing in a crop scrolls, two device pixels per
  * CSS pixel. The preferences are the dock's own stored key, set before the page loads.
  */
-/** Taller than any crop: the narrow Simulator draws its result far below its form. */
-const HEIGHT = 3000;
-
 export const openSized = async (browser: Browser, baseURL: string, size: number) => {
   const context = await browser.newContext({
     baseURL,
