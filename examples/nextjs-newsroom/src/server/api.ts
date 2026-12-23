@@ -29,9 +29,10 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import {
+  decide,
   decodeSinkRecordString,
   describeDecodeRefusal,
-  enforceProjectedLoaded,
+  project,
   servingFor,
 } from "@qadi/core";
 import {
@@ -43,6 +44,7 @@ import {
 import { articleById } from "../domain/articles.ts";
 import { catalogue, viewArticle } from "../domain/policies.ts";
 import { readArticle } from "../domain/permissions.ts";
+import { asResource } from "./decide.ts";
 import { AppLayer, devtools } from "./layer.ts";
 import { userFromCookieHeader } from "./session.ts";
 
@@ -105,10 +107,12 @@ const PortRoutes = portRoutesUnguarded(
  * `/__permissions` can list it. Nothing `proxy.ts` does can reach this: the
  * decision is taken here, in the handler's own layer, from the policy.
  *
- * The policy is `viewArticle`, which says who may read and which fields. The
- * handler gets the witness and the article, not the decision, so it releases the
- * article through `enforceProjectedLoaded`: the response holds the fields that
- * decision makes visible and no other.
+ * The policy is `viewArticle`, which says who may read and which fields. It is
+ * decided against the article's attributes and never its content, because a
+ * decision's resource is recorded in the log `/__decisions` serves, and a
+ * refused request is recorded too. So the content is loaded only after the
+ * Allow. The handler gets the witness and not the decision, so it asks for the
+ * decision and `project`s the content to the fields it makes visible.
  */
 const ArticleRoute = addGuardedRoute(
   "GET",
@@ -122,14 +126,18 @@ const ArticleRoute = addGuardedRoute(
       // a caller the policy refuses cannot tell "no such article" from "not
       // yours" by probing for ids.
       const id = params["id"] ?? "";
-      return articleById(id) ?? { id };
+      const article = articleById(id);
+      return article === undefined ? { id } : yield* asResource(article);
     }),
-)((_authorized, article) =>
-  // Only a caller the policy admits whatever the article, an Editor, gets here
-  // with an id nobody holds.
-  "title" in article
-    ? Effect.succeed(article).pipe(enforceProjectedLoaded(viewArticle), Effect.map(json))
-    : Effect.succeed(HttpServerResponse.text("no such article", { status: 404 })),
+)((_authorized, resource) =>
+  Effect.gen(function* () {
+    const article = articleById(resource.id);
+    // Only a caller the policy admits whatever the article, an Editor, gets
+    // here with an id nobody holds.
+    if (article === undefined) return HttpServerResponse.text("no such article", { status: 404 });
+    const decision = yield* decide(viewArticle, { resource });
+    return json(project(decision, article));
+  }),
 );
 // docs-excerpt: end
 

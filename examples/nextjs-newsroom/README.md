@@ -48,6 +48,9 @@ const devtools = devtoolsServer({
 <QadiDevtools url="/api" catalogue={{ policies: catalogue, roles: allRoles }} />
 ```
 
+- **`redact: NO_REDACTION`** is safe because every question is asked about attributes, never content
+  (`src/domain/resource.ts`): the log records each decision's resource, refused ones included, and the legal
+  reviewer reads that log without being able to read a source.
 - **`deployment` comes from `NODE_ENV`**, chosen here in the host and never by the library. In development the
   preset serves all six routes (the fifth and sixth, `remedies` and `whyNot`, because the newsroom passes those options); in production it serves only the ones `allowInProduction` names, each still
   guarded by `devtools:read`, and it refuses to be built in production with none named.

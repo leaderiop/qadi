@@ -6,9 +6,9 @@
  * route releasing only the fields its decision makes visible. `// @vitest-environment node` because
  * happy-dom's `Request` drops the `cookie` header the route reads.
  */
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import * as HttpRouter from "effect/http/HttpRouter";
-import { articleById } from "../src/domain/articles.ts";
+import { articleById, articles } from "../src/domain/articles.ts";
 import { PUBLIC_FIELDS, RESTRICTED_FIELDS } from "../src/domain/fields.ts";
 import { SESSION_COOKIE } from "../src/server/session.ts";
 
@@ -60,4 +60,58 @@ describe("the guarded article route answers with the visible fields only", () =>
   it("answers 404 to a caller it allows when there is no such article", async () => {
     expect((await read("no-such-article", "omar")).status).toBe(404);
   });
+});
+
+/** The text of `/__decisions` up to its `synced` frame: everything the log held when the reader connected. */
+const backlogText = async (response: Response) => {
+  const reader = response.body?.getReader();
+  if (reader === undefined) throw new Error("no stream body");
+  const decoder = new TextDecoder();
+  let text = "";
+  while (!text.includes("event: synced")) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  await reader.cancel();
+  return text;
+};
+
+describe("the decision log holds no article content", () => {
+  it.each(["development", "production"])(
+    "gives the legal reviewer no source, legal note or body of an article she asked for (%s)",
+    async (mode) => {
+      // A fresh module graph and a fresh log, built under this deployment mode.
+      vi.stubEnv("NODE_ENV", mode);
+      vi.resetModules();
+      globalThis.__qadiNewsroom = undefined;
+      const { ApiLayer: layer } = await import("../src/server/api.ts");
+      const app = HttpRouter.toWebHandler(layer, { disableLogger: true });
+      const get = (path: string, user: string) =>
+        app.handler(
+          new Request(`http://newsroom.test${path}`, { headers: { cookie: `${SESSION_COOKIE}=${user}` } }),
+        );
+      try {
+        const answers: Array<number> = [];
+        for (const article of articles) answers.push((await get(`/articles/${article.id}`, "leila")).status);
+        expect(answers).toEqual([200, 403, 403, 403]);
+        // An allowed reading of a whole article is recorded too.
+        expect((await get("/articles/the-briefing", "omar")).status).toBe(200);
+
+        // The control for the mode: only a development build mounts the backlog route.
+        expect((await get("/__decisions/backlog", "leila")).status).toBe(mode === "production" ? 404 : 200);
+        const log = await backlogText(await get("/__decisions", "leila"));
+        for (const article of articles) {
+          // The control: the question about this article is in the log, so the search is not over nothing.
+          expect(log).toContain(article.id);
+          for (const secret of [article.sourceContact, article.legalNotes, article.body]) {
+            expect(log).not.toContain(secret);
+          }
+        }
+      } finally {
+        await app.dispose();
+        vi.unstubAllEnvs();
+      }
+    },
+  );
 });
