@@ -38,7 +38,8 @@ import type { Policy } from "@qadi/core";
 import { inspect } from "../../src/model/Inspect.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
-import { live, prepareSource } from "../../src/model/SimulationSource.ts";
+import { capturing } from "../../src/model/Capture.ts";
+import { live, prepareSource, snapshot } from "../../src/model/SimulationSource.ts";
 import type { PreparedSource } from "../../src/model/SimulationSource.ts";
 import { WhyNot, WhyNotBlocker, whyNot } from "../../src/model/WhyNot.ts";
 import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
@@ -235,6 +236,18 @@ describe("a custom predicate under a live source reads the subject the record do
       assert.deepStrictEqual(fieldsOf(unsupplied), [["roles", "permissions", "subject attributes"]]);
       assert.deepStrictEqual(branch.neverAsked.map((leaf) => leaf.path), ["$.1"]);
       assert.strictEqual(branch.measured, false);
+    }));
+
+  it.effect("is not measured over a snapshot either, whose predicate answer read a subject the record does not carry", () =>
+    Effect.gen(function* () {
+      // A snapshot holds what a live run asked.
+      const recorder = capturing(portsLayer({}));
+      yield* run(hasCustom("isEditor"), {}, {}, { _tag: "Ready", source: live(recorder.layer), captured: undefined });
+      const captured: PreparedSource = { _tag: "Ready", source: snapshot(yield* recorder.answers), captured: undefined };
+
+      const { unsupplied } = yield* run(hasCustom("isEditor"), {}, {}, captured);
+
+      assert.deepStrictEqual(fieldsOf(unsupplied), [["roles", "permissions", "subject attributes"]]);
     }));
 
   it.effect("is measured once the three are supplied", () =>

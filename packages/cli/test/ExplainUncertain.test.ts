@@ -126,6 +126,22 @@ describe("a remedy the record cannot settle", () => {
     }));
 });
 
+describe("what no field could settle", () => {
+  it.effect("reaches the JSON and MCP answer by the model's own names", () =>
+    Effect.gen(function* () {
+      const beyond = ["RoleGrants", "DerivedRelationships", "PredicateInputs"] as const;
+      const result = RemedyResult.RestsOnUnsupplied({ verdict: "Deny", fields: [], beyond });
+      const report = RemedyReport.Verified({
+        remedies: [{ kind: "single", branchRank: undefined, label: "x", edits: [], result }],
+        skipped: [],
+      });
+
+      assert.deepStrictEqual(resultsOf({ ...(yield* banned), remedies: { _tag: "Reported", report } }), [
+        { _tag: "RestsOnUnsupplied", verdict: "Deny", fields: [], beyond },
+      ]);
+    }));
+});
+
 /** The reading of the recorded denial of `policy`, its why-not alone. */
 const whyOf = (policy: Policy, role: string) =>
   Effect.map(readingOf(policy, role), (reading) =>
