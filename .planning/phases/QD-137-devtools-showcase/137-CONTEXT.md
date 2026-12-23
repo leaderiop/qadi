@@ -177,7 +177,11 @@ where D-34 says the owner was asked.
     `…toBe<"VerifiedAllow" | "RestsOnUnsupplied" | "DoesNotSuffice" | "CouldNotVerify">();`, and that test's title (`:1226`) names the
     fourth result: "a remedy's result is a verified allow, a verdict that rests on what the record does not carry, one that does not
     suffice, or a run that failed (DVEXP-01, ADR-QD-246)".
-  - **Owner's answer:** pending.
+  - **Owner's answer:** approved on 2026-12-23 for exactly these eight expectations (with the title on `surface.tst.ts:1226`). It covers
+    no other expectation.
+- **D-35 (left by plan 12, decided autonomously, for plan 14):** D-24 holds for every reader. The MCP's `who_can` says when a row's
+  closest branch is blocked, as the dock and the CLI do. Branches past `WHY_NOT_BRANCH_BOUND` are never counted as ones that could have
+  allowed when they are blocked: the summary counts open and blocked branches over the whole list, before the bound cuts it.
 </decisions>
 
 <deferred>
