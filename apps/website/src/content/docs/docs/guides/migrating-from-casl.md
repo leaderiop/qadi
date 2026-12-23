@@ -21,7 +21,7 @@ are supplied each time you ask.
 | ------- | ------- |
 | `can('read', 'Article')`: an action on a subject type ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19) | `hasAction("read")` when the verb is an input of the call, or `permission("article", "read")` held by a [role](/docs/reference/glossary/#role) and tested with `hasPermission` |
 | A condition such as `{ authorId: user.id }`, which restricts an action to matched subjects ([CASL 7 docs: Introduction](https://casl.js.org/v7/en/guide/intro/), read 2026-12-19) | `hasResourceAttribute("authorId", eq(subjectId()))` |
-| An operator such as `$in` or `$lte`, from a subset of the MongoDB query language ([CASL 7 docs: Conditions in Depth](https://casl.js.org/v7/en/guide/conditions-in-depth/), read 2026-12-19) | A [matcher](/docs/reference/glossary/#matcher): `inArray([...])`, `lt(...)`, `gte(...)`, `eq(...)` ([Matchers](/docs/concepts/matchers/)) |
+| An operator such as `$in` or `$lte`, from a subset of the MongoDB query language ([CASL 7 docs: Conditions in Depth](https://casl.js.org/v7/en/guide/conditions-in-depth/), read 2026-12-19) | A [matcher](/docs/reference/glossary/#matcher): `inArray([...])`, `lt(...)`, `gte(...)`, `eq(...)`; there is no `lte`, so for whole numbers use `lt(x + 1)` ([Matchers](/docs/concepts/matchers/)) |
 | `cannot(...)`, an inverted rule ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19) | A `denyWhen` row in a [rule table](/docs/reference/glossary/#rule-table) ([Rule tables](/docs/concepts/rule-tables/)) |
 | A list of fields on a rule ([CASL 7 docs: Restricting fields access](https://casl.js.org/v7/en/guide/restricting-fields/), read 2026-12-19) | A `fields` option on a policy node, and `project` ([Field visibility](/docs/concepts/field-visibility/)) |
 | Raw rules as JSON objects ([CASL 7 docs: Define Rules](https://casl.js.org/v7/en/guide/define-rules/), read 2026-12-19) | A policy encoded with `toJson` and decoded with `fromJson` ([Persisting policies](/docs/guides/persisting-policies/)) |
@@ -96,6 +96,8 @@ export const readable = allOf([
   hasResourceAttribute("createdAt", lt(Date.UTC(2026, 11, 20))),
 ]);
 ```
+
+`gte` and `lt` compare numbers only, so put `createdAt.getTime()` on the resource.
 
 ## Inverted rules
 
