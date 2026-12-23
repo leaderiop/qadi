@@ -908,7 +908,7 @@ Plans:
   2. The landing links to the showcase, and the devtools docs page opens with one of those stories before the reference material (DEVX-02).
   3. Every devtools feature the page names exists in the merged `@qadi/devtools`, and the page passes the link and claims gates (DEVX-01, DEVX-02).
 
-**Plans:** 10/17 plans complete
+**Plans:** 10/18 plans complete
 **UI hint**: yes
 
 Plans:
@@ -926,9 +926,10 @@ Plans:
 - [ ] 137-13-PLAN.md (W10): A remedy that rests on what the record lacks says so, never "verified" or "does not suffice" (CR-01, CR-03)
 - [ ] 137-14-PLAN.md (W11): The refusal names what differs or says nothing was compared; the source switch, the empty field, the duration (WR-01, WR-02, IN-05, IN-06)
 - [ ] 137-15-PLAN.md (W12): Spec, docs and changesets of the dock fixes, and the built packages proven in the three examples
-- [ ] 137-16-PLAN.md (W13): The tenth capture and three corrected crops, then all twenty from one run
-- [ ] 137-17-PLAN.md (W14): The page, the package page's opening story and the landing link in the reviews' words
-- [ ] 137-11-PLAN.md (W15): Every affected step of the root `check`, one `pnpm coverage` on an idle machine, each touched mutation suite once, DEVX-01 and DEVX-02
+- [ ] 137-18-PLAN.md (W13): A remedy is certain only where nothing unknown could turn it, in every source, and its edit is run under live answers (CR-04 to CR-06, WR-04 to WR-08)
+- [ ] 137-16-PLAN.md (W14): The tenth capture and three corrected crops, then all twenty from one run
+- [ ] 137-17-PLAN.md (W15): The page, the package page's opening story and the landing link in the reviews' words
+- [ ] 137-11-PLAN.md (W16): Every affected step of the root `check`, one `pnpm coverage` on an idle machine, each touched mutation suite once, DEVX-01 and DEVX-02
 
 ### Progress (v1.17)
 
@@ -945,4 +946,4 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
 | 136. Docs that teach | 15/15 | Complete    | 2026-12-23 |
-| 137. Devtools showcase | 10/17 | In Progress | - |
+| 137. Devtools showcase | 10/18 | In Progress | - |

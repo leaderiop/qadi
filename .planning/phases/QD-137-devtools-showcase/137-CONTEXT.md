@@ -192,6 +192,21 @@ where D-34 says the owner was asked.
   - **WR-04 to WR-08:** fixed as the review proposes. IN-08: the README says how to take the answer back; no new control.
   - The soundness property's world gains what it lacked: roles that carry permissions and inherit roles, attributes the subject owns
     beside resolver attributes, all three sources, and forms that list some fields. It must fail on the code as it stands first.
+- **D-37 (found while planning plan 18, decided autonomously):** the class had two more members, both in every source. The widened property
+  and one hand-made case each show them on today's code.
+  - **An added relationship may make others true.** A store may answer `viewer` from an `owner` edge. So after "with relationship owner" a
+    relationship requirement that still denies is not certain. One that allows is, because a relationship only adds.
+  - **A custom predicate may read a store the added row is not in.** So once the edit adds a relationship, an event or a signature, an
+    answer a custom predicate could turn is not certain.
+  - `RestsOnUnsupplied` says which of these it is in a second list, `beyond`: `"RoleGrants" | "DerivedRelationships" | "PredicateInputs"`.
+    `fields` keeps naming only what a reader could supply. The union is closed, and it is empty when the fields are the only reason.
+  - Under a live or snapshot source a row typed in the form was never read, so it no longer hides a remedy as "already met".
+  - **Stated limit:** events and signatures are facts on file, so one that is added proves only itself. A host store that computes any
+    answer from the subject's roles is asked as it stands. The spec and the README say so.
+  - **Expectations from before this phase that change: none.** A scratch copy of the whole fix passes every package's suite, the type check of
+    the tests, both type-test passes, the acceptance suite and the examples' type checks and unit tests, except the two cases of the
+    Next.js example's `SandboxBundle.test.ts`, which need a production build the scratch copy has not got. The remedy browser specs were
+    read, not run: each one's "verified" line is a single requirement its own edit meets, and each "does not suffice" follows a permission.
 </decisions>
 
 <deferred>
