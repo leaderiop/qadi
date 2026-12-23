@@ -485,6 +485,8 @@ import {
   denyWhen,
   eq,
   evaluatePredicate,
+  exists,
+  hasAttribute,
   hasResourceAttribute,
   hasRole,
   literal,
@@ -501,7 +503,9 @@ import {
 } from "@qadi/core";
 
 // Tenancy, then the rule table on top of it. Nothing here mentions a query.
+// `exists()` first: `eq` compares `null` like any other value, and would match an unstamped row.
 const visible = allOf([
+  hasAttribute("tenantId", exists()),
   hasResourceAttribute("tenantId", eq(subject("tenantId"))),
   rules(
     [
