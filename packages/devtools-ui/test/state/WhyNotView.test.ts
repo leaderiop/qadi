@@ -182,7 +182,7 @@ describe("evaluate-all as the layout states it (DVEXP-01)", () => {
   it("a finished run paints the re-ranked reading with the branch tagged evaluated on request, and no plan or button after it", async () => {
     const reading = await denied();
     const done = measuredOnRequest(reading);
-    const layout = whyNotLayout(ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: done }) }));
+    const layout = whyNotLayout(ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: done, unsupplied: [] }) }));
     expect(layout?.unmeasured).toBeUndefined();
     expect(layout?.evaluateAll).toBeUndefined();
     expect(layout?.measured?.branches.map((card) => card.tag)).toEqual([undefined, "evaluated on request"]);
@@ -214,7 +214,7 @@ describe("remedies as the layout states them (DVEXP-02)", () => {
 
   it("keep the evaluated branches in the measured list for the length of a remedies run", async () => {
     const reading = await denied();
-    const evaluated = EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading) });
+    const evaluated = EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading), unsupplied: [] });
     const before = whyNotLayout(ready(reading, { evaluated, remedies: PLAN }));
     const during = whyNotLayout(running(reading, "remedies", 1, 3, evaluated));
     expect(during?.measured).toEqual(before?.measured);
@@ -285,14 +285,14 @@ describe("remedies as the layout states them (DVEXP-02)", () => {
 describe("focusAfter", () => {
   it("moves to the measured list's heading when an evaluate-all result replaced the button", async () => {
     const reading = await denied();
-    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading) }) });
+    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading), unsupplied: [] }) });
     expect(focusAfter(running(reading, "evaluateAll"), done)).toBe("measured");
   });
 
   it("moves to the unmeasured list when no branch became measured", async () => {
     const reading = await denied();
     const none = WhyNot.Denied({ ...reading, branches: reading.branches.filter((branch) => !branch.measured) });
-    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: none }) });
+    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: none, unsupplied: [] }) });
     expect(focusAfter(running(reading, "evaluateAll"), done)).toBe("unmeasured");
   });
 
@@ -334,7 +334,7 @@ describe("announcementAfter", () => {
   it("says a finished evaluate-all by the branches it measured, or by its refusal title or failure sentence", async () => {
     const reading = await denied();
     const before = running(reading, "evaluateAll");
-    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading) }) });
+    const done = ready(reading, { evaluated: EvaluateAllOutcome.Evaluated({ whyNot: measuredOnRequest(reading), unsupplied: [] }) });
     expect(announcementAfter(before, done)).toBe("Evaluated 1 branch.");
     expect(announcementAfter(before, ready(reading, { evaluated: EvaluateAllOutcome.NotCalibrated({ refusal: REFUSAL }) }))).toBe(
       "The simulation does not reproduce this decision.",

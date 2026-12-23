@@ -33,6 +33,8 @@ export interface WhyNotText {
   readonly branchPath: (branch: WhyNotBranch) => string;
   readonly denied: (leaf: InspectNode) => string;
   readonly neverAsked: (leaf: InspectNode) => string;
+  /** A leaf run on request over fields nothing supplied: their captions, none for a custom predicate. */
+  readonly notSupplied: (leaf: InspectNode, fields: ReadonlyArray<string>) => string;
   readonly undetermined: (leaf: InspectNode) => string;
   readonly blocker: (blocker: WhyNotBlocker) => string;
   /** The line saying how many branches the list left out, `undefined` when it left none out. */
@@ -159,6 +161,12 @@ export const whyNotText: WhyNotText = {
   branchPath: (branch) => (branch.path === "$" ? "at the root" : `at ${branch.path}`),
   denied: (leaf) => `✕ denied: ${leaf.label}`,
   neverAsked: (leaf) => `○ never asked: ${leaf.label}`,
+  notSupplied: (leaf, fields) =>
+    `○ not measured: ${leaf.label}. The record does not carry ${
+      fields.length === 0
+        ? "what a custom predicate reads, and no field can supply it."
+        : `${fields.join(", ")}: yours to supply.`
+    }`,
   undetermined: (leaf) => `! could not be established: ${leaf.label}`,
   // An undetermined row is a warning, as an undetermined leaf is, not a refusal that held.
   blocker: (blocker) =>

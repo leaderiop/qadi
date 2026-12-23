@@ -274,9 +274,10 @@ type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
  * What a sub-run of one never-asked leaf said.
  *
  * `Undetermined` is a denial the evaluator could not establish (its `Trace.undetermined` mark,
- * ADR-QD-214): a guess is no more a denial after a run on request than before it.
+ * ADR-QD-214): a guess is no more a denial after a run on request than before it. `Unsupplied` is an
+ * answer, either way, that read a field nothing supplied (`WhyNotSupply.ts`), so it measures nothing.
  */
-export type LeafAnswer = "Allowed" | "Denied" | "Undetermined";
+export type LeafAnswer = "Allowed" | "Denied" | "Undetermined" | "Unsupplied";
 
 /** The distinct never-asked leaves of the listed branches, in list order. */
 export const neverAskedLeaves = (denied: Denied): ReadonlyArray<InspectNode> =>
@@ -317,7 +318,7 @@ export const subPolicyAt = (
  * The reading after the leaves in `answers` were run on request.
  *
  * A leaf that allowed leaves its branch's lists; one that denied joins `denied`; one that could not be
- * established joins `undetermined`. Every branch that had a leaf run is tagged `evaluatedOnRequest`,
+ * established joins `undetermined`; an unsupplied one stays in `neverAsked`. Every branch that had a leaf run is tagged `evaluatedOnRequest`,
  * `measured` is recomputed, and the list is re-ranked by the order `whyNot` uses, so a branch measured
  * by a run sorts among the measured ones. Blockers, `omitted` and `bound` are the decision's own and
  * stay as they were. Nothing is run here.
@@ -328,7 +329,9 @@ export const remeasure = (denied: Denied, answers: ReadonlyMap<string, LeafAnswe
     if (asked.length === 0) return branch;
     const answeredAs = (answer: LeafAnswer) =>
       asked.filter((leaf) => answers.get(leaf.path) === answer);
-    const neverAsked = branch.neverAsked.filter((leaf) => !answers.has(leaf.path));
+    const neverAsked = branch.neverAsked.filter(
+      (leaf) => !answers.has(leaf.path) || answers.get(leaf.path) === "Unsupplied",
+    );
     const undetermined = [...branch.undetermined, ...answeredAs("Undetermined")];
     return {
       ...branch,

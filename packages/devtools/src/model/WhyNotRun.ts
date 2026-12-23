@@ -34,6 +34,7 @@ import type { Verdict } from "./Verdict.ts";
 import { sweepPlan, whatIf } from "./WhatIf.ts";
 import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
 import type { LeafAnswer, WhyNot, WhyNotBranch } from "./WhyNot.ts";
+import { unsuppliedBy } from "./WhyNotSupply.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -64,10 +65,18 @@ export type RunProgress = (done: number, total: number) => void;
  *
  * `Refused` is a run declined before it began (the source cannot be had, or the row carries no
  * decision to read), and `Failed` carries the tag of the error that stopped a run; neither carries a
- * partial result.
+ * partial result. `unsupplied` lists the leaves whose run read a field nothing supplied, by path, with the
+ * form's captions of those fields; no caption means only a custom predicate's inputs are missing.
  */
 export type EvaluateAllOutcome = Data.TaggedEnum<{
-  Evaluated: { readonly whyNot: Denied };
+  Evaluated: {
+    readonly whyNot: Denied;
+    readonly unsupplied: ReadonlyArray<{
+      readonly path: string;
+      readonly label: string;
+      readonly fields: ReadonlyArray<string>;
+    }>;
+  };
   NotCalibrated: { readonly refusal: CalibrationRefusal };
   Refused: { readonly reason: string };
   Failed: { readonly error: string };
@@ -151,19 +160,28 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       done += 1;
       progress?.(done, total);
       if (outcome._tag === "Failed") return yield* Effect.fail(outcome.error._tag);
-      const answer: LeafAnswer = isAllowed(outcome.decision)
-        ? "Allowed"
-        : inspect(part, outcome.decision.trace).undetermined
-          ? "Undetermined"
-          : "Denied";
-      return [leaf.path, answer] as const;
+      const { trace } = outcome.decision;
+      const fields = unsuppliedBy(part, trace, input, source.source);
+      const answer: LeafAnswer = inspect(part, trace).undetermined
+        ? "Undetermined"
+        : fields !== undefined
+          ? "Unsupplied"
+          : isAllowed(outcome.decision)
+            ? "Allowed"
+            : "Denied";
+      return { path: leaf.path, label: leaf.label, answer, fields };
     });
 
   return yield* Effect.forEach(leaves, run).pipe(
     Effect.match({
       onFailure: (error) => EvaluateAllOutcome.Failed({ error }),
       onSuccess: (answers) =>
-        EvaluateAllOutcome.Evaluated({ whyNot: remeasure(denied, new Map(answers)) }),
+        EvaluateAllOutcome.Evaluated({
+          whyNot: remeasure(denied, new Map(answers.map(({ path, answer }) => [path, answer]))),
+          unsupplied: answers.flatMap(({ path, label, fields }) =>
+            fields === undefined ? [] : [{ path, label, fields }],
+          ),
+        }),
     }),
   );
 });

@@ -2588,7 +2588,7 @@ expect("a deny row that could not be established is worded as a warning", wordin
 expect("a blocker is told from the others by its tag", WhyNotBlocker.$is("DenyRowUndetermined")(undeterminedRow), true);
 const calibrationRefusal: CalibrationRefusal = { simulated: "Allow", recorded: "Deny", unseeded: ["clearance"] };
 const notCalibrated: EvaluateAllOutcome = EvaluateAllOutcome.NotCalibrated({ refusal: calibrationRefusal });
-const evaluatedAll: EvaluateAllOutcome = EvaluateAllOutcome.Evaluated({ whyNot: deniedReading });
+const evaluatedAll: EvaluateAllOutcome = EvaluateAllOutcome.Evaluated({ whyNot: deniedReading, unsupplied: [] });
 expect("a run that was not calibrated carries its refusal, worded", EvaluateAllOutcome.$is("NotCalibrated")(notCalibrated) && wording.calibrationRefusal(calibrationRefusal).fix.startsWith("Fix:"), true);
 expect("a run that evaluated carries the reading", EvaluateAllOutcome.$is("Evaluated")(evaluatedAll), true);
 const remedySuffices: RemedyResult = RemedyResult.VerifiedAllow();

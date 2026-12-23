@@ -144,21 +144,32 @@ const line = (text: string, tone: Tone = "plain"): Line => ({ text, tone });
 const blockerLine = (blocker: WhyNotBlocker): Line =>
   line(whyNotText.blocker(blocker), WhyNotBlocker.$is("DenyRowUndetermined")(blocker) ? "warn" : "deny");
 
-const cardOf = (branch: WhyNotBranch): BranchCard => ({
+/** The captions of what each leaf's run lacked, by the leaf's path. */
+type Unsupplied = ReadonlyMap<string, ReadonlyArray<string>>;
+
+const cardOf = (branch: WhyNotBranch, unsupplied: Unsupplied): BranchCard => ({
   key: branch.path,
   line: whyNotText.branchLine(branch),
   path: whyNotText.branchPath(branch),
   leaves: [
     ...branch.denied.map((leaf) => line(whyNotText.denied(leaf), "deny")),
-    ...branch.neverAsked.map((leaf) => line(whyNotText.neverAsked(leaf), "muted")),
-    ...branch.undetermined.map((leaf) => line(whyNotText.undetermined(leaf), "warn")),
+    ...branch.neverAsked.map((leaf) => {
+      const fields = unsupplied.get(leaf.path);
+      return line(fields === undefined ? whyNotText.neverAsked(leaf) : whyNotText.notSupplied(leaf, fields), "muted");
+    }),
+    // A leaf the run could not establish keeps that reading and also names what it lacked.
+    ...branch.undetermined.flatMap((leaf) => {
+      const fields = unsupplied.get(leaf.path);
+      const said = line(whyNotText.undetermined(leaf), "warn");
+      return fields === undefined ? [said] : [said, line(whyNotText.notSupplied(leaf, fields), "muted")];
+    }),
   ],
   tag: branch.evaluatedOnRequest ? whyNotText.evaluatedOnRequest() : undefined,
   note: branch.evaluatedOnRequest ? whyNotText.notPartOfDecision() : undefined,
 });
 
-const listOf = (heading: string, branches: ReadonlyArray<WhyNotBranch>): BranchList | undefined =>
-  branches.length === 0 ? undefined : { heading, branches: branches.map(cardOf) };
+const listOf = (heading: string, branches: ReadonlyArray<WhyNotBranch>, unsupplied: Unsupplied): BranchList | undefined =>
+  branches.length === 0 ? undefined : { heading, branches: branches.map((branch) => cardOf(branch, unsupplied)) };
 
 const cardFor = (refusal: CalibrationRefusal): RefusalCard => ({
   ...whyNotText.calibrationRefusal(refusal),
@@ -299,6 +310,11 @@ export const whyNotLayout = (state: WhyNotState): WhyNotLayout | undefined => {
   const reading: Disclosed = state.whyNot;
   if (reading._tag === "Undisclosed") return { ...NOTHING, undisclosed: whyNotText.undisclosed() };
   const painted = paintedOf(state, reading);
+  const unsupplied: Unsupplied = new Map(
+    EvaluateAllOutcome.$is("Evaluated")(state.evaluated)
+      ? state.evaluated.unsupplied.map((one) => [one.path, one.fields])
+      : [],
+  );
   const unmeasured = painted.branches.filter((branch) => !branch.measured);
   return {
     summary: whyNotText.summary(painted),
@@ -307,8 +323,8 @@ export const whyNotLayout = (state: WhyNotState): WhyNotLayout | undefined => {
       painted.blockers.length === 0
         ? undefined
         : { heading: SECTION_HEADINGS.blockers, lines: painted.blockers.map(blockerLine) },
-    measured: listOf(SECTION_HEADINGS.measured, painted.branches.filter((branch) => branch.measured)),
-    unmeasured: listOf(SECTION_HEADINGS.unmeasured, unmeasured),
+    measured: listOf(SECTION_HEADINGS.measured, painted.branches.filter((branch) => branch.measured), unsupplied),
+    unmeasured: listOf(SECTION_HEADINGS.unmeasured, unmeasured, unsupplied),
     evaluateAll: unmeasured.length === 0 ? undefined : evaluateAllBlock(state),
     omitted: whyNotText.omitted(painted),
     remedies: remediesBlock(state),
