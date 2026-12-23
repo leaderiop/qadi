@@ -359,7 +359,7 @@
         "/docs/devtools-showcase/"
       ],
       "fault": false,
-      "alt": "Two rows of the decision log for one decision. Server, ALLOW, differs. Client, DENY, differs.",
+      "alt": "Two rows of the decision log for one question. Server, ALLOW, differs. Client, DENY, differs.",
       "words": [
         {
           "text": "Server",

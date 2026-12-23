@@ -242,7 +242,7 @@ those three rules, each with a small margin. Everywhere else the narrow crop sho
 | 1152 | 504 | narrow | 347 | 11px | 12px |
 | 1440 | 720 | wide | 699 | 11px | 12px |
 
-The Log pair needs a wider narrow crop (375px, S3): 9.6px at 360, and **8.4px at 320, the one recorded exception** to the floor.
+The Log pair needs a wider narrow crop (375px, S3): 9.6px at 360, and **8.4px at 320, a recorded exception** to the floor. `dock-log` is the other: 9.2px at 360 and about 8.0px at 320.
 
 **No scrolling, no full-size view, no link** (decided autonomously). At 768 and 1440 the image is already 1:1 with two device pixels
 per CSS pixel, so a full-size view shows nothing more; on a phone, pinch zoom reaches the same pixels. The figure is not

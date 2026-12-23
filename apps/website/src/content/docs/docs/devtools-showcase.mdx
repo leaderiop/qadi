@@ -24,17 +24,20 @@ pnpm --filter @qadi/example-nextjs dev
 
 1. Open `http://localhost:3210/newsroom`. Use `localhost`, because the development server does not start pages opened at
    `127.0.0.1`.
-2. Choose who you are under `viewing as`, press `switch`, then reload the page.
+2. Under `viewing as`, choose `Hakim — Chief editor`, who is allowed to read the dock. Press `switch`, then reload the
+   page.
 3. Open the dock with the `qadi` button in the page's corner, or with the keyboard shortcut that button names.
 4. Drag the top edge of the dock upwards if you want to see more rows.
 
 <Capture name="dock-log">
-  The dock's `Log`, with the `filter` box and the `Deny` button the stories use. These are a log's first rows. Yours
-  opens at its newest row.
+  The dock's `Log`, with the `filter` box and the `Deny` button the stories use. This dock sits at the side. Yours opens
+  at the bottom of the page, at its newest row.
 </Capture>
 
-Read the dock as `Hakim — Chief editor`, who is allowed to read it. The stories say when to be `Yasmine — Reader`.
-Reload the page before you start each story, so that no filter or setting from the last one stays on.
+On a small screen the image cuts some names short and leaves out the last columns.
+
+Always read the dock as Hakim. The stories say when to be someone else, such as `Yasmine — Reader`. Reload the page before
+you start each story, so that no filter or setting from the last one stays on.
 
 ## Why was this denied?
 
@@ -163,8 +166,8 @@ line says what you would get if the app had wired nothing there: a missing attri
 policy denies.
 
 Below are recent calls: each asked for `standing`, got `a value` back, and shows how long it took. `served` marks a read
-the server made to answer another process, here the browser checking for itself over HTTP. The number beside the port's
-name counts only the server's own decisions, so it can be smaller than the list.
+the server made to answer another process, here the browser checking for itself over HTTP. The card's
+total of calls counts only the server's own decisions, so it can be smaller than the list.
 
 A real call that ended in an error would show in both places. In the `Trace` table its `outcome` would read
 `failed: error`, and on this card its line would read `no answer`.
@@ -184,7 +187,8 @@ and revokes his standing before the page has finished loading.
 
 1. As `Hakim — Chief editor`, open `/edge/divergent`. The `standing` badge ends on `Denied`.
 2. Open the dock.
-3. Press `Guards`, the tab about the parts of the page that ask. Under `Hydration` are the counts and three notes.
+3. Press `Guards`, the tab about the parts of the page that ask. It is the last tab, so scroll the row of tabs if you do
+   not see it. Under `Hydration` are the counts and three notes.
 
 <Capture name="hydration-counts">
   One question was `re-checked` in the browser, and its answer `disagreed with the server`.
