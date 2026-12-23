@@ -15,7 +15,8 @@ nothing on it.
 
 <PackageInstall pkg="@qadi/cli" />
 
-Once it is installed, `qadi --help` lists the four commands:
+`qadi --help` lists the four commands. A project's copy of the bin is not on your shell's path, so there you run it
+through your package manager, as `pnpm exec qadi --help`:
 
 ```sh
 qadi --help
@@ -23,8 +24,7 @@ qadi --help
 
 It is an application, not a library: one bin, `qadi`, and no JavaScript entry point, so there is
 nothing to import. Its contract is its four commands and their flags. Running it once without installing fetches it
-each time; adding it as a development dependency pins a version for a project, and
-`pnpm exec qadi` runs that copy.
+each time; adding it as a development dependency pins a version for a project.
 
 ## Requirements
 
