@@ -33,7 +33,7 @@ metrics:
   tasks: 3
   commits: 7
 actuals:
-  tokens: 9000
+  tokens: 10881
   tasks: 3
   commits: 7
 commits: 7
