@@ -113,22 +113,24 @@ export interface PopoverView {
 }
 
 /**
- * The closest line of a why-not reading: the first blocker, whether or not a branch exists, else the first
- * branch's distance or that it was not fully measured; `undefined` where there is nothing to say (an allow, a truncated trace).
+ * The closest line of a why-not reading: the closest branch's blocker, else its distance or that it was not fully
+ * measured, else the first blocker where no branch is listed; `undefined` where there is nothing to say (an allow, a
+ * truncated trace).
  *
- * The distance is the first branch's denied-leaf count, so the popover and Why not agree by construction. The
+ * The branch is `whyNotText.closest`'s, the one the summary leads with, so the popover and Why not agree by construction. The
  * count agrees in number as Why not's branch line does (UI-SPEC zero-one-many): `1 requirement away`, `2 requirements away`.
  */
 export const closestLineOf = (view: WhyNot): string | undefined => {
   if (view._tag !== "Denied") return undefined;
-  const [first] = view.branches;
-  const [blocker] = view.blockers;
-  if (first !== undefined) {
-    if (blocker !== undefined) return dockText.views.guards.closestBlockedBy(whyNotText.blocker(blocker));
-    return first.measured
-      ? dockText.views.guards.closestMeasured(first.denied.length, first.label)
-      : dockText.views.guards.closestUnmeasured(first.label);
+  const closest = whyNotText.closest(view);
+  if (closest !== undefined) {
+    const [held] = closest.blockedBy;
+    if (held !== undefined) return dockText.views.guards.closestBlockedBy(whyNotText.blocker(held));
+    return closest.measured
+      ? dockText.views.guards.closestMeasured(closest.denied.length, closest.label)
+      : dockText.views.guards.closestUnmeasured(closest.label);
   }
+  const [blocker] = view.blockers;
   return blocker === undefined ? dockText.views.guards.closestNone : dockText.views.guards.closestBlocker(whyNotText.blocker(blocker));
 };
 

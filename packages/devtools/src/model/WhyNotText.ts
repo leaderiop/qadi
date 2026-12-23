@@ -37,6 +37,10 @@ export interface WhyNotText {
   readonly notSupplied: (leaf: InspectNode, fields: ReadonlyArray<string>) => string;
   readonly undetermined: (leaf: InspectNode) => string;
   readonly blocker: (blocker: WhyNotBlocker) => string;
+  /** The branch the summary leads with: the first open one, else the first. */
+  readonly closest: (denied: Pick<Denied, "branches">) => WhyNotBranch | undefined;
+  /** `blocked by: {blocker}` for each blocker of `branch` that the list over every branch does not already say. */
+  readonly blockedBy: (denied: Pick<Denied, "branches" | "blockers">, branch: WhyNotBranch) => ReadonlyArray<string>;
   /** The line saying how many branches the list left out, `undefined` when it left none out. */
   readonly omitted: (denied: Denied) => string | undefined;
   /** The truncated-trace sentence, shown where no branch can be listed. */
@@ -185,6 +189,11 @@ export const whyNotText: WhyNotText = {
     skipped: "no remedy could be built for",
   },
   summary,
+  closest: closestBranch,
+  blockedBy: ({ branches, blockers }, branch) =>
+    branch.blockedBy
+      .filter((blocker) => !blockers.some(isAt(blocker.path)) || !holdsEvery(branches, blocker))
+      .map((blocker) => `blocked by: ${blockerSentence(blocker)}`),
   branchLine: (branch) =>
     `${branch.rank}. ${
       !branch.measured

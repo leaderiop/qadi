@@ -5,6 +5,7 @@
  */
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import {
   allOf,
   anyOf,
@@ -16,15 +17,20 @@ import {
   hasResourceAttribute,
   hasRole,
   literal,
+  makeSubject,
   not,
   permission,
   permitWhen,
   rules,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
+import { CandidateSubject } from "../../src/model/Candidates.ts";
+import { Grant } from "../../src/model/Grants.ts";
 import { simulate } from "../../src/model/Simulation.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { fixtures, prepareSource } from "../../src/model/SimulationSource.ts";
+import { whoCan } from "../../src/model/WhoCan.ts";
+import { whoCanText } from "../../src/model/WhoCanText.ts";
 import { whyNot, WhyNot } from "../../src/model/WhyNot.ts";
 import { evaluateAllBranches } from "../../src/model/WhyNotRun.ts";
 import { whyNotText } from "../../src/model/WhyNotText.ts";
@@ -313,4 +319,45 @@ describe("a never-asked deny row, once evaluated", () => {
         assert.deepStrictEqual(paths(branch.neverAsked), row.neverAsked);
       }));
   }
+});
+
+describe("one closest branch, on every surface", () => {
+  /** A measured branch a negation holds, listed first, beside an open one the decision never finished asking. */
+  const policy = anyOf([allOf([author, not(suspended)]), allOf([editor, reader])]);
+
+  it.effect("is the first open one, and who-can says when it is blocked", () =>
+    Effect.gen(function* () {
+      const { before } = yield* read(policy, ["author", "suspended"]);
+
+      assert.deepStrictEqual(paths(before.branches), ["$.0", "$.1"]);
+      assert.strictEqual(whyNotText.closest(before)?.path, "$.1");
+      assert.deepStrictEqual(before.branches.map((branch) => whyNotText.blockedBy(before, branch)), [
+        ["blocked by: A negated requirement held: not suspended"],
+        [],
+      ]);
+
+      const rowFor = (of: Policy) =>
+        whoCan(
+          {
+            policy: of,
+            action: "read",
+            resource,
+            candidates: [CandidateSubject.Typed({ subject: makeSubject({ id: "alice", roles: ["author", "suspended"] }) })],
+            source: fixtures,
+            faults: HashMap.empty(),
+          },
+          { catalogue: { roles: [] }, grants: { remedies: Grant.NotGranted(), whoCan: Grant.NotGranted(), whyNot: Grant.NotGranted() } },
+        ).pipe(
+          Effect.map(({ denied }) => {
+            const [row] = denied;
+            return row === undefined ? assert.fail("expected a denied candidate") : whoCanText.deniedRow(row);
+          }),
+        );
+
+      assert.strictEqual((yield* rowFor(policy)).rest, " — closest: all of (denied, never asked)");
+      assert.match(
+        (yield* rowFor(allOf([author, not(suspended)]))).rest,
+        /, blocked: ✕ A negated requirement held: not suspended$/,
+      );
+    }));
 });

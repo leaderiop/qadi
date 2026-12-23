@@ -44,7 +44,7 @@ import type { FaultSet } from "./PortFaults.ts";
 import { clockLayer } from "./Simulation.ts";
 import { causesIO, faultRefusalOf, portsOf } from "./SimulationSource.ts";
 import type { SimulationSource, SourceRefusal } from "./SimulationSource.ts";
-import { whyNotOf } from "./WhyNot.ts";
+import { closestBranch, whyNotOf } from "./WhyNot.ts";
 import type { WhyNotBranch } from "./WhyNot.ts";
 
 /**
@@ -241,7 +241,7 @@ const rowOfDecision = (policy: Policy, candidate: CandidateSubject, decision: De
         return WhoCan.Denied({
           candidate,
           decision: deny,
-          closest: reading._tag === "Denied" ? reading.branches[0] : undefined,
+          closest: reading._tag === "Denied" ? closestBranch(reading) : undefined,
         });
       },
     }),
