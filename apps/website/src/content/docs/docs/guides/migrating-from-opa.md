@@ -7,7 +7,7 @@ Open Policy Agent (OPA) and Qadi both separate the rule from the code that enfor
 different places. This guide maps Rego rules, the way a service asks OPA, and OPA's data filtering to their Qadi
 equivalents. Every statement about OPA ends with the page of OPA's documentation it came from, the version that
 documentation was built for and the date it was read, so you can check it against the version you run. Rego is shown in
-`rego` fences and is not compiled here; Qadi code is complete and compiled.
+`text` fences and is not compiled here; Qadi code is complete and compiled.
 
 ## Where the decision runs
 
