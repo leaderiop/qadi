@@ -5,12 +5,12 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.10                                                                |
+> | Revision       | 1.11                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions); amended 2026-12-09 (ADR-QD-248: one `Grant` and `fetchGrant` replace `RemediesGrant`) |
 > | Author         | Qadi Engineering                                                   |
 > | Classification | Architecture Decision Record                                       |
-> | Change History | 1.10 (2026-12-23): Amendment: a blocker leads only when it holds every branch, and a remedy that rests on what the record does not carry is `RestsOnUnsupplied` (CCR-QD-643)<br>1.9 (2026-12-23): Amendment: a run on request measures nothing from a field nothing supplied, and a blocker leads the heading and the guard's line (CCR-QD-636)<br>1.8 (2026-12-15): Note: the explaining models as built, the policy-walk scan reads packages/cli/src, DevtoolsCapability has whyNot, five inspector sub-views, and the pill's name sentence reported (CCR-QD-622)<br>1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
+> | Change History | 1.11 (2026-12-23): Amendment: certain means nothing outside the form could turn it (CCR-QD-644)<br>1.10 (2026-12-23): Amendment: a blocker leads only when it holds every branch, and a remedy that rests on what the record does not carry is `RestsOnUnsupplied` (CCR-QD-643)<br>1.9 (2026-12-23): Amendment: a run on request measures nothing from a field nothing supplied, and a blocker leads the heading and the guard's line (CCR-QD-636)<br>1.8 (2026-12-15): Note: the explaining models as built, the policy-walk scan reads packages/cli/src, DevtoolsCapability has whyNot, five inspector sub-views, and the pill's name sentence reported (CCR-QD-622)<br>1.7 (2026-12-09): Amendment: the remedies grant is one capability of `Grant`, read through `fetchGrant`, and `RemediesGrant` and `fetchRemediesGrant` are removed (ADR-QD-248, CCR-QD-565)<br>1.6 (2026-12-08): Note: amended by ADR-QD-247, the remedies grant also gates the policy diff's strengthened questions (CCR-QD-561)<br>1.5 (2026-12-08): The remedies permission note says a sink's redaction never touches the policy body, so only withholding the read permission hides the policy's structure (CCR-QD-558)<br>1.4 (2026-12-08): the remedies route's default policy is the read policy and the remedies permission together, no longer the remedies permission alone, and a held why-not result is dropped when the Simulator input or source it was measured under changes (CCR-QD-558)<br>1.3 (2026-12-07): Surface: three names beyond the pre-stated lines, DiffVerdict and TimedTrace (types a public type names) and dropsBetween (the drop measure the diff's caller takes), so 42 lines and, on deferral, 39 (CCR-QD-558)<br>1.2 (2026-12-07): the why-not blockers are three, the third a deny row that could not be established (CCR-QD-557)<br>1.1 (2026-12-07): Surface: the 39 pre-stated surface lines in compare form, and the three that belong to the deferral unit (CCR-QD-557)<br>1.0 (2026-12-07): accepted, with the why-not, remedies, trace, diff, raw-record, view and time-travel decisions of Phase 124 and the surface they add, stated before any source edit (CCR-QD-557) |
 
 ---
 
@@ -488,3 +488,22 @@ SUMMARY and edits both files and this section in the same commit.
 > Rejected: judging an edit against the input after it, which makes the edit's own field count as supplied and hides the
 > requirement beside it; counting every evaluated requirement, which hedged needlessly most often (a denied `allOf` rests on one
 > denied part).
+
+> **Amended 2026-12-23 (CCR-QD-644): certain means nothing outside the form could turn it.** A second review and the widened
+> property found more certain answers that were wrong: the exact fix of a relationship, event or signature read "does not
+> suffice" under `Live` and `Snapshot`, where the source never read the edit; a listed resolver attribute made the subject's
+> own attributes count as known; and a granted role, a derived relationship and a predicate's own store were not in the form
+> at all.
+>
+> *The added rows answer first.* Hedging the three results would have left the dock unable to say that the obvious fix works,
+> so the edit is run: the rows it adds are answered by the fixtures' own ports (so scoping and a signature's match stay the
+> ports'), only with a yes, and every other question is the source's. Nothing is written: the source's port keeps its one read
+> method (INV-QD-042).
+>
+> *A role is hedged, not relabelled.* A label "with role X, without its permissions" would still leave the word "verified" on
+> an answer the host's role can turn, and a reader grants the role, not its name.
+>
+> *The reasons are a closed list beside `fields`.* `beyond` says what no field can settle, so one mixed list never tells a
+> reader to supply something the form has no place for.
+>
+> Stated limit: a host store that computes an answer from the roles its subject holds is asked as it stands.
