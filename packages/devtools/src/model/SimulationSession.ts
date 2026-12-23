@@ -693,9 +693,9 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
 
     chooseSource: (choice) => {
       if (choice === sourceChoice) return;
-      // The result stays: switching source changes where the *next* answers
-      // come from, and the run that produced this one still happened.
       sourceChoice = choice;
+      // A run in flight was asked of the source just left; a finished result stays, since that run happened.
+      if (run._tag === "Running") clearRun();
       commit();
     },
 

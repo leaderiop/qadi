@@ -290,6 +290,18 @@ describe("a superseded run stops at once (ARCH-73)", () => {
     session.seed(entryOf(decisionRecord({ evaluationId: "ev-5", policy: hasRole("x") }))),
   );
   stopsAtOnce("changing the ports", (session) => session.setPorts(otherBrokenPorts));
+  stopsAtOnce("choosing another source", (session) => session.chooseSource("Fixtures"));
+
+  it.effect("choosing another source with no run in flight keeps the finished result", () =>
+    Effect.gen(function* () {
+      const session = yield* sessionWith(clearance);
+      yield* ran(session);
+      const seen = counted(session);
+
+      session.chooseSource("Live");
+      assert.strictEqual(session.getSnapshot().run._tag, "Ran");
+      assert.strictEqual(seen.notified, 1);
+    }));
 });
 
 describe("a clock or fault change ends the run in flight (ADR-QD-248)", () => {
