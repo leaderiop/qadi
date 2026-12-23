@@ -59,7 +59,9 @@
         "wide": 720,
         "narrow": 360
       },
-      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts"
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "74aa19781804012fbf5d6f010c016d7d1f0f3939",
+      "date": "2026-12-23"
     }
   ]
 }
