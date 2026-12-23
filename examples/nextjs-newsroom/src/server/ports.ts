@@ -73,9 +73,10 @@ const relationships = relationshipResolverFromEdges(
 /**
  * What has already happened.
  *
- * Exactly one article has been through legal, which is what makes the publish
- * rule table interesting: `the-harbour-contract` fails only the embargo row, and
- * `the-tender` fails both.
+ * Exactly one article has been through legal review, which is what makes the publish
+ * rule table interesting. `the-harbour-contract`'s embargo has lifted, so only a
+ * subject with no review of it fails there, on the review row. `the-tender` fails
+ * the embargo row for everyone and the review row for everyone.
  */
 const history = decisionHistoryFromEvents([
   { subjectId: "leila", event: "legal-review", resourceId: "the-harbour-contract" },

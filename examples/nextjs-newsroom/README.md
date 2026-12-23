@@ -29,6 +29,8 @@ The whole devtools setup is two calls:
 const devtools = devtoolsServer({
   environment: "Server",
   capacity: 500,
+  // the diagnostics route reports these ports' wiring, so the Services tab names them
+  services: ports,
   redact: NO_REDACTION,
   permission: readDevtools,
   policy: canReadDevtools,
@@ -44,9 +46,12 @@ const devtools = devtoolsServer({
 ```
 
 ```tsx
-// src/ui/Shell.tsx, inside the provider
-<QadiDevtools url="/api" catalogue={{ policies: catalogue, roles: allRoles }} />
+// src/client/Dock.tsx, rendered by src/ui/Shell.tsx inside the provider
+<QadiDevtools url="/api" catalogue={catalogue} source={clientLog} />
 ```
+
+`url` is the server's half and `source` is this browser's own log; the dock merges the two. `catalogue` is
+`{ policies: catalogue, roles: allRoles }`, handed down by `Shell.tsx`.
 
 - **`redact: NO_REDACTION`** is safe because every question is asked about attributes, never content
   (`src/domain/resource.ts`): the log records each decision's resource, refused ones included, and the legal
@@ -84,7 +89,8 @@ const devtools = devtoolsServer({
 | `src/server/runtime.ts` | One `ManagedRuntime` per process, pinned to `globalThis`. |
 | `src/server/decide.ts` | Name the questions, decide them in one pass, project the answers. |
 | `src/client/Providers.tsx` | `hydrateDecisions` → `initialValues` → `QadiProvider`. |
-| `src/ui/Shell.tsx` | The page frame, and the second of the two calls: `<QadiDevtools url="/api" catalogue={…} />` inside the provider is the whole dock. It reads the provider's feed (`gates`, `questions`, `onInvalidate`, `diagnostics`, the subject key), so there is nothing to wire. The dock draws inside its own open shadow root and is a fixed overlay, so the page holds no spacer for it. |
+| `src/ui/Shell.tsx` | The page frame. It renders `<Dock catalogue={…} />` inside the provider. |
+| `src/client/Dock.tsx` | The second of the two calls, and the whole dock: `QadiDevtools` with `url`, the catalogue and the page's own client log. A client component, because a log is live client state a Server Component cannot pass as a prop. It reads the provider's feed (`gates`, `questions`, `onInvalidate`, `diagnostics`, the subject key), so there is nothing else to wire. The dock draws inside its own open shadow root and is a fixed overlay, so the page holds no spacer for it. |
 | `src/domain/` | Six policies chosen for coverage: every port, a rule table, a negation, an obligation, field restriction, and the label lattice. |
 
 Four topologies are hosted: client-only (`/spa`), SSR/hydration (`/newsroom`),
@@ -221,7 +227,9 @@ observed` while the sink was feeding the Log directly below it.** `wiringReport`
 reports on the context it is given, and the dock was handing it `browserPorts` —
 the three resolvers — rather than the layer `makeQadiAtoms` actually runs in. So
 it truthfully described a context nobody evaluates in, and called three wired
-services absent. It is given `browserLayer` now.
+services absent. It is given `browserLayer` now. The
+server's preset is handed its ports too, and where the dock has a `url` the
+server's reading is the one the Services tab shows.
 
 A wiring report that is wrong about the wiring is worse than no wiring report,
 because it is the screen you open when you suspect the wiring.

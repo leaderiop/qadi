@@ -92,8 +92,9 @@ export const canPublishArticle: Policy = labeled(
         ),
       ),
       denyWhen(
+        // Asks whether this subject has the event on this article, not whether anyone has.
         labeled(
-          "legal has not signed it off",
+          "you have not reviewed it for legal",
           not(hasActed("legal-review", { scope: "Resource" })),
         ),
       ),

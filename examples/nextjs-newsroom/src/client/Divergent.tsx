@@ -74,10 +74,8 @@ export const Divergent = () => {
         {mismatches.length === 0
           ? (
             <p style={muted}>
-              None — and here that is a <strong>known discrepancy</strong> rather than a quiet
-              success. The verdict above really did change from the seed, so a reporter should have
-              fired once. It does in a plain React render (<code>test/seed.test.tsx</code>) and does
-              not in this app. The README carries the reproduction.
+              None yet. One arrives when this client&rsquo;s own check has answered and differs from the
+              seed.
             </p>
           )
           : (
