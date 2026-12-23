@@ -34,7 +34,7 @@ import { verdictOf, verdictOfOutcome } from "./Verdict.ts";
 import type { Verdict } from "./Verdict.ts";
 import { sweepPlan, whatIf } from "./WhatIf.ts";
 import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
-import type { LeafAnswer, WhyNot, WhyNotBranch } from "./WhyNot.ts";
+import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { unsuppliedBy } from "./WhyNotSupply.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
@@ -186,14 +186,15 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       if (outcome._tag === "Failed") return yield* Effect.fail(outcome.error._tag);
       const { trace } = outcome.decision;
       const fields = unsuppliedBy(part, trace, input, source.source);
-      const answer: LeafAnswer = inspect(part, trace).undetermined
-        ? "Undetermined"
-        : fields !== undefined
-          ? "Unsupplied"
-          : isAllowed(outcome.decision)
-            ? "Allowed"
-            : "Denied";
-      return { path: leaf.path, label: leaf.label, answer, fields };
+      const tree = inspect(part, trace);
+      // An answer over a field nothing supplied measures nothing, unless it could not be established: that reading
+      // stands whatever was supplied.
+      return {
+        path: leaf.path,
+        label: leaf.label,
+        fields,
+        tree: tree.undetermined || fields === undefined ? tree : undefined,
+      };
     });
 
   return yield* Effect.forEach(leaves, run).pipe(
@@ -201,7 +202,7 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       onFailure: (error) => EvaluateAllOutcome.Failed({ error }),
       onSuccess: (answers) =>
         EvaluateAllOutcome.Evaluated({
-          whyNot: remeasure(denied, new Map(answers.map(({ path, answer }) => [path, answer]))),
+          whyNot: remeasure(root, denied, new Map(answers.map(({ path, tree }) => [path, tree]))),
           unsupplied: answers.flatMap(({ path, label, fields }) =>
             fields === undefined ? [] : [{ path, label, fields }],
           ),

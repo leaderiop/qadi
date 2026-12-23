@@ -8,7 +8,7 @@
  */
 import type { InspectNode } from "./Inspect.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
-import { WhyNotBlocker } from "./WhyNot.ts";
+import { closestBranch, WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
 import type { CalibrationRefusal } from "./WhyNotRun.ts";
@@ -25,7 +25,7 @@ export interface WhyNotText {
     /** The heading over the remedies no edit could be built for. */
     readonly skipped: string;
   };
-  /** The heading: how many branches could have allowed and how close the closest is. */
+  /** The heading: how many branches could have allowed and how close the closest is, or what holds every one. */
   readonly summary: (denied: Denied) => string;
   /** `{rank}. {k} requirements away: {label}`, or what an unmeasured branch did not measure. */
   readonly branchLine: (branch: WhyNotBranch) => string;
@@ -118,28 +118,52 @@ const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match
   DenyRowUndetermined: ({ label }) => `A deny row could not be established: ${label}`,
 });
 
-/** How near the branches came: none measured, or the closest one's distance, which may be nothing at all. */
+const UNMEASURED = "none was fully measured by this decision";
+
+const couldHave = (branches: number): string => `${counted(branches, "branch", "branches")} could have allowed`;
+
+/** How near the open branches came: none measured, or the closest one's distance, which may be nothing at all. */
 const nearness = (closest: WhyNotBranch, total: number): string => {
-  const could = `${counted(total, "branch", "branches")} could have allowed`;
-  if (!closest.measured) return `${could}; none was fully measured by this decision.`;
+  if (!closest.measured) return `${couldHave(total)}; ${UNMEASURED}.`;
   const which = total === 1 ? "it" : "the closest";
   return closest.denied.length === 0
-    ? `${could}; nothing in ${which} was denied.`
-    : `${could}; ${which} is ${counted(closest.denied.length, "requirement", "requirements")} away.`;
+    ? `${couldHave(total)}; nothing in ${which} was denied.`
+    : `${couldHave(total)}; ${which} is ${counted(closest.denied.length, "requirement", "requirements")} away.`;
 };
 
-/** A blocker is said first: no branch's distance matters while it holds, so the distance is what remains without it. */
-const summary = ({ branches, blockers, omitted }: Denied): string => {
-  const [closest] = branches;
-  const [first] = blockers;
+const isAt =
+  (path: string) =>
+  (blocker: WhyNotBlocker): boolean =>
+    blocker.path === path;
+
+/** Whether `blocker` holds every listed branch. */
+const holdsEvery = (branches: ReadonlyArray<WhyNotBranch>, blocker: WhyNotBlocker): boolean =>
+  branches.every((branch) => branch.blockedBy.some(isAt(blocker.path)));
+
+/**
+ * An open branch is said first. A blocker leads only when every listed branch is held, and no distance is
+ * said beside it: what a branch still lacks once its blocker is gone was often never asked.
+ */
+const summary = (denied: Denied): string => {
+  const { branches, blockers, omitted } = denied;
+  const closest = closestBranch(denied);
   if (closest === undefined) {
+    const [first] = blockers;
     return first === undefined
       ? "Denied. No branch could have allowed."
       : `Denied. No branch could have allowed: ${blockerSentence(first)}`;
   }
-  const rest = nearness(closest, branches.length + omitted);
-  if (first === undefined) return `Denied. ${rest}`;
-  return `Denied. ${blockerSentence(first)}. Without ${blockers.length === 1 ? "it" : "the blockers"}, ${rest}`;
+  const [held] = closest.blockedBy;
+  if (held === undefined) {
+    const open = branches.filter((branch) => branch.blockedBy.length === 0).length;
+    const shut = branches.length - open;
+    return `Denied. ${nearness(closest, open + omitted)}${shut === 0 ? "" : ` ${shut} more ${shut === 1 ? "is" : "are"} blocked.`}`;
+  }
+  const lead = closest.blockedBy.find((blocker) => holdsEvery(branches, blocker)) ?? held;
+  const count = new Set(branches.flatMap((branch) => branch.blockedBy.map(({ path }) => path))).size;
+  return `Denied. ${blockerSentence(lead)}. Without ${count === 1 ? "it" : "the blockers"}, ${couldHave(branches.length + omitted)}${
+    closest.measured ? "" : `; ${UNMEASURED}`
+  }.`;
 };
 
 /** What an unmeasured branch did not measure: only the kinds it has are said. */
@@ -171,7 +195,7 @@ export const whyNotText: WhyNotText = {
     }: ${branch.label}`,
   branchPath: (branch) => (branch.path === "$" ? "at the root" : `at ${branch.path}`),
   denied: (leaf) => `✕ denied: ${leaf.label}`,
-  neverAsked: (leaf) => `○ never asked: ${leaf.label}`,
+  neverAsked: (leaf) => `○ never asked: ${leaf.effect === "Deny" ? "the deny row " : ""}${leaf.label}`,
   notSupplied: (leaf, fields) =>
     `○ not measured: ${leaf.label}. The record does not carry ${
       fields.length === 0

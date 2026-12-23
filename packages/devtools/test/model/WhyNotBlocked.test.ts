@@ -150,7 +150,7 @@ describe("a blocker leads when it holds every listed branch, and no distance is 
   }> = [
     {
       name: "one deny row over the only branch",
-      policy: rules([permitWhen(editor), denyWhen(banned)]),
+      policy: rules([permitWhen(editor), denyWhen(banned)], { combining: "DenyOverrides" }),
       roles: ["banned"],
       summary: "Denied. A deny row matched: banned. Without it, 1 branch could have allowed.",
       blockedBy: ["$.1"],
@@ -241,7 +241,8 @@ describe("what nobody asked is not known to hold", () => {
       const [branch] = before.branches;
 
       assert.deepStrictEqual(held(before), { "$.2": { blockedBy: ["$.0"], neverAsked: ["$.2", "$.1"] } });
-      assert.strictEqual(branch?.measured, false);
+      if (branch === undefined) return assert.fail("expected a branch");
+      assert.strictEqual(branch.measured, false);
       assert.deepStrictEqual(branch.neverAsked.map(whyNotText.neverAsked), [
         "○ never asked: editor",
         "○ never asked: the deny row late",
@@ -267,35 +268,35 @@ describe("a never-asked deny row, once evaluated", () => {
     readonly name: string;
     readonly row: Policy;
     readonly roles: ReadonlyArray<string>;
-    readonly blockers: ReadonlyArray<readonly [string, string]>;
+    readonly blockers: ReadonlyArray<string>;
     readonly neverAsked: ReadonlyArray<string>;
   }> = [
     {
       name: "that allowed joins what holds the branch",
       row: late,
       roles: ["banned", "late"],
-      blockers: [["DenyRowMatched", "$.0"], ["DenyRowMatched", "$.1"]],
+      blockers: ["DenyRowMatched $.0", "DenyRowMatched $.1"],
       neverAsked: [],
     },
     {
       name: "that denied is dropped",
       row: late,
       roles: ["banned"],
-      blockers: [["DenyRowMatched", "$.0"]],
+      blockers: ["DenyRowMatched $.0"],
       neverAsked: [],
     },
     {
       name: "that could not be established holds as such",
       row: hasRelationship("blocked"),
       roles: ["banned"],
-      blockers: [["DenyRowMatched", "$.0"], ["DenyRowUndetermined", "$.1"]],
+      blockers: ["DenyRowMatched $.0", "DenyRowUndetermined $.1"],
       neverAsked: [],
     },
     {
       name: "over a field nothing supplied stays never asked",
       row: hasPermission(publish),
       roles: ["banned"],
-      blockers: [["DenyRowMatched", "$.0"]],
+      blockers: ["DenyRowMatched $.0"],
       neverAsked: ["$.1"],
     },
   ];
@@ -307,7 +308,8 @@ describe("a never-asked deny row, once evaluated", () => {
         const { after } = yield* read(over(row.row), row.roles);
         const [branch] = after.branches;
 
-        assert.deepStrictEqual(branch?.blockedBy.map(({ _tag, path }) => [_tag, path]), row.blockers);
+        if (branch === undefined) return assert.fail("expected a branch");
+        assert.deepStrictEqual(branch.blockedBy.map(({ _tag, path }) => `${_tag} ${path}`), row.blockers);
         assert.deepStrictEqual(paths(branch.neverAsked), row.neverAsked);
       }));
   }

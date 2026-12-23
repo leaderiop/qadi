@@ -32,6 +32,7 @@ const branch = (parts: Partial<WhyNotBranch> = {}): WhyNotBranch => ({
   denied: [],
   neverAsked: [],
   undetermined: [],
+  blockedBy: [],
   evaluatedOnRequest: false,
   ...parts,
 });

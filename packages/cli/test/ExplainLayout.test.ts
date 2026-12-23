@@ -33,6 +33,7 @@ const node = (
   restrictsFields: undefined,
   obligations: [],
   effect: undefined,
+  precedence: undefined,
   children,
 });
 
@@ -160,6 +161,7 @@ const branch = (over: Partial<WhyNotBranch> & Pick<WhyNotBranch, "rank">): WhyNo
   denied: [],
   neverAsked: [],
   undetermined: [],
+  blockedBy: [],
   evaluatedOnRequest: false,
   ...over,
 });

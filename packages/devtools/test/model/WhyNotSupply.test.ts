@@ -215,7 +215,7 @@ describe("the heading leads with what blocks (BEH-QD-972)", () => {
   const embargo = WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "embargo" });
   const banned = WhyNotBlocker.NegatedHeld({ path: "$.1", label: "banned" });
 
-  const branch = (denied: number, measured = true, blockedBy = [embargo]): WhyNotBranch => ({
+  const branch = (denied: number, measured = true, blockedBy: ReadonlyArray<WhyNotBlocker> = [embargo]): WhyNotBranch => ({
     rank: 1,
     path: "$",
     label: "editors",

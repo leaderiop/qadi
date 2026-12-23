@@ -362,6 +362,7 @@ describe("a row of the model as a row of the answer", () => {
       denied: [],
       neverAsked: [],
       undetermined: [],
+      blockedBy: [],
       evaluatedOnRequest: false,
     };
     const denied = WhoCan.Denied({

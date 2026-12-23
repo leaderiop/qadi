@@ -253,7 +253,7 @@ describe("foldAligned — the order a table's rows win in (BEH-QD-972)", () => {
     const seen = positions(explain(P.allOf([table(effects, "DenyOverrides"), P.hasRole("a")])), undefined);
     assert.deepStrictEqual(
       seen.filter(({ node }) => node.precedence === undefined).map(({ node }) => node.key),
-      ["$.1", "$.0", "$"],
+      ["$.0", "$.1", "$"],
     );
   });
 

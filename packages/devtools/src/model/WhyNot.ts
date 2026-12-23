@@ -12,7 +12,7 @@ import * as Match from "effect/Match";
 import * as Order from "effect/Order";
 import { childrenOf, isAllowed } from "@qadi/core";
 import type { Policy, Trace } from "@qadi/core";
-import { inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
+import { flattenTree, inspect, isNeverResolved, isTruncated } from "./Inspect.ts";
 import type { InspectKind, InspectNode } from "./Inspect.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 
@@ -42,6 +42,8 @@ export interface WhyNotBranch {
   readonly denied: ReadonlyArray<InspectNode>;
   readonly neverAsked: ReadonlyArray<InspectNode>;
   readonly undetermined: ReadonlyArray<InspectNode>;
+  /** What holds this branch, empty when it is open: meeting its requirements then allows. */
+  readonly blockedBy: ReadonlyArray<WhyNotBlocker>;
   /** False from `whyNot`: only an evaluate-all run sets it. */
   readonly evaluatedOnRequest: boolean;
 }
@@ -139,10 +141,37 @@ const leaves: Reading<InspectNode> = {
   Owing: (node) => into(node.children),
 };
 
+/** What a `Deny` row puts in the way: its condition held, or could not be established. */
+const blockerOfRow = (row: InspectNode): ReadonlyArray<WhyNotBlocker> =>
+  row.status === "Allowed"
+    ? [WhyNotBlocker.DenyRowMatched({ path: row.path, label: row.label })]
+    : row.status === "Denied" && row.undetermined
+      ? [WhyNotBlocker.DenyRowUndetermined({ path: row.path, label: row.label })]
+      : [];
+
+const permitRows = (table: InspectNode): ReadonlyArray<InspectNode> =>
+  table.children.filter((row) => row.effect !== "Deny");
+
+/** Whether `row` wins over `way`, a row of the same table, where both apply. */
+const winsOver = (row: InspectNode, way: InspectNode): boolean => (row.precedence ?? 0) < (way.precedence ?? 0);
+
+/** The `Deny` rows of `table` that win over its row `way`. */
+const denyRowsOver = (table: InspectNode, way: InspectNode): ReadonlyArray<InspectNode> =>
+  table.children.filter((row) => row.effect === "Deny" && winsOver(row, way));
+
+/** The `Deny` rows that win over at least one way through `table`, or every one when it has no way. */
+const denyRowsOverSome = (table: InspectNode): ReadonlyArray<InspectNode> => {
+  const ways = permitRows(table);
+  return table.children.filter(
+    (row) => row.effect === "Deny" && (ways.length === 0 || ways.some((way) => winsOver(row, way))),
+  );
+};
+
 /**
  * What no alternative removes: a denied `Negated`, a `Deny` row whose condition held, and a `Deny` row
  * whose condition could not be established (its `Trace.undetermined` mark, ADR-QD-214), where the
- * table refused rather than guess.
+ * table refused rather than guess. A `Deny` row that wins over no `Permit` row of its table blocks
+ * nothing and is not read.
  *
  * Read only through denied nodes, and never into a blocker or a `Deny` row, whose condition
  * allowing or denying says nothing about a part that could have allowed.
@@ -165,21 +194,119 @@ const blockers: Reading<WhyNotBlocker> = {
   Table: (node) =>
     node.status === "Denied"
       ? {
-          emit: node.children
-            .filter((row) => row.effect === "Deny")
-            .flatMap((row): ReadonlyArray<WhyNotBlocker> =>
-              row.status === "Allowed"
-                ? [WhyNotBlocker.DenyRowMatched({ path: row.path, label: row.label })]
-                : row.status === "Denied" && row.undetermined
-                  ? [WhyNotBlocker.DenyRowUndetermined({ path: row.path, label: row.label })]
-                  : [],
-            ),
-          descend: node.children.filter((row) => row.effect !== "Deny"),
+          emit: denyRowsOverSome(node).flatMap(blockerOfRow),
+          descend: permitRows(node),
         }
       : nothing,
 };
 
 type Unranked = Omit<WhyNotBranch, "rank">;
+
+/**
+ * What stands between a node and its allow: something that held (`Held`), something nobody
+ * established (`Unknown`), or nothing but requirements to meet (`Open`).
+ */
+type Hold = "Held" | "Unknown" | "Open";
+
+/** Every one of `parts` must allow, so the worst of them is the whole's. */
+const everyPart = (parts: ReadonlyArray<Hold>): Hold =>
+  parts.includes("Held") ? "Held" : parts.includes("Unknown") ? "Unknown" : "Open";
+
+/** One of `ways` is enough, so the best of them is the whole's: held only when every way is. */
+const oneWay = (ways: ReadonlyArray<Hold>): Hold =>
+  ways.length === 0 || ways.includes("Open") ? "Open" : ways.includes("Unknown") ? "Unknown" : "Held";
+
+const holdOfRow = (row: InspectNode): Hold =>
+  isNeverResolved(row) ? "Unknown" : blockerOfRow(row).length === 0 ? "Open" : "Held";
+
+type HoldOf = (node: InspectNode, at: (child: InspectNode) => Hold) => Hold;
+
+const everyChild: HoldOf = (node, at) => everyPart(notAllowed(node.children).map(at));
+
+const holdOf: { readonly [K in InspectKind]: HoldOf } = {
+  Requirement: () => "Open",
+  Negated: (node) => (node.status === "Denied" && !node.undetermined ? "Held" : "Unknown"),
+  All: everyChild,
+  Named: everyChild,
+  Owing: everyChild,
+  // A way that allows, as an answered leaf inside a node nobody asked does, is open whatever holds the others.
+  Any: (node, at) => oneWay(node.children.map((child) => (child.status === "Allowed" ? "Open" : at(child)))),
+  Table: (node, at) => {
+    const ways = permitRows(node);
+    return ways.length === 0
+      ? everyPart(denyRowsOverSome(node).map(holdOfRow))
+      : oneWay(ways.map((way) => everyPart([...notAllowed([way]).map(at), ...denyRowsOver(node, way).map(holdOfRow)])));
+  },
+};
+
+/** A tree as a branch is read from it: each node by its path, and what holds each. */
+interface View {
+  readonly at: (node: InspectNode) => InspectNode;
+  readonly hold: (node: InspectNode) => Hold;
+}
+
+/** Folds the tree once, leaves first and without recursion, as `flattenTree` allows. */
+const viewOf = (root: InspectNode): View => {
+  const byPath = new Map<string, InspectNode>();
+  const holds = new Map<InspectNode, Hold>();
+  const hold = (node: InspectNode): Hold => holds.get(node) ?? "Open";
+  for (const node of flattenTree(root).toReversed()) {
+    byPath.set(node.path, node);
+    holds.set(node, holdOf[node.kind](node, hold));
+  }
+  return { at: (node) => byPath.get(node.path) ?? node, hold };
+};
+
+/**
+ * The negations and `Deny` rows inside `part` that stand in its way, read through the nodes `enter`
+ * admits: an alternative of an open part says nothing about it, so it is never entered.
+ */
+const guards = (part: InspectNode, enter: (node: InspectNode) => boolean): ReadonlyArray<InspectNode> => {
+  const inside = (node: InspectNode) => into(notAllowed(node.children).filter(enter));
+  return enter(part)
+    ? walkWith<InspectNode>(
+        {
+          Requirement: () => nothing,
+          Negated: here,
+          All: inside,
+          Named: inside,
+          Owing: inside,
+          Any: inside,
+          Table: (node) => ({
+            emit: denyRowsOverSome(node).filter((row) => holdOfRow(row) !== "Open"),
+            descend: notAllowed(permitRows(node)).filter(enter),
+          }),
+        },
+        part,
+      )
+    : [];
+};
+
+const blockerOfGuard = (guard: InspectNode): ReadonlyArray<WhyNotBlocker> =>
+  guard.effect === "Deny" ? blockerOfRow(guard) : walkWith(blockers, guard);
+
+/** One way in: the alternative, and the `Deny` rows that win over the way taken to it. */
+interface Route {
+  readonly to: InspectNode;
+  readonly over: ReadonlyArray<InspectNode>;
+}
+
+/** The {@link alternatives}, in the tree's order, each with the rows that win over the way to it. */
+const routes = (root: InspectNode): ReadonlyArray<Route> => {
+  const found: Array<Route> = [];
+  const stack: Array<Route> = [{ to: root, over: [] }];
+  for (let next = stack.pop(); next !== undefined; next = stack.pop()) {
+    const { to: node, over } = next;
+    const step = alternatives[node.kind](node);
+    for (const to of step.emit) found.push({ to, over });
+    for (const child of step.descend.toReversed()) {
+      const added = node.kind === "Table" ? denyRowsOver(node, child) : [];
+      // The list is shared until a row joins it, so a deep chain without one stays linear.
+      stack.push({ to: child, over: added.length === 0 ? over : [...over, ...added] });
+    }
+  }
+  return found;
+};
 
 /** A branch is measured when no leaf is unknown: none never asked and none unestablished. */
 const isMeasured = (
@@ -190,29 +317,45 @@ const isMeasured = (
 /**
  * A leaf is never asked when the trace did not reach it, could not be established when its denial
  * carries the undetermined mark, and denied otherwise: a guess is never counted as a denial.
+ *
+ * A negation or `Deny` row nobody asked, over the branch or inside a part that is not open, joins
+ * `neverAsked`: nobody knows whether it holds.
  */
-const branchOf = (alternative: InspectNode): Unranked => {
-  const parts = walkWith(leaves, alternative);
-  const neverAsked = parts.filter(isNeverResolved);
-  const undetermined = parts.filter((leaf) => !isNeverResolved(leaf) && leaf.undetermined);
-  const denied = parts.filter((leaf) => !isNeverResolved(leaf) && !leaf.undetermined);
+const branchOf = ({ to, over }: Route, view: View): Unranked => {
+  const rows = over.map(view.at);
+  const parts = walkWith(leaves, to)
+    .map(view.at)
+    .filter((leaf) => leaf.status !== "Allowed");
+  const asked = parts.filter((leaf) => !isNeverResolved(leaf));
+  const standing = (enter: (node: InspectNode) => boolean) => [
+    ...rows,
+    ...asked.flatMap((leaf) => guards(leaf, enter)),
+  ];
+  const neverAsked = [
+    ...parts.filter(isNeverResolved),
+    ...standing((node) => view.hold(node) !== "Open").filter(isNeverResolved),
+  ];
+  const undetermined = asked.filter((leaf) => leaf.undetermined);
   return {
-    path: alternative.path,
-    label: alternative.label,
+    path: to.path,
+    label: to.label,
     measured: isMeasured(neverAsked, undetermined),
-    denied,
+    denied: asked.filter((leaf) => !leaf.undetermined),
     neverAsked,
     undetermined,
+    blockedBy: standing((node) => view.hold(node) === "Held").flatMap(blockerOfGuard),
     evaluatedOnRequest: false,
   };
 };
 
 /**
- * Measured branches first, by denied count; the rest by denied count, then by how many leaves the
- * trace left unknown; ties by path. A branch with an unknown leaf is never ranked among the measured.
+ * Measured branches first; within each, open before blocked, then by denied count, then by how many
+ * leaves the trace left unknown; ties by path. A branch with an unknown leaf is never ranked among the
+ * measured.
  */
 const closestFirst: Order.Order<Unranked> = Order.combineAll([
   Order.mapInput(Order.Number, (branch: Unranked) => (branch.measured ? 0 : 1)),
+  Order.mapInput(Order.Number, (branch: Unranked) => (branch.blockedBy.length === 0 ? 0 : 1)),
   Order.mapInput(Order.Number, (branch: Unranked) => branch.denied.length),
   Order.mapInput(
     Order.Number,
@@ -226,7 +369,8 @@ const ranked = (branches: ReadonlyArray<Unranked>): ReadonlyArray<WhyNotBranch> 
 
 const denial = (root: InspectNode): WhyNot => {
   if (isTruncated(root)) return WhyNot.Undisclosed();
-  const ordered = ranked(walkWith(alternatives, root).map(branchOf));
+  const view = viewOf(root);
+  const ordered = ranked(routes(root).map((route) => branchOf(route, view)));
   const listed = ordered.slice(0, WHY_NOT_BRANCH_BOUND);
   return WhyNot.Denied({
     branches: listed,
@@ -235,6 +379,15 @@ const denial = (root: InspectNode): WhyNot => {
     bound: WHY_NOT_BRANCH_BOUND,
   });
 };
+
+/**
+ * The branch a surface shows as the closest: the first open one, else the first.
+ *
+ * The one rule the summary, the guard popover and who-can read, so they cannot name different branches.
+ */
+export const closestBranch = (denied: {
+  readonly branches: ReadonlyArray<WhyNotBranch>;
+}): WhyNotBranch | undefined => denied.branches.find((branch) => branch.blockedBy.length === 0) ?? denied.branches[0];
 
 /**
  * The reading of one denial: what could have allowed, from a policy and the trace of the evaluation that denied it.
@@ -269,15 +422,6 @@ export const whyNot: (entry: TimelineEntry) => WhyNot = Match.type<TimelineEntry
 );
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
-
-/**
- * What a sub-run of one never-asked leaf said.
- *
- * `Undetermined` is a denial the evaluator could not establish (its `Trace.undetermined` mark,
- * ADR-QD-214): a guess is no more a denial after a run on request than before it. `Unsupplied` is an
- * answer, either way, that read a field nothing supplied (`WhyNotSupply.ts`), so it measures nothing.
- */
-export type LeafAnswer = "Allowed" | "Denied" | "Undetermined" | "Unsupplied";
 
 /** The distinct never-asked leaves of the listed branches, in list order. */
 export const neverAskedLeaves = (denied: Denied): ReadonlyArray<InspectNode> =>
@@ -314,33 +458,49 @@ export const subPolicyAt = (
   return undefined;
 };
 
+/** The decision's tree with each answered leaf replaced by the tree of its own run, rebuilt leaves first. */
+const answeredTree = (root: InspectNode, runs: ReadonlyMap<string, InspectNode | undefined>): InspectNode => {
+  const built = new Map<InspectNode, InspectNode>();
+  const rebuild = (tree: InspectNode, step: (node: InspectNode, children: ReadonlyArray<InspectNode>) => InspectNode) => {
+    for (const node of flattenTree(tree).toReversed()) {
+      built.set(node, step(node, node.children.map((child) => built.get(child) ?? child)));
+    }
+    return built.get(tree) ?? tree;
+  };
+  return rebuild(root, (node, children) => {
+    const run = runs.get(node.path);
+    return run === undefined
+      ? { ...node, children }
+      : {
+          // The run numbered its tree from its own root, and knows nothing of the row the leaf is.
+          ...rebuild(run, (inner, parts) => ({ ...inner, path: `${node.path}${inner.path.slice(1)}`, children: parts })),
+          effect: node.effect,
+          precedence: node.precedence,
+        };
+  });
+};
+
 /**
- * The reading after the leaves in `answers` were run on request.
+ * The reading after the never-asked leaves in `runs` were run on request, each with the tree of its own
+ * run, or `undefined` for one that read a field nothing supplied, which measures nothing.
  *
- * A leaf that allowed leaves its branch's lists; one that denied joins `denied`; one that could not be
- * established joins `undetermined`; an unsupplied one stays in `neverAsked`. Every branch that had a leaf run is tagged `evaluatedOnRequest`,
- * `measured` is recomputed, and the list is re-ranked by the order `whyNot` uses, so a branch measured
- * by a run sorts among the measured ones. Blockers, `omitted` and `bound` are the decision's own and
- * stay as they were. Nothing is run here.
+ * Every branch that had a leaf run is read again over the decision's tree `root` with those answers in
+ * it, by the rule `whyNot` uses, and tagged `evaluatedOnRequest`; the list is re-ranked by the same
+ * order, so a branch measured by a run sorts among the measured ones. Which branches are listed,
+ * `blockers`, `omitted` and `bound` are the decision's own and stay as they were. Nothing is run here.
  */
-export const remeasure = (denied: Denied, answers: ReadonlyMap<string, LeafAnswer>): Denied => {
+export const remeasure = (
+  root: InspectNode,
+  denied: Denied,
+  runs: ReadonlyMap<string, InspectNode | undefined>,
+): Denied => {
+  const view = viewOf(answeredTree(root, runs));
+  const byPath = new Map(routes(root).map((route) => [route.to.path, route]));
   const remeasured = denied.branches.map((branch): Unranked => {
-    const asked = branch.neverAsked.filter((leaf) => answers.has(leaf.path));
-    if (asked.length === 0) return branch;
-    const answeredAs = (answer: LeafAnswer) =>
-      asked.filter((leaf) => answers.get(leaf.path) === answer);
-    const neverAsked = branch.neverAsked.filter(
-      (leaf) => !answers.has(leaf.path) || answers.get(leaf.path) === "Unsupplied",
-    );
-    const undetermined = [...branch.undetermined, ...answeredAs("Undetermined")];
-    return {
-      ...branch,
-      denied: [...branch.denied, ...answeredAs("Denied")],
-      neverAsked,
-      undetermined,
-      measured: isMeasured(neverAsked, undetermined),
-      evaluatedOnRequest: true,
-    };
+    const route = byPath.get(branch.path);
+    return route === undefined || !branch.neverAsked.some((leaf) => runs.has(leaf.path))
+      ? branch
+      : { ...branchOf(route, view), evaluatedOnRequest: true };
   });
   return WhyNot.Denied({
     branches: ranked(remeasured),
