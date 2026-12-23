@@ -52,7 +52,7 @@ place rather than passing by omission.
 ```ts
 export const permissions: Record<"readDoc" | "writeDoc" | "deleteDoc", Permission>;
 export const roles: Record<"viewer" | "editor" | "admin", Role>;
-export const nobody: AuthSubject; // holds nothing; every policy denies
+export const nobody: AuthSubject; // holds no role, permission or attribute
 export const viewer: AuthSubject; // read-only
 export const administrator: AuthSubject; // every fixture permission, via the admin role
 export const subjectWith: (config: {
