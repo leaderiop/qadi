@@ -713,13 +713,24 @@ export const runGateCountPresenceSelfCheck = () =>
       ).map(({ label }) => label);
 
 // A command that fetches or runs a package, whole: `pnpm i` is not the start of `pnpm install`, though both are commands.
-const INSTALL_COMMAND = /(?<![\w-])(?:(?:pnpm|npm|bun) (?:add|install|i(?![\w-]))|yarn add|npx|pnpm dlx|yarn dlx|bunx)(?![\w-])/;
+// Flags may stand between the manager and its verb (`pnpm -D add`).
+const INSTALL_COMMAND =
+  /(?<![\w-])(?:(?:pnpm|npm|yarn|bun|deno)(?: --?[\w-]+(?:=\S+)?)* (?:add|install|exec|dlx|i(?![\w-]))|npx|bunx)(?![\w-])/;
+
+// A command split over lines with a trailing backslash is one block.
+const joinContinued = (blocks) =>
+  blocks.reduce((joined, block) => {
+    const last = joined.at(-1);
+    if (last !== undefined && last.endsWith("\\")) joined[joined.length - 1] = `${last.slice(0, -1)} ${block}`;
+    else joined.push(block);
+    return joined;
+  }, []);
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // The `[unpublished-install]` problems of one file's blocks, `named` being `[name, whole-name pattern]` pairs.
 const unpublishedIn = (path, blocks, named) => {
   const problems = [];
-  for (const block of blocks) {
+  for (const block of joinContinued(blocks)) {
     for (const sentence of block.split(/(?<=[.!?;])\s+/)) {
       const command = INSTALL_COMMAND.exec(sentence);
       if (command === null) continue;
@@ -779,6 +790,11 @@ export const UNPUBLISHED_INSTALL_SELF_CHECK = Object.freeze([
   unpublishedPlanted("npm i of an unreleased package", 1, "npm i @qadi/cli"),
   unpublishedPlanted("a released and an unreleased name on one line", 1, "pnpm add @qadi/core @qadi/effect-ui"),
   unpublishedPlanted("an unreleased name with a version", 1, "pnpm add @qadi/cli@0.1.0"),
+  unpublishedPlanted("a flag before the verb", 1, "pnpm -D add @qadi/cli"),
+  unpublishedPlanted("npm exec of an unreleased package", 1, "npm exec @qadi/cli"),
+  unpublishedPlanted("pnpm exec of an unreleased package", 1, "pnpm exec @qadi/cli"),
+  unpublishedPlanted("deno add of an unreleased package", 1, "deno add npm:@qadi/cli"),
+  unpublishedPlanted("a command continued onto the next line", 1, "pnpm add -D \\", "@qadi/cli"),
   unpublishedProse("a command in prose", 1, "Run <code>npx @qadi/cli</code> to start."),
   unpublishedPlanted("a released package", 0, "pnpm add @qadi/core"),
   unpublishedPlanted("an unreleased name with no command", 0, "@qadi/cli reads a server's decisions"),
