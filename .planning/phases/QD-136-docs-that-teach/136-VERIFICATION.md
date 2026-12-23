@@ -1,8 +1,8 @@
 ---
 phase: QD-136-docs-that-teach
-verified: 2026-12-23T08:05:00Z
-status: human_needed
-score: 4/5 must-haves verified
+verified: 2026-12-23T09:19:57Z
+status: passed
+score: 5/5 must-haves verified
 covered_files:
   - ".gitignore"
   - ".planning/phases/QD-136-docs-that-teach/136-01-PLAN.md"
@@ -46,6 +46,7 @@ covered_files:
   - "apps/website/src/components/MarkdownContent.astro"
   - "apps/website/src/components/PackageInstall.astro"
   - "apps/website/src/components/ReleaseStatus.astro"
+  - "apps/website/src/components/SiteNav.astro"
   - "apps/website/src/content.config.ts"
   - "apps/website/src/content/docs/docs/concepts/actions-history.md"
   - "apps/website/src/content/docs/docs/concepts/custom-predicates.md"
@@ -105,6 +106,8 @@ covered_files:
   - "apps/website/src/data/landing-content.js"
   - "apps/website/src/data/llms-details.js"
   - "apps/website/src/data/og-card.js"
+  - "apps/website/src/data/scroll-frames.js"
+  - "apps/website/src/middleware.ts"
   - "apps/website/src/pages/compare.astro"
   - "apps/website/src/pages/og/[...route].ts"
   - "apps/website/src/route-middleware.ts"
@@ -117,11 +120,20 @@ covered_files:
   - "apps/website/test/llms-details.test.ts"
   - "apps/website/test/og-card.test.ts"
   - "apps/website/test/playwright-config.test.ts"
+  - "assets/predicate-pushdown.svg"
+  - "examples/effect-ui-newsroom/README.md"
+  - "examples/effect-ui-newsroom/src/server/api.ts"
+  - "examples/effect-ui-newsroom/src/server/content.ts"
+  - "examples/effect-ui-newsroom/test/Canary.test.ts"
   - "examples/http-advanced/api.ts"
   - "examples/http-advanced/client.ts"
+  - "examples/http-advanced/server.ts"
+  - "examples/nextjs-newsroom/README.md"
   - "examples/nextjs-newsroom/app/newsroom/page.tsx"
   - "examples/nextjs-newsroom/src/client/Guards.tsx"
   - "examples/nextjs-newsroom/src/client/Newsroom.tsx"
+  - "examples/nextjs-newsroom/src/domain/articles.ts"
+  - "examples/nextjs-newsroom/src/domain/fields.ts"
   - "examples/nextjs-newsroom/src/domain/permissions.ts"
   - "examples/nextjs-newsroom/src/domain/policies.ts"
   - "examples/nextjs-newsroom/src/domain/resource.ts"
@@ -157,100 +169,108 @@ covered_files:
   - "spec/README.md"
   - "spec/behaviors/16-predicates.md"
   - "spec/behaviors/31-predicate-compilation.md"
+  - "spec/models/02-abac.md"
   - "spec/process/definitions-of-done.md"
   - "tsconfig.test.json"
-covered_digest: "v4:sha256:df310db07f284e5722c88d7af8ce3846e96e8a4a025763d21f267edd0b5f910a"
-behavior_unverified: 1
+covered_digest: "v4:sha256:efe72dd9d0645a949d4e8fb02e7b886f6bad11332fb03ee4e9bf4295a5949c17"
+behavior_unverified: 0
 overrides_applied: 0
-behavior_unverified_items:
-  - truth: "A full `pnpm check` is green on the merged tree (roadmap success criterion 5, last clause; plan 15's 'all 36 steps exit 0')"
-    test: "Let step 26 (`stryker.devtools-ui.mjs`) finish, run step 27 (`stryker.cli.mjs`), then step 28 (`node scripts/check-mutation-files.mjs`). Re-run steps 7 (`pnpm coverage`) and 14 (`node scripts/check-package-install.mjs`), whose inputs changed after their last recorded run."
-    expected: "Each exits 0; both mutation scores are at or above the break threshold of 80."
-    why_human: "Step 26 was at 43% when this report was written, step 27's last attempt exited 1 before it tested anything, and steps 7 and 14 build or are full runs, which the verifier was told not to start. Pending: neither passed nor failed."
-human_verification:
-  - test: "Decide whether CR-05 and CR-06 of 136-REVIEW-2.md (the example apps' decision logs carry fields their routes withhold) are fixed in this phase."
-    expected: "Fixed with a test, or recorded as deferred."
-    why_human: "Both are older than the phase and outside its success criteria, so scope is a decision, not a check."
-  - test: "Finish the merge-gate run: steps 26, 27 and 28, then 7 and 14, as listed in behavior_unverified_items."
-    expected: "All exit 0."
-    why_human: "Long runs in progress or not allowed during this verification. No human judgement is needed once the exit codes exist; the coordinator can close this item from the logs."
+re_verification:
+  previous_status: human_needed
+  previous_score: 4/5
+  gaps_closed:
+    - "A full `pnpm check` is green on the merged tree: steps 14, 26, 27 and 28 have completed with exit 0, and the one changed input of step 7 (`pnpm coverage`) was run at HEAD"
+    - "CR-05 and CR-06: fixed in this phase, with tests, so the scope decision is settled"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase QD-136: Docs that teach Verification Report
 
 **Phase Goal:** After v1.16 has merged into `website`, a new reader can run the quickstart, follow the example app, and find every concept, guide and term in teaching order.
-**Verified:** 2026-12-23T08:05:00Z, at HEAD `5164b2be1`
-**Status:** human_needed. What a reader gets is achieved: success criteria 1 to 4 hold in the built site and in checks I ran myself, and so do the first two clauses of criterion 5. The last clause, a green full `pnpm check`, is **pending**, because mutation steps 26 to 28 have not completed. No success criterion failed. The second code review (136-REVIEW-2.md), written while I worked, reports two security defects in the example apps that no criterion covers; I confirmed the first by reading the code (Warning 1), and it should be settled before the phase is closed.
-**Re-verification:** No, initial verification
+**Verified:** 2026-12-23T09:19:57Z, at `09e9d1213` (two later commits touch only phase 137's planning files)
+**Status:** passed. All five success criteria hold. "A full `pnpm check` is green" rests on the 36 steps run one by one, some on earlier commits whose inputs have not changed since. No single run covered them all, and step 7 (`pnpm coverage`) was not run again as a command: see "Step 7" below.
+**Re-verification:** Yes, after the pending gate runs and three rounds of review fixes. The first report was `human_needed`, 4/5, at `5164b2be1`.
 
-**Is `dist` current?** Yes. `apps/website/dist` was built at 08:33:49, after `6595f8c4c` (08:33:03), the last commit that changes rendered output. The later `be32ad275` (08:51) touches `packages/predicate-prisma/README.md` and example code in two behaviour specs. The site renders neither; the Design records list reads only their titles, which did not change.
+**What changed since the first report:** 38 files outside `.planning`, none under `packages/`. They are the UI review's style and diagram fixes, sentence fixes on ten or so docs pages, the two newsroom examples and `http-advanced`, their tests, and three spec files with CCR-QD-633.
+
+**Is `dist` current?** Yes. It was built at 09:46, after the last edit to a rendered file (`walkthrough.mdx`, 09:45:52). The excerpts in it equal the example files on disk.
 
 ## Goal Achievement
 
 ### Observable Truths (roadmap success criteria)
 
-| # | Truth | Status | Evidence |
-|---|-------|--------|----------|
-| 1 | Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny; the gate runs it against the tarball and asserts the output, so one that compiles but fails turns the gate red (LEARN-01) | ✓ VERIFIED | I ran the page's own fences through `runQuickstart` in the sandbox of packed tarballs: both tabs print `editor: Allow`, `anonymous: Deny`, no problems. I then broke the page in memory in two ways that still compile. A program that throws after printing gave `[quickstart-run] effect: exited with 1`. An editor without the role gave `printed "editor: Deny…", the page's output fence is "editor: Allow…"` for both tabs. `check-website-doc-examples.mjs` exits 1 on any such problem. `verify-29.log` (08:44) shows the real gate passing on tarballs packed in that run. The run on npm's 0.12.0 is recorded in 136-05-SUMMARY; I did not repeat it. |
-| 2 | The walkthrough of `examples/nextjs-newsroom` is excerpted from the real files at build time and links `examples/http-advanced` next; Concepts is in teaching order by explicit slugs (LEARN-02, LEARN-03) | ✓ VERIFIED | I compared the 17 excerpts in the built page with the 17 `docs-excerpt` regions on disk: the code is identical, and each GitHub link carries the region's exact line range. `Excerpt.astro` reads the file at build and throws on a missing, duplicated or empty region. `[excerpt-region]` checks both directions. The page ends with "Next: `examples/http-advanced`" and two excerpts from it, and `tsconfig.test.json` now compiles that example. The config has 20 explicit Concepts slugs and no `autogenerate`; the built sidebar has the same order, and the next links form one chain through all 53 docs pages, Quickstart first. |
-| 3 | Guides exist for every named topic; the review's wrong examples are corrected; runnable-looking `ts` blocks compile; every package page has an install line with peer ranges and opens with a minimal example (LEARN-04, LEARN-05) | ✓ VERIFIED (see Warnings 2 and 3) | Nine guides are built, linked and substantive: I read error handling, multi-tenancy, performance, persisting policies, testing, hand-rolled and FAQ in full, CASL and OPA in part. Error handling separates `AccessDenied` from `EvaluationError` and pins 403, 502 and 500 to literal types in a compiled fence. Persisting policies covers `fromJson` and says roles live in code. `[uncompiled-program]`: 78 `ts` fences, none with an import; 233 blocks compile against the tarballs. All 12 overview pages open with a lede, one install block and an example. The three unreleased packages show "not on npm yet" and their peer table, with no command, as NPMD-02 requires. The four critical wrong examples the code review found (CR-01 to CR-04) are fixed: `docs-policies.test.ts` runs the pages' own code and `article-route.test.ts` the route, and both passed in my run. |
-| 4 | Spec ids and predecessor history are out of the prose; jargon links to the glossary on first use, with the four entries added; "Upgrading" is unversioned, split per version, unreleased versions marked, sidebar label fixed (LEARN-06, LEARN-07) | ✓ VERIFIED | Re-run by me: `[spec-id-in-prose]` 53 docs pages clean, `[predecessor-in-prose]` clean, `[glossary-first-use]` 51 terms on 52 pages. 21 built pages carry a Design records list. Port, Obligation, Sink and Enforce versus report are in the glossary, each with a "See" link. Upgrading is titled and labelled "Upgrading", with `0.13`, `0.12`, `0.11` newest first; "Not on npm yet" shows under 0.13 only. No built page title carries a digit. |
-| 5 | Gate 14 uses the shared pack-sandbox library, so one pack routine remains; `llms.txt` is generated from the docs at build; a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09) | ⚠️ PENDING (counted as present, behavior unverified) | **Gate 14:** `check-package-install.mjs:609` calls `packSandbox`; its own `pack` call is gone, and `scripts/lib/pack-sandbox.mjs` is the only script that runs `pnpm pack`. **llms:** `llms.txt`, `llms-full.txt` and `llms-small.txt` are in `dist`; `llms.txt` lists all 53 docs pages once, states the release and the three unpublished packages, and starts with the site name, not the 404 page. **Full check:** steps 26, 27 and 28 are not complete. See the table below. |
+| # | Truth | Status | Evidence, re-checked at HEAD |
+|---|-------|--------|------------------------------|
+| 1 | Getting Started is a runnable quickstart with Effect and Promise tabs that prints an allow and a deny; the gate runs it against the tarball and asserts the output, so one that compiles but fails turns the gate red (LEARN-01) | ✓ VERIFIED | I ran the page's fences through `runQuickstart` on the packed tarballs: both tabs print an allow and a deny, no problems. Two planted breaks that still compile, a program that throws and an editor without the role, were both refused. `s29.log` shows the real gate running the page. |
+| 2 | The walkthrough of `examples/nextjs-newsroom` is excerpted from the real files at build time and links `examples/http-advanced` next; Concepts is in teaching order by explicit slugs (LEARN-02, LEARN-03) | ✓ VERIFIED | The article route's excerpt changed twice since the first report, and the page changed with it: 17 of 17 excerpts equal their source, with the right line links. The next links still form one chain through all 53 docs pages. |
+| 3 | Guides exist for every named topic; the review's wrong examples are corrected; runnable-looking `ts` blocks compile; every package page has an install line with peer ranges and opens with a minimal example (LEARN-04, LEARN-05) | ✓ VERIFIED | The guides and package pages stand as first verified; the edits since are sentences and layout. `docs-policies.test.ts` runs the pages' policies and passes; it now covers the null-tenant examples of the spec and the Prisma README too. `s29.log`: 233 blocks compile against the tarballs. |
+| 4 | Spec ids and predecessor history are out of the prose; jargon links to the glossary on first use, with the four entries added; "Upgrading" is unversioned, split per version, unreleased versions marked, sidebar label fixed (LEARN-06, LEARN-07) | ✓ VERIFIED | Steps 35 (`check-website-links.mjs`) and 36 (`check-website-claims.mjs`) exit 0 when I run them. They hold the spec-id, predecessor and first-use rules. Upgrading still lists 0.13, 0.12 and 0.11, with the notice under 0.13 only and no install line. No page title carries a digit; 21 pages list design records. |
+| 5 | Gate 14 uses the shared pack-sandbox library, so one pack routine remains; `llms.txt` is generated from the docs at build; a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09) | ✓ VERIFIED | Gate 14 (`check-package-install.mjs`) passes through `packSandbox` on the 12 packages (`s14.log`). The llms files are rebuilt and pass step 35. Every step of the merge gate has a green result; see the next table. |
 
-**Score:** 4/5 truths verified (1 present, behavior-unverified: the pending full check)
+**Score:** 5/5 truths verified (0 present, behavior-unverified)
 
 ### The merge gate, step by step
 
-The first full run was plan 15's, on `8f0d746d1`. Its logs were in `/private/tmp` and no longer exist, so for a step marked "summary only" the record is 136-15-SUMMARY.
+"Me" means run by this verifier at HEAD, exit code read. A log is under `.scratch/v117-kit/136/`. "Unchanged" means nothing the step reads has changed since the result.
 
-| Steps | Evidence at or near HEAD | State |
-|-------|--------------------------|-------|
-| 1, 2, 3, 4, 11, 29, 30, 35, 36 | Logs `.scratch/v117-kit/136/verify-<N>.log`, 08:43 to 08:45, on `6595f8c4c`, checked by me. I re-ran 11, 35 and 36 at HEAD: exit 0. The logs hold no exit codes, only clean output; the exit codes are the fixer's. | ✓ |
-| 30 | `verify-30.log`: e2e 900 passed, 30 skipped, no failure, `[build-warning] 0 warning line(s)`. | ✓ |
-| 5, 6, 8, 9, 12, 13, 31, 32, 33, 34 | Run by me at HEAD: exit 0 for each. | ✓ |
-| 10 | `s8.log` (08:51, after `be32ad275`): PASS 21, FAIL 0, SKIP 0. | ✓ |
-| 15 | `verify-next-*.log`: typecheck and build clean, 74 unit tests, 50 e2e on the throwaway port config, after the example's last change. | ✓ |
-| 18 to 25 | I recomputed the scores from `reports/*/mutation.json` (22 December): 96.08, 92.34, 95.45, 92.44, 98.97, 95.63, 96.83, 95.07, equal to the summary's. No `packages/*/src` file changed in the phase. | ✓ |
-| 16, 17 | Summary only. Nothing they run changed since. | ✓, on the summary's word |
-| 7 | Summary only. `packages/cli/vitest.config.ts` changed since (`a6e88ae91`). `dry-27.log` shows the CLI's 799 tests passing at 08:27, just before that commit. | Pending a re-run |
-| 14 | Summary only. The script changed since (`6cadc67f9`, one error message). The shared pack routine itself ran green in step 29. | Pending a re-run |
-| 26 `stryker.devtools-ui.mjs` | Running: 43%, 1,883 of 5,999 mutants tested, 170 survived. | **Pending** |
-| 27 `stryker.cli.mjs` | `rerun-27.log` exited 1 at 08:29 before testing: Stryker was copying `.website-doc-examples/` while step 29 rebuilt it. That is two runs colliding, not a mutation result. | **Pending** |
-| 28 `node scripts/check-mutation-files.mjs` | Exits 1 today only because `reports/mutation-cli/mutation.json` does not exist until 27 completes. | **Pending** |
+| Steps | Evidence | State |
+|-------|----------|-------|
+| 3, 4, 9, 10, 11, 12, 13, 31, 35, 36 | Me: exit 0 for each. Step 10 (`verify-traceability.sh --strict`): 21 pass, 0 fail, 0 skip. | ✓ |
+| 1, 5, 6, 8, 32, 33, 34 | Unchanged since `verify-1.log` (step 1) and my first-round runs (the rest), all clean. | ✓ |
+| 2 `tsc -p tsconfig.test.json` | `tsc-test.log`, 09:43, after the last code edit: warnings only. | ✓ |
+| 7 `pnpm coverage` | See "Step 7" below. | ✓, with the reservation stated there |
+| 14 `check-package-install.mjs` | `s14.log`: passes, 12 packages. | ✓ |
+| 15, the Next.js newsroom | `next-build.log`, `next-e2e.log` (50 passed), after the last edit. Me: 77 unit tests pass. | ✓ |
+| 16, the Effect UI newsroom | `fix2/v-eui-check.log`, 09:18: 102 unit and 79 e2e tests pass. Unchanged since. | ✓ |
+| 17, the plain page | `s17.log`: 146 passed. | ✓ |
+| 18 to 25, Stryker | Unchanged since plan 15's runs. Scores recomputed in the first round: 92.34 to 98.97. | ✓ |
+| 26 `stryker.devtools-ui.mjs` | Recomputed by me from its report: 92.35 over 5,999 mutants. | ✓ |
+| 27 `stryker.cli.mjs` | Recomputed by me: 97.71 over 1,395 mutants. | ✓ |
+| 28 `check-mutation-files.mjs` | Me: exit 0, 69 files at 80 or more. | ✓ |
+| 29 `check-website-doc-examples.mjs` | `s29.log`, 09:45:44. `walkthrough.mdx` was saved 8 seconds later; that commit changes no code fence and no excerpt tag. | ✓ |
+| 30 `check-website-build.mjs` | `uifix/step30.log`, 09:27: 913 e2e passed, 30 skipped, 0 build warnings. Two docs pages changed after it, in prose only. The final build is clean (`build.log`), and at HEAD I ran the 399 website unit tests and the `docs`, `site` and `csp` specs in Chromium: 83 passed. Firefox and WebKit do not run the docs specs. | ✓ |
 
-### Warnings (none is a failed success criterion)
+**Step 7.** The last recorded run of the command is plan 15's: 14,076 tests passed, thresholds met. It runs only the `packages/*` projects, and since then one file it reads has changed: `packages/cli/vitest.config.ts` (`a6e88ae91`), where the global setup's path became absolute. No package source or test changed. At HEAD I ran the `cli` project from the repository root and its 839 tests pass. I was told to start no build, so I put a no-op `pnpm` first on the path: it recorded that the setup is found and calls `build:island` in the right folder, and the tests read the page already built. Coverage depends on sources and tests that have not changed, so I expect the thresholds to hold, but I did not see the command exit 0.
 
-| # | Where | What | Suggested fix |
-|---|-------|------|---------------|
-| 1 | `examples/nextjs-newsroom/src/server/layer.ts:54` (136-REVIEW-2 CR-05); `examples/effect-ui-newsroom/src/server/app.ts` (CR-06, not re-checked by me) | The walkthrough sends readers to this app as the model to follow. Its article route now withholds `sourceContact` and `legalNotes`, but the decision log is served with `NO_REDACTION`, and `LegalReviewer` holds `devtools:read` without `source:read`, so she can read those fields from the log. Older than this phase, and outside its criteria. | Redact the log to the attributes the policies read, and test it as `leila`. |
-| 2 | `packages/testing.mdx:55`, `packages/http.mdx:248-249` (IN-16, IN-15) | Two sentences I confirmed are wrong: "every policy denies" `nobody` (a policy that admits everyone admits them), and a denial's body always has three fields (an `UndischargedObligation` has only `_tag`). | As the review says. |
-| 3 | `apps/website/src/content/docs/docs/guides/migrating-from-opa.md:9-10` | The page says "Rego is shown in `rego` fences", but `f64cf1db8` made them plain `text` fences. A small false sentence on a page about sourced claims. | Say "Rego is shown as plain text and is not compiled here". |
-| 4 | `spec/README.md` CCR-QD-632, `spec/behaviors/16-predicates.md`, `31-predicate-compilation.md` | Plan 15 requires one CCR naming every spec file the phase changed. `be32ad275` later changed the examples in these two specs, with no revision bump and no change row. The gate passes; the record is incomplete. | Add both files to a CCR row and bump their revisions. |
+### What the first report left open, and the third review
+
+| Item | Now |
+|------|-----|
+| CR-05, CR-06: the example apps' decision logs carried withheld fields | Fixed. Both newsrooms decide on an article's attributes, load content after the Allow, and decide again on the article they release. Tests read the log as the auditor, in development and production, and find no content. |
+| Two wrong sentences in `testing.mdx` and `http.mdx` | Fixed. |
+| `migrating-from-opa.md` named the wrong fence language | Fixed. |
+| Spec files changed with no change row | Fixed: CCR-QD-633, with revision bumps. |
+| WR-12 and WR-13 of the third review | Fixed in `989019948` and `3be8eff6c`. The first has a test. The second, an unrecognised token becoming `anonymous` in `http-advanced`, has none; I read the change. |
 
 ### Deferred Items
 
-None. Phase 137 (devtools stories) covers none of the open item.
+None.
+
+### Advisory (New Scope, Unevidenced)
+
+None from this verification. IN-19 to IN-21 of 136-REVIEW-3.md and UI-11 of 136-UI-REVIEW-FIX.md stay as recorded there; none touches a success criterion.
 
 ### Required Artifacts
 
-`verify.artifacts` over the 15 plans: 29 of 30 pass. The one miss is a false negative.
+`verify.artifacts` over the 15 plans passed 29 of 30 in the first round. The miss is a false negative: plan 03 wants the string `pkg-manager` in `docs.spec.ts`, and the spec drives the tabs by role instead. That test passes at HEAD.
 
-| Artifact | Status | Details |
-|----------|--------|---------|
-| `docs/index.mdx`, `scripts/lib/quickstart-run.mjs` | ✓ VERIFIED | Run by step 29; my planted breaks are refused |
-| `docs/walkthrough.mdx`, `Excerpt.astro`, `scripts/lib/code-regions.mjs`, `excerpt-regions.mjs` | ✓ VERIFIED | 17 of 17 excerpts equal their source |
-| `docs/guides/*` (9 pages) | ✓ VERIFIED | Built, in the sidebar, linked from `/compare/` and each other |
-| `PackageInstall.astro`, `install-block.js`, 12 package overview pages | ✓ VERIFIED | Commands and peer tables derived from the manifests |
-| `ReleaseStatus.astro`, `reference/upgrading.mdx` | ✓ VERIFIED | Notice under 0.13 only |
-| `MarkdownContent.astro`, `design-records.js` | ✓ VERIFIED | Titles read from `spec/`; 21 pages |
-| `glossary-first-use.mjs`, `glossary.md` | ✓ VERIFIED | Table checked both ways against the built headings |
-| `llms-details.js`, `scripts/lib/llms-txt.mjs` | ✓ VERIFIED | Three files in `dist` |
-| `og-card.js` | ✓ VERIFIED | Refuses a digit; no fallback; owner approval recorded in 136-14-SUMMARY |
-| `e2e/docs.spec.ts` | ✓ VERIFIED | The tool wants the string `pkg-manager` (plan 03). The spec drives the tabs by role instead, and "choosing bun on one package page leaves bun selected on another" passes |
+| Artifact | Status |
+|----------|--------|
+| `docs/index.mdx`, `quickstart-run.mjs` | ✓ VERIFIED |
+| `docs/walkthrough.mdx`, `Excerpt.astro`, `code-regions.mjs`, `excerpt-regions.mjs` | ✓ VERIFIED |
+| `docs/guides/*` (9 pages) | ✓ VERIFIED |
+| `PackageInstall.astro`, `install-block.js`, 12 package overview pages | ✓ VERIFIED |
+| `ReleaseStatus.astro`, `reference/upgrading.mdx` | ✓ VERIFIED |
+| `MarkdownContent.astro`, `design-records.js` | ✓ VERIFIED |
+| `glossary-first-use.mjs`, `glossary.md` | ✓ VERIFIED |
+| `llms-details.js`, `llms-txt.mjs` | ✓ VERIFIED |
+| `og-card.js` | ✓ VERIFIED |
+| `pack-sandbox.mjs` | ✓ VERIFIED |
 
 ### Key Link Verification
 
-`verify.key-links`: every declared link in all 15 plans is WIRED. The ones that matter most, read by hand:
+`verify.key-links` found every declared link wired in the first round, and no script or component on either end of one was unwired since.
 
 | From | To | Via | Status |
 |------|----|-----|--------|
@@ -262,37 +282,38 @@ None. Phase 137 (devtools stories) covers none of the open item.
 
 ### Data-Flow Trace (Level 4)
 
-| Artifact | Data | Source | Real data | Status |
-|----------|------|--------|-----------|--------|
-| Install block | command, peers, Node floor | `readFacts` over the manifests and catalogs | yes | ✓ FLOWING |
-| Excerpts | code and line range | the example file | yes | ✓ FLOWING |
-| Release notices | version, `released` | the manifests and changesets | yes | ✓ FLOWING |
-| Design records | titles | `spec/decisions/index.yaml`, `invariants.md`, `behaviors/` | yes | ✓ FLOWING |
+| Artifact | Source | Status |
+|----------|--------|--------|
+| Install block | the manifests and catalogs, through `readFacts` | ✓ FLOWING |
+| Excerpts | the example files | ✓ FLOWING |
+| Release notices | the manifests and changesets | ✓ FLOWING |
+| Design records | `spec/decisions/index.yaml`, `invariants.md`, `behaviors/` | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
-| Behavior | Check | Result | Status |
-|----------|-------|--------|--------|
-| The quickstart runs, and a broken one is refused | `runQuickstart` on the page and two planted breaks | 0 problems; both breaks refused | ✓ PASS |
-| Docs policies answer what their prose says | `docs-policies` and five other website test files | 58 passed | ✓ PASS |
-| The article route withholds restricted fields | `article-route.test.ts` | 9 passed | ✓ PASS |
-| At 320px, code frames scroll inside themselves and the page does not | Chromium on the built React, Quickstart and Multi-tenancy pages | page width 320 of 320 on each | ✓ PASS |
-| The copy button copies the whole install command (UI-SPEC backstop E6, no test covers it) | Click, then read the clipboard | the full React command, all six packages | ✓ PASS |
-| The pages look as intended | Screenshots of six pages, five viewed | no broken layout, no page errors | ✓ PASS |
+| Behavior | Check at HEAD | Result | Status |
+|----------|---------------|--------|--------|
+| The quickstart runs, and a broken one is refused | `runQuickstart`, page and two breaks | 0 problems; both refused | ✓ PASS |
+| Docs policies answer what the prose says | the website's unit tests | 399 passed | ✓ PASS |
+| The Next.js article route withholds restricted fields and refuses an article changed after the first decision | the example's unit tests | 77 passed | ✓ PASS |
+| The Effect UI newsroom's log holds no draft body | `Canary.test.ts` | 5 passed | ✓ PASS |
+| The docs pages, the site and its CSP work in a browser | three specs, Chromium | 83 passed | ✓ PASS |
 
 ### Probe Execution
 
-Step 7c: SKIPPED. The phase declares no `probe-*.sh`; its gates and their planted cases ran above.
+SKIPPED. The phase declares no `probe-*.sh`.
 
 ### Prohibitions (judgment tier, non-authoritative verdicts)
 
+Unverified prohibitions, human review recommended: 5. The plans mark all five as judgment calls, so these are my readings and not proof.
+
 | Plan | Prohibition | Verdict |
 |------|-------------|---------|
-| 02 | No shared pack cache between gate 14 (`check-package-install.mjs`) and step 29 (`check-website-doc-examples.mjs`) | Not violated: each calls `packSandbox` with its own sandbox |
-| 05 | `refuseRawDecisionReads` not widened to `@qadi/promise` | Not re-checked beyond the plan's record |
-| 07 | No speed number on the performance guide | Not violated: read in full |
-| 14 | No og expectation edited before the owner's answer | Approval recorded as given on 2026-12-19; the diff changes only the listed cases |
-| 15 | `pnpm check`, `check:pr` and `example` never run unmodified; the throwaway config never outlives its command | No such config is in the tree; the rest is the summary's word |
+| 02 | No shared pack cache between gate 14 (`check-package-install.mjs`) and step 29 (`check-website-doc-examples.mjs`) | Not violated: each has its own sandbox |
+| 05 | `refuseRawDecisionReads` not widened to `@qadi/promise` | Not violated: `raw-decision-read.mjs` still names react, core and effect-ui only |
+| 07 | No speed number on the performance guide | Not violated: every digit on the page is a setting in an example |
+| 14 | No og expectation edited before the owner's answer | Not violated, on the summary's record of the approval of 2026-12-19 |
+| 15 | `pnpm check`, `check:pr` and `example` never run unmodified; the throwaway config never outlives its command | No such config is in the tree; the rest is the summaries' word |
 
 ### Requirements Coverage
 
@@ -305,41 +326,45 @@ Step 7c: SKIPPED. The phase declares no `probe-*.sh`; its gates and their plante
 | LEARN-05 | 01, 03, 04, 09, 10 | ✓ SATISFIED | Truth 3 |
 | LEARN-06 | 11, 12 | ✓ SATISFIED | Truth 4 |
 | LEARN-07 | 09, 14 | ✓ SATISFIED | Truth 4 |
-| LEARN-08 | 02 | ✓ SATISFIED in code; gate 14 (`check-package-install.mjs`) pending a re-run | Truth 5 |
+| LEARN-08 | 02 | ✓ SATISFIED | Truth 5 |
 | LEARN-09 | 13 | ✓ SATISFIED | Truth 5 |
-| NPMD-02 | 04, 09, 13 | ✓ SATISFIED | No page offers a command for an unreleased package (`[unpublished-install]`, 63 pages); Upgrading holds no install line and marks 0.13 |
+| NPMD-02 | 04, 09, 13 | ✓ SATISFIED | `[unpublished-install]` passes in step 29; Upgrading holds no install line |
 
-No requirement is orphaned. REQUIREMENTS.md already marks all ten complete.
+No requirement is orphaned.
 
 ### Anti-Patterns Found
 
-| File | Pattern | Severity | Impact |
-|------|---------|----------|--------|
-| the phase's files under `apps`, `scripts`, `examples`, `packages` | `TBD`, `FIXME`, `XXX`, `TODO`, `HACK`, "coming soon" | none found | - |
-| walkthrough page | A code frame sits directly under the sentence above it, with no gap (`.excerpt { margin: 0 }`) | ℹ️ Info | Cosmetic; the UI reviewer may have it |
-| walkthrough page | Source links point at line ranges on `main`, which are right only once `website` is merged | ℹ️ Info | Resolves itself at the merge |
+No `TBD`, `FIXME` or `XXX` in any line the phase added. The walkthrough's source links point at line ranges on `main`, so they are right only once `website` is merged.
 
 ### Human Verification Required
 
-### 1. Finish the merge-gate run
-
-**Test:** Let step 26 finish, run step 27 with nothing else writing in the worktree, then step 28. Re-run steps 7 and 14.
-**Expected:** Each exits 0, with both mutation scores at or above 80.
-**Why human:** The runs are in progress, or were off limits to this verification. The coordinator can close this from the exit codes; no judgement is needed.
-
-### 2. Decide the scope of CR-05 and CR-06
-
-**Test:** Read Warning 1 and 136-REVIEW-2.md, and choose: fix the two example apps now, or record them as deferred.
-**Expected:** A fix with a test, or a deferral on record.
-**Why human:** Both are older than the phase and outside its success criteria, so this is a scope decision.
-
-The shipped Safari and Firefox check of 135-UAT.md is still open. It belongs to phase 135 and is not repeated here.
+None. The shipped Safari and Firefox check of 135-UAT.md is still open; it belongs to phase 135.
 
 ### Gaps Summary
 
-No truth failed. A new reader can run the quickstart, follow the example app and find every page in order, and each claim is held by a gate that I saw refuse bad input or whose planted cases pass. The phase cannot be marked passed yet because "a full `pnpm check` is green" has not been observed: steps 26, 27 and 28 are pending, and steps 7 and 14 need one more run because their inputs changed after the last one. The warnings list one security defect in the example app to settle first, and three small text and record fixes.
+No gap. The pending item of the first report is closed, and the fixes made since broke none of the four criteria that had passed.
+
+## Closure (2026-12-23), checked and corrected
+
+The orchestrator added this table after the first report. I checked each row. Two were wrong or unsupported: its first row called `check-doc-examples.mjs` step 7, but that is step 9, and step 7 is `pnpm coverage`; and I found no log of the Chromium run it cites for step 30, so I ran one.
+
+| Step | Orchestrator's claim | Checked |
+| ---- | -------------------- | ------- |
+| 9 `node scripts/check-doc-examples.mjs` (was labelled 7) | exit 0, 182 blocks | Confirmed, re-run |
+| 7 `pnpm coverage` | not in the table | Not re-run as a command; see "Step 7" |
+| 14 `node scripts/check-package-install.mjs` | exit 0, 12 packages | Log agrees |
+| 15, the Next.js newsroom | build, 77 vitest, 50 e2e | Logs agree; unit tests re-run |
+| 16 `pnpm --filter @qadi/example-effect-ui check` | exit 0, 102 vitest, 79 e2e | Log agrees |
+| 17 `pnpm --filter @qadi/example-plain-page check` | exit 0 | Log agrees, 146 passed |
+| 26 `stryker run stryker.devtools-ui.mjs` | 92.35 | Recomputed, equal |
+| 27 `stryker run stryker.cli.mjs` | 97.71 | Recomputed, equal |
+| 28 `node scripts/check-mutation-files.mjs` | exit 0, 69 files | Confirmed, re-run |
+| 29, 35, 36, the website gates | exit 0 on the final pages | 35 and 36 re-run. 29's log predates the last save of `walkthrough.mdx`, a prose edit, by 8 seconds |
+| 30 `node scripts/check-website-build.mjs` | exit 0, 913 e2e, later edits run in Chromium | Log agrees for the 913; Chromium run repeated by me on three specs |
+
+CR-05 and CR-06 are fixed in `554969c32`, `7fa55aae2` and `989019948`, and reviewed in `136-REVIEW-3.md`. The orchestrator reports that Stryker ran with `--ignorePatterns` for folders no suite reads, because this worktree's `.claude` links break its copy.
 
 ---
 
-_Verified: 2026-12-23T08:05:00Z_
+_Verified: 2026-12-23T09:19:57Z_
 _Verifier: Claude (gsd-verifier)_

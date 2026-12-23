@@ -2,20 +2,20 @@
 gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
-current_phase: 136
-current_phase_name: Docs that teach
+current_phase: 137
+current_phase_name: Devtools showcase
 status: planning
-stopped_at: Completed 136-15-PLAN.md
-last_updated: "2026-12-22T21:09:17.595Z"
-last_activity: 2026-12-07
-last_activity_desc: Phase QD-135 complete, transitioned to Phase 136
-state_head: 8f0d746d17d7cb9bdf0b7025fb773ade1d615d7d
+stopped_at: Phase 136 complete, ready to plan Phase 137
+last_updated: "2026-12-23T09:20:19.283Z"
+last_activity: 2026-12-23
+last_activity_desc: Phase 136 complete, transitioned to Phase 137
+state_head: 9e26e25b25f32ecab959362c6a2040c38392f45d
 progress:
   total_phases: 9
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 77
   completed_plans: 77
-  percent: 78
+  percent: 89
 ---
 
 # Project State
@@ -29,16 +29,16 @@ See: .planning/PROJECT.md (updated 2026-12-19)
 
 ## Current Position
 
-Phase: 136 — Docs that teach
+Phase: 137 — Devtools showcase
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
+Last activity: 2026-12-23 — Phase 136 complete, transitioned to Phase 137
 
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1335
+- Total plans completed: 1351
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -174,6 +174,7 @@ Last activity: 2026-12-07 — Phase QD-135 complete, transitioned to Phase 136
 | QD-133 | 10 | - | - |
 | QD-134 | 11 | - | - |
 | QD-135 | 14 | - | - |
+| 136 | 15 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -2892,7 +2893,7 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 ## Session Continuity
 
 Last session: 2026-12-22T21:09:09.924Z
-Stopped at: Completed 136-15-PLAN.md
+Stopped at: Phase 136 complete, ready to plan Phase 137
 Resume file: None
 
 ## Operator Next Steps

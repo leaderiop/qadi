@@ -584,7 +584,7 @@ Runs in the `website` worktree (`../qadi-website`, branch `website` off `main`) 
 - [x] **Phase 133: Playground depth** - Assertions, a trace diff, a "who can do this?" tab, the compiled SQL `WHERE`, and an accessible highlighted editor (completed 2026-12-06)
 - [x] **Phase 134: Landing value** - An outcome-led hero, the reader's problem first, everything visible through index pages, an honest `/compare`, one policy on three surfaces, and a Part 11 control table (completed 2026-12-07)
 - [x] **Phase 135: Site UX** - No overlap at any width, readable hero code, bounded motion, a joined Arabic wordmark, one header everywhere, and a favicon and og:image on every page (completed 2026-12-07)
-- [ ] **Phase 136: Docs that teach** - After v1.16 merges: a runnable quickstart, the example walkthrough, an ordered Concepts sidebar, the missing guides, fixed examples and one pack routine
+- [x] **Phase 136: Docs that teach** - After v1.16 merges: a runnable quickstart, the example walkthrough, an ordered Concepts sidebar, the missing guides, fixed examples and one pack routine (completed 2026-12-23)
 - [ ] **Phase 137: Devtools showcase** - After v1.16 merges: concrete debugging stories told with real captures of the dock, linked from the landing and from the devtools page
 
 ### Phase Details
@@ -877,7 +877,7 @@ Plans:
   4. Spec ids and predecessor history are out of user prose (design-note asides or footer links), jargon links to the glossary on first use with port, obligation, sink and enforce versus report added, and "Upgrading to 0.11" is an unversioned "Upgrading" page split per version with unreleased versions marked and its sidebar label fixed (LEARN-06, LEARN-07).
   5. Gate 14 uses the shared pack-sandbox library so one pack routine remains, `llms.txt` is generated from the docs at build time, and a full `pnpm check` is green on the merged tree (LEARN-08, LEARN-09).
 
-**Plans:** 15/15 plans executed
+**Plans:** 15/15 plans complete
 **UI hint**: yes
 
 Plans:
@@ -925,5 +925,5 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 133. Playground depth | 10/10 | Complete    | 2026-12-06 |
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
-| 136. Docs that teach | 15/15 | In Progress | - |
+| 136. Docs that teach | 15/15 | Complete    | 2026-12-23 |
 | 137. Devtools showcase | 0/TBD | Not started | - |
