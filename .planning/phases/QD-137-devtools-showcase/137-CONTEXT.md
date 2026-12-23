@@ -83,6 +83,10 @@ Candidate captures and scripts: `.scratch/v117-kit/137/` (git-ignored, throwaway
 ### Placement
 - **D-20:** The page is `docs/devtools-showcase`, in Getting Started after "The example app". The landing links to it under
   `#architecture`, within the recorded height headroom. No landing card, footer or header entry changes.
+  - **Amended 2026-12-23 (decided autonomously):** measured again, the landing is 13,166px on a phone (Firefox) before the link, so
+    neither form of the link fits. The ceiling's own rule says spacing gives way before copy (`landing-budget.spec.ts`), so on phones
+    each `.landing-section`'s bottom padding goes from 32px to 16px, about 160px over ten sections, and the block link goes in as the
+    UI-SPEC draws it. No copy, card, section or desktop spacing changes, and the ceiling does not move.
 - **D-21:** `packages/devtools.mdx` opens with the "why denied" story as its first `##`, before the server call, and links to the
   full page. The walkthrough links to it too.
 - **D-22:** No test expectation from before this phase changes. If one must, the owner is asked once, first.
