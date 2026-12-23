@@ -12,8 +12,9 @@ logs.
 
 A refusal from the policy is an `AccessDenied`. A check that could not be made is an `EvaluationError`: a [resolver](/docs/reference/glossary/#resolver) or
 history store that failed, a resource the policy needed and did not get, or a policy tree past the depth bound.
-Enforcing calls (`assert`, `enforce`, `enforceLoaded`, `filter`) put both in the error channel as one
-`EnforcementError`, so you tell them apart by tag. Reporting calls (`decide`, `check`) carry a refusal in the answer
+Enforcing calls (`assert`, `enforce`, `enforceLoaded`) put both in the error channel as one
+`EnforcementError`, so you tell them apart by tag. `filter` drops what the policy refuses and fails only when a check
+could not be made or an obligation was not met. Reporting calls (`decide`, `check`) carry a refusal in the answer
 and keep only a failure in the error channel.
 
 [Enforcement](/docs/concepts/enforcement/) says which call to use when. Here, handle the denial by its tag and let
@@ -63,8 +64,7 @@ answer fails the evaluation instead of returning "not permitted".
 
 ## What a response may carry
 
-An `AccessDenied` holds the whole `trace`: every node the evaluation visited, the attribute values it read and the
-sentence for each refusal. That belongs in a log or a test failure and not in a response body. `toAccessDeniedPublic`
+An `AccessDenied` holds the whole `trace`: every node the evaluation visited and the reason for each refusal. That belongs in a log or a test failure and not in a response body. `toAccessDeniedPublic`
 returns the `AccessDeniedPublic` [projection](/docs/reference/glossary/#projection) that keeps `subjectId`, `policyTag` and `reason` and drops the [trace](/docs/reference/glossary/#trace):
 
 ```typescript
@@ -107,5 +107,5 @@ export const outage: 502 = HTTP_STATUS_BY_CLASS.outage;
 export const wiringMistake: 500 = HTTP_STATUS_BY_CLASS.wiringMistake;
 ```
 
-A route guarded by `RequirePermission` answers a redacted body that carries `_tag` and, for a denial, `subjectId`,
-`policyTag` and `reason`. It never carries the trace.
+A route guarded by `RequirePermission` answers a redacted body that carries `_tag` and, for an `AccessDenied`,
+`subjectId`, `policyTag` and `reason`. It never carries the trace.
