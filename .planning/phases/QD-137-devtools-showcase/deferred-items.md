@@ -9,3 +9,17 @@
 - **How often:** once in about eight walks of the port story.
 - **Fixed before plan 08 (CCR-QD-638):** the offset is never below 0. Plan 07 had left it, since it is product code: A write run of the captures refuses a crop that shows `+-`
   (`examples/nextjs-newsroom/e2e/support/Captures.ts`), so no image can hold it.
+
+## In Firefox at 360px one diagram text passes its box
+
+- **Found by:** plan 17, running `e2e/docs.spec.ts` in all three engines through a throwaway config.
+- **Where:** `docs.spec.ts`, "diagrams (136 UI review) ... at 360px": `evaluation: — skipped: past its box`.
+- **Why left:** a phase 136 test on a page this plan did not touch. The committed config runs `docs.spec.ts` in Chromium only, so no gate
+  sees it.
+
+## The showcase link's keyboard test cannot pass in WebKit
+
+- **Found by:** plan 17, running `e2e/landing.spec.ts` in all three engines.
+- **Where:** `landing.spec.ts`, "DEVX-02: section 08 ends with one link to the devtools showcase": it presses Tab, and Safari moves to
+  links with Alt+Tab. Alt+Tab reaches the link, with the markup from before this plan and after it.
+- **Why left:** the committed config runs `landing.spec.ts` in Chromium only.
