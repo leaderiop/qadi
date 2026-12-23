@@ -142,7 +142,9 @@ refusal it prints no `remedies` heading and no word about remedies, on either st
 `408` or a `429` there is a server that could not answer now, and ends the run with exit code 4. With
 the grant, each remedy is run on the whole policy in this process, over fixtures, and never reaches your resolvers. If
 the replay of the record does not reproduce its decision (a record does not carry roles, relationships or attributes),
-the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees.
+the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees. Where the replay reached the
+same verdict by another route, the section says what differs, and `--json` carries it as
+`remedies.difference`.
 
 `--json` prints one line instead: the `ExplainAnswer` the MCP `explain` tool answers, with no colour. Every string a
 record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capped, and `remedies` is

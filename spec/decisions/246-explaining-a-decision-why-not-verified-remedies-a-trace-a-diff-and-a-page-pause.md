@@ -5,7 +5,7 @@
 > | Property       | Value                                                              |
 > | -------------- | ------------------------------------------------------------------ |
 > | Document ID    | QADI-ADR-246                                                       |
-> | Revision       | 1.8                                                                |
+> | Revision       | 1.9                                                                |
 > | Effective Date | 2026-12-07                                                         |
 > | Status         | Accepted — amends ADR-QD-245, ADR-QD-242, ADR-QD-094; reads ADR-QD-235, ADR-QD-146, ADR-QD-214, ADR-QD-026; amended 2026-12-08 (ADR-QD-247: the remedies grant also gates the diff's strengthened questions); amended 2026-12-09 (ADR-QD-248: one `Grant` and `fetchGrant` replace `RemediesGrant`) |
 > | Author         | Qadi Engineering                                                   |

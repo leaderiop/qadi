@@ -1866,6 +1866,9 @@ What breaks is small and mostly type-level: three closed unions gain a member, o
 - **The Log has nine columns.** The `evaluation` column is now `id`, whose cell carries the trace and span ids in its description, and a `policy` column follows it (the record's policy ref, or `inline`). The columns give way by the dock's own width: `policy` below 720 px, `ms` and `id` below 560 px and `pair` below 400 px.
 - **The dock has eight tabs** (nine with the policy-work section's `Pins`, below). `Changes` is the third. In the Log, `m` marks the selected row as point A and `c` compares the selected row with it; the tab lists every question whose decision changed between the two, with both explanations side by side.
 - **Remedies appear only with the grant**, in Why not and in the Simulator's what-if. Without it no remedy section, button or text is in the page, and the what-if runs without remedies.
+- **Why not counts only what was supplied.** A record names its subject by id, so a requirement over a field nobody supplied reads as not measured and names the field, instead of denied. Where a deny row or a negation blocks, the summary and the guard popover lead with it. A hand-built `EvaluateAllOutcome.Evaluated` states `unsupplied` (an empty list is the old reading), a hand-built `WhyNotText` adds `notSupplied`, and a hand-built `DockText` adds `views.guards.closestBlockedBy`.
+- **A refusal at the same verdict says what differs.** When the replay reaches the record's verdict by another route, the refusal card, `qadi explain` and the MCP answer say what differs instead of naming the one verdict twice. Nothing to change.
+- **A delay on the deterministic clock finishes.** A `Slow` or `Timeout` fault used to leave such a run unfinished; it now ends at once, and the Simulator reads the duration as virtual milliseconds. A hand-built `DockText` adds `views.words.virtual`.
 
 #### What a host adds: `remedies` on `devtoolsServer`
 

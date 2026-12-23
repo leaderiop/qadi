@@ -609,7 +609,8 @@ through the sealed simulation environment, so nothing here can write a decision,
 condition could not be established are **blockers**, which no edit satisfies. A branch the trace did not fully
 measure is listed after the measured ones and says how many of its requirements were never asked. An allow, a
 failure, a withheld record and an orphan answer `NotADenial`, and a denial whose trace was cut below its root
-answers `Undisclosed`.
+answers `Undisclosed`. Where a denial has both a blocker and a branch, the summary names the blocker first and states a branch's
+distance only as what remains without it.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -678,7 +679,14 @@ evaluations it makes and whether they reach your stores. `verifyRemedies` builds
 denial allow and re-evaluates each, so a remedy is only ever `VerifiedAllow`, `DoesNotSuffice` or
 `CouldNotVerify`; it starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
 without it the state states no remedy plan. Both runs first replay the whole policy with the same input and
-refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision.
+refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision. A replay that reaches the same verdict
+by another route is refused too, and `NotCalibrated.difference` then says what differs.
+
+A record names its subject by id only, so a part that reads roles, permissions, attributes, relationships, history
+or signatures that nobody supplied is counted neither way. It stays not measured, `Evaluated.unsupplied` lists it
+with the fields it needs, and `whyNotText.notSupplied` words it; supply them in the Simulator and it is evaluated.
+A live or snapshot source answers the ports' questions itself, but not what the subject carries: its roles,
+permissions and attributes are still yours to list, an empty list included.
 
 ```typescript
 import { WhyNotState, whyNotText } from "@qadi/devtools";
@@ -867,6 +875,10 @@ be mistaken for a real outage. The Simulator, the matrix, who-can and the sandbo
 `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`. Pins, the policy diff, impact replay, an exported
 test, why-not's evaluate-all and a remedy verification take none. `Slow` needs an answer to delay, so `applyFaults("Live", faults)` refuses it
 with `SlowNeedsAnAnswer` naming the port, and `faultApplies` is the table of which fault each source accepts.
+
+A run with `Slow` or `Timeout` armed always finishes. Under the deterministic clock it finishes at once: virtual time
+moves to the end of the injected delay, so `Slow` decides with that virtual duration and `Timeout` fails with the
+port's typed error. A host port's own timer under a live source still waits its real time.
 
 ```typescript
 import * as Duration from "effect/Duration";
