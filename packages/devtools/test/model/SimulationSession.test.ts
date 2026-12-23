@@ -10,6 +10,7 @@ import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Exit from "effect/Exit";
+import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Scope from "effect/Scope";
@@ -45,6 +46,7 @@ import { answerCount, emptyAnswers } from "../../src/model/Capture.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { policyLabel } from "../../src/model/Catalogue.ts";
 import { readOutcome } from "../../src/model/Inspect.ts";
+import { PortFault } from "../../src/model/PortFaults.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { makeSimulationSession } from "../../src/model/SimulationSession.ts";
 import type { SimulationSession } from "../../src/model/SimulationSession.ts";
@@ -288,6 +290,50 @@ describe("a superseded run stops at once (ARCH-73)", () => {
     session.seed(entryOf(decisionRecord({ evaluationId: "ev-5", policy: hasRole("x") }))),
   );
   stopsAtOnce("changing the ports", (session) => session.setPorts(otherBrokenPorts));
+});
+
+describe("a clock or fault change ends the run in flight (ADR-QD-248)", () => {
+  const changes: ReadonlyArray<readonly [string, (session: SimulationSession) => void]> = [
+    ["setClock", (session) => session.setClock("deterministic")],
+    [
+      "setFaults",
+      (session) => session.setFaults(HashMap.make(["AttributeResolver" as const, PortFault.Fail()])),
+    ],
+  ];
+
+  for (const [name, change] of changes) {
+    it.effect(`${name} leaves the run Idle, notifies once, and Run works again`, () =>
+      Effect.gen(function* () {
+        const { ports, tally } = slow();
+        const session = yield* sessionWith(clearance);
+        session.setPorts(ports);
+        session.chooseSource("Live");
+        yield* startRun(session);
+        assert.strictEqual(session.getSnapshot().run._tag, "Running");
+        const seen = counted(session);
+
+        change(session);
+        assert.strictEqual(session.getSnapshot().run._tag, "Idle");
+        assert.strictEqual(seen.notified, 1);
+        yield* Effect.yieldNow;
+        assert.strictEqual(tally.interrupted, 1);
+
+        session.chooseSource("Fixtures");
+        yield* ran(session);
+        assert.strictEqual(session.getSnapshot().run._tag, "Ran");
+      }));
+
+    it.effect(`${name} with no run in flight keeps the finished result`, () =>
+      Effect.gen(function* () {
+        const session = yield* sessionWith(clearance);
+        yield* ran(session);
+        const seen = counted(session);
+
+        change(session);
+        assert.strictEqual(session.getSnapshot().run._tag, "Ran");
+        assert.strictEqual(seen.notified, 1);
+      }));
+  }
 });
 
 describe("seeding the form from a matrix cell holds the question and runs nothing (BEH-QD-1025)", () => {
