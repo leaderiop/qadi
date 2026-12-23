@@ -13,11 +13,14 @@ One [policy](/docs/reference/glossary/#policy) becomes one `WhereInput`:
 
 ```typescript
 import * as Effect from "effect/Effect";
-import { toPredicate } from "@qadi/core";
-import type { Policy } from "@qadi/core";
+import { currentSubjectLayer, toPredicate } from "@qadi/core";
+import type { AuthSubject, Policy } from "@qadi/core";
 import { compilePrismaWhere } from "@qadi/predicate-prisma";
+import type { PrismaWhereInput } from "@qadi/predicate-prisma";
 
 declare const visible: Policy;
+declare const subject: AuthSubject;
+declare const prisma: { post: { findMany: (args: { where: PrismaWhereInput }) => Promise<unknown> } };
 
 // Which columns accept NULL, and which are Float/Decimal, declared once for the model.
 const nullable = new Set(["deletedAt", "note"]);
@@ -26,7 +29,12 @@ const floating = new Set(["amount"]);
 export const where = toPredicate(visible).pipe(
   Effect.flatMap((predicate) => compilePrismaWhere(predicate, { nullable, floating })),
 );
-// yields { tenantId: "t-1" }, the `where` of a `findMany`, once the effect is run for a subject
+
+// For this subject `where` yields { tenantId: "t-1" }, which the query takes as it stands.
+export const posts = where.pipe(
+  Effect.flatMap((filter) => Effect.promise(() => prisma.post.findMany({ where: filter }))),
+  Effect.provide(currentSubjectLayer(subject)),
+);
 ```
 
 `@qadi/core`'s `toPredicate` turns a policy into an abstract, dialect-free
