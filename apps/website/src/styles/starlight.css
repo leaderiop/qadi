@@ -512,6 +512,27 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
 }
 
 /*
+ * With the dots gone, an untitled terminal's bar is an empty black strip. It is clipped to a pixel rather than removed,
+ * so its "Terminal window" text is still read out; the code takes back the top border the bar drew, and the copy button
+ * moves up into the frame.
+ */
+.expressive-code .frame.is-terminal:not(.has-title) {
+  --button-spacing: 2px; /* a 44px button, centred in a one-line frame */
+}
+.expressive-code .frame.is-terminal:not(.has-title) .header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.expressive-code .frame.is-terminal:not(.has-title) pre {
+  border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+}
+
+/*
  * Expressive Code's copy button is 32px (40px without a hover device), under the 44px target. The icon is a mask
  * inset by the `::after` margin, so the margin grows with the box to keep the icon at its own 16.8px, and the first
  * line leaves room for the larger button.
