@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as C from "@qadi/core";
 import * as Effect from "effect/Effect";
@@ -108,6 +108,8 @@ describe("the policies the docs teach answer what their prose says (LEARN-02)", 
     [`${root}spec/behaviors/16-predicates.md`, "visible", "tenantId", {}, { ownerId: "u1" }],
     [`${root}spec/behaviors/31-predicate-compilation.md`, "visible", "tenantId", {}, {}],
     [`${root}spec/models/02-abac.md`, "canWorkCase", "site", { clearance: 5 }, { state: "open" }],
+    [`${root}spec/models/21-orbac.md`, "inSameOrganisation", "orgId", {}, {}],
+    [`${root}spec/models/35-row-level.md`, "visible", "tenantId", {}, { ownerId: "u1" }],
   ] as const)("%s: %s never matches a null %s", (page, name, attribute, held, row) => {
     const policy = fromPage(page, name);
     if (policy === undefined) throw new Error(`${page}: no ${name}`);
@@ -120,6 +122,49 @@ describe("the policies the docs teach answer what their prose says (LEARN-02)", 
     expect(ask(policy, { attributes: at }, { ...row, [attribute]: null })).toBe("Deny");
     expect(C.evaluatePredicate(filterOf(policy, at), { ...row, [attribute]: "t-1" })).toBe(true);
     expect(C.evaluatePredicate(filterOf(policy, at), { ...row, [attribute]: null })).toBe(false);
+  });
+
+  it("spec models 30 and 32: null engagement and null region match nothing", () => {
+    const committed = fromPage(`${root}spec/models/30-chinese-wall.md`, "committed");
+    const engaged = (company: unknown) => ({ attributes: { wall: { "retail-banking": company } } });
+    expect(ask(committed, engaged("bank-b"), { company: "bank-b" })).toBe("Allow");
+    expect(ask(committed, engaged(null), { company: null })).toBe("Deny");
+    expect(ask(committed, {}, { company: null })).toBe("Deny");
+
+    const mayStream = fromPage(`${root}spec/models/32-ucon.md`, "mayStream");
+    const viewer = (region: unknown) => ({
+      roles: ["subscriber"],
+      attributes: { region, viewsRemaining: 3, deviceAttested: true, networkZone: "vpn" },
+    });
+    expect(ask(mayStream, viewer("eu"), { licenseeId: "u1", region: "eu" })).toBe("Allow");
+    expect(ask(mayStream, viewer(null), { licenseeId: "u1", region: null })).toBe("Deny");
+  });
+
+  // The rule the cases above check one page at a time: an example that compares a resource attribute with a
+  // subject's asks that the subject has one. `unguarded` returns each comparison no `exists()` in its fence covers.
+  const COMPARES = /hasResourceAttribute\(\s*"[^"]+",\s*eq\(subject\("([^"]+)"\)\),?\s*\)/g;
+  const unguarded = (markdown: string) =>
+    extractFences(markdown).flatMap(({ source }) =>
+      [...source.matchAll(COMPARES)].flatMap(([, path = ""]) => {
+        const [first = "", ...rest] = path.split(".");
+        const matcher = rest.reduceRight((inner, field) => `fieldMatch("${field}", ${inner})`, "exists()");
+        return source.includes(`hasAttribute("${first}", ${matcher})`) ? [] : [path];
+      }),
+    );
+
+  it("no example in the docs, the spec or a README compares with a subject attribute it does not guard", () => {
+    const repo = resolve(docs, root);
+    const pages = globSync(["README.md", "packages/*/README.md", "examples/*/README.md", "spec/**/*.md", "apps/website/src/content/docs/**/*.{md,mdx}"], { cwd: repo });
+    const found = pages.flatMap((page) =>
+      unguarded(readFileSync(resolve(repo, page), "utf8")).map((path) => `${page}: ${path}`),
+    );
+    expect(found).toEqual([]);
+    expect(pages.length).toBeGreaterThan(100);
+
+    const bare = 'hasResourceAttribute("t", eq(subject("a.b")))';
+    const fence = (code: string) => `\`\`\`typescript\n${code}\n\`\`\`\n`;
+    expect(unguarded(fence(bare))).toEqual(["a.b"]);
+    expect(unguarded(fence(`allOf([hasAttribute("a", fieldMatch("b", exists())), ${bare}])`))).toEqual([]);
   });
 
   it("multi-tenancy: every example of the page is guarded", () => {

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-35                                    |
-> | Revision       | 1.2                                            |
+> | Revision       | 1.3                                            |
 > | Effective Date | 2026-08-25                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.2 (2026-08-25): Non-goal 3, Dialect — narrowed by ADR-QD-054, a companion package may now compile the predicate (BEH-QD-236, CCR-QD-079)<br>1.1 (2026-07-26): Shipped as E7, in the recommended form (CCR-QD-020)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
+> | Change History | 1.3 (2026-12-23): The tenancy example asks `exists()` of the subject first, since `eq` matches `null` to `null` (CCR-QD-634)<br>1.2 (2026-08-25): Non-goal 3, Dialect — narrowed by ADR-QD-054, a companion package may now compile the predicate (BEH-QD-236, CCR-QD-079)<br>1.1 (2026-07-26): Shipped as E7, in the recommended form (CCR-QD-020)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
 
 ---
 
@@ -81,7 +81,9 @@ import {
   anyOf,
   currentSubjectLayer,
   eq,
+  exists,
   filter,
+  hasAttribute,
   hasResourceAttribute,
   hasRole,
   makeSubject,
@@ -100,7 +102,9 @@ type Invoice = {
 };
 
 // Tenancy, then the per-row rule on top of it. Nothing here mentions a query.
+// `exists()` first: `eq` matches `null` to `null`.
 const visible = allOf([
+  hasAttribute("tenantId", exists()),
   hasResourceAttribute("tenantId", eq(subject("tenantId"))),
   anyOf([hasResourceAttribute("ownerId", eq(subjectId())), hasRole("auditor")]),
 ]);
