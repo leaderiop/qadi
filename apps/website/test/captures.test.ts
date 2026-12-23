@@ -16,6 +16,10 @@ const SURFACE = [0x14, 0x16, 0x1a];
 const images = readdirSync(folder).filter((file) => file.endsWith(".png"));
 
 describe("the capture images", () => {
+  it("are there", () => {
+    expect(images.length).toBeGreaterThan(0);
+  });
+
   it("are a wide and a narrow file for every row, and no other", () => {
     const wanted = manifest.captures.flatMap((row) => [`${row.name}-narrow.png`, `${row.name}-wide.png`]);
     expect([...images].sort()).toEqual(wanted.sort());
