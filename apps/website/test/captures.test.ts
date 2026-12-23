@@ -8,7 +8,7 @@ import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 const folder = fileURLToPath(new URL("../src/assets/devtools/", import.meta.url));
-const manifest: { captures: ReadonlyArray<{ name: string }> } = JSON.parse(readFileSync(`${folder}captures.json`, "utf8"));
+const manifest: { captures: ReadonlyArray<{ name: string; commit?: string; date?: string }> } = JSON.parse(readFileSync(`${folder}captures.json`, "utf8"));
 
 /** The dock's dark surface, `DARK.surface` in `packages/devtools-ui/src/styles/Tokens.ts`. */
 const SURFACE = [0x14, 0x16, 0x1a];
@@ -16,8 +16,17 @@ const SURFACE = [0x14, 0x16, 0x1a];
 const images = readdirSync(folder).filter((file) => file.endsWith(".png"));
 
 describe("the capture images", () => {
-  it("are there", () => {
-    expect(images.length).toBeGreaterThan(0);
+  it("are a wide and a narrow file for every row, and no other", () => {
+    const wanted = manifest.captures.flatMap((row) => [`${row.name}-narrow.png`, `${row.name}-wide.png`]);
+    expect([...images].sort()).toEqual(wanted.sort());
+  });
+
+  it("were taken at one commit on one date", () => {
+    for (const key of ["commit", "date"] as const) {
+      const [first, ...others] = new Set(manifest.captures.map((row) => row[key]));
+      expect(first, key).toBeTruthy();
+      expect(others, key).toEqual([]);
+    }
   });
 
   it.each(images)("%s has its row, its size and the dock's ground at its corners", async (file) => {
