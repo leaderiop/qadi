@@ -792,3 +792,144 @@ test.describe("the devtools story on the package page (DEVX-02)", () => {
     });
   }
 });
+
+const STORY_PAGES = [SHOWCASE, DEVTOOLS];
+
+/** Scrolls every capture into view and waits for it to decode, so what is measured after is what a reader sees. */
+const settleFigures = async (page: Page) => {
+  for (const image of await figureImages(page).all()) await chosenFile(image);
+};
+
+/** Each capture's chosen file, its drawn width, and the CSS width the dock drew that crop at (half the file's pixels). */
+const drawnCaptures = async (page: Page) => {
+  await settleFigures(page);
+  return figureImages(page).evaluateAll((all) =>
+    (all as Array<HTMLImageElement>).map((image) => {
+      const file = image.currentSrc.split("/").at(-1) ?? "";
+      const chosen = file.includes("-wide.") ? image.parentElement!.querySelector("source")! : image;
+      return { file, drawn: image.getBoundingClientRect().width, cropWidth: Number(chosen.getAttribute("width")) };
+    }),
+  );
+};
+
+test.describe("the capture figures against the UI contract (DEVX-01)", () => {
+  for (const width of [320, 360, 768, 1152, 1440]) {
+    test(`DEVX-01: at ${width}px no figure is wider than its column and neither page scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of STORY_PAGES) {
+        await page.goto(path);
+        await settleFigures(page);
+        const wider = await page
+          .locator("figure.capture")
+          .evaluateAll((all) => all.filter((figure) => figure.getBoundingClientRect().width > figure.parentElement!.clientWidth + 0.5).length);
+        expect(wider, path).toBe(0);
+        const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+        expect(scroll, path).toBe(inner);
+      }
+    });
+  }
+
+  test("DEVX-01: at 320px the longest heading wraps inside its column", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 900 });
+    await page.goto(SHOWCASE);
+    const heading = page.getByRole("heading", { level: 2, name: "What did the server render, and what did hydration change?" });
+    const [lines, fits] = await heading.evaluate((node) => [
+      node.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(node).lineHeight),
+      node.scrollWidth <= node.clientWidth,
+    ]);
+    expect(lines).toBeGreaterThan(1.5);
+    expect(fits).toBe(true);
+  });
+
+  for (const [width, variant] of [
+    [320, "narrow"],
+    [360, "narrow"],
+    [640, "wide"],
+    [768, "wide"],
+    [800, "narrow"],
+    [960, "wide"],
+    [1152, "narrow"],
+    [1200, "narrow"],
+    [1248, "wide"],
+    [1440, "wide"],
+  ] as const) {
+    test(`DEVX-01: at ${width}px all nine captures are the ${variant} crop, never upscaled, and legible`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(SHOWCASE);
+      const captures = await drawnCaptures(page);
+      expect(captures).toHaveLength(9);
+      expect(captures.filter((one) => !one.file.includes(`-${variant}.`))).toEqual([]);
+      expect(captures.filter((one) => one.drawn > one.cropWidth + 0.5)).toEqual([]);
+      // The dock's smallest labels are 11px in the crop. At 320px one crop is allowed under 9px (UI-SPEC S2).
+      const smallest = Math.min(...captures.map((one) => (one.drawn / one.cropWidth) * 11));
+      console.log(`capture text at ${width}px: smallest ${smallest.toFixed(2)}px`);
+      if (width >= 360) expect(smallest).toBeGreaterThanOrEqual(9);
+    });
+  }
+
+  for (const width of [360, 1440]) {
+    test(`DEVX-01: at ${width}px a full scroll of the showcase shifts nothing`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(SHOWCASE);
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => {
+        const seen = { value: 0 };
+        Object.assign(window, { shifted: seen });
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) seen.value += (entry as PerformanceEntry & { value: number }).value;
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      // Two frames after each step, so the browser lays out and can report a shift before the next one.
+      const scrollAndPaint = (top: number) =>
+        page.evaluate(
+          (to) => new Promise((done) => (window.scrollTo(0, to), requestAnimationFrame(() => requestAnimationFrame(done)))),
+          top,
+        );
+      const height = await page.evaluate(() => document.body.scrollHeight);
+      for (let y = 0; y < height; y += 450) await scrollAndPaint(y);
+      await settleFigures(page);
+      await scrollAndPaint(height);
+      const shifted = await page.evaluate(() => (window as unknown as { shifted: { value: number } }).shifted.value);
+      console.log(`layout shift at ${width}px: ${shifted}`);
+      expect(shifted).toBe(0);
+    });
+  }
+
+  test("DEVX-01: only the armed-fault capture is labelled, above its image", async ({ page }) => {
+    await page.goto(SHOWCASE);
+    const labelled = page.locator("figure.capture", { has: page.locator(".capture-fault") });
+    await expect(labelled).toHaveCount(1);
+    await expect(labelled.locator("img")).toHaveAttribute("src", /\/port-fails-narrow\./);
+    await expect(labelled.locator(".capture-fault")).toHaveText("Injected fault");
+    const before = await labelled.evaluate((figure) =>
+      Boolean(figure.querySelector(".capture-fault")!.compareDocumentPosition(figure.querySelector("img")!) & Node.DOCUMENT_POSITION_FOLLOWING),
+    );
+    expect(before).toBe(true);
+  });
+
+  test("DEVX-01: the caption reaches 6.5:1 on the page", async ({ page }) => {
+    await page.goto(SHOWCASE);
+    const rows = await measure(page, [{ name: "caption", fg: [".capture figcaption", "color"], min: 4.5 }]);
+    expectClears("capture", rows);
+    expect(rows[0]?.ratio).toBeGreaterThanOrEqual(6.5);
+  });
+
+  test("DEVX-01: Getting Started lists the showcase after the example app", async ({ page }) => {
+    await page.goto("/docs/");
+    const started = (await sidebarGroups(page)).find((group) => group.label === "Getting Started");
+    expect(started?.hrefs).toEqual(["/docs/", "/docs/walkthrough/", "/docs/devtools-showcase/"]);
+  });
+});
+
+test.describe("the captures without scripts (DEVX-01)", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("DEVX-01: with JavaScript off both pages show every figure", async ({ page }) => {
+    for (const [path, figures] of [[SHOWCASE, 9], [DEVTOOLS, 1]] as const) {
+      await page.goto(path);
+      await expect(figureImages(page)).toHaveCount(figures);
+      await settleFigures(page);
+      for (const image of await figureImages(page).all()) await expect(image).toBeVisible();
+    }
+  });
+});
