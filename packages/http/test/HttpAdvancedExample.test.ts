@@ -43,10 +43,13 @@ const send = async (method: string, url: string, token: string) => {
 
 const TOKEN = "expired-s3cr3t-9f2c";
 
+/** Long enough for a loaded CI host: the first import of the example compiles core and http. */
+const PATIENT = { timeout: 10_000 };
+
 it.live("an unrecognised bearer token is anonymous and reaches no denial body, decision record or stream", () =>
   Effect.promise(async () => {
     await import("../../../examples/http-advanced/server.ts");
-    await vi.waitFor(() => assert.isDefined(served.listener));
+    await vi.waitFor(() => assert.isDefined(served.listener), PATIENT);
 
     const refused = [
       await send("GET", "/documents", TOKEN),
@@ -57,13 +60,13 @@ it.live("an unrecognised bearer token is anonymous and reaches no denial body, d
       await send("GET", "/devtools/__permissions", TOKEN),
     ];
     for (const response of refused) {
-      await vi.waitFor(() => assert.strictEqual(response.status(), 403));
+      await vi.waitFor(() => assert.strictEqual(response.status(), 403), PATIENT);
       assert.notInclude(response.text(), TOKEN);
     }
 
     // shortcut: the stream is left open; the example has no client-disconnect hook, and the worker's exit ends it.
     const stream = await send("GET", "/devtools/__decisions", "alice-token");
-    await vi.waitFor(() => assert.include(stream.text(), "event: synced"));
+    await vi.waitFor(() => assert.include(stream.text(), "event: synced"), PATIENT);
     assert.include(stream.text(), '"anonymous"');
     assert.notInclude(stream.text(), TOKEN);
   }),
