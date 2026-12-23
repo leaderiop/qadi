@@ -25,6 +25,7 @@ import {
   hasResourceAttribute,
   hasRole,
   hasSignature,
+  labeled,
   literal,
   permission,
   makeRoleName,
@@ -334,4 +335,32 @@ describe("an uncertain remedy says so, and is counted apart (BEH-QD-975)", () =>
 
     assert.strictEqual(whyNotText.remediesAnnouncement(report), "2 verified, 1 not certain, 3 do not suffice.");
   });
+});
+
+describe("a negation is named with what it negates (BEH-QD-972)", () => {
+  const banned = not(labeled("banned", hasRole("banned")));
+
+  it.effect("on the never-asked line and on the not-supplied one", () =>
+    Effect.gen(function* () {
+      const { branch, unsupplied } = yield* run(banned);
+      const [leaf] = branch.neverAsked;
+      if (leaf === undefined) return assert.fail("expected the negation to stay never asked");
+
+      assert.strictEqual(whyNotText.part(leaf), "not banned");
+      assert.strictEqual(whyNotText.neverAsked(leaf), "○ never asked: not banned");
+      assert.strictEqual(
+        whyNotText.notSupplied(leaf, ["roles"]),
+        "○ not measured: not banned. The record does not carry roles: yours to supply.",
+      );
+      assert.deepStrictEqual(unsupplied.map((one) => one.label), ["not banned"]);
+    }));
+
+  it.effect("and one inside another", () =>
+    Effect.gen(function* () {
+      const { branch } = yield* run(not(banned));
+      const [leaf] = branch.neverAsked;
+      if (leaf === undefined) return assert.fail("expected the negation to stay never asked");
+
+      assert.strictEqual(whyNotText.neverAsked(leaf), "○ never asked: not not banned");
+    }));
 });

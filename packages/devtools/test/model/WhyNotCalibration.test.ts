@@ -13,6 +13,7 @@ import {
   Deny,
   evaluate,
   EvaluationServicesNone,
+  hasRelationship,
   hasRole,
   labeled,
   makeSubject,
@@ -27,6 +28,7 @@ import { whyNot } from "../../src/model/WhyNot.ts";
 import { evaluateAllBranches, verifyRemedies } from "../../src/model/WhyNotRun.ts";
 import { whyNotText } from "../../src/model/WhyNotText.ts";
 import { decisionRecord } from "../helpers.ts";
+import { simulate } from "../../src/model/Simulation.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
 const source = prepareSource("Fixtures", { ports: undefined, capture: undefined });
@@ -93,7 +95,7 @@ describe("a calibration refusal says what differs when the verdicts are the same
     Effect.gen(function* () {
       // The record held role a and was denied at b; the replay holds no role and is denied at a.
       const entry = yield* recorded(["a"]);
-      const sentence = "a at $.0 was allowed in the record and is denied in the replay; 1 more differs";
+      const sentence = "“a” at $.0 was allowed in the record and is denied in the replay; 1 more differs";
       for (const run of yield* bothRuns(entry, entry, holding())) {
         assert.deepStrictEqual(run.refusal, { simulated: "Deny", recorded: "Deny", unseeded });
         assert.deepStrictEqual(run.difference, { _tag: "Differs", sentence });
@@ -109,7 +111,7 @@ describe("a calibration refusal says what differs when the verdicts are the same
       ]);
       assert.strictEqual(
         yield* differing(asked, ["Author", "Suspended"]),
-        "Author at $.0.0.0 was allowed in the record and is denied in the replay; 3 more differ",
+        "“Author” at $.0.0.0 was allowed in the record and is denied in the replay; 3 more differ",
       );
     }));
 
@@ -117,12 +119,34 @@ describe("a calibration refusal says what differs when the verdicts are the same
     Effect.gen(function* () {
       assert.strictEqual(
         yield* differing(allOf([anyOf([hasRole("a"), hasRole("b")]), hasRole("c")]), ["a"]),
-        "any of at $.0 was allowed in the record and is denied in the replay; 3 more differ",
+        "“any of” at $.0 was allowed in the record and is denied in the replay; 3 more differ",
       );
       assert.strictEqual(
         yield* differing(allOf([labeled("", hasRole("a")), hasRole("c")]), ["a"]),
         "the node at $.0 was allowed in the record and is denied in the replay; 2 more differ",
       );
+    }));
+
+  it.effect("words a part that could not be established so that it follows either verb", () =>
+    Effect.gen(function* () {
+      const asked = allOf([hasRelationship("owner")]);
+      // The record's store said no; the replay has no rows, so the same question cannot be answered.
+      const replayed: SimulationInput = { subject: { id: "alice" }, resource: { id: "doc-1" } };
+      const made = yield* simulate(asked, { ...replayed, relationships: [] });
+      if (made._tag !== "Decided") return assert.fail("no decision");
+      const entry = entryOf(
+        decisionRecord({
+          policy: asked,
+          resource: { id: "doc-1" },
+          outcome: new Decided({ decision: made.decision }),
+        }),
+      );
+      for (const run of yield* bothRuns(entry, entry, replayed)) {
+        assert.include(
+          run.difference?.sentence,
+          "” at $.0 was denied in the record and is not established in the replay",
+        );
+      }
     }));
 
   it.effect("where no reading differs, says in what the first part differs", () =>
@@ -145,7 +169,7 @@ describe("a calibration refusal says what differs when the verdicts are the same
         }),
       );
       for (const run of yield* bothRuns(reworded, reworded, holding("a"))) {
-        assert.deepStrictEqual(run.difference, { _tag: "Differs", sentence: "differs in reasons at b ($.1)" });
+        assert.deepStrictEqual(run.difference, { _tag: "Differs", sentence: "differs in reasons at “b” ($.1)" });
       }
     }));
 
@@ -180,7 +204,9 @@ describe("a calibration refusal says what differs when the verdicts are the same
           const { difference } = run;
           if (difference === undefined) return assert.fail("expected a difference");
           assert.strictEqual(difference._tag, "NotCompared");
-          assert.include(difference.sentence, "had 1 resource field erased");
+          assert.include(difference.sentence, "the record lacks 1 resource field");
+          // No field to supply undoes a reduced record.
+          assert.deepStrictEqual(run.refusal.unseeded, []);
           assert.notInclude(difference.sentence, "planted");
           assert.deepStrictEqual(whyNotText.calibrationRefusal(run.refusal, difference), {
             title: "The simulation does not reproduce this decision.",

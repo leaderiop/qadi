@@ -28,7 +28,7 @@ import { ExplainAnswer } from "../src/mcp/Answers.ts";
 import { mcpRedaction, projected } from "../src/mcp/McpRedaction.ts";
 import { terminalSafe } from "../src/TerminalText.ts";
 
-const SENTENCE = "a at $.0 was allowed in the record and is denied in the replay; 1 more differs";
+const SENTENCE = "“a” at $.0 was allowed in the record and is denied in the replay; 1 more differs";
 
 /**
  * The reading of a real denial at the second role, whose replay over fixtures, holding none, is denied at the first;
@@ -110,7 +110,7 @@ describe("a same-verdict calibration refusal, outside the dock", () => {
       const said = answerWith(entry, report).remedies;
       if (said._tag !== "NotCalibrated") return assert.fail(`expected NotCalibrated, got ${said._tag}`);
       assert.strictEqual(said.difference?._tag, "NotCompared");
-      assert.include(said.difference?.sentence.text, "had 1 resource field erased");
+      assert.include(said.difference?.sentence.text, "the record lacks 1 resource field");
       assert.notInclude(JSON.stringify(said), "planted-value");
       const lines = explainLines({ ...answerReadingOf(entry, undefined, { _tag: "Reported", report }), time: "10:02:14.311" }, false);
       // The terminal reads the model's own sentence, which the answer carries fenced.

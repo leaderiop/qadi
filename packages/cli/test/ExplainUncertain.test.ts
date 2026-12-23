@@ -4,6 +4,7 @@
  */
 import {
   allOf,
+  anyOf,
   currentSubjectLayer,
   Decided,
   DecisionRecord,
@@ -11,6 +12,7 @@ import {
   EvaluationServicesNone,
   hasPermission,
   hasRole,
+  labeled,
   makeSubject,
   makeSubjectId,
   not,
@@ -26,6 +28,8 @@ import * as Schema from "effect/Schema";
 import { answerReadingOf, explainAnswerOf, ShowWhyNot } from "../src/Explain.ts";
 import { explainLines } from "../src/ExplainLayout.ts";
 import { ExplainAnswer } from "../src/mcp/Answers.ts";
+import { explain } from "../src/mcp/ExplainTool.ts";
+import { untrusted } from "../src/mcp/Untrusted.ts";
 
 const publish = permission("article", "publish");
 
@@ -118,4 +122,43 @@ describe("a remedy the record cannot settle", () => {
 
       assert.include(text, `The record does not carry ${fields.join(", ")}.`);
     }));
+});
+
+/** The reading of the recorded denial of `policy`, its why-not alone. */
+const whyOf = (policy: Policy, role: string) =>
+  Effect.map(readingOf(policy, role), (reading) =>
+    Schema.encodeSync(ExplainAnswer)(explainAnswerOf(reading, ShowWhyNot)),
+  );
+
+describe("what an agent is told", () => {
+  it.effect("is that omitted branches are blocked, and how many, and nothing when none is", () =>
+    Effect.gen(function* () {
+      const roles = anyOf(Array.from({ length: 61 }, (_, index) => hasRole(`r${index}`)));
+      const held = yield* whyOf(allOf([not(hasRole("banned")), roles]), "banned");
+      if (held.whyNot._tag !== "Denied") return assert.fail(held.whyNot._tag);
+      assert.strictEqual(held.whyNot.omittedBlocked, held.whyNot.omitted);
+      assert.isAbove(held.whyNot.omitted, 0);
+
+      const open = yield* whyOf(roles, "banned");
+      if (open.whyNot._tag !== "Denied") return assert.fail(open.whyNot._tag);
+      assert.isAbove(open.whyNot.omitted, 0);
+      assert.notProperty(open.whyNot, "omittedBlocked");
+    }));
+
+  it.effect("names a negation in a leaf row with what it negates", () =>
+    Effect.gen(function* () {
+      const policy = allOf([hasRole("editor"), not(labeled("banned", hasRole("banned")))]);
+      const answer = yield* whyOf(policy, "viewer");
+      if (answer.whyNot._tag !== "Denied") return assert.fail(answer.whyNot._tag);
+
+      assert.deepStrictEqual(
+        answer.whyNot.branches[0]?.leaves.find((leaf) => leaf.kind === "neverAsked"),
+        { kind: "neverAsked", label: untrusted("not banned", "label") },
+      );
+    }));
+
+  it("is told by the tool that a remedy may be uncertain, and what a comparison needs", () => {
+    assert.include(explain.description, "each verified or marked not certain");
+    assert.include(explain.description, "--redact whole or --redact paths:<a,b>");
+  });
 });
