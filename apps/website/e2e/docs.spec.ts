@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 import { expectClears, measure } from "./contrast.ts";
 import { expect, test, withoutHitArea44 } from "./fixtures.ts";
 
@@ -570,6 +571,172 @@ test.describe("Design notes and first-use glossary links (LEARN-06)", () => {
       const controls = page.locator(".expressive-code .copy button:visible");
       expect(await controls.count()).toBeGreaterThan(0);
       expect(await withoutHitArea44(controls), `at ${width}`).toEqual([]);
+    });
+  }
+});
+
+/** The Seal Gold focus ring's colour as the browser resolves it, for comparing with a computed `outline-color`. */
+const sealGold = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--qadi-seal-gold)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+
+/** Every character of a diagram's text, measured against the box it starts in and against the drawing itself. */
+const readDiagrams = (page: Page) =>
+  page.locator(".sl-markdown-content svg[role='img']").evaluateAll((all) =>
+    all.map((node) => {
+      const svg = node as SVGSVGElement;
+      const view = svg.viewBox.baseVal;
+      const scale = svg.getBoundingClientRect().width / view.width;
+      // Screen rectangles, so a rotated label is measured where it is drawn.
+      const drawing = svg.getBoundingClientRect();
+      const rects = Array.from(svg.querySelectorAll("rect"), (rect) => rect.getBoundingClientRect());
+      const overruns: Array<string> = [];
+      let smallest = Number.POSITIVE_INFINITY;
+      for (const text of svg.querySelectorAll("text")) {
+        smallest = Math.min(smallest, Number.parseFloat(getComputedStyle(text).fontSize) * scale);
+        const box = text.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        // A label belongs to the smallest rect holding its middle and must stay inside it; one that belongs to none
+        // must stay inside the drawing and off every rect.
+        const own = rects
+          .filter((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+          .sort((a, b) => a.width * a.height - b.width * b.height)[0];
+        const inside = (r: DOMRect) => box.left >= r.left - 1 && box.right <= r.right + 1 && box.top >= r.top - 1 && box.bottom <= r.bottom + 1;
+        const touches = (r: DOMRect) => box.left < r.right - 1 && box.right > r.left + 1 && box.top < r.bottom - 1 && box.bottom > r.top + 1;
+        if (own === undefined ? !inside(drawing) || rects.some(touches) : !inside(own)) {
+          overruns.push(`${text.textContent}: ${own === undefined ? "over a box or off the drawing" : "past its box"}`);
+        }
+      }
+      const parent = svg.parentElement as HTMLElement;
+      return {
+        scale,
+        smallest,
+        overruns,
+        framed: parent.matches('.scroll-frame[tabindex="0"][role="group"][aria-label^="Diagram"]'),
+        fills: svg.getBoundingClientRect().width >= Math.min(parent.clientWidth, view.width * 1.3) - 1,
+      };
+    }),
+  );
+
+test.describe("diagrams (136 UI review)", () => {
+  for (const width of [360, 1440]) {
+    test(`at ${width}px no diagram shrinks below its viewBox, no text leaves its box and the page does not scroll`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const problems: Array<string> = [];
+      let diagrams = 0;
+      let smallest = Number.POSITIVE_INFINITY;
+      for (const name of CONCEPT_ORDER) {
+        await page.goto(`/docs/concepts/${name}/`);
+        await page.evaluate(() => document.fonts.ready);
+        for (const diagram of await readDiagrams(page)) {
+          diagrams += 1;
+          smallest = Math.min(smallest, diagram.smallest);
+          if (diagram.scale < 0.999) problems.push(`${name}: scaled to ${diagram.scale}`);
+          if (!diagram.framed) problems.push(`${name}: not in a named, focusable scroll box`);
+          if (!diagram.fills) problems.push(`${name}: leaves column width unused`);
+          problems.push(...diagram.overruns.map((overrun) => `${name}: ${overrun}`));
+        }
+        const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+        if (scroll !== inner) problems.push(`${name}: the page scrolls sideways`);
+      }
+      console.log(`diagrams at ${width}px: ${diagrams}, smallest rendered text ${smallest.toFixed(2)}px`);
+      expect(diagrams).toBeGreaterThanOrEqual(20);
+      expect(problems).toEqual([]);
+      // 9 is the smallest size the drawings are authored in.
+      expect(smallest).toBeGreaterThanOrEqual(width === 360 ? 9 : 9.5);
+    });
+  }
+});
+
+test.describe("the keyboard focus ring (136 UI review)", () => {
+  const targets = [
+    ["a code block", WALKTHROUGH, "figure.excerpt pre[tabindex]", "figure.excerpt pre"],
+    ["a prose link", POLICY_ADT, ".sl-markdown-content p a", ".sl-markdown-content"],
+    ["a heading link", POLICY_ADT, ".sl-markdown-content a.sl-anchor-link", ".sl-markdown-content"],
+    ["a table's scroll box", "/docs/guides/error-handling/", ".sl-markdown-content .scroll-frame", ".sl-markdown-content"],
+    ["a diagram's scroll box", POLICY_ADT, ".sl-markdown-content .scroll-frame", ".sl-markdown-content"],
+  ] as const;
+  for (const [what, path, selector, behind] of targets) {
+    test(`${what} takes the 2px Seal Gold ring at 3:1 or more`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 900 });
+      await page.goto(path);
+      await page.keyboard.press("Tab");
+      const target = page.locator(selector).first();
+      await target.focus();
+      const ring = await target.evaluate((element) => {
+        element.setAttribute("data-ring", "");
+        const css = getComputedStyle(element);
+        return { colour: css.outlineColor, width: css.outlineWidth, style: css.outlineStyle };
+      });
+      expect(ring).toEqual({ colour: await sealGold(page), width: "2px", style: "solid" });
+      // The surface around the ring: the frame's own for code, the page's for everything else.
+      const background = behind.endsWith("pre") ? ([behind, "background-color"] as const) : { css: "var(--sl-color-bg)" };
+      expectClears(what, await measure(page, [{ name: "focus ring", fg: ["[data-ring]", "outline-color"], bg: background, min: 3 }]));
+    });
+  }
+});
+
+test.describe("flow spacing (136 UI review)", () => {
+  test("an excerpt keeps the 16px flow gap from the block above it", async ({ page }) => {
+    await page.goto(WALKTHROUGH);
+    const gaps = await page.locator("figure.excerpt").evaluateAll((all) =>
+      all.map((figure) => figure.getBoundingClientRect().top - (figure.previousElementSibling?.getBoundingClientRect().bottom ?? 0)),
+    );
+    expect(gaps.length).toBeGreaterThanOrEqual(10);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15.5);
+  });
+
+  test("the Design records list keeps 8px from its intro", async ({ page }) => {
+    await page.goto(POLICY_ADT);
+    const gap = await page.locator("[data-design-records] ul").evaluate((list) =>
+      list.getBoundingClientRect().top - (list.previousElementSibling as Element).getBoundingClientRect().bottom,
+    );
+    expect(gap).toBeGreaterThanOrEqual(7.5);
+  });
+});
+
+test.describe("the scroll cue (136 UI review)", () => {
+  /** How far the pixel at one edge of a scroll box, on its top row, is from the page colour. */
+  const edge = async (page: Page, side: "left" | "right") => {
+    const box = (await page.locator(".sl-markdown-content .scroll-frame").first().boundingBox())!;
+    const at = async (x: number) => {
+      const png = await page.screenshot({ clip: { x, y: box.y + 2, width: 1, height: 1 } });
+      return [...(await sharp(png).raw().toBuffer()).subarray(0, 3)];
+    };
+    // The page's own margin, 4px outside the box, is the colour with no cue.
+    const [plain, cue] = [await at(box.x - 4), await at(side === "left" ? box.x : box.x + box.width - 1)];
+    return Math.max(...cue.map((value, index) => Math.abs(value - (plain[index] ?? 0))));
+  };
+
+  for (const [what, path] of [["table", "/docs/guides/error-handling/"], ["diagram", POLICY_ADT]] as const) {
+    test(`a ${what} that overflows marks the edge with more behind it, and only that edge`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 900 });
+      await page.goto(path);
+      const frame = page.locator(".sl-markdown-content .scroll-frame").first();
+      await frame.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      expect(await frame.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+      expect(await edge(page, "right")).toBeGreaterThan(60);
+      expect(await edge(page, "left")).toBeLessThan(8);
+      await frame.evaluate((element) => (element.scrollLeft = element.scrollWidth));
+      expect(await edge(page, "right")).toBeLessThan(8);
+      expect(await edge(page, "left")).toBeGreaterThan(60);
+    });
+
+    test(`a ${what} that fits draws no cue`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      const frame = page.locator(".sl-markdown-content .scroll-frame").first();
+      await frame.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      expect(await frame.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+      expect(await edge(page, "right")).toBeLessThan(8);
+      expect(await edge(page, "left")).toBeLessThan(8);
     });
   }
 });
