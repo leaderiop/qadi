@@ -13,7 +13,13 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { escapeRegExp } from "./regexp-escape.mjs";
 import { failureCause, nameServerPids, runTypescriptChild } from "./typescript-server-child.mjs";
+import { decodeAttribute } from "./website-head.mjs";
+import { stripComments, tagsOf } from "./website-landing.mjs";
+
+/** The built route of the showcase page, whose `h2` ids the rows' stories name. */
+export const SHOWCASE_PAGE = "/docs/devtools-showcase/";
 
 /** The `source` of a word any dock text module (`packages/devtools/src/model/*Text.ts`) may hold. */
 export const DOCK_SOURCE = "dock";
@@ -103,17 +109,174 @@ const printStrings = async (dir, names) => {
   }
 };
 
+/** Whether `part` stands in `whole` between word boundaries. */
+const holds = (whole, part) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(part)}(?![\\p{L}\\p{N}_])`, "u").test(whole);
+
 /**
  * Every quoted word that is not in its source, `[capture-words] …`, with the number of rows and words read. No built
  * page is needed.
+ *
+ * Without `fixed`, `text` is a whole string literal of the source: a short word such as `Run` stands inside a hundred
+ * other strings, so a match on a part proves nothing. A word the dock composes names in `fixed` the whole string or
+ * template piece it comes from, and one of the two holds the other between word boundaries.
+ *
+ * @param {{ manifest: unknown, dock: Record<string, Strings>, sources: Record<string, Strings> }} input `dock` maps each
+ *   dock text module to its strings, `sources` each path of `sourcePathsOf` that exists
+ * @typedef {{ whole: string[], pieces: string[] }} Strings
  */
-export const checkCaptureWords = ({ manifest, dock, sources }) => ({ problems: [], rows: 0, words: 0 });
+export const checkCaptureWords = ({ manifest, dock, sources }) => {
+  const problems = [];
+  const fail = (detail) => problems.push(`[capture-words] ${detail}`);
+  const rows = rowsOf(manifest);
+  if (rows.length === 0) fail("the manifest holds no capture");
+  const dockStrings = {
+    whole: Object.values(dock).flatMap(({ whole }) => whole),
+    pieces: Object.values(dock).flatMap(({ pieces }) => pieces),
+  };
+  if (dockStrings.whole.length + dockStrings.pieces.length === 0) fail("no string was read from a dock text module");
+  let words = 0;
+  for (const row of rows) {
+    if (listOf(row.words).length === 0) fail(`${row.name}: the row quotes no word`);
+    for (const { text: quoted, source, fixed: from } of listOf(row.words)) {
+      words += 1;
+      const text = String(quoted ?? "").trim();
+      const wrong = (detail) => fail(`${row.name}: "${text}"${detail}`);
+      if (text === "") {
+        fail(`${row.name}: a word has no text`);
+        continue;
+      }
+      if (source !== DOCK_SOURCE && !isRepositorySource(source)) {
+        wrong(`: source "${source}" is no TypeScript path inside the repository`);
+        continue;
+      }
+      const strings = source === DOCK_SOURCE ? dockStrings : sources[source];
+      if (strings === undefined) wrong(`: ${source} was not read`);
+      else if (from === undefined) {
+        if (!strings.whole.includes(text)) wrong(` is in no string of ${source}`);
+      } else {
+        const fixed = String(from).trim();
+        if (!/\p{L}/u.test(fixed)) wrong(`: its fixed part "${fixed}" holds no letter`);
+        else if (!strings.whole.includes(fixed) && !strings.pieces.includes(fixed)) {
+          wrong(`: its fixed part "${fixed}" is no whole string or template piece of ${source}`);
+        } else if (!holds(text, fixed) && !holds(fixed, text)) {
+          wrong(` and its fixed part "${fixed}" hold neither the other as whole words`);
+        }
+      }
+    }
+  }
+  return { problems, rows: rows.length, words };
+};
+
+/** The route a built page is served at: `/docs/a/index.html` is `/docs/a/`. */
+const routeOf = (path) => path.replace(/index\.html$/, "");
+
+/** The page without what a reader never sees as markup: comments, scripts, styles and templates. */
+const markupOf = (html) => stripComments(html).replace(/<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, "");
+
+/** Every `<name>` element of `html` with its markup up to its closing tag; none of the names asked for here nests. */
+const elementsOf = (html, name) =>
+  tagsOf(html)
+    .filter((tag) => tag.name === name)
+    .map((tag) => {
+      const end = html.indexOf(`</${name}`, tag.index);
+      return { ...tag, html: html.slice(tag.index, end === -1 ? html.length : end) };
+    });
+
+/** The files a tag names: its `src` and every candidate of its `srcset`, decoded, query and fragment off. */
+const filesOf = ({ attributes }) =>
+  [attributes.get("src"), ...(attributes.get("srcset") ?? "").split(",")]
+    .map((candidate) => decodeAttribute(candidate ?? "").trim().split(/\s+/)[0].replace(/[?#].*$/, ""))
+    .filter((path) => path !== "");
 
 /**
- * Every way the manifest, the images and the built pages disagree, `[capture-manifest] …`, and every inline-code word of
- * a built caption that is no word of its row, `[capture-words] …`.
+ * The capture a built figure shows, from its file names (`/_astro/<name>-wide.<hash>.webp` in the `source`, `-narrow`
+ * in the `img`), or `undefined` when they are not one capture's two files.
  */
-export const checkCaptureManifest = ({ manifest, images, pages }) => ({ problems: [] });
+const captureOf = (figure) => {
+  const names = (tagName, crop) =>
+    tagsOf(figure)
+      .filter(({ name }) => name === tagName)
+      .flatMap(filesOf)
+      .map((path) => new RegExp(`^(.+)-${crop}\\.[^/]*webp$`).exec(posix.basename(path))?.[1]);
+  const wide = names("source", "wide");
+  const narrow = names("img", "narrow");
+  const all = new Set([...wide, ...narrow]);
+  return wide.length > 0 && narrow.length > 0 && all.size === 1 ? [...all][0] : undefined;
+};
+
+const textOfMarkup = (html) => decodeAttribute(html.replace(/<[^>]*>/g, "")).trim();
+
+const isDate = (date) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
+
+/**
+ * Every way the manifest, the images and the built pages disagree, `[capture-manifest] …`, in both directions, and
+ * every inline-code word of a built caption that is no word of its row, `[capture-words] …`.
+ *
+ * @param {{ manifest: unknown, images: ReadonlyArray<string>, pages: ReadonlyMap<string, string> }} input `images` is the
+ *   file names of the capture folder, `pages` the built pages by their path (`/docs/a/index.html`)
+ */
+export const checkCaptureManifest = ({ manifest, images, pages }) => {
+  const problems = [];
+  const fail = (detail) => problems.push(`[capture-manifest] ${detail}`);
+  const rows = rowsOf(manifest);
+  const rowByName = new Map(rows.map((row) => [row.name, row]));
+
+  const shown = new Set();
+  for (const [path, html] of pages) {
+    const route = routeOf(path);
+    for (const figure of elementsOf(markupOf(html), "figure")) {
+      if (!(figure.attributes.get("class") ?? "").split(/\s+/).includes("capture")) continue;
+      const name = captureOf(figure.html);
+      if (name === undefined) {
+        fail(`${route}: a capture figure does not hold one capture's wide and narrow files`);
+        continue;
+      }
+      shown.add(`${name} ${route}`);
+      const row = rowByName.get(name);
+      if (row === undefined) {
+        fail(`${route}: shows the capture "${name}", which has no row`);
+        continue;
+      }
+      if (!listOf(row.pages).includes(route)) fail(`${route}: shows the capture "${name}", which its row does not list`);
+      const quoted = new Set(listOf(row.words).map(({ text }) => String(text).trim()));
+      for (const caption of elementsOf(figure.html, "figcaption")) {
+        for (const code of elementsOf(caption.html, "code").map((element) => textOfMarkup(element.html))) {
+          if (!quoted.has(code)) problems.push(`[capture-words] ${name}: the caption's "${code}" is the text of no word of its row`);
+        }
+      }
+    }
+  }
+
+  const showcase = markupOf(pages.get(`${SHOWCASE_PAGE}index.html`) ?? "");
+  const stories = new Set(tagsOf(showcase).filter(({ name }) => name === "h2").map(({ attributes }) => attributes.get("id")));
+  const present = new Set(images);
+  const wanted = new Set();
+  const seen = new Set();
+  for (const { name, story, pages: routes, command, commit, date } of rows) {
+    if (seen.has(name)) {
+      fail(`${name}: two rows have this name`);
+      continue;
+    }
+    seen.add(name);
+    for (const file of [`${name}-wide.png`, `${name}-narrow.png`]) {
+      wanted.add(file);
+      if (!present.has(file)) fail(`${name}: ${file} is not in the image folder`);
+    }
+    if (listOf(routes).length === 0) fail(`${name}: the row lists no page`);
+    for (const route of listOf(routes)) {
+      if (!shown.has(`${name} ${route}`)) fail(`${name}: ${route} does not show it`);
+    }
+    if (!stories.has(story)) fail(`${name}: its story "${story}" is no h2 of ${SHOWCASE_PAGE}`);
+    if (typeof command !== "string" || command.trim() === "") fail(`${name}: its command is empty`);
+    if (!/^[0-9a-f]{40}$/.test(commit)) fail(`${name}: its commit "${commit}" is no full commit hash`);
+    if (!isDate(date)) fail(`${name}: its date "${date}" is no YYYY-MM-DD date`);
+  }
+  for (const file of images) {
+    if (/\.(png|jpe?g|webp|avif|gif|svg)$/i.test(file) && !wanted.has(file)) fail(`${file}: an image with no row`);
+  }
+  return { problems };
+};
 
 const word = (text, source, fixed) => (fixed === undefined ? { text, source } : { text, source, fixed });
 const DOCK_FILE = "packages/devtools/src/model/DockText.ts";

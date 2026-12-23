@@ -366,7 +366,7 @@ const SITE_ORIGIN = `${ORIGIN}/`;
 const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 /** An attribute value with its character references decoded: Astro writes `&` as `&amp;` and `'` as `&#39;`. */
-const decodeAttribute = (text) =>
+export const decodeAttribute = (text) =>
   text.replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos));/gi, (_, dec, hex, name) =>
     name !== undefined ? NAMED_ENTITIES[name.toLowerCase()] : String.fromCodePoint(dec !== undefined ? Number(dec) : Number.parseInt(hex, 16)),
   );
