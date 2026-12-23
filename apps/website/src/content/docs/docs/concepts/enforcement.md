@@ -86,9 +86,10 @@ is an allow or a deny. With `enforceLoaded`, `enforceProjectedLoaded` and the
 `filter*` calls that resource is the whole loaded value, so a field the caller
 never sees can still be read by whoever may read the decision log. Either give the
 log a `redaction(…)` that drops it (see
-[the devtools options](/docs/packages/devtools/)), or decide on the record's
-attributes alone and load its content after the allow, as the
-[walkthrough](/docs/walkthrough/) does.
+[the devtools options](/docs/packages/devtools/)), or decide on the attributes
+alone. In that case take the attributes from the same record you hand over, not
+from an earlier load, because the record can change in between. The
+[walkthrough](/docs/walkthrough/)'s article route does this.
 
 ```typescript
 import * as Effect from "effect/Effect";

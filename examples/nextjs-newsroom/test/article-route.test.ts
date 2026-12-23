@@ -62,6 +62,36 @@ describe("the guarded article route answers with the visible fields only", () =>
   });
 });
 
+describe("the article released is the one decided on", () => {
+  it("refuses an article pulled back to draft between the route's decision and its answer", async () => {
+    let loads = 0;
+    vi.resetModules();
+    vi.doMock("../src/domain/articles.ts", async (original) => {
+      const actual = await original<typeof import("../src/domain/articles.ts")>();
+      return {
+        ...actual,
+        articleById: (id: string) => {
+          const article = actual.articleById(id);
+          loads += 1;
+          return loads === 1 || article === undefined ? article : { ...article, status: "draft" };
+        },
+      };
+    });
+    const { ApiLayer: layer } = await import("../src/server/api.ts");
+    const app = HttpRouter.toWebHandler(layer, { disableLogger: true });
+    try {
+      const response = await app.handler(new Request("http://newsroom.test/articles/the-harbour-contract"));
+      expect(loads).toBe(2);
+      expect(response.status).toBe(403);
+      expect(await response.text()).toBe("");
+    } finally {
+      await app.dispose();
+      vi.doUnmock("../src/domain/articles.ts");
+      vi.resetModules();
+    }
+  });
+});
+
 /** The text of `/__decisions` up to its `synced` frame: everything the log held when the reader connected. */
 const backlogText = async (response: Response) => {
   const reader = response.body?.getReader();

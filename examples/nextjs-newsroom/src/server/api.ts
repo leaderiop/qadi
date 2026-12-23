@@ -30,6 +30,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import {
   decide,
+  isAllowed,
   decodeSinkRecordString,
   describeDecodeRefusal,
   project,
@@ -111,8 +112,9 @@ const PortRoutes = portRoutesUnguarded(
  * decided against the article's attributes and never its content, because a
  * decision's resource is recorded in the log `/__decisions` serves, and a
  * refused request is recorded too. So the content is loaded only after the
- * Allow. The handler gets the witness and not the decision, so it asks for the
- * decision and `project`s the content to the fields it makes visible.
+ * Allow, and the article may have changed since: the handler decides again, on
+ * the attributes of the article it is about to release, and `project`s that same
+ * article to the fields the decision makes visible.
  */
 const ArticleRoute = addGuardedRoute(
   "GET",
@@ -135,7 +137,8 @@ const ArticleRoute = addGuardedRoute(
     // Only a caller the policy admits whatever the article, an Editor, gets
     // here with an id nobody holds.
     if (article === undefined) return HttpServerResponse.text("no such article", { status: 404 });
-    const decision = yield* decide(viewArticle, { resource });
+    const decision = yield* decide(viewArticle, { resource: yield* asResource(article) });
+    if (!isAllowed(decision)) return HttpServerResponse.empty({ status: 403 });
     return json(project(decision, article));
   }),
 );

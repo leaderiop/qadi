@@ -58,9 +58,9 @@ attribute [resolver](/docs/reference/glossary/#resolver). See [services and reso
 
 The API is guarded where it is served. `addGuardedRoute` evaluates the policy in the handler's own layer, so nothing
 upstream, such as a proxy, can decide for it. The policy is `viewArticle`, which also says which fields may be seen. The
-route loads only the article's attributes for the decision. After the Allow, the handler loads the content, asks for the
-decision and `project`s the article to the fields it makes visible, so a field the caller may not see is not in the
-response. An unknown id is decided like any other: a caller the policy refuses gets the same 403 as for an article that
+route loads only the article's attributes for the decision. After the Allow, the handler loads the article itself,
+which may have changed since, so it decides again on that article's attributes and `project`s it to the fields the
+decision makes visible. A field the caller may not see is not in the response. An unknown id is decided like any other: a caller the policy refuses gets the same 403 as for an article that
 is not theirs, so probing for ids tells them nothing, and an editor, who may read any article, gets a 404. See the
 [`@qadi/http` package](/docs/packages/http/).
 
