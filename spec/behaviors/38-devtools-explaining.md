@@ -289,8 +289,10 @@ REQUIREMENT: A record names its subject by id only, so a sub-run that read a fie
              establish keeps that reading and MUST be listed too. Only requirements the sub-run evaluated count. A
              field is supplied when the input lists it, an empty list included; a port's field also when the source
              is `Live` or `Snapshot`. An attribute the input's subject does not own is asked of the resolver, so
-             with the resolver attributes unsupplied both attribute fields are named. A custom predicate has no field:
-             over fixtures it is listed with no caption. An action, and a resource compared with a literal, are the
+             over fixtures, with the resolver attributes unsupplied, both attribute fields are named. A `Live` or
+             `Snapshot` source answers the resolver but not what the subject itself owns, which is read first, so there
+             the subject attributes MUST be listed. A custom predicate has no field: over fixtures it is listed with no
+             caption. An action, and a resource compared with a literal, are the
              record's own.
 
 REQUIREMENT: The result MUST be a `WhyNot` whose former not-fully-measured branches are re-measured and marked

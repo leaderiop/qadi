@@ -24,6 +24,7 @@ import type { SimulationSource } from "./SimulationSource.ts";
 type Need = SimulationField | "custom";
 
 const none: ReadonlyArray<Need> = [];
+const subjectAttribute: ReadonlyArray<Need> = ["subjectAttributes"];
 const eitherAttribute: ReadonlyArray<Need> = ["subjectAttributes", "attributes"];
 
 /** The subject's attributes, for a matcher that compares against one of them. */
@@ -32,7 +33,7 @@ const matcherNeeds = (matcher: Matcher): ReadonlyArray<Need> =>
     matcher,
     (node, children) => ("ref" in node && node.ref._tag === "SubjectRef") || children.includes(true),
   )
-    ? ["subjectAttributes"]
+    ? subjectAttribute
     : none;
 
 const isSupplied = (field: SimulationField, input: SimulationInput, source: SimulationSource): boolean => {
@@ -52,8 +53,10 @@ const reads =
 /**
  * What one evaluated requirement reads. An action, and a resource against a literal, are the record's own.
  *
- * An attribute the form's subject does not own is asked of the resolver (the walk's own rule), and either field
- * can then supply it, so both are named until one is. A composite reads nothing of its own.
+ * An attribute the form's subject does not own is asked of the resolver (the walk's own rule). Over fixtures either
+ * field can then supply it, so both are named until one is. Any other source answers the resolver itself and cannot
+ * know what the real subject owns, which the walk reads first, so the subject's attributes are still the form's to
+ * list. A composite reads nothing of its own.
  */
 const needsOf: (leaf: Policy) => Reads = Match.type<Policy>().pipe(
   Match.tagsExhaustive({
@@ -62,9 +65,13 @@ const needsOf: (leaf: Policy) => Reads = Match.type<Policy>().pipe(
     HasAttribute:
       (leaf): Reads =>
       (input, source) => [
-        ...(Object.hasOwn(input.subject.attributes ?? {}, leaf.attribute) || isSupplied("attributes", input, source)
+        ...(Object.hasOwn(input.subject.attributes ?? {}, leaf.attribute)
           ? none
-          : eitherAttribute),
+          : source._tag !== "Fixtures"
+            ? subjectAttribute
+            : isSupplied("attributes", input, source)
+              ? none
+              : eitherAttribute),
         ...matcherNeeds(leaf.matcher),
       ],
     HasResourceAttribute:

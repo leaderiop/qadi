@@ -80,7 +80,7 @@ Not run: the plain page's e2e (plan 06, after both fixes are built), gate 14 (`n
 
 ## Known limit
 
-Under a `Live` or `Snapshot` source an attribute the form's subject does not own counts as answered by the resolver, as the plan's rule says. If the real subject held it as a subject attribute (the `AttributeResolverFromSubject` case) and the form lists none, that leaf can still read `denied`. Fixtures, the default, are not affected. Requiring subject attributes there too would close it, at the price of asking for them on every store-backed attribute.
+Under a `Live` or `Snapshot` source an attribute the form's subject does not own counts as answered by the resolver, as the plan's rule says. If the real subject held it as a subject attribute (the `AttributeResolverFromSubject` case) and the form lists none, that leaf can still read `denied`. Fixtures, the default, are not affected. Requiring subject attributes there too would close it, at the price of asking for them on every store-backed attribute. **Closed afterwards by the orchestrator:** under those sources the leaf is measured only once the form lists the subject's own attributes, an empty list included.
 
 ## Notes for plan 05
 
@@ -113,7 +113,7 @@ None.
 
 ## Threat Flags
 
-None. T-137-04 is mitigated (one test row per leaf kind), with the `Live` limit above; every verdict still comes from `simulate`.
+None. T-137-04 is mitigated (one test row per leaf kind), the `Live` limit above since closed; every verdict still comes from `simulate`.
 
 ## Self-Check: PASSED
 

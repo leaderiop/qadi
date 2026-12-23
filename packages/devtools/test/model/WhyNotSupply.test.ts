@@ -192,6 +192,15 @@ describe("an answer that read a missing field is not counted either way", () => 
 });
 
 describe("a port the source answers itself needs no field in the form", () => {
+  it.effect("under Live an attribute is measured only once the form lists the subject's own, which the walk reads first", () =>
+    Effect.gen(function* () {
+      const bare = yield* run(hasAttribute("dept", isNews), {}, {}, liveSource);
+      assert.deepStrictEqual(fieldsOf(bare.unsupplied), [["subject attributes"]]);
+
+      const listed = yield* run(hasAttribute("dept", isNews), { attributes: {} }, {}, liveSource);
+      assert.deepStrictEqual(listed.unsupplied, []);
+    }));
+
   it.effect("under Live a relationship leaf is measured and a role leaf is not", () =>
     Effect.gen(function* () {
       const relationship = yield* run(hasRelationship("owner"), {}, {}, liveSource);
