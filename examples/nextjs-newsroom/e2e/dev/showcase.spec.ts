@@ -52,6 +52,20 @@ const whyNotReads = (page: Page, sentence: string) => async (): Promise<boolean>
   return (await view.innerText()).includes(sentence);
 };
 
+/** Opens the Trace sub-view of the row just opened, and says whether its table lists the port. */
+const traceLists = (page: Page, port: string) => async (): Promise<boolean> => {
+  await dock(page).getByRole("tabpanel", { name: "Inspector" }).getByRole("tab", { name: "Trace" }).click();
+  // A decision answered from the cache has one sentence and no table.
+  const view = dock(page).getByTestId("qadi-trace").or(dock(page).getByTestId("qadi-trace-sentence"));
+  await expect(view).toBeVisible();
+  return (await view.innerText()).includes(port);
+};
+
+const card = (page: Page, frame: string, testId: string): Region => {
+  const only = dock(page).getByTestId(testId);
+  return { frame: dock(page).getByTestId(frame), first: only, last: only };
+};
+
 const inspectorTo = (page: Page, lastTestId: string): Region => ({
   frame: dock(page).getByTestId("qadi-inspector"),
   first: dock(page).getByRole("tabpanel", { name: "Inspector" }).getByRole("tablist"),
@@ -82,6 +96,132 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
       await press(page, "Verify remedies");
       await expect(dock(page).getByTestId("qadi-whynot-remedy").first()).toContainText("does not suffice: still Deny");
       await shot("denied-by-a-rule", inspectorTo(page, "qadi-whynot-remedy"));
+    });
+    await test.step("In Log, filter by yasmine and open her rows until Why not reads: 1 requirement away: source:read", async () => {
+      await tab(page, /^Log/);
+      await dock(page).getByLabel("Filter decisions").fill("yasmine");
+      await openUntil(page, "yasmine", whyNotReads(page, "1 requirement away: source:read"));
+    });
+    await test.step("Press Verify remedies: with the permission this would allow", async () => {
+      await press(page, "Verify remedies");
+      await expect(dock(page).getByTestId("qadi-whynot-remedy").first()).toContainText("verified: this would allow");
+      await shot("remedy-verified", inspectorTo(page, "qadi-whynot-remedy"));
+    });
+  },
+
+  "which-port-was-slow-or-failed": async ({ page, shot, viewingAs }) => {
+    const simulator = dock(page).getByTestId("qadi-simulator");
+    const result = dock(page).getByTestId("qadi-simulator-result");
+    const fault = dock(page).getByRole("group", { name: "Fault for AttributeResolver" });
+    await test.step("As Hakim, open /newsroom, the dock and Simulator", async () => {
+      await viewingAs("hakim");
+      await page.goto("/newsroom");
+      await openDock(page);
+      await tab(page, /^Simulator/);
+    });
+    await test.step('Choose the policy inGoodStanding, the subject id hakim and the resolver attribute standing:"good"', async () => {
+      await dock(page).getByRole("combobox", { name: "Policy" }).selectOption({ label: "inGoodStanding" });
+      await dock(page).getByLabel("id", { exact: true }).fill("hakim");
+      await dock(page).getByLabel("Add resolver attributes").fill('standing:"good"');
+      await page.keyboard.press("Enter");
+    });
+    await test.step("Press Show port faults, choose Fail for AttributeResolver and press Run", async () => {
+      await press(page, "Show port faults");
+      await fault.getByRole("button", { name: "Fail", exact: true }).click();
+      await press(page, "Run");
+      await expect(result).toContainText("ERROR");
+      await shot("port-fails", card(page, "qadi-simulator", "qadi-simulator-result"));
+    });
+    await test.step("Choose Deterministic clock and Slow, then press Run: the run finishes", async () => {
+      await press(page, "Deterministic clock");
+      await fault.getByRole("button", { name: "Slow", exact: true }).click();
+      await press(page, "Run");
+      await expect(result).toContainText("2000 virtual ms");
+      await expect(simulator.getByTestId("qadi-simulator-run")).not.toHaveAttribute("aria-disabled", "true");
+    });
+    await test.step("As Nadia, open /edge/divergent", async () => {
+      await viewingAs("nadia");
+      await page.goto("/edge/divergent");
+      await expect(page.getByTestId("state-standing")).toHaveAttribute("data-state", "Denied");
+    });
+    await test.step("As Hakim, open /newsroom and the dock; in Log, filter by nadia", async () => {
+      await viewingAs("hakim");
+      await page.goto("/newsroom");
+      await openDock(page);
+      await dock(page).getByLabel("Filter decisions").fill("nadia");
+    });
+    await test.step("Open her rows until Trace lists AttributeResolver: the call answered", async () => {
+      await openUntil(page, "nadia", traceLists(page, "AttributeResolver"));
+      const table = dock(page).getByTestId("qadi-trace-table");
+      await expect(table).toContainText("answered");
+      // Whole at this panel width: nothing of it scrolls away.
+      expect(await table.evaluate((element) => element.scrollWidth - (element.parentElement?.clientWidth ?? 0))).toBeLessThanOrEqual(0);
+      await shot("port-call", inspectorTo(page, "qadi-trace-row"));
+    });
+    await test.step("Open Services: the AttributeResolver card and its recent calls", async () => {
+      await tab(page, /^Services/);
+      const port = dock(page).locator('[data-testid="qadi-port"][data-port="AttributeResolver"]');
+      await expect(port).toContainText("standing → a value");
+      await shot("port-wired", { frame: dock(page).getByTestId("qadi-services"), first: port, last: port });
+    });
+  },
+
+  "what-did-the-server-render-and-what-did-hydration-change": async ({ page, shot, viewingAs }) => {
+    const rate = dock(page).getByTestId("qadi-hydration-rate");
+    await test.step("As Hakim, open /edge/divergent, the dock and Guards", async () => {
+      await viewingAs("hakim");
+      await page.goto("/edge/divergent");
+      await expect(page.getByTestId("state-standing")).toHaveAttribute("data-state", "Denied");
+      await openDock(page);
+      await tab(page, /^Guards/);
+      await expect(rate).toHaveText("1 of 1 re-checked question disagreed with the server.");
+      await shot("hydration-counts", {
+        frame: dock(page).getByTestId("qadi-questions"),
+        first: rate,
+        last: dock(page).getByTestId("qadi-hydration-scope"),
+      });
+    });
+    await test.step("In Log, filter by the evaluation id of the rows marked differs", async () => {
+      await tab(page, /^Log/);
+      const differ = logRows(page).filter({ hasText: "differs" });
+      await expect(differ).toHaveCount(2);
+      const id = await differ.first().locator(".qd-col-id").evaluate((cell) => cell.firstChild?.textContent ?? "");
+      await dock(page).getByLabel("Filter decisions").fill(id);
+      await expect(logRows(page)).toHaveCount(2);
+      await expect(logRows(page).filter({ hasText: "Server" })).toContainText("ALLOW");
+      await expect(logRows(page).filter({ hasText: "Client" })).toContainText("DENY");
+      const grid = dock(page).getByRole("grid", { name: "Decisions" });
+      await shot("pair-differs", { frame: grid, first: grid.getByRole("row").first(), last: logRows(page).last(), grid: true });
+    });
+  },
+
+  "replay-this-decision-with-a-different-subject": async ({ page, shot, viewingAs }) => {
+    await test.step("Open /newsroom as Yasmine: she may not read night-shift", async () => {
+      await viewingAs("yasmine");
+      await page.goto("/newsroom");
+      await expect(page.getByTestId("state-read:night-shift")).toHaveAttribute("data-state", "Denied");
+    });
+    await test.step("As Hakim, open /newsroom and the dock; in Log, filter by night-shift and choose Deny", async () => {
+      await viewingAs("hakim");
+      await page.goto("/newsroom");
+      await openDock(page);
+      await dock(page).getByLabel("Filter decisions").fill("night-shift");
+      await dock(page).getByRole("group", { name: "Verdict" }).getByRole("button", { name: "Deny" }).click();
+    });
+    await test.step("Open her rows until Why not reads: 3 branches could have allowed", async () => {
+      await openUntil(page, "yasmine", whyNotReads(page, "3 branches could have allowed"));
+    });
+    await test.step("Press Replay in simulator: the card lists what is yours to supply", async () => {
+      await press(page, "Replay in simulator");
+      await expect(dock(page).getByTestId("qadi-unseeded")).toBeVisible();
+      await shot("yours-to-supply", card(page, "qadi-simulator", "qadi-unseeded"));
+    });
+    await test.step("Add the role Editor and press Run: ALLOW", async () => {
+      await dock(page).getByLabel("Add roles").fill("Editor");
+      await page.keyboard.press("Enter");
+      await press(page, "Run");
+      await expect(dock(page).getByTestId("qadi-simulator-result")).toContainText("ALLOW");
+      await shot("allowed-as-editor", card(page, "qadi-simulator", "qadi-simulator-result"));
     });
   },
 };
@@ -123,3 +263,22 @@ for (const story of new Set(rows.map((row) => row.story))) {
 
 const asUser = (context: BrowserContext, baseURL: string, user: string) =>
   context.addCookies([{ name: "qadi-newsroom-user", value: user, url: baseURL }]);
+
+/**
+ * `next dev` runs in React's Strict Mode, which calls the provider's state initialiser twice on each render of it, and
+ * that initialiser is what counts a seed. So one seeded question is never counted once here, and the page quotes no
+ * count; `../hydration-counts.spec.ts` holds the production build to one. A render React starts again counts two more.
+ */
+test("the development build counts one seeded question at every run of the provider's initialiser", async ({ baseURL, context, page }) => {
+  if (baseURL === undefined) throw new Error("the project names no baseURL");
+  await asUser(context, baseURL, "hakim");
+  await page.goto("/edge/divergent");
+  await openDock(page);
+  await tab(page, /^Guards/);
+  await expect(dock(page).getByTestId("qadi-hydration-rate")).toBeVisible();
+  const counts = await dock(page).getByTestId("qadi-hydration").innerText();
+  const seeded = Number(/(\d+)\s*seeded/.exec(counts)?.[1]);
+  expect(seeded).toBeGreaterThanOrEqual(2);
+  expect(seeded % 2).toBe(0);
+  expect(counts).toMatch(/1\s*re-checked\s*1\s*mismatched/);
+});

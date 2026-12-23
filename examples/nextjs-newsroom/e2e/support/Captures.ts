@@ -73,10 +73,13 @@ const stampRow = (name: string, stamp: Stamp): void => {
  * A page at one panel width: dock on the right, dark, tall enough that nothing in a crop scrolls, two device pixels per
  * CSS pixel. The preferences are the dock's own stored key, set before the page loads.
  */
+/** Taller than any crop: the narrow Simulator draws its result far below its form. */
+const HEIGHT = 3000;
+
 export const openSized = async (browser: Browser, baseURL: string, size: number) => {
   const context = await browser.newContext({
     baseURL,
-    viewport: { width: size + 900, height: 2000 },
+    viewport: { width: size + 900, height: HEIGHT },
     deviceScaleFactor: 2,
     colorScheme: "dark",
   });
@@ -138,7 +141,7 @@ const clipOf = async (variant: Variant, { frame, first, last, grid = false }: Re
   return { x: across.x - side, y, width: across.width + 2 * side, height: end - y };
 };
 
-/** What the dock shows inside `clip`: its painted text, the same without cut-off cells, and what is focused or hovered. */
+/** What the dock shows inside `clip`: its text, less what an ellipsis cuts off, and what is focused or hovered. */
 const readCrop = (page: Page, clip: Clip) =>
   dock(page).evaluate((element, area) => {
     const shadow = element.getRootNode();
@@ -153,7 +156,6 @@ const readCrop = (page: Page, clip: Clip) =>
       const style = getComputedStyle(node);
       return (style.textOverflow === "ellipsis" && node.scrollWidth > node.clientWidth) || cutOff(node.parentElement);
     };
-    const all: Array<string> = [];
     const whole: Array<string> = [];
     const walker = document.createTreeWalker(shadow, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -163,9 +165,7 @@ const readCrop = (page: Page, clip: Clip) =>
       if (!parent.checkVisibility()) continue;
       range.selectNodeContents(node);
       if (!Array.from(range.getClientRects()).some(inside)) continue;
-      const text = node.textContent ?? "";
-      all.push(text);
-      if (!cutOff(parent)) whole.push(text);
+      if (!cutOff(parent)) whole.push(node.textContent ?? "");
     }
     for (const input of shadow.querySelectorAll("input, textarea")) {
       if ((input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) && inside(input.getBoundingClientRect())) {
@@ -175,8 +175,7 @@ const readCrop = (page: Page, clip: Clip) =>
     const marked = Array.from(shadow.querySelectorAll(":focus-visible, [data-programmatic-focus], :hover"))
       .filter((found) => inside(found.getBoundingClientRect()))
       .map((found) => `${found.localName}.${found.className}`);
-    const squeeze = (parts: ReadonlyArray<string>): string => parts.join(" ").replace(/\s+/g, " ");
-    return { all: squeeze(all), whole: squeeze(whole), marked };
+    return { text: whole.join(" ").replace(/\s+/g, " "), marked };
   }, clip);
 
 /** What an image may never hold: a personal path, an address, a phone number, a full evaluation, trace or span id. */
@@ -199,16 +198,19 @@ export const shoot = async (page: Page, row: CaptureRow, variant: Variant, regio
   await page.mouse.move(5, 5);
   const clip = await clipOf(variant, region);
   const found = await readCrop(page, clip);
-  for (const { text } of row.words) expect(found.all, `${row.name} ${variant}: the crop's text`).toContain(text);
+  for (const { text } of row.words) expect(found.text, `${row.name} ${variant}: the crop's text`).toContain(text);
   expect(found.marked, `${row.name} ${variant}: focused or hovered in the crop`).toEqual([]);
-  for (const [what, pattern] of FORBIDDEN) expect(found.whole, `${row.name} ${variant}: ${what} in the crop`).not.toMatch(pattern);
+  for (const [what, pattern] of FORBIDDEN) expect(found.text, `${row.name} ${variant}: ${what} in the crop`).not.toMatch(pattern);
   // The resize bar paints its box less its padding.
   const bar = await dock(page)
     .getByRole("separator")
     .evaluate((element) => element.getBoundingClientRect().right - parseFloat(getComputedStyle(element).paddingRight));
   expect(bar, `${row.name} ${variant}: the resize bar is outside the crop`).toBeLessThanOrEqual(clip.x);
-  expect(clip.y + clip.height, `${row.name} ${variant}: the crop ends on screen`).toBeLessThanOrEqual(2000);
+  expect(clip.y + clip.height, `${row.name} ${variant}: the crop ends on screen`).toBeLessThanOrEqual(HEIGHT);
   if (stamp === undefined) return;
+  // A port call's start is read from another clock than its evaluation's, and can come out a millisecond before it,
+  // which the dock draws as "+-1 ms". No image shows that: run the write again.
+  expect(found.text, `${row.name} ${variant}: a negative time in the crop`).not.toContain("+-");
   await page.screenshot({
     path: `${folder}${row.name}-${variant}.png`,
     clip,
