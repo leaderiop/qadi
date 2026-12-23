@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.11                                            |
+> | Revision       | 1.12                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.11 (2026-12-23): A record carries no roles, so a leaf run on request over a field nothing supplied is not measured and names the field (BEH-QD-974); the why-not heading and the guard's closest line lead with a blocker (BEH-QD-972, BEH-QD-989) (CCR-QD-636)<br>1.10 (2026-12-15): Read claim by claim against the code: BEH-QD-976's result words carry their marks; BEH-QD-977's DevtoolsRoute has seven members; BEH-QD-978 names Grants.test.ts; BEH-QD-981's trace summary counts interrupted calls; BEH-QD-985's rawRecordJson takes a sandbox lane entry; BEH-QD-986's cause column and the erased mark's description; BEH-QD-987 and BEH-QD-988 count eleven tabs and give the copy sentences to dockText; BEH-QD-991's service carries the Command index; BEH-QD-992's pause point is one position per session; BEH-QD-993's scan covers the CLI's source; each old sentence kept as a blockquote (CCR-QD-620)<br>1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.12 (2026-12-23): A calibration refusal whose two verdicts are the same says what differs, in the dock, `qadi explain`, its JSON and the MCP answer (BEH-QD-975, BEH-QD-976) (CCR-QD-637)<br>1.11 (2026-12-23): A record carries no roles, so a leaf run on request over a field nothing supplied is not measured and names the field (BEH-QD-974); the why-not heading and the guard's closest line lead with a blocker (BEH-QD-972, BEH-QD-989) (CCR-QD-636)<br>1.10 (2026-12-15): Read claim by claim against the code: BEH-QD-976's result words carry their marks; BEH-QD-977's DevtoolsRoute has seven members; BEH-QD-978 names Grants.test.ts; BEH-QD-981's trace summary counts interrupted calls; BEH-QD-985's rawRecordJson takes a sandbox lane entry; BEH-QD-986's cause column and the erased mark's description; BEH-QD-987 and BEH-QD-988 count eleven tabs and give the copy sentences to dockText; BEH-QD-991's service carries the Command index; BEH-QD-992's pause point is one position per session; BEH-QD-993's scan covers the CLI's source; each old sentence kept as a blockquote (CCR-QD-620)<br>1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_ · _Next: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -255,7 +255,7 @@ export type EvaluateAllOutcome = Data.TaggedEnum<{
     readonly whyNot: Denied;
     readonly unsupplied: ReadonlyArray<{ readonly path: string; readonly label: string; readonly fields: ReadonlyArray<string> }>;
   };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  NotCalibrated: { readonly refusal: CalibrationRefusal; readonly difference?: string };
   Refused: { readonly reason: string };
   Failed: { readonly error: string };
 }>;
@@ -356,7 +356,7 @@ export interface CalibrationRefusal {
   readonly recorded: Verdict; // what the log holds
   readonly unseeded: ReadonlyArray<string>; // the captions of what a replay never seeds (`unseededByReplay`)
 }
-// calibrate(entry, input, source): Effect<Option<CalibrationRefusal>>, package-private
+// calibrate(entry, input, source): Effect<Option<{ refusal; difference? }>>, package-private
 ```
 
 ```
@@ -367,11 +367,21 @@ REQUIREMENT: Every evaluate-all run and every remedy run MUST first replay the w
              and offer "Open in Simulator". A replay that failed MUST read as the verdict `Error` and be refused, never
              as a denial that happened to differ. No branch result and no remedy MUST accompany a refusal.
 
+REQUIREMENT: Where the two verdicts are the same, the outcome MUST also carry `difference`, the baseline reading's
+             caveat reason or, without a caveat, its sentence, and the card's body MUST say that the replay also gave that
+             verdict but not in the same way, followed by the difference. Where the verdicts differ there MUST be no
+             `difference`. `qadi explain` MUST print the same body with the difference escaped, and its `--json` value and
+             the MCP `explain` answer MUST carry the difference as untrusted text, with no key when there is none.
+
 REQUIREMENT: The input MUST be the Simulator's form input when the simulation session was last seeded from this same
              entry (`seededFrom`), so a reviewer who supplied the fields a replay leaves out gets a calibrated run; it
              MUST otherwise be `replayInput(entry)`, and a row that cannot be replayed MUST be `Refused` with that
              reason, never run on a guess. The source MUST be what the Simulator would run against now (`prepared`).
 ```
+
+> Superseded 2026-12-23 (CCR-QD-637): the body always read "Replaying it with the same input gave {simulated} where the
+> record says {recorded}", which for two equal verdicts said that Deny differs from Deny. That sentence now stands only
+> where the verdicts differ.
 
 The refusal is the card that replaces every result, and it is the one place the panel names what a record cannot say: a recorded
 decision carries no subject attributes and no port answers, so a replay reconstructs them (INV-QD-488). The outcome is a value to
@@ -383,7 +393,7 @@ import { EvaluateAllOutcome, whyNotText } from "@qadi/devtools";
 // What a refused run shows: the title, the body that names the unseeded fields, and the way forward.
 export const refusalCard = EvaluateAllOutcome.$match({
   Evaluated: () => undefined,
-  NotCalibrated: ({ refusal }) => whyNotText.calibrationRefusal(refusal),
+  NotCalibrated: ({ refusal, difference }) => whyNotText.calibrationRefusal(refusal, difference),
   Refused: () => undefined,
   Failed: () => undefined,
 });
@@ -392,7 +402,10 @@ export const refusalCard = EvaluateAllOutcome.$match({
 Pinned by `packages/devtools/test/model/WhyNotRun.test.ts` (a record whose subject's grants are unseeded is refused with the
 fields named and no branch result, and a failed replay reads as `Error`), `packages/devtools/test/model/WhyNotSession.test.ts`
 (the input of a seeded Simulator against a replay), `packages/devtools/test/model/WhyNotText.test.ts` (the card) and
-`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the card on screen). Specified in ADR-QD-246.
+`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the card on screen). The same-verdict refusal is pinned by
+`packages/devtools/test/model/WhyNotCalibration.test.ts` (the difference and the body, and none where the verdicts differ),
+`packages/devtools-ui/test/state/WhyNotCalibration.test.ts` (both cards) and `packages/cli/test/ExplainCalibration.test.ts`
+(the terminal, the JSON and the MCP answer's schema). Specified in ADR-QD-246.
 
 ---
 
@@ -418,13 +431,14 @@ export interface VerifiedRemedy {
 }
 export type RemedyReport = Data.TaggedEnum<{
   Verified: { readonly remedies: ReadonlyArray<VerifiedRemedy>; readonly skipped: ReadonlyArray<SkippedRemedy> };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  NotCalibrated: { readonly refusal: CalibrationRefusal; readonly difference?: string };
   Refused: { readonly reason: string };
 }>;
 ```
 
 ```
-REQUIREMENT: A remedy MUST be shown only after calibration (BEH-QD-975). Per listed branch there MUST be one combined fix
+REQUIREMENT: A remedy MUST be shown only after calibration (BEH-QD-975), and a remedy run's `NotCalibrated` MUST carry
+             and word `difference` as that section states. Per listed branch there MUST be one combined fix
              (`remedyEdits` of that branch's own sub-policy, composed, applied to the input and run through `simulate`
              on the whole policy), and the single remedies MUST come from `whatIf(policy, input, { weakenings: false,
              remedies: true, source })`. A run that errored MUST be `CouldNotVerify` with the error's tag and MUST NOT
@@ -473,7 +487,9 @@ Pinned by `packages/devtools/test/model/WhyNotRemedies.test.ts` (the three resul
 `packages/devtools/test/model/WhyNotRun.sealed.test.ts` (nothing is written), `packages/devtools/test/model/WhyNotSession.test.ts`
 (the plan and the grant gate), `packages/devtools/test/model/WhyNotText.test.ts` (the sentences),
 `packages/devtools/test/agreement/Agreement.test.ts` (a remedy's result equals `evaluate` of the edited question) and
-`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the list on screen). Specified in ADR-QD-246.
+`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the list on screen), with a same-verdict refusal's difference in
+`packages/devtools/test/model/WhyNotCalibration.test.ts` and `packages/cli/test/ExplainCalibration.test.ts`. Specified in
+ADR-QD-246.
 
 ---
 

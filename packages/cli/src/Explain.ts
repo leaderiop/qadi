@@ -122,11 +122,12 @@ const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] =
       })),
       skipped: skipped.map((one) => ({ requirement: label(one.requirement), reason: label(one.reason) })),
     }),
-    NotCalibrated: ({ refusal }) => ({
+    NotCalibrated: ({ refusal, difference }) => ({
       _tag: "NotCalibrated" as const,
       simulated: refusal.simulated,
       recorded: refusal.recorded,
       unseeded: [...refusal.unseeded],
+      ...(difference === undefined ? {} : { difference: label(difference) }),
     }),
     Refused: ({ reason }) => ({ _tag: "Refused" as const, reason: label(reason) }),
   });

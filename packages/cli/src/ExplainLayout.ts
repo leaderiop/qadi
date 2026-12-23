@@ -208,8 +208,9 @@ const remedyLines = (report: RemedyReport, canColor: boolean): ReadonlyArray<str
             ...skipped.map((one) => `${INDENT}${INDENT}${safe(whyNotText.skippedRemedy(one))}`),
           ]),
     ],
-    NotCalibrated: ({ refusal }) => {
-      const card = whyNotText.calibrationRefusal(refusal);
+    NotCalibrated: ({ refusal, difference }) => {
+      // The difference alone is escaped: the card is the dock's own words, longer than `safe`'s bound.
+      const card = whyNotText.calibrationRefusal(refusal, difference === undefined ? undefined : safe(difference));
       return [card.title, card.body, card.fix].map((text) => `${INDENT}${text}`);
     },
     Refused: ({ reason }) => [`${INDENT}${safe(whyNotText.runRefused(reason))}`],

@@ -125,6 +125,8 @@ const RemediesAnswer = Schema.Union([
     simulated: VerdictWord,
     recorded: VerdictWord,
     unseeded: Schema.Array(Schema.String),
+    /** Only when both verdicts are the same: what differs all the same. */
+    difference: Schema.optionalKey(Untrusted),
   }),
   Schema.TaggedStruct("Refused", { reason: Untrusted }),
   NotApplicable,
