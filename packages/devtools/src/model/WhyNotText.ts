@@ -11,7 +11,7 @@ import type { SkippedRemedy } from "./Remedies.ts";
 import { closestBranch, WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
-import type { CalibrationRefusal } from "./WhyNotRun.ts";
+import type { CalibrationRefusal, NotCalibratedRun } from "./WhyNotRun.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -48,10 +48,10 @@ export interface WhyNotText {
   /** The sentence before an evaluate-all run: how many evaluations, and whether they reach the host. */
   readonly evaluateAllPlan: (plan: { readonly runs: number; readonly causesIO: boolean }) => string;
   /**
-   * The card that replaces every branch result when the replay does not reproduce the record; `difference` is given
-   * when both verdicts are the same.
+   * The card that replaces every branch result when the replay does not reproduce the record, with the run's
+   * `difference` where it has one.
    */
-  readonly calibrationRefusal: (refusal: CalibrationRefusal, difference?: string) => {
+  readonly calibrationRefusal: (refusal: CalibrationRefusal, difference?: NotCalibratedRun["difference"]) => {
     readonly title: string;
     readonly body: string;
     readonly fix: string;
@@ -87,6 +87,8 @@ const counted = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
 
 const CALIBRATION_TITLE = "The simulation does not reproduce this decision.";
+
+const COULD_BE_WRONG = "branch result or remedy measured against it could be wrong.";
 
 const runRefused = (reason: string): string => `A run would be refused: ${reason}`;
 
@@ -232,15 +234,25 @@ export const whyNotText: WhyNotText = {
     `Evaluate all branches runs ${counted(runs, "evaluation", "evaluations")}${
       causesIO ? " against your live resolvers" : ", all in this process"
     }.`,
-  calibrationRefusal: ({ simulated, recorded, unseeded }, difference) => ({
-    title: CALIBRATION_TITLE,
-    body: `Replaying it with the same input ${
+  calibrationRefusal: ({ simulated, recorded, unseeded }, difference) => {
+    // Nothing was compared, so no field to supply would change the answer: the fix is another record.
+    if (difference?._tag === "NotCompared") {
+      return {
+        title: CALIBRATION_TITLE,
+        body: `This record was redacted, so it was not compared: ${difference.sentence}. A ${COULD_BE_WRONG}`,
+        fix: "Fix: ask for a record whose resource was kept.",
+      };
+    }
+    const departed =
       difference === undefined
         ? `gave ${simulated} where the record says ${recorded}, so a`
-        : `also gave ${simulated}, but not in the same way: ${difference}. A`
-    } branch result or remedy measured against it could be wrong. These fields were not seeded from the record: ${unseeded.join(", ")}.`,
-    fix: "Fix: open it in the Simulator, supply those fields, then evaluate again.",
-  }),
+        : `also gave ${simulated}, but not in the same way: ${difference.sentence}. A`;
+    return {
+      title: CALIBRATION_TITLE,
+      body: `Replaying it with the same input ${departed} ${COULD_BE_WRONG} These fields were not seeded from the record: ${unseeded.join(", ")}.`,
+      fix: "Fix: open it in the Simulator, supply those fields, then evaluate again.",
+    };
+  },
   evaluating: (done, of) => `Evaluating ${done} of ${of}.`,
   stopped: () => "Stopped. No branch was changed.",
   evaluateAllFailed: (error) =>

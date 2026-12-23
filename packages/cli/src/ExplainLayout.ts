@@ -214,8 +214,11 @@ const remedyLines = (report: RemedyReport, canColor: boolean): ReadonlyArray<str
           ]),
     ],
     NotCalibrated: ({ refusal, difference }) => {
-      // The difference alone is escaped: the card is the dock's own words, longer than `safe`'s bound.
-      const card = whyNotText.calibrationRefusal(refusal, difference === undefined ? undefined : safe(difference));
+      // The sentence alone is escaped: the card is the dock's own words, longer than `safe`'s bound.
+      const card = whyNotText.calibrationRefusal(
+        refusal,
+        difference === undefined ? undefined : { ...difference, sentence: safe(difference.sentence) },
+      );
       return [card.title, card.body, card.fix].map((text) => `${INDENT}${text}`);
     },
     Refused: ({ reason }) => [`${INDENT}${safe(whyNotText.runRefused(reason))}`],

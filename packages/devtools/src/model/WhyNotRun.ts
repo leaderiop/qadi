@@ -15,14 +15,13 @@ import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Order from "effect/Order";
-import { isAllowed } from "@qadi/core";
-import type { Decision, EvaluationOutcome, Trace } from "@qadi/core";
-import { inspect, inspectEntry } from "./Inspect.ts";
+import { isAllowed, tracePathKey } from "@qadi/core";
+import type { Decision, EvaluationOutcome, Trace, TraceDifference } from "@qadi/core";
+import { flattenTree, inspect, inspectEntry } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
-import type { Baseline } from "./Replay.ts";
 import { simulate } from "./Simulation.ts";
 import { composeEdits } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
@@ -32,6 +31,7 @@ import type { PreparedSource, SimulationSource } from "./SimulationSource.ts";
 import type { TimelineEntry } from "./Timeline.ts";
 import { verdictOf, verdictOfOutcome } from "./Verdict.ts";
 import type { Verdict } from "./Verdict.ts";
+import { viewText } from "./ViewText.ts";
 import { sweepPlan, whatIf } from "./WhatIf.ts";
 import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
@@ -55,13 +55,14 @@ export interface CalibrationRefusal {
 }
 
 /**
- * A calibration that failed: the refusal and, only when both verdicts are the same, what differs all the same.
+ * A calibration that failed: the refusal and what there is to say beyond its two verdicts.
  *
- * Where the verdicts differ they are the difference, so there is none.
+ * `NotCompared` is a record that redaction kept from being compared, whatever the verdicts, so it never claims a
+ * difference. `Differs` is said only when both verdicts are the same: where they differ, they are the difference.
  */
 export interface NotCalibratedRun {
   readonly refusal: CalibrationRefusal;
-  readonly difference?: string;
+  readonly difference?: { readonly _tag: "Differs" | "NotCompared"; readonly sentence: string };
 }
 
 /**
@@ -99,7 +100,7 @@ export const EvaluateAllOutcome = Data.taggedEnum<EvaluateAllOutcome>();
  * Replays the whole policy of `entry` with `input` and `source`, and answers what is wrong with it.
  *
  * `none` when the replay reproduces the record (`matchesBaseline`); otherwise the two verdicts, the
- * fields a replay never seeds and, for equal verdicts, the difference. A replay that failed reads as
+ * fields a replay never seeds and the difference (`NotCalibratedRun`). A replay that failed reads as
  * the verdict `Error`.
  */
 export const calibrate = Effect.fn("qadi.devtools.whyNot.calibrate")(function* (
@@ -114,19 +115,77 @@ export const calibrate = Effect.fn("qadi.devtools.whyNot.calibrate")(function* (
   const baseline = baselineDiff(entry, simulated);
   if (matchesBaseline(baseline)) return Option.none<NotCalibratedRun>();
   const refusal = refusalOf(verdictOfOutcome(simulated), verdictOf(entry));
-  return Option.some<NotCalibratedRun>(
-    refusal.simulated === refusal.recorded ? { refusal, difference: differenceOf(baseline) } : { refusal },
-  );
+  // Only an orphan has nothing to compare against, and it was answered above.
+  if (baseline._tag === "Unavailable") return Option.some<NotCalibratedRun>({ refusal });
+  if (baseline._tag === "NotCompared") {
+    return Option.some<NotCalibratedRun>({ refusal, difference: { _tag: "NotCompared", sentence: baseline.caveat.reason } });
+  }
+  if (refusal.simulated !== refusal.recorded) return Option.some<NotCalibratedRun>({ refusal });
+  const recorded = inspectEntry(entry);
+  const named =
+    baseline.caveat === undefined &&
+    baseline.comparison._tag === "Compared" &&
+    recorded !== undefined &&
+    simulated._tag === "Decided"
+      ? departure(recorded, inspect(entry.decision.policy, simulated.decision.trace), baseline.comparison.differences)
+      : undefined;
+  return Option.some<NotCalibratedRun>({
+    refusal,
+    difference: { _tag: "Differs", sentence: named ?? baseline.caveat?.reason ?? baseline.reading.sentence },
+  });
 });
 
-/** The baseline's own words for how a replay departs: its caveat's reason where it has one, else its sentence. */
-const differenceOf: (baseline: Baseline) => string = Match.type<Baseline>().pipe(
-  Match.tagsExhaustive({
-    Unavailable: (b) => b.reason,
-    NotCompared: (b) => b.caveat.reason,
-    Checked: (b) => b.caveat?.reason ?? b.reading.sentence,
-  }),
-);
+const readingOf = (node: InspectNode): string =>
+  node.status === "NeverResolved"
+    ? "never asked"
+    : node.status === "Allowed"
+      ? "allowed"
+      : node.undetermined
+        ? "could not be established"
+        : "denied";
+
+/** A part by its words, or as `the node` where its author named it with nothing, and where it is. */
+const partOf = (node: InspectNode): { readonly name: string; readonly at: string } => ({
+  name: node.label === "" ? "the node" : node.label,
+  at: node.path === "$" ? "the root" : node.path,
+});
+
+const andOthers = (others: number): string =>
+  others === 0 ? "" : `; ${others} more differ${others === 1 ? "s" : ""}`;
+
+/**
+ * Where a replay that reached the record's verdict departs from it: the first part, parents first, that reads
+ * otherwise, with both readings and the count of the others.
+ *
+ * The two trees are compared, not the trace differences alone, which stop where a short circuit changed how many
+ * parts were asked and so never reach the part that turned. Where every part reads the same, the first difference
+ * says in what they differ.
+ */
+const departure = (
+  recorded: InspectNode,
+  replayed: InspectNode,
+  differences: ReadonlyArray<TraceDifference>,
+): string | undefined => {
+  const parts = flattenTree(recorded);
+  // One policy aligned twice, so both lists hold the same part at each index.
+  const after = flattenTree(replayed);
+  const turned = parts.flatMap((before, index) => {
+    const now = after[index];
+    return now === undefined || readingOf(before) === readingOf(now) ? [] : [{ before, now }];
+  });
+  const [first] = turned;
+  if (first !== undefined) {
+    const { name, at } = partOf(first.before);
+    return `${name} at ${at} was ${readingOf(first.before)} in the record and is ${readingOf(first.now)} in the replay${andOthers(turned.length - 1)}`;
+  }
+  const [difference] = differences;
+  if (difference === undefined) return undefined;
+  const node = parts.find((part) => part.path === tracePathKey(difference.path));
+  if (node === undefined) return undefined;
+  const { name, at } = partOf(node);
+  const elsewhere = new Set(differences.map((one) => tracePathKey(one.path))).size - 1;
+  return `differs in ${viewText.whatIf.kinds[difference._tag]} at ${name} (${at})${andOthers(elsewhere)}`;
+};
 
 const refusalOf = (simulated: Verdict, recorded: Verdict): CalibrationRefusal => ({
   simulated,

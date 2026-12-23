@@ -133,7 +133,9 @@ const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] =
       simulated: refusal.simulated,
       recorded: refusal.recorded,
       unseeded: [...refusal.unseeded],
-      ...(difference === undefined ? {} : { difference: label(difference) }),
+      ...(difference === undefined
+        ? {}
+        : { difference: { _tag: difference._tag, sentence: label(difference.sentence) } }),
     }),
     Refused: ({ reason }) => ({ _tag: "Refused" as const, reason: label(reason) }),
   });

@@ -131,8 +131,12 @@ const RemediesAnswer = Schema.Union([
     simulated: VerdictWord,
     recorded: VerdictWord,
     unseeded: Schema.Array(Schema.String),
-    /** Only when both verdicts are the same: what differs all the same. */
-    difference: Schema.optionalKey(Untrusted),
+    /**
+     * `NotCompared`: the record's redaction took out part of its input, so nothing was compared. An MCP server started
+     * with a looser `--redact` keeps the resource, which is what makes a comparison possible. `Differs`: only when both
+     * verdicts are the same, what differs all the same.
+     */
+    difference: Schema.optionalKey(Schema.Struct({ _tag: Schema.Literals(["Differs", "NotCompared"]), sentence: Untrusted })),
   }),
   Schema.TaggedStruct("Refused", { reason: Untrusted }),
   NotApplicable,

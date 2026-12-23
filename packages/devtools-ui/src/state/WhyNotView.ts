@@ -186,7 +186,7 @@ const cardFor = ({
   difference,
 }: {
   readonly refusal: CalibrationRefusal;
-  readonly difference?: string;
+  readonly difference?: Parameters<typeof whyNotText.calibrationRefusal>[1];
 }): RefusalCard => ({
   ...whyNotText.calibrationRefusal(refusal, difference),
   action: BUTTON_LABELS.openInSimulator,

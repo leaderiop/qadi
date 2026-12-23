@@ -14,6 +14,7 @@ import {
   makeSubjectId,
   StoredRecord,
 } from "@qadi/core";
+import type { Redaction } from "@qadi/core";
 import { emptyTimeline, ingestAll, RemedyReport, RemedyRun, remedyRunOf, whyNot, whyNotText } from "@qadi/devtools";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -24,12 +25,19 @@ import { EXPLAIN_TEXT_BOUND } from "../src/Bounds.ts";
 import { answerReadingOf, explainAnswerOf, ShowWhyNot } from "../src/Explain.ts";
 import { explainLines } from "../src/ExplainLayout.ts";
 import { ExplainAnswer } from "../src/mcp/Answers.ts";
+import { mcpRedaction, projected } from "../src/mcp/McpRedaction.ts";
 import { terminalSafe } from "../src/TerminalText.ts";
 
-/** The reading of a real denial at the second role, whose replay over fixtures, holding none, is denied at the first. */
-const denial = Effect.gen(function* () {
+const SENTENCE = "a at $.0 was allowed in the record and is denied in the replay; 1 more differs";
+
+/**
+ * The reading of a real denial at the second role, whose replay over fixtures, holding none, is denied at the first;
+ * `using` is what an agent is shown the record through.
+ */
+const denialThrough = (using?: Redaction) => Effect.gen(function* () {
   const policy = allOf([hasRole("a"), hasRole("b")]);
-  const decision = yield* evaluate(policy, {}).pipe(
+  const resource = { id: "r1", secret: "planted-value" };
+  const decision = yield* evaluate(policy, { resource }).pipe(
     Effect.provide(
       Layer.mergeAll(
         currentSubjectLayer(makeSubject({ id: "alice", roles: ["a"], permissions: [], attributes: {} })),
@@ -37,18 +45,18 @@ const denial = Effect.gen(function* () {
       ),
     ),
   );
-  const [entry] = ingestAll(emptyTimeline({ capacity: 10 }), [
-    new StoredRecord({
-      environment: "Server",
-      record: new DecisionRecord({
-        evaluationId: decision.evaluationId,
-        at: 0,
-        subjectId: makeSubjectId("alice"),
-        policy,
-        outcome: new Decided({ decision }),
-      }),
+  const stored = new StoredRecord({
+    environment: "Server",
+    record: new DecisionRecord({
+      evaluationId: decision.evaluationId,
+      at: 0,
+      subjectId: makeSubjectId("alice"),
+      policy,
+      resource,
+      outcome: new Decided({ decision }),
     }),
-  ]).entries;
+  });
+  const [entry] = ingestAll(emptyTimeline({ capacity: 10 }), [using === undefined ? stored : projected(stored, using)]).entries;
   if (entry?._tag !== "TimelineDecision") return assert.fail("expected a decision entry");
   const reading = whyNot(entry);
   if (reading._tag !== "Denied") return assert.fail(`expected Denied, read ${reading._tag}`);
@@ -58,6 +66,8 @@ const denial = Effect.gen(function* () {
   if (report._tag !== "NotCalibrated") return assert.fail(`expected NotCalibrated, got ${report._tag}`);
   return { entry, report };
 });
+
+const denial = denialThrough();
 
 const answerWith = (entry: Parameters<typeof answerReadingOf>[0], report: RemedyReport) =>
   explainAnswerOf(answerReadingOf(entry, undefined, { _tag: "Reported", report }), ShowWhyNot);
@@ -71,8 +81,9 @@ describe("a same-verdict calibration refusal, outside the dock", () => {
       const { entry, report } = yield* denial;
       const said = answerWith(entry, report).remedies;
       if (said._tag !== "NotCalibrated") return assert.fail(`expected NotCalibrated, got ${said._tag}`);
-      assert.strictEqual(said.difference?._tag, "Untrusted");
-      assert.include(said.difference?.text, "differs at 2 nodes, with the same verdict");
+      assert.strictEqual(said.difference?._tag, "Differs");
+      assert.strictEqual(said.difference?.sentence._tag, "Untrusted");
+      assert.include(said.difference?.sentence.text, SENTENCE);
 
       const silent = answerWith(entry, RemedyReport.NotCalibrated({ refusal: report.refusal })).remedies;
       assert.deepStrictEqual(silent, {
@@ -93,10 +104,25 @@ describe("a same-verdict calibration refusal, outside the dock", () => {
       }
     }));
 
+  it.effect("of a record under the MCP's default redaction answers NotCompared, and quotes no value", () =>
+    Effect.gen(function* () {
+      const { entry, report } = yield* denialThrough(mcpRedaction);
+      const said = answerWith(entry, report).remedies;
+      if (said._tag !== "NotCalibrated") return assert.fail(`expected NotCalibrated, got ${said._tag}`);
+      assert.strictEqual(said.difference?._tag, "NotCompared");
+      assert.include(said.difference?.sentence.text, "had 1 resource field erased");
+      assert.notInclude(JSON.stringify(said), "planted-value");
+      const lines = explainLines({ ...answerReadingOf(entry, undefined, { _tag: "Reported", report }), time: "10:02:14.311" }, false);
+      // The terminal reads the model's own sentence, which the answer carries fenced.
+      assert.include(said.difference?.sentence.text, report.difference?.sentence);
+      assert.include(lines, `  This record was redacted, so it was not compared: ${report.difference?.sentence}. A branch result or remedy measured against it could be wrong.`);
+      assert.include(lines, "  Fix: ask for a record whose resource was kept.");
+    }));
+
   it.effect("is printed in the worded body, escaped", () =>
     Effect.gen(function* () {
       const { entry, report } = yield* denial;
-      const difference = "differs \u001b[31mred";
+      const difference = { _tag: "Differs", sentence: "differs \u001b[31mred" } as const;
       const lines = explainLines(
         {
           ...answerReadingOf(entry, undefined, {
@@ -107,7 +133,10 @@ describe("a same-verdict calibration refusal, outside the dock", () => {
         },
         false,
       );
-      const { body } = whyNotText.calibrationRefusal(report.refusal, terminalSafe(difference, EXPLAIN_TEXT_BOUND));
+      const { body } = whyNotText.calibrationRefusal(report.refusal, {
+        ...difference,
+        sentence: terminalSafe(difference.sentence, EXPLAIN_TEXT_BOUND),
+      });
       assert.include(lines, `  ${body}`);
       assert.notInclude(lines.join("\n"), "\u001b");
     }));
