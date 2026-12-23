@@ -8,7 +8,7 @@
  */
 import type { InspectNode } from "./Inspect.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
-import { closestBranch, WhyNotBlocker } from "./WhyNot.ts";
+import { closestBranch, partLabel, WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import type { Beyond } from "./WhyNotSupply.ts";
 import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
@@ -32,6 +32,8 @@ export interface WhyNotText {
   readonly branchLine: (branch: WhyNotBranch) => string;
   /** The muted `at {path}` after a branch line, `at the root` for the root path. */
   readonly branchPath: (branch: WhyNotBranch) => string;
+  /** A part by its words, a negation by what it negates. */
+  readonly part: (leaf: InspectNode) => string;
   readonly denied: (leaf: InspectNode) => string;
   readonly neverAsked: (leaf: InspectNode) => string;
   /** A leaf run on request over fields nothing supplied: their captions, none for a custom predicate. */
@@ -246,15 +248,16 @@ export const whyNotText: WhyNotText = {
           : `${counted(branch.denied.length, "requirement", "requirements")} away`
     }: ${branch.label}`,
   branchPath: (branch) => (branch.path === "$" ? "at the root" : `at ${branch.path}`),
-  denied: (leaf) => `✕ denied: ${leaf.label}`,
-  neverAsked: (leaf) => `○ never asked: ${leaf.effect === "Deny" ? "the deny row " : ""}${leaf.label}`,
+  part: partLabel,
+  denied: (leaf) => `✕ denied: ${partLabel(leaf)}`,
+  neverAsked: (leaf) => `○ never asked: ${leaf.effect === "Deny" ? "the deny row " : ""}${partLabel(leaf)}`,
   notSupplied: (leaf, fields) =>
-    `○ not measured: ${leaf.label}. The record does not carry ${
+    `○ not measured: ${partLabel(leaf)}. The record does not carry ${
       fields.length === 0
         ? "what a custom predicate reads, and no field can supply it."
         : `${fields.join(", ")}: yours to supply.`
     }`,
-  undetermined: (leaf) => `! could not be established: ${leaf.label}`,
+  undetermined: (leaf) => `! could not be established: ${partLabel(leaf)}`,
   // An undetermined row is a warning, as an undetermined leaf is, not a refusal that held.
   blocker: (blocker) =>
     `${blocker._tag === "DenyRowUndetermined" ? "!" : "✕"} ${blockerSentence(blocker)}`,

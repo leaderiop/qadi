@@ -16,6 +16,7 @@ import {
   traceView,
   WhyNot,
   whyNot,
+  whyNotText,
   cliText,
 } from "@qadi/devtools";
 import type { InspectNode, PortCallLog, TimelineEntry } from "@qadi/devtools";
@@ -225,16 +226,17 @@ const whyNotAnswer = (reading: WhyNot): ExplainAnswer["whyNot"] =>
         // By path: each blocker is listed once, in `blockers`, with its label.
         ...(branch.blockedBy.length === 0 ? {} : { blockedBy: branch.blockedBy.map(({ path }) => path) }),
         leaves: [
-          ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(leaf.label) })),
+          ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(whyNotText.part(leaf)) })),
           ...branch.neverAsked.map((leaf) => ({
             kind: leaf.effect === "Deny" ? ("denyRowNeverAsked" as const) : ("neverAsked" as const),
-            label: label(leaf.label),
+            label: label(whyNotText.part(leaf)),
           })),
-          ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(leaf.label) })),
+          ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(whyNotText.part(leaf)) })),
         ],
       })),
       blockers: denied.blockers.map((blocker) => ({ kind: blocker._tag, path: blocker.path, label: label(blocker.label) })),
       omitted: denied.omitted,
+      ...(denied.omittedBlocked === undefined ? {} : { omittedBlocked: denied.omittedBlocked.branches }),
     }),
   });
 

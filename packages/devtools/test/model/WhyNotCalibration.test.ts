@@ -129,7 +129,7 @@ describe("a calibration refusal says what differs when the verdicts are the same
 
   it.effect("words a part that could not be established so that it follows either verb", () =>
     Effect.gen(function* () {
-      const asked = allOf([hasRelationship("owner")]);
+      const asked = hasRelationship("owner");
       // The record's store said no; the replay has no rows, so the same question cannot be answered.
       const replayed: SimulationInput = { subject: { id: "alice" }, resource: { id: "doc-1" } };
       const made = yield* simulate(asked, { ...replayed, relationships: [] });
@@ -144,7 +144,7 @@ describe("a calibration refusal says what differs when the verdicts are the same
       for (const run of yield* bothRuns(entry, entry, replayed)) {
         assert.include(
           run.difference?.sentence,
-          "” at $.0 was denied in the record and is not established in the replay",
+          "” at the root was denied in the record and is not established in the replay",
         );
       }
     }));

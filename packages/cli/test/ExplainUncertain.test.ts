@@ -4,10 +4,10 @@
  */
 import {
   allOf,
-  anyOf,
   currentSubjectLayer,
   Decided,
   DecisionRecord,
+  denyWhen,
   evaluate,
   EvaluationServicesNone,
   hasPermission,
@@ -17,6 +17,8 @@ import {
   makeSubjectId,
   not,
   permission,
+  permitWhen,
+  rules,
   StoredRecord,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
@@ -133,13 +135,13 @@ const whyOf = (policy: Policy, role: string) =>
 describe("what an agent is told", () => {
   it.effect("is that omitted branches are blocked, and how many, and nothing when none is", () =>
     Effect.gen(function* () {
-      const roles = anyOf(Array.from({ length: 61 }, (_, index) => hasRole(`r${index}`)));
-      const held = yield* whyOf(allOf([not(hasRole("banned")), roles]), "banned");
+      const permits = Array.from({ length: 61 }, (_, index) => permitWhen(hasRole(`r${index}`)));
+      const held = yield* whyOf(rules([denyWhen(hasRole("banned")), ...permits]), "banned");
       if (held.whyNot._tag !== "Denied") return assert.fail(held.whyNot._tag);
       assert.strictEqual(held.whyNot.omittedBlocked, held.whyNot.omitted);
       assert.isAbove(held.whyNot.omitted, 0);
 
-      const open = yield* whyOf(roles, "banned");
+      const open = yield* whyOf(rules(permits), "banned");
       if (open.whyNot._tag !== "Denied") return assert.fail(open.whyNot._tag);
       assert.isAbove(open.whyNot.omitted, 0);
       assert.notProperty(open.whyNot, "omittedBlocked");

@@ -21,7 +21,7 @@ import { flattenTree, inspect, inspectEntry } from "./Inspect.ts";
 import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
-import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
+import { baselineDiff, erasedInputOf, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
 import { simulate, simulateEdit } from "./Simulation.ts";
 import { composeEdits } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
@@ -34,7 +34,7 @@ import { verdictOf, verdictOfOutcome } from "./Verdict.ts";
 import type { Verdict } from "./Verdict.ts";
 import { viewText } from "./ViewText.ts";
 import { sweepPlan, whatIf } from "./WhatIf.ts";
-import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
+import { neverAskedLeaves, partLabel, remeasure, subPolicyAt } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { restsOn, unsuppliedBy } from "./WhyNotSupply.ts";
 import type { Unsettled } from "./WhyNotSupply.ts";
@@ -120,7 +120,18 @@ export const calibrate = Effect.fn("qadi.devtools.whyNot.calibrate")(function* (
   // Only an orphan has nothing to compare against, and it was answered above.
   if (baseline._tag === "Unavailable") return Option.some<NotCalibratedRun>({ refusal });
   if (baseline._tag === "NotCompared") {
-    return Option.some<NotCalibratedRun>({ refusal, difference: { _tag: "NotCompared", sentence: baseline.caveat.reason } });
+    // Its sink may have reduced the record, or the server that reads it for an agent. No field to supply undoes either.
+    const erased = baseline.caveat._tag === "BaselineErased" ? erasedInputOf(entry.decision.erased) : undefined;
+    return Option.some<NotCalibratedRun>({
+      refusal: { ...refusal, unseeded: [] },
+      difference: {
+        _tag: "NotCompared",
+        sentence:
+          erased === undefined
+            ? baseline.caveat.reason
+            : `the record lacks ${erased}, so the replay's input is not the one it was decided on`,
+      },
+    });
   }
   if (refusal.simulated !== refusal.recorded) return Option.some<NotCalibratedRun>({ refusal });
   const recorded = inspectEntry(entry);
@@ -143,12 +154,12 @@ const readingOf = (node: InspectNode): string =>
     : node.status === "Allowed"
       ? "allowed"
       : node.undetermined
-        ? "could not be established"
+        ? "not established"
         : "denied";
 
 /** A part by its words, or as `the node` where its author named it with nothing, and where it is. */
 const partOf = (node: InspectNode): { readonly name: string; readonly at: string } => ({
-  name: node.label === "" ? "the node" : node.label,
+  name: node.label === "" ? "the node" : `“${partLabel(node)}”`,
   at: node.path === "$" ? "the root" : node.path,
 });
 
@@ -252,7 +263,7 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
       // stands whatever was supplied.
       return {
         path: leaf.path,
-        label: leaf.label,
+        label: partLabel(leaf),
         fields,
         tree: tree.undetermined || fields === undefined ? tree : undefined,
       };

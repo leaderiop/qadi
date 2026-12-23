@@ -42,7 +42,10 @@ export interface WhyNotBranch {
   readonly denied: ReadonlyArray<InspectNode>;
   readonly neverAsked: ReadonlyArray<InspectNode>;
   readonly undetermined: ReadonlyArray<InspectNode>;
-  /** What holds this branch, empty when it is open: meeting its requirements then allows. */
+  /**
+   * What holds this branch, empty when it is open. A deny row that was asked and did not match counts as out of the
+   * way, though meeting a requirement it shares with the branch would make it match: only a run can tell.
+   */
   readonly blockedBy: ReadonlyArray<WhyNotBlocker>;
   /** False from `whyNot`: only an evaluate-all run sets it. */
   readonly evaluatedOnRequest: boolean;
@@ -146,6 +149,12 @@ const leaves: Reading<InspectNode> = {
   Owing: (node) => into(node.children),
 };
 
+/** A part by its words. A negation's own label is the bare word, so it is named with what it negates. */
+export const partLabel = (node: InspectNode): string => {
+  const [negated] = node.children;
+  return node.kind === "Negated" && negated !== undefined ? `${node.label} ${partLabel(negated)}` : node.label;
+};
+
 /** What a `Deny` row puts in the way: its condition held, or could not be established. */
 const blockerOfRow = (row: InspectNode): ReadonlyArray<WhyNotBlocker> =>
   row.status === "Allowed"
@@ -188,7 +197,7 @@ const blockers: Reading<WhyNotBlocker> = {
       ? here(
           WhyNotBlocker.NegatedHeld({
             path: node.path,
-            label: node.children[0]?.label ?? node.label,
+            label: partLabel(node.children[0] ?? node),
           }),
         )
       : nothing,
@@ -221,6 +230,7 @@ const everyPart = (parts: ReadonlyArray<Hold>): Hold =>
 const oneWay = (ways: ReadonlyArray<Hold>): Hold =>
   ways.length === 0 || ways.includes("Open") ? "Open" : ways.includes("Unknown") ? "Unknown" : "Held";
 
+/** A row that was asked and did not match is out of the way as things stand, which an edit may change. */
 const holdOfRow = (row: InspectNode): Hold =>
   isNeverResolved(row) ? "Unknown" : blockerOfRow(row).length === 0 ? "Open" : "Held";
 

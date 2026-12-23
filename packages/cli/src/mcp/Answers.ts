@@ -101,6 +101,8 @@ const WhyNotAnswer = Schema.Union([
     branches: Schema.Array(WhyNotBranchRow),
     blockers: Schema.Array(WhyNotBlockerRow),
     omitted: Schema.Int,
+    /** How many of the omitted branches are blocked, so could not have allowed; absent when none is. */
+    omittedBlocked: Schema.optionalKey(Schema.Int),
   }),
   Schema.TaggedStruct("Undisclosed", {}),
   NotApplicable,
