@@ -32,12 +32,15 @@ import {
   subject,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
+import { inspect } from "../../src/model/Inspect.ts";
 import { replayInput } from "../../src/model/Replay.ts";
 import type { SimulationInput } from "../../src/model/SimulationInput.ts";
 import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import type { PreparedSource } from "../../src/model/SimulationSource.ts";
-import { whyNot } from "../../src/model/WhyNot.ts";
+import { WhyNot, WhyNotBlocker, whyNot } from "../../src/model/WhyNot.ts";
+import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
 import { evaluateAllBranches } from "../../src/model/WhyNotRun.ts";
+import { whyNotText } from "../../src/model/WhyNotText.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
 
@@ -197,4 +200,52 @@ describe("a port the source answers itself needs no field in the form", () => {
       const role = yield* run(hasRole("editor"), {}, {}, liveSource);
       assert.deepStrictEqual(fieldsOf(role.unsupplied), [["roles"]]);
     }));
+});
+
+describe("the heading leads with what blocks (BEH-QD-972)", () => {
+  const embargo = WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "embargo" });
+  const banned = WhyNotBlocker.NegatedHeld({ path: "$.1", label: "banned" });
+
+  const branch = (denied: number, measured = true): WhyNotBranch => ({
+    rank: 1,
+    path: "$",
+    label: "editors",
+    measured,
+    denied: Array.from({ length: denied }, () => inspect(hasRole("editor"), undefined)),
+    neverAsked: [],
+    undetermined: [],
+    evaluatedOnRequest: false,
+  });
+
+  const summaryOf = (blockers: ReadonlyArray<WhyNotBlocker>, ...branches: ReadonlyArray<WhyNotBranch>) => {
+    const reading = WhyNot.Denied({ branches, blockers, omitted: 0, bound: 50 });
+    return WhyNot.$is("Denied")(reading) ? whyNotText.summary(reading) : assert.fail("expected a denial");
+  };
+
+  it("names the deny row first, then the distance as what remains without it", () => {
+    assert.strictEqual(
+      summaryOf([embargo], branch(1)),
+      "Denied. A deny row matched: embargo. Without it, 1 branch could have allowed; it is 1 requirement away.",
+    );
+    assert.strictEqual(
+      summaryOf([embargo], branch(2), branch(3)),
+      "Denied. A deny row matched: embargo. Without it, 2 branches could have allowed; the closest is 2 requirements away.",
+    );
+    assert.strictEqual(
+      summaryOf([embargo, banned], branch(1, false)),
+      "Denied. A deny row matched: embargo. Without the blockers, 1 branch could have allowed; none was fully measured by this decision.",
+    );
+  });
+
+  it("never reads nought requirements away", () => {
+    assert.strictEqual(
+      summaryOf([embargo], branch(0)),
+      "Denied. A deny row matched: embargo. Without it, 1 branch could have allowed; nothing in it was denied.",
+    );
+    assert.strictEqual(
+      summaryOf([embargo], branch(0), branch(1)),
+      "Denied. A deny row matched: embargo. Without it, 2 branches could have allowed; nothing in the closest was denied.",
+    );
+    assert.strictEqual(whyNotText.branchLine(branch(0)), "1. nothing denied: editors");
+  });
 });

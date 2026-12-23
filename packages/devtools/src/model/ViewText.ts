@@ -86,6 +86,8 @@ export interface ViewText {
     readonly closestUnmeasured: (label: string) => string;
     readonly closestNone: string;
     readonly closestBlocker: (blocker: string) => string;
+    /** A blocker where a branch exists too, which `closestBlocker`'s `none` would deny. */
+    readonly closestBlockedBy: (blocker: string) => string;
     readonly noExplanation: (reason: string) => string;
     readonly more: (count: number) => string;
     readonly checkFailed: string;
@@ -207,6 +209,7 @@ export const viewText: ViewText = {
     closestUnmeasured: (label) => `Closest: not fully measured: ${label}`,
     closestNone: "Closest: none.",
     closestBlocker: (blocker) => `Closest: none. ${blocker}`,
+    closestBlockedBy: (blocker) => `Blocked by: ${blocker}`,
     noExplanation: (reason) => `No explanation: ${reason}.`,
     more: (count) => `and ${String(count)} more in the inspector`,
     checkFailed: "the check failed",

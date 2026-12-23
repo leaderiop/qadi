@@ -115,22 +115,28 @@ const blockerSentence: (blocker: WhyNotBlocker) => string = WhyNotBlocker.$match
   DenyRowUndetermined: ({ label }) => `A deny row could not be established: ${label}`,
 });
 
+/** How near the branches came: none measured, or the closest one's distance, which may be nothing at all. */
+const nearness = (closest: WhyNotBranch, total: number): string => {
+  const could = `${counted(total, "branch", "branches")} could have allowed`;
+  if (!closest.measured) return `${could}; none was fully measured by this decision.`;
+  const which = total === 1 ? "it" : "the closest";
+  return closest.denied.length === 0
+    ? `${could}; nothing in ${which} was denied.`
+    : `${could}; ${which} is ${counted(closest.denied.length, "requirement", "requirements")} away.`;
+};
+
+/** A blocker is said first: no branch's distance matters while it holds, so the distance is what remains without it. */
 const summary = ({ branches, blockers, omitted }: Denied): string => {
-  const total = branches.length + omitted;
-  const closest = branches[0];
+  const [closest] = branches;
+  const [first] = blockers;
   if (closest === undefined) {
-    const first = blockers[0];
     return first === undefined
       ? "Denied. No branch could have allowed."
       : `Denied. No branch could have allowed: ${blockerSentence(first)}`;
   }
-  const away = counted(closest.denied.length, "requirement", "requirements");
-  if (!closest.measured) {
-    return `Denied. ${counted(total, "branch", "branches")} could have allowed; none was fully measured by this decision.`;
-  }
-  return total === 1
-    ? `Denied. 1 branch could have allowed; it is ${away} away.`
-    : `Denied. ${total} branches could have allowed; the closest is ${away} away.`;
+  const rest = nearness(closest, branches.length + omitted);
+  if (first === undefined) return `Denied. ${rest}`;
+  return `Denied. ${blockerSentence(first)}. Without ${blockers.length === 1 ? "it" : "the blockers"}, ${rest}`;
 };
 
 /** What an unmeasured branch did not measure: only the kinds it has are said. */
@@ -154,9 +160,11 @@ export const whyNotText: WhyNotText = {
   summary,
   branchLine: (branch) =>
     `${branch.rank}. ${
-      branch.measured
-        ? `${counted(branch.denied.length, "requirement", "requirements")} away`
-        : unmeasuredLine(branch)
+      !branch.measured
+        ? unmeasuredLine(branch)
+        : branch.denied.length === 0
+          ? "nothing denied"
+          : `${counted(branch.denied.length, "requirement", "requirements")} away`
     }: ${branch.label}`,
   branchPath: (branch) => (branch.path === "$" ? "at the root" : `at ${branch.path}`),
   denied: (leaf) => `✕ denied: ${leaf.label}`,

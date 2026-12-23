@@ -3,7 +3,8 @@
  * under the branches that were not fully measured.
  */
 import { describe, expect, it } from "vitest";
-import { EvaluateAllOutcome, WhyNot, WhyNotState, emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
+import { EvaluateAllOutcome, WhyNot, WhyNotBlocker, WhyNotState, emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
+import { closestLineOf } from "../../src/state/GuardsView.ts";
 import { focusAfter, whyNotLayout } from "../../src/state/WhyNotView.ts";
 import { deniedRecord } from "../support/denials.ts";
 
@@ -64,5 +65,14 @@ describe("a leaf whose run lacked a field", () => {
     });
 
     expect(focusAfter(running, stateOf(reading, evaluated))).toBe("unmeasured");
+  });
+});
+
+describe("the guard's closest line beside a blocker", () => {
+  it("leads with the blocker and never says none", async () => {
+    const { reading } = await run([]);
+    const blocker = WhyNotBlocker.DenyRowMatched({ path: "0", label: "banned" });
+
+    expect(closestLineOf(WhyNot.Denied({ ...reading, blockers: [blocker] }))).toBe("Blocked by: ✕ A deny row matched: banned");
   });
 });
