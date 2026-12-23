@@ -145,7 +145,7 @@ const sourcePlanOf = (plan: WhoCanReadyPlan, { source, chosen, withDirectory }: 
 
 const partialSuffix = (partial: boolean): string => (partial ? ", partial" : "");
 
-/** What holds the closest branch, which it does only when every branch is held. */
+/** What holds the closest branch, which `closestBranch` picks only when no listed branch is open. */
 const blockedSuffix = ({ blockedBy: [first] }: WhyNotBranch): string =>
   first === undefined ? "" : `, blocked: ${whyNotText.blocker(first)}`;
 

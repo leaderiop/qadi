@@ -361,3 +361,63 @@ describe("one closest branch, on every surface", () => {
       );
     }));
 });
+
+describe("the heading counts the whole list, not only the listed part", () => {
+  const many = <A>(count: number, part: (role: Policy) => A): ReadonlyArray<A> =>
+    Array.from({ length: count }, (_, i) => part(hasRole(`r${String(i).padStart(2, "0")}`)));
+
+  it.effect("an omitted branch that is blocked is never one that could have allowed", () =>
+    Effect.gen(function* () {
+      const policy = anyOf([...many(45, (role) => role), ...many(15, (role) => allOf([not(suspended), role]))]);
+      const { before, after } = yield* read(policy, ["suspended"]);
+
+      assert.strictEqual(before.omitted, 10);
+      assert.strictEqual(before.omittedBlocked?.branches, 10);
+      for (const reading of [before, after]) {
+        assert.strictEqual(
+          whyNotText.summary(reading),
+          "Denied. 45 branches could have allowed; the closest is 1 requirement away. 15 more are blocked.",
+        );
+      }
+    }));
+
+  it.effect("an open branch the bound cut is said to be unlisted, and no blocker is said to hold every one", () =>
+    Effect.gen(function* () {
+      const held = many(50, (role) => allOf([role, not(suspended)]));
+      const holding = ["suspended", ...Array.from({ length: 50 }, (_, i) => `r${String(i).padStart(2, "0")}`)];
+      // Unmeasured, so it sorts after every measured branch, blocked ones included.
+      const { before } = yield* read(anyOf([...held, allOf([editor, reader])]), holding);
+
+      assert.strictEqual(before.omitted, 1);
+      assert.strictEqual(before.omittedBlocked, undefined);
+      assert.strictEqual(
+        whyNotText.summary(before),
+        "Denied. 1 branch could have allowed; it is not listed. 50 more are blocked.",
+      );
+      const two = yield* read(anyOf([...held, allOf([editor, reader]), allOf([author, reader])]), holding);
+      assert.strictEqual(
+        whyNotText.summary(two.before),
+        "Denied. 2 branches could have allowed; none of them is listed. 50 more are blocked.",
+      );
+    }));
+
+  it.effect("when all are blocked it counts the whole list, and says `it` only for one blocker over all of it", () =>
+    Effect.gen(function* () {
+      const table = rules([denyWhen(banned), ...many(60, (role) => permitWhen(role))], { combining: "DenyOverrides" });
+      const one = yield* read(table, ["banned"]);
+      assert.strictEqual(one.before.omittedBlocked?.branches, 10);
+      assert.match(
+        whyNotText.summary(one.before),
+        /^Denied\. A deny row matched: banned\. Without it, 60 branches could have allowed/,
+      );
+
+      // One more way, held by a negation of its own, which only the omitted part of the list holds.
+      const other = yield* read(anyOf([table, allOf([not(suspended), editor, reader])]), ["banned", "suspended"]);
+      assert.strictEqual(other.before.omitted, 11);
+      assert.deepStrictEqual([...new Set(blockedBy(other.before))], ["$.0.0"]);
+      assert.match(
+        whyNotText.summary(other.before),
+        /^Denied\. A deny row matched: banned\. Without the blockers, 61 branches could have allowed/,
+      );
+    }));
+});

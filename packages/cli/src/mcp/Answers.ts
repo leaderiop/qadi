@@ -348,7 +348,12 @@ const WhoCanRow = Schema.Union([
     fields: VisibleFieldsAnswer,
     obligations: Schema.Array(ObligationRow),
   }),
-  Schema.TaggedStruct("Denied", { candidate: Untrusted, closest: Schema.optionalKey(Untrusted) }),
+  // `blocked` is the dock's sentence for what holds the closest branch, absent when that branch is open.
+  Schema.TaggedStruct("Denied", {
+    candidate: Untrusted,
+    closest: Schema.optionalKey(Untrusted),
+    blocked: Schema.optionalKey(Untrusted),
+  }),
   Schema.TaggedStruct("Failed", { candidate: Untrusted, reason: Untrusted }),
 ]);
 export type WhoCanRow = typeof WhoCanRow.Type;

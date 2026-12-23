@@ -154,11 +154,13 @@ const holdsEvery = (branches: ReadonlyArray<WhyNotBranch>, blocker: WhyNotBlocke
   branches.every((branch) => branch.blockedBy.some(isAt(blocker.path)));
 
 /**
- * An open branch is said first. A blocker leads only when every listed branch is held, and no distance is
- * said beside it: what a branch still lacks once its blocker is gone was often never asked.
+ * An open branch is said first. A blocker leads only when every branch is held, and no distance is said beside it:
+ * what a branch still lacks once its blocker is gone was often never asked.
+ *
+ * Open and blocked are counted over the whole list, the branches the bound left out included.
  */
 const summary = (denied: Denied): string => {
-  const { branches, blockers, omitted } = denied;
+  const { branches, blockers, omitted, omittedBlocked } = denied;
   const closest = closestBranch(denied);
   if (closest === undefined) {
     const [first] = blockers;
@@ -166,15 +168,22 @@ const summary = (denied: Denied): string => {
       ? "Denied. No branch could have allowed."
       : `Denied. No branch could have allowed: ${blockerSentence(first)}`;
   }
+  const unlistedOpen = omitted - (omittedBlocked?.branches ?? 0);
+  const open = branches.filter((branch) => branch.blockedBy.length === 0).length + unlistedOpen;
+  const shut = branches.length + omitted - open;
+  const rest = shut === 0 ? "" : ` ${shut} more ${shut === 1 ? "is" : "are"} blocked.`;
   const [held] = closest.blockedBy;
-  if (held === undefined) {
-    const open = branches.filter((branch) => branch.blockedBy.length === 0).length;
-    const shut = branches.length - open;
-    return `Denied. ${nearness(closest, open + omitted)}${shut === 0 ? "" : ` ${shut} more ${shut === 1 ? "is" : "are"} blocked.`}`;
+  if (held === undefined) return `Denied. ${nearness(closest, open)}${rest}`;
+  // Every listed branch is held, and an open one was cut: no blocker holds every branch, and there is none to show.
+  if (open > 0) {
+    return `Denied. ${couldHave(open)}; ${open === 1 ? "it is not" : "none of them is"} listed.${rest}`;
   }
   const lead = closest.blockedBy.find((blocker) => holdsEvery(branches, blocker)) ?? held;
-  const count = new Set(branches.flatMap((branch) => branch.blockedBy.map(({ path }) => path))).size;
-  return `Denied. ${blockerSentence(lead)}. Without ${count === 1 ? "it" : "the blockers"}, ${couldHave(branches.length + omitted)}${
+  const holding = new Set([
+    ...branches.flatMap((branch) => branch.blockedBy.map(({ path }) => path)),
+    ...(omittedBlocked?.by ?? []),
+  ]);
+  return `Denied. ${blockerSentence(lead)}. Without ${holding.size === 1 ? "it" : "the blockers"}, ${couldHave(shut)}${
     closest.measured ? "" : `; ${UNMEASURED}`
   }.`;
 };

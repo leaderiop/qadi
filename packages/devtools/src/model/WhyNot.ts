@@ -55,6 +55,11 @@ export type WhyNot = Data.TaggedEnum<{
     readonly branches: ReadonlyArray<WhyNotBranch>;
     readonly blockers: ReadonlyArray<WhyNotBlocker>;
     readonly omitted: number;
+    /**
+     * The blocked ones among the omitted, absent when none is: how many, and the paths of what holds them. What a
+     * summary needs to count the whole list without ever saying a branch the bound cut could have allowed.
+     */
+    readonly omittedBlocked?: { readonly branches: number; readonly by: ReadonlyArray<string> };
     readonly bound: number;
   };
 }>;
@@ -372,10 +377,19 @@ const denial = (root: InspectNode): WhyNot => {
   const view = viewOf(root);
   const ordered = ranked(routes(root).map((route) => branchOf(route, view)));
   const listed = ordered.slice(0, WHY_NOT_BRANCH_BOUND);
+  const blocked = ordered.slice(WHY_NOT_BRANCH_BOUND).filter((branch) => branch.blockedBy.length > 0);
   return WhyNot.Denied({
     branches: listed,
     blockers: walkWith(blockers, root),
     omitted: ordered.length - listed.length,
+    ...(blocked.length === 0
+      ? {}
+      : {
+          omittedBlocked: {
+            branches: blocked.length,
+            by: [...new Set(blocked.flatMap((branch) => branch.blockedBy.map(({ path }) => path)))],
+          },
+        }),
     bound: WHY_NOT_BRANCH_BOUND,
   });
 };
@@ -487,7 +501,7 @@ const answeredTree = (root: InspectNode, runs: ReadonlyMap<string, InspectNode |
  * Every branch that had a leaf run is read again over the decision's tree `root` with those answers in
  * it, by the rule `whyNot` uses, and tagged `evaluatedOnRequest`; the list is re-ranked by the same
  * order, so a branch measured by a run sorts among the measured ones. Which branches are listed,
- * `blockers`, `omitted` and `bound` are the decision's own and stay as they were. Nothing is run here.
+ * `blockers` and what the bound left out are the decision's own and stay as they were. Nothing is run here.
  */
 export const remeasure = (
   root: InspectNode,
@@ -502,10 +516,5 @@ export const remeasure = (
       ? branch
       : { ...branchOf(route, view), evaluatedOnRequest: true };
   });
-  return WhyNot.Denied({
-    branches: ranked(remeasured),
-    blockers: denied.blockers,
-    omitted: denied.omitted,
-    bound: denied.bound,
-  });
+  return WhyNot.Denied({ ...denied, branches: ranked(remeasured) });
 };
