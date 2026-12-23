@@ -27,6 +27,7 @@ import {
   hasRole,
   isAllowed,
   literal,
+  makeRoleName,
   not,
   permission,
   permitWhen,
@@ -55,7 +56,7 @@ const fixturesSource = prepareSource("Fixtures", { ports: undefined, capture: un
 const publish = permission("article", "publish");
 const RESOURCE = { id: "doc-1", state: "draft" };
 
-const readySource = (ports: Layer.Layer<never>): PreparedSource => ({ _tag: "Ready", source: live(ports), captured: undefined });
+const readySource = (ports: ReturnType<typeof portsLayer>): PreparedSource => ({ _tag: "Ready", source: live(ports), captured: undefined });
 
 /** A live custom predicate: a host's own logic, which reads the whole subject. */
 const predicateSource = (answer: (who: AuthSubject) => boolean): PreparedSource =>
@@ -116,7 +117,7 @@ const who = (more: Omit<SimulationInput["subject"], "id">, request: Partial<Simu
 
 const GRANT = "with permission article:publish";
 /** A one-branch fix is listed twice: as the branch's combined fix and as the single remedy. */
-const twice = <A>(row: A): ReadonlyArray<A> => [row, row];
+const twice = <A>(row: A): Array<A> => [row, row];
 const attributeFields = ["subject attributes", "resolver attributes"];
 const predicateFields = ["roles", "permissions", "subject attributes"];
 
@@ -160,11 +161,11 @@ describe("a remedy the record cannot settle is not certain (BEH-QD-975)", () => 
       const policy = allOf([hasPermission(publish), hasCustom("x")]);
 
       assert.deepStrictEqual(
-        yield* remedies(policy, who({ roles: ["editor"] }), predicateSource((s) => s.roles.has("editor"))),
+        yield* remedies(policy, who({ roles: ["editor"] }), predicateSource((s) => s.roles.has(makeRoleName("editor")))),
         twice([GRANT, "RestsOnUnsupplied Deny", predicateFields]),
       );
       assert.deepStrictEqual(
-        yield* remedies(policy, who({ roles: ["banned"] }), predicateSource((s) => !s.roles.has("banned"))),
+        yield* remedies(policy, who({ roles: ["banned"] }), predicateSource((s) => !s.roles.has(makeRoleName("banned")))),
         twice([GRANT, "RestsOnUnsupplied Allow", predicateFields]),
       );
     }));
@@ -190,7 +191,7 @@ describe("a remedy the record cannot settle is not certain (BEH-QD-975)", () => 
         readySource(
           portsLayer({
             CustomPredicate: Layer.succeed(CustomPredicate, {
-              evaluate: (_name, s, at) => Effect.succeed(s.roles.has("editor") && at?.["state"] === asked),
+              evaluate: (_name, s, at) => Effect.succeed(s.roles.has(makeRoleName("editor")) && at?.["state"] === asked),
             }),
           }),
         );
@@ -205,7 +206,7 @@ describe("a remedy the record cannot settle is not certain (BEH-QD-975)", () => 
   it.effect("a granted permission drops what the record answered about a predicate that reads the subject", () =>
     Effect.gen(function* () {
       const policy = allOf([not(hasCustom("x")), hasPermission(publish)]);
-      const holders = predicateSource((s) => s.roles.has("editor") && s.permissions.size > 0);
+      const holders = predicateSource((s) => s.roles.has(makeRoleName("editor")) && s.permissions.size > 0);
 
       assert.deepStrictEqual(
         yield* remedies(policy, who({ roles: ["editor"] }), holders),

@@ -27,6 +27,7 @@ import {
   hasSignature,
   literal,
   permission,
+  makeRoleName,
   makeSubject,
   not,
   portsLayer,
@@ -218,7 +219,7 @@ describe("a custom predicate under a live source reads the subject the record do
     source: live(
       portsLayer({
         CustomPredicate: Layer.succeed(CustomPredicate, {
-          evaluate: (_name, who) => Effect.succeed(who.roles.has("editor")),
+          evaluate: (_name, who) => Effect.succeed(who.roles.has(makeRoleName("editor"))),
         }),
       }),
     ),
