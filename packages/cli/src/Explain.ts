@@ -109,7 +109,7 @@ type ResultRow = Extract<ExplainAnswer["remedies"], { readonly _tag: "Verified" 
 const answerResult: (result: RemedyResult) => ResultRow = RemedyResult.$match({
   VerifiedAllow: (): ResultRow => ({ _tag: "VerifiedAllow" }),
   // The fields are the form's own captions, so none is record text.
-  RestsOnUnsupplied: ({ verdict, fields }): ResultRow => ({ _tag: "RestsOnUnsupplied", verdict, fields }),
+  RestsOnUnsupplied: ({ verdict, fields, beyond }): ResultRow => ({ _tag: "RestsOnUnsupplied", verdict, fields, beyond }),
   DoesNotSuffice: ({ verdict }): ResultRow => ({ _tag: "DoesNotSuffice", verdict }),
   CouldNotVerify: ({ error }): ResultRow => ({ _tag: "CouldNotVerify", error: label(error) }),
 });

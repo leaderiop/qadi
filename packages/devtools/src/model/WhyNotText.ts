@@ -10,6 +10,7 @@ import type { InspectNode } from "./Inspect.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { closestBranch, WhyNotBlocker } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
+import type { Beyond } from "./WhyNotSupply.ts";
 import { RemedyReport, RemedyResult } from "./WhyNotRun.ts";
 import type { CalibrationRefusal, NotCalibratedRun } from "./WhyNotRun.ts";
 
@@ -92,14 +93,38 @@ const COULD_BE_WRONG = "branch result or remedy measured against it could be wro
 
 const runRefused = (reason: string): string => `A run would be refused: ${reason}`;
 
+/** What no field of the form settles: who would have to refuse for an allow to turn, and why it is not known. */
+const BEYOND: { readonly [K in Beyond]: { readonly refuses: string; readonly unknown: string } } = {
+  RoleGrants: {
+    refuses: "nothing an added role brings",
+    unknown: "the permissions and other roles your application gives a role are not known here",
+  },
+  DerivedRelationships: {
+    refuses: "nothing an added relationship brings",
+    unknown: "the relationships your store derives from an added one are not known here",
+  },
+  PredicateInputs: {
+    refuses: "nothing a custom predicate reads",
+    unknown: "what a custom predicate reads is not known here",
+  },
+};
+
+const sentence = (clause: string): string => `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
+
 /** What one remedy's run said, in the words of its class: the glyph and ink are the view's. */
 const remedyResult: (result: RemedyResult) => string = RemedyResult.$match({
   VerifiedAllow: () => "✓ verified: this would allow",
-  RestsOnUnsupplied: ({ verdict, fields }) => {
-    const named = fields.length === 0 ? "the custom predicate's inputs" : fields.join(", ");
+  RestsOnUnsupplied: ({ verdict, fields, beyond }) => {
+    const reasons = [
+      ...(fields.length === 0
+        ? []
+        : [{ refuses: `nothing in ${fields.join(", ")}`, unknown: `the record does not carry ${fields.join(", ")}` }]),
+      ...beyond.map((one) => BEYOND[one]),
+    ];
+    const unknown = reasons.map((reason) => reason.unknown);
     return verdict === "Allow"
-      ? `○ not certain: would allow if nothing in ${named} refuses. The record does not carry ${named}.`
-      : `○ not certain: still ${verdict}, but the record does not carry ${named}.`;
+      ? `○ not certain: would allow if ${reasons.map((reason) => reason.refuses).join(" and ")} refuses. ${unknown.map(sentence).join(" ")}`
+      : `○ not certain: still ${verdict}, but ${unknown.join(", and ")}.`;
   },
   DoesNotSuffice: ({ verdict }) => `does not suffice: still ${verdict}`,
   CouldNotVerify: ({ error }) => `! could not verify: ${error}. A failure is not a denial.`,

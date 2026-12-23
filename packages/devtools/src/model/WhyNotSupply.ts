@@ -28,12 +28,26 @@ import type { SimulationField } from "./SimulationFields.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import type { SimulationSource } from "./SimulationSource.ts";
 
-/** A field the form can supply, or what a custom predicate reads, which no field holds. */
-type Need = SimulationField | "custom";
+/**
+ * What no field of the form can settle: the permissions and roles a host's role carries beside its name, the
+ * relationships a store derives from an added one, and what a custom predicate reads.
+ */
+export type Beyond = "RoleGrants" | "DerivedRelationships" | "PredicateInputs";
+
+const BEYOND: ReadonlyArray<Beyond> = ["RoleGrants", "DerivedRelationships", "PredicateInputs"];
+
+/** What one remedy's answer rests on that is not known: the captions of the fields nothing supplied, and what no field could. */
+export interface Unsettled {
+  readonly fields: ReadonlyArray<string>;
+  readonly beyond: ReadonlyArray<Beyond>;
+}
+
+type Need = SimulationField | Beyond;
 
 const none: ReadonlyArray<Need> = [];
+const predicate: ReadonlyArray<Need> = ["PredicateInputs"];
 const subjectAttribute: ReadonlyArray<Need> = ["subjectAttributes"];
-const eitherAttribute: ReadonlyArray<Need> = ["subjectAttributes", "attributes"];
+const attributes: ReadonlyArray<Need> = ["subjectAttributes", "attributes"];
 
 /** The subject's attributes, for a matcher that compares against one of them. */
 const matcherNeeds = (matcher: Matcher): ReadonlyArray<Need> =>
@@ -61,10 +75,9 @@ const reads =
 /**
  * What one evaluated requirement reads. An action, and a resource against a literal, are the record's own.
  *
- * An attribute the form's subject does not own is asked of the resolver (the walk's own rule). Over fixtures either
- * field can then supply it, so both are named until one is. Any other source answers the resolver itself and cannot
- * know what the real subject owns, which the walk reads first, so the subject's attributes are still the form's to
- * list. A composite reads nothing of its own.
+ * An attribute the form's subject does not own is asked of the resolver, and only once the subject is known not to own
+ * it, because the walk reads the subject first: so both fields are needed, whichever is listed. A composite reads
+ * nothing of its own.
  */
 const needsOf: (leaf: Policy) => Reads = Match.type<Policy>().pipe(
   Match.tagsExhaustive({
@@ -72,14 +85,8 @@ const needsOf: (leaf: Policy) => Reads = Match.type<Policy>().pipe(
     HasPermission: reads("permissions"),
     HasAttribute:
       (leaf): Reads =>
-      (input, source) => [
-        ...(Object.hasOwn(input.subject.attributes ?? {}, leaf.attribute)
-          ? none
-          : source._tag !== "Fixtures"
-            ? subjectAttribute
-            : isSupplied("attributes", input, source)
-              ? none
-              : eitherAttribute),
+      (input) => [
+        ...(Object.hasOwn(input.subject.attributes ?? {}, leaf.attribute) ? none : attributes),
         ...matcherNeeds(leaf.matcher),
       ],
     HasResourceAttribute:
@@ -95,7 +102,7 @@ const needsOf: (leaf: Policy) => Reads = Match.type<Policy>().pipe(
     HasCustom:
       (): Reads =>
       (_input, source) =>
-        source._tag === "Fixtures" ? ["custom"] : ["roles", "permissions", "subjectAttributes"],
+        source._tag === "Fixtures" ? predicate : ["roles", "permissions", "subjectAttributes"],
     HasAction: reads(),
     AllOf: reads(),
     AnyOf: reads(),
@@ -112,9 +119,11 @@ const captionsOf = (missing: ReadonlyArray<Need>): ReadonlyArray<string> | undef
     ? undefined
     : FIELD_ORDER.filter((field) => missing.includes(field)).map((field) => SIMULATION_FIELDS[field].label);
 
-/** A custom predicate's inputs are no field, so nothing supplies them. */
+const isField = (need: Need): need is SimulationField => Object.hasOwn(SIMULATION_FIELDS, need);
+
+/** What no field holds, nothing supplies. */
 const isLacking = (need: Need, input: SimulationInput, source: SimulationSource): boolean =>
-  need === "custom" || !isSupplied(need, input, source);
+  !isField(need) || !isSupplied(need, input, source);
 
 /**
  * The captions of the fields the run of `part` read that nothing supplied, in the form's order; empty when only a
@@ -195,6 +204,25 @@ const readsSame = (leaf: Policy, before: SimulationInput, edited: SimulationInpu
   (edited.subject === before.subject ||
     !(leaf._tag === "HasCustom" || ("matcher" in leaf && matcherNeeds(leaf.matcher).length > 0)));
 
+/**
+ * What the edit may change beyond the fact it adds, for a requirement that could turn on it, whatever the form lists.
+ *
+ * The edit adds a role's name, where a host's role also grants permissions and inherits roles, and one relationship,
+ * where a store may derive others from it. Both only add, so a requirement that is met stays met. A custom predicate is
+ * the host's own code: it may read a role either way, and a store the added row is not in.
+ */
+const beyondForm = (leaf: Policy, at: Trace, before: SimulationInput, edited: SimulationInput): ReadonlyArray<Need> => {
+  const changed = (...fields: ReadonlyArray<SimulationField>) =>
+    fields.some((field) => SIMULATION_FIELDS[field].read(edited) !== SIMULATION_FIELDS[field].read(before));
+  const roles: ReadonlyArray<Need> = changed("roles") ? ["RoleGrants"] : none;
+  if (leaf._tag === "HasCustom") {
+    return [...roles, ...(changed("relationships", "history", "signatures") ? predicate : none)];
+  }
+  if (at.allowed) return none;
+  if (leaf._tag === "HasRole" || leaf._tag === "HasPermission") return roles;
+  return leaf._tag === "HasRelationship" && changed("relationships") ? ["DerivedRelationships"] : none;
+};
+
 /** One remedy's run to judge. */
 export interface RemedyTrace {
   readonly policy: Policy;
@@ -208,8 +236,8 @@ export interface RemedyTrace {
   readonly recorded: InspectNode;
 }
 
-/** As `unsuppliedBy`, for what the allow or deny of one remedy's run rests on. */
-export const restsOn = ({ policy, trace, before, edited, source, recorded }: RemedyTrace): ReadonlyArray<string> | undefined => {
+/** What the allow or deny of one remedy's run rests on that is not known, or `undefined` when it is certain. */
+export const restsOn = ({ policy, trace, before, edited, source, recorded }: RemedyTrace): Unsettled | undefined => {
   const nodes = nodesByPath(policy);
   const answered = new Map(flattenTree(recorded).map((node) => [node.path, node]));
   const asRecorded = (path: string, at: Trace): boolean => {
@@ -224,10 +252,13 @@ export const restsOn = ({ policy, trace, before, edited, source, recorded }: Rem
   const missingAt = (path: string, at: Trace): ReadonlyArray<Need> => {
     const leaf = nodes.get(path);
     // A path the policy does not have is not an answer to trust.
-    if (leaf === undefined) return ["custom"];
+    if (leaf === undefined) return predicate;
     const missing = needsOf(leaf)(edited, source).filter((need) => isLacking(need, before, source));
-    if (missing.length === 0 || (isUnmet(leaf, before) && !isUnmet(leaf, edited))) return none;
-    return asRecorded(path, at) && readsSame(leaf, before, edited) ? none : missing;
+    const isKnown =
+      missing.length === 0 ||
+      (isUnmet(leaf, before) && !isUnmet(leaf, edited)) ||
+      (asRecorded(path, at) && readsSame(leaf, before, edited));
+    return [...(isKnown ? none : missing), ...beyondForm(leaf, at, before, edited)];
   };
   const whole = foldAligned<Basis>(explain(policy), trace, (node, parts) => {
     const at = node.trace;
@@ -243,5 +274,8 @@ export const restsOn = ({ policy, trace, before, edited, source, recorded }: Rem
       exact: leaf ?? exactly(parts),
     };
   });
-  return captionsOf(whole.missing);
+  const fields = captionsOf(whole.missing);
+  return fields === undefined
+    ? undefined
+    : { fields, beyond: BEYOND.filter((one) => whole.missing.includes(one)) };
 };

@@ -22,9 +22,10 @@ import type { InspectNode } from "./Inspect.ts";
 import { remedyEdits } from "./Remedies.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { baselineDiff, matchesBaseline, replayInput, unseededByReplay } from "./Replay.ts";
-import { simulate } from "./Simulation.ts";
+import { simulate, simulateEdit } from "./Simulation.ts";
 import { composeEdits } from "./SimulationEdit.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
+import { evaluationOptionsOf } from "./SimulationInput.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
 import { causesIO, fixtures } from "./SimulationSource.ts";
 import type { PreparedSource, SimulationSource } from "./SimulationSource.ts";
@@ -36,6 +37,7 @@ import { sweepPlan, whatIf } from "./WhatIf.ts";
 import { neverAskedLeaves, remeasure, subPolicyAt } from "./WhyNot.ts";
 import type { WhyNot, WhyNotBranch } from "./WhyNot.ts";
 import { restsOn, unsuppliedBy } from "./WhyNotSupply.ts";
+import type { Unsettled } from "./WhyNotSupply.ts";
 
 type Denied = Extract<WhyNot, { readonly _tag: "Denied" }>;
 
@@ -281,7 +283,7 @@ export const evaluateAllBranches = Effect.fn("qadi.devtools.whyNot.evaluateAll")
  */
 export type RemedyResult = Data.TaggedEnum<{
   VerifiedAllow: {};
-  RestsOnUnsupplied: { readonly verdict: Decision["_tag"]; readonly fields: ReadonlyArray<string> };
+  RestsOnUnsupplied: { readonly verdict: Decision["_tag"] } & Unsettled;
   DoesNotSuffice: { readonly verdict: Verdict };
   CouldNotVerify: { readonly error: string };
 }>;
@@ -333,13 +335,13 @@ export const RemedyReport = Data.taggedEnum<RemedyReport>();
  */
 const resultOf = (
   outcome: EvaluationOutcome,
-  fieldsOf: (trace: Trace) => ReadonlyArray<string> | undefined,
+  restsOf: (trace: Trace) => Unsettled | undefined,
 ): RemedyResult =>
   Match.value(outcome).pipe(
     Match.tagsExhaustive({
       Decided: ({ decision }) => {
-        const fields = fieldsOf(decision.trace);
-        if (fields !== undefined) return RemedyResult.RestsOnUnsupplied({ verdict: decision._tag, fields });
+        const unsettled = restsOf(decision.trace);
+        if (unsettled !== undefined) return RemedyResult.RestsOnUnsupplied({ verdict: decision._tag, ...unsettled });
         return isAllowed(decision)
           ? RemedyResult.VerifiedAllow()
           : RemedyResult.DoesNotSuffice({ verdict: verdictOfOutcome(outcome) });
@@ -380,6 +382,13 @@ export const RemedyRun = Data.taggedEnum<RemedyRun>();
 
 /** The sweep that supplies every single remedy: only what the policy asks for, never a weakening. */
 const singleRemedies = (source: SimulationSource) => ({ weakenings: false, remedies: true, source });
+
+/**
+ * The part of the form a run over `source` reads. A source that answers the ports itself never reads the rows typed for
+ * them, so a typed row is no reason to leave a remedy out.
+ */
+const readBy = (source: SimulationSource, input: SimulationInput): SimulationInput =>
+  source._tag === "Fixtures" ? input : { subject: input.subject, ...evaluationOptionsOf(input) };
 
 type DecisionEntry = Extract<TimelineEntry, { readonly _tag: "TimelineDecision" }>;
 
@@ -429,13 +438,14 @@ const branchFixes = (
 export const planRemedies = (
   entry: TimelineEntry,
   denied: Denied,
-  input: SimulationInput,
+  given: SimulationInput,
   source: SimulationSource | undefined,
 ): { readonly runs: number; readonly causesIO: boolean } => {
   const root = inspectEntry(entry);
   if (entry._tag !== "TimelineDecision" || root === undefined) {
     return { runs: 0, causesIO: causesIO(source ?? fixtures) };
   }
+  const input = readBy(source ?? fixtures, given);
   const sweep = sweepPlan(entry.decision.policy, input, singleRemedies(source ?? fixtures));
   const fixes = branchFixes(entry, root, denied, input).filter((fix) => fix.combined !== undefined);
   return { runs: 1 + fixes.length + sweep.evaluations, causesIO: sweep.causesIO };
@@ -458,11 +468,12 @@ export const planRemedies = (
 export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(function* (
   entry: TimelineEntry,
   denied: Denied,
-  input: SimulationInput,
+  given: SimulationInput,
   source: PreparedSource,
   progress?: RunProgress,
 ) {
   if (source._tag === "Refused") return RemedyReport.Refused({ reason: source.refusal.reason });
+  const input = readBy(source.source, given);
   const root = inspectEntry(entry);
   if (entry._tag !== "TimelineDecision" || root === undefined) {
     return RemedyReport.Refused({ reason: NO_DECISION_TO_READ });
@@ -485,7 +496,7 @@ export const verifyRemedies = Effect.fn("qadi.devtools.whyNot.remedies")(functio
 
   const combined = yield* Effect.forEach(runnable, ({ branch, edits, combined }) => {
     const edited = combined.apply(input);
-    return simulate(policy, edited, { source: source.source }).pipe(
+    return simulateEdit(policy, input, edited, { source: source.source }).pipe(
       Effect.map((outcome): VerifiedRemedy => {
         done += 1;
         progress?.(done, total);

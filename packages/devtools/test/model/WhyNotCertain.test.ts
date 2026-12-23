@@ -56,7 +56,7 @@ const person = (more: Partial<SimulationInput> = {}, who: Partial<SimulationInpu
 /** What the reader listed in the form, over the replay's bare input. */
 type Form = (bare: SimulationInput, truth: SimulationInput) => SimulationInput;
 const bare: Form = (input) => input;
-const whole: Form = (input, truth) => ({ ...truth, resource: input.resource, action: input.action });
+const whole: Form = (_bare, truth) => truth;
 const only = (more: Partial<SimulationInput>): Form => (input) => ({ ...input, ...more });
 
 type Mode = "fixtures" | "live" | "snapshot";
@@ -114,7 +114,7 @@ const DERIVED = "the relationships your store derives from an added one are not 
 
 const OWNER = "with relationship owner on doc-1";
 
-describe("an edit is run under every source (CR-04)", () => {
+describe("an edit is run under every source (BEH-QD-976)", () => {
   for (const mode of ["live", "snapshot"] as const) {
     it.effect(`the exact fix of a relationship is verified, ${mode}`, () =>
       Effect.gen(function* () {
@@ -135,7 +135,7 @@ describe("an edit is run under every source (CR-04)", () => {
       const { lines } = yield* ask(policy, person(), "live");
 
       assert.deepStrictEqual(lines.sort(), [
-        ["with signature approved as manager on doc-1", VERIFIED],
+        ["with signature approved on doc-1 as manager", VERIFIED],
         ["with signature approved on doc-1", USELESS],
       ]);
     }));
@@ -156,7 +156,7 @@ describe("an edit is run under every source (CR-04)", () => {
     }));
 });
 
-describe("a resolver attribute never makes the subject's own known (CR-05)", () => {
+describe("a resolver attribute never makes the subject's own known (BEH-QD-976)", () => {
   const GRANT = "with permission doc:publish";
   const teamOnly = only({ attributes: { team: "news" } });
 
@@ -183,7 +183,7 @@ describe("a resolver attribute never makes the subject's own known (CR-05)", () 
     }));
 });
 
-describe("what an added role brings is not known (CR-06)", () => {
+describe("what an added role brings is not known (BEH-QD-976)", () => {
   const EDITOR = "with role Editor";
 
   it.effect("so a permission it may grant leaves 'with role' uncertain, the whole form listed", () =>
@@ -213,7 +213,7 @@ describe("what an added role brings is not known (CR-06)", () => {
     }));
 });
 
-describe("what an added row may bring with it is not known (D-37)", () => {
+describe("what an added row may bring with it is not known (BEH-QD-976)", () => {
   for (const mode of ["fixtures", "live"] as const) {
     it.effect(`a store may derive a relationship from the added one, ${mode}`, () =>
       Effect.gen(function* () {

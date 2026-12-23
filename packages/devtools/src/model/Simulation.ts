@@ -60,9 +60,26 @@ export const simulate = (
   policy: Policy,
   input: SimulationInput,
   options?: SimulationOptions,
+): Effect.Effect<EvaluationOutcome> => runOver(policy, input, simulationLayer(input, options));
+
+/**
+ * `simulate` over an edited input. Under a source that answers a port itself, the relationships, events and signatures
+ * the edit added are answered first and every other question is the source's, so the edit is run and not ignored.
+ */
+export const simulateEdit = (
+  policy: Policy,
+  before: SimulationInput,
+  edited: SimulationInput,
+  options?: SimulationOptions,
+): Effect.Effect<EvaluationOutcome> => runOver(policy, edited, simulationLayer(edited, options, before));
+
+const runOver = (
+  policy: Policy,
+  input: SimulationInput,
+  layer: Layer.Layer<EvaluationServices>,
 ): Effect.Effect<EvaluationOutcome> =>
   evaluate(policy, evaluationOptionsOf(input)).pipe(
-    Effect.provide(simulationLayer(input, options)),
+    Effect.provide(layer),
     Effect.result,
     Effect.map((outcome) =>
       Result.isSuccess(outcome)
@@ -82,13 +99,14 @@ export const simulate = (
 export const simulationLayer = (
   input: SimulationInput,
   options?: SimulationOptions,
+  before?: SimulationInput,
 ): Layer.Layer<EvaluationServices> =>
   Layer.merge(
     // Always the panel's subject, never a live one — the subject is the thing
     // being simulated, so taking it from anywhere else would defeat the screen.
     currentSubjectLayer(subjectOf(input.subject)),
     evaluationEnvironment({
-      ports: portsOf(options?.source, input, options?.faults),
+      ports: portsOf(options?.source, input, options?.faults, before),
       idPrefix: "sim",
       clock: clockLayer(options?.clock ?? "live"),
       shadow: "sealed",

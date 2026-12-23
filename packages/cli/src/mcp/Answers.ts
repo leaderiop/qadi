@@ -116,6 +116,8 @@ const RemedyRow = Schema.Struct({
     Schema.TaggedStruct("RestsOnUnsupplied", {
       verdict: Schema.Literals(["Allow", "Deny"]),
       fields: Schema.Array(Schema.String),
+      /** What no field could settle: what a role grants beside its name, what a store derives from a relationship, what a custom predicate reads. */
+      beyond: Schema.Array(Schema.Literals(["RoleGrants", "DerivedRelationships", "PredicateInputs"])),
     }),
     Schema.TaggedStruct("DoesNotSuffice", { verdict: VerdictWord }),
     Schema.TaggedStruct("CouldNotVerify", { error: Untrusted }),
