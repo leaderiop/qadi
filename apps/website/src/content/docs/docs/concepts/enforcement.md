@@ -81,6 +81,15 @@ and `assert` hand over no value and keep `options.resource`. Because the loader 
 failures are visible to a caller who is then denied; gate it first with
 `enforce(canReadAny)` when that matters.
 
+The resource a decision is made on is also part of its record, whether the answer
+is an allow or a deny. With `enforceLoaded`, `enforceProjectedLoaded` and the
+`filter*` calls that resource is the whole loaded value, so a field the caller
+never sees can still be read by whoever may read the decision log. Either give the
+log a `redaction(…)` that drops it (see
+[the devtools options](/docs/packages/devtools/)), or decide on the record's
+attributes alone and load its content after the allow, as the
+[walkthrough](/docs/walkthrough/) does.
+
 ```typescript
 import * as Effect from "effect/Effect";
 import { enforce, enforceProjected, hasPermission, permission } from "@qadi/core";
