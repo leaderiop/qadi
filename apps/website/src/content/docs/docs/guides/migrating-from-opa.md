@@ -37,7 +37,7 @@ refusal ([OPA 1.23.3 docs: HTTP APIs](https://www.openpolicyagent.org/docs/http-
 integration page extends the same shape with an administrator
 ([OPA 1.23.3 docs: Integrating OPA](https://www.openpolicyagent.org/docs/integration), read 2026-12-19):
 
-```rego
+```text
 package example.authz
 
 default allow := false
@@ -110,7 +110,7 @@ knows and leaving the rest unknown ([OPA 1.23.3 docs: Data Filtering with OPA](h
 Its example lets a director see the employees of their own department, with the employee's department unknown and the
 user's known:
 
-```rego
+```text
 # METADATA
 # scope: package
 # compile:
