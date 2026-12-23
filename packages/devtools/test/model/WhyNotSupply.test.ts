@@ -40,7 +40,7 @@ import { live, prepareSource } from "../../src/model/SimulationSource.ts";
 import type { PreparedSource } from "../../src/model/SimulationSource.ts";
 import { WhyNot, WhyNotBlocker, whyNot } from "../../src/model/WhyNot.ts";
 import type { WhyNotBranch } from "../../src/model/WhyNot.ts";
-import { evaluateAllBranches } from "../../src/model/WhyNotRun.ts";
+import { evaluateAllBranches, RemedyReport, RemedyResult } from "../../src/model/WhyNotRun.ts";
 import { whyNotText } from "../../src/model/WhyNotText.ts";
 import { decisionRecord } from "../helpers.ts";
 import { entryOf } from "../simulationFixtures.ts";
@@ -293,5 +293,42 @@ describe("the heading leads with what blocks (BEH-QD-972)", () => {
       "Denied. 2 branches could have allowed; nothing in the closest was denied.",
     );
     assert.strictEqual(whyNotText.branchLine(branch(0)), "1. nothing denied: editors");
+  });
+});
+
+describe("an uncertain remedy says so, and is counted apart (BEH-QD-975)", () => {
+  const allow = (fields: ReadonlyArray<string>) => RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields });
+  const deny = (fields: ReadonlyArray<string>) => RemedyResult.RestsOnUnsupplied({ verdict: "Deny", fields });
+
+  it("words both verdicts with the fields, and a custom predicate's inputs when no field names them", () => {
+    assert.strictEqual(
+      whyNotText.remedyResult(allow(["roles", "permissions"])),
+      "○ not certain: would allow if nothing in roles, permissions refuses. The record does not carry roles, permissions.",
+    );
+    assert.strictEqual(
+      whyNotText.remedyResult(deny(["roles"])),
+      "○ not certain: still Deny, but the record does not carry roles.",
+    );
+    assert.strictEqual(
+      whyNotText.remedyResult(deny([])),
+      "○ not certain: still Deny, but the record does not carry the custom predicate's inputs.",
+    );
+  });
+
+  it("is counted between the verified and the insufficient", () => {
+    const results = [
+      RemedyResult.VerifiedAllow(),
+      allow(["roles"]),
+      RemedyResult.VerifiedAllow(),
+      RemedyResult.DoesNotSuffice({ verdict: "Deny" }),
+      RemedyResult.DoesNotSuffice({ verdict: "Deny" }),
+      RemedyResult.DoesNotSuffice({ verdict: "Deny" }),
+    ];
+    const report = RemedyReport.Verified({
+      remedies: results.map((result) => ({ kind: "single" as const, branchRank: undefined, label: "x", edits: [], result })),
+      skipped: [],
+    });
+
+    assert.strictEqual(whyNotText.remediesAnnouncement(report), "2 verified, 1 not certain, 3 do not suffice.");
   });
 });

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { allOf, anyOf, hasRole, not } from "@qadi/core";
-import { EvaluateAllOutcome, WhyNot, WhyNotBlocker, WhyNotState, emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
+import { EvaluateAllOutcome, RemedyReport, RemedyResult, WhyNot, WhyNotBlocker, WhyNotState, emptyTimeline, ingestAll, whyNot, whyNotText } from "@qadi/devtools";
 import { closestLineOf } from "../../src/state/GuardsView.ts";
 import { focusAfter, whyNotLayout } from "../../src/state/WhyNotView.ts";
 import { deniedRecord, evaluatedRecord } from "../support/denials.ts";
@@ -140,5 +140,37 @@ describe("a branch card says what holds it", () => {
     );
 
     expect(card?.leaves[0]).toEqual({ text: "blocked by: A deny row could not be established: unsure", tone: "warn" });
+  });
+});
+
+describe("an uncertain remedy in the list", () => {
+  it("is a warning with its own mark, in the order the model lists the results", async () => {
+    const reading = await readingOf(allOf([author, reader]), []);
+    const results = [
+      RemedyResult.VerifiedAllow(),
+      RemedyResult.RestsOnUnsupplied({ verdict: "Allow", fields: ["roles"] }),
+      RemedyResult.DoesNotSuffice({ verdict: "Deny" }),
+    ];
+    const report = RemedyReport.Verified({
+      remedies: results.map((result) => ({ kind: "single" as const, branchRank: undefined, label: "x", edits: [], result })),
+      skipped: [],
+    });
+    const layout = whyNotLayout(
+      WhyNotState.Ready({
+        entryKey: "k",
+        whyNot: reading,
+        evaluateAll: { runs: 2, causesIO: false },
+        remedies: { runs: 2, causesIO: false },
+        evaluated: undefined,
+        report,
+        stopped: undefined,
+      }),
+    );
+
+    expect(layout?.remedies?.results?.rows.map((row) => row.result)).toEqual([
+      { text: "✓ verified: this would allow", tone: "allow" },
+      { text: "○ not certain: would allow if nothing in roles refuses. The record does not carry roles.", tone: "warn" },
+      { text: "does not suffice: still Deny", tone: "muted" },
+    ]);
   });
 });

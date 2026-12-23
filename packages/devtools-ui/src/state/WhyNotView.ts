@@ -243,6 +243,7 @@ const evaluateAllBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial
 
 const remedyTone: (result: RemedyResult) => Tone = RemedyResult.$match({
   VerifiedAllow: (): Tone => "allow",
+  RestsOnUnsupplied: (): Tone => "warn",
   DoesNotSuffice: (): Tone => "muted",
   CouldNotVerify: (): Tone => "warn",
 });

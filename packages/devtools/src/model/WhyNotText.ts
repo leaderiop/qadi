@@ -112,6 +112,7 @@ const remediesAnnouncement: (report: RemedyReport) => string = RemedyReport.$mat
     const among = (tag: RemedyResult["_tag"]) => remedies.filter((r) => r.result._tag === tag).length;
     const parts = [
       [among("VerifiedAllow"), "verified"],
+      [among("RestsOnUnsupplied"), "not certain"],
       [among("DoesNotSuffice"), "do not suffice"],
       [among("CouldNotVerify"), "could not be verified"],
     ].flatMap(([count, words]) => (count === 0 ? [] : [`${count} ${words}`]));
