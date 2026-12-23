@@ -1,6 +1,42 @@
 {
   "captures": [
     {
+      "name": "dock-log",
+      "story": "before-you-start",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The open dock on its Log tab, beside the Inspector tab. A filter field and the verdict buttons, Deny among them, stand above rows of decisions, which read ALLOW or DENY.",
+      "words": [
+        {
+          "text": "Log",
+          "source": "dock"
+        },
+        {
+          "text": "Inspector",
+          "source": "dock"
+        },
+        {
+          "text": "filter",
+          "source": "dock"
+        },
+        {
+          "text": "Deny",
+          "source": "dock"
+        },
+        {
+          "text": "ALLOW",
+          "source": "dock"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 412
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts"
+    },
+    {
       "name": "denied-by-a-rule",
       "story": "why-was-this-denied",
       "pages": [
@@ -34,6 +70,10 @@
         {
           "text": "never asked",
           "source": "dock"
+        },
+        {
+          "text": "you have not reviewed it for legal",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
         },
         {
           "text": "remedies",
@@ -278,6 +318,10 @@
       "fault": false,
       "alt": "The hydration notes: 1 of 1 re-checked question disagreed with the server. Nothing was dropped. Process-wide totals, not this page's.",
       "words": [
+        {
+          "text": "hydration",
+          "source": "dock"
+        },
         {
           "text": "re-checked",
           "source": "dock"

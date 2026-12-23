@@ -39,9 +39,10 @@ describe("the capture images", () => {
 
     const { data, info } = await sharp(`${folder}${file}`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     // Two file pixels per CSS pixel: the panel's content plus 8px each side wide and 4px narrow. The Log pair's crop is
-    // its grid's own box, wider in a narrow panel because the dock hides the pair column below that.
-    const log = name === "pair-differs";
-    expect(info.width).toBe(variant === "wide" ? 1398 : log ? 750 : 694);
+    // its grid's own box, wider in a narrow panel because the dock hides the pair column below that. `dock-log` is as
+    // wide as the dock's tab strip, which reaches 8px past the grid on each side.
+    const log = name === "pair-differs" || name === "dock-log";
+    expect(info.width).toBe(variant === "wide" ? 1398 : name === "dock-log" ? 782 : log ? 750 : 694);
     if (variant === "narrow") expect(info.height).toBeLessThanOrEqual(1400);
     // The Log's grid draws its border at its own edge.
     if (log) return;

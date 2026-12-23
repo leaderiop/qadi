@@ -97,11 +97,13 @@ export type Variant = "wide" | "narrow";
 export interface Region {
   /** The tab's root: the crop is its content, with 8px each side wide and 4px narrow. */
   readonly frame: Locator;
-  /** The crop starts 8px above `first` and ends 8px below `last`, and never reaches into a neighbouring element. */
+  /** The crop starts 8px above `first` and ends 8px below `last` (see `grid`), never reaching into a neighbouring element. */
   readonly first: Locator;
   readonly last: Locator;
-  /** The Log's crop is the grid's own box, with 8px each side wide and none narrow. */
+  /** The Log's crop: 8px each side of the grid wide and none narrow, and it ends at the last row's own bottom edge. */
   readonly grid?: boolean;
+  /** No space at the sides: `frame` spans all the crop shows, as the dock's tab strip does. */
+  readonly flush?: boolean;
 }
 
 interface Clip {
@@ -127,8 +129,8 @@ const neighbourEdge = (locator: Locator, side: "previousElementSibling" | "nextE
     return direction === "previousElementSibling" ? rect.bottom : rect.top;
   }, side);
 
-const clipOf = async (variant: Variant, { frame, first, last, grid = false }: Region): Promise<Clip> => {
-  const side = variant === "wide" ? 8 : grid ? 0 : 4;
+const clipOf = async (variant: Variant, { frame, first, last, grid = false, flush = false }: Region): Promise<Clip> => {
+  const side = flush ? 0 : variant === "wide" ? 8 : grid ? 0 : 4;
   const across = await boxOf(frame);
   const top = await boxOf(first);
   const bottom = await boxOf(last);
@@ -137,7 +139,7 @@ const clipOf = async (variant: Variant, { frame, first, last, grid = false }: Re
   // A neighbour drawn elsewhere (a screen reader's line at the top of the root) is not one.
   const y = Math.max(Math.floor(top.y) - 8, above === undefined || above > top.y ? 0 : Math.ceil(above));
   const floor = bottom.y + bottom.height;
-  const end = Math.min(Math.ceil(floor) + 8, below === undefined || below < floor ? Infinity : Math.floor(below));
+  const end = Math.min(Math.ceil(floor) + (grid ? 0 : 8), below === undefined || below < floor ? Infinity : Math.floor(below));
   return { x: across.x - side, y, width: across.width + 2 * side, height: end - y };
 };
 

@@ -9,7 +9,7 @@
  */
 import { expect, test } from "@playwright/test";
 import type { BrowserContext, Page } from "@playwright/test";
-import { dock, openDock } from "../dock.ts";
+import { dock, grid, openDock } from "../dock.ts";
 import { openSized, readRows, readStamp, shoot, writing } from "../support/Captures.ts";
 import type { Region, Stamp, Variant } from "../support/Captures.ts";
 
@@ -19,6 +19,10 @@ interface Walk {
   readonly viewingAs: (user: string) => Promise<void>;
   /** Checks the row's crop if this walk's panel width is one of the row's. */
   readonly shot: (name: string, region: Region) => Promise<void>;
+  /** Whether this is the story's first panel width: a step that adds to what both widths read runs only there. */
+  readonly first: boolean;
+  /** Holds `lines` to be what the story read at its other panel width, so that two crops of a row say the same. */
+  readonly sameAtBothWidths: (lines: ReadonlyArray<string>) => void;
 }
 
 /** A button of the dock, pressed by keyboard: `next dev`'s own overlay covers the dock's corner. */
@@ -76,6 +80,34 @@ const inspectorTo = (page: Page, lastTestId: string): Region => ({
 
 /** The stories of the page, by the id of their heading. */
 const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
+  "before-you-start": async ({ page, shot, viewingAs }) => {
+    await test.step("Open /newsroom as Yasmine, then as Hakim, and open the dock", async () => {
+      await viewingAs("yasmine");
+      await page.goto("/newsroom");
+      await expect(page.getByTestId("state-publish:the-tender")).toHaveAttribute("data-state", "Denied");
+      await viewingAs("hakim");
+      await page.goto("/newsroom");
+      await openDock(page);
+      // Nothing typed, pressed or selected. A long log follows its newest row, so it is scrolled to its first rows,
+      // which both panel widths share. The scroll holds once the dock has seen it: a frame after it, not at once.
+      await expect(logRows(page).nth(5)).toBeVisible();
+      await expect(async () => {
+        const held = await grid(page).evaluate(async (element) => {
+          element.scrollTop = 0;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return element.scrollTop;
+        });
+        expect(held).toBe(0);
+      }).toPass();
+      // The header is row 1: these are the first and the sixth decision.
+      const row = (index: number) => grid(page).locator(`[role="row"][aria-rowindex="${index}"]`);
+      await expect(row(2)).toBeInViewport();
+      const last = row(7);
+      const tabs = dock(page).getByRole("tablist");
+      await shot("dock-log", { frame: tabs, first: tabs, last, grid: true, flush: true });
+    });
+  },
+
   "why-was-this-denied": async ({ page, shot, viewingAs }) => {
     await test.step("Open /newsroom as Yasmine: she may not publish the-tender", async () => {
       await viewingAs("yasmine");
@@ -111,7 +143,7 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
     });
   },
 
-  "which-port-was-slow-or-failed": async ({ page, shot, viewingAs }) => {
+  "which-port-was-slow-or-failed": async ({ first, page, sameAtBothWidths, shot, viewingAs }) => {
     const simulator = dock(page).getByTestId("qadi-simulator");
     const result = dock(page).getByTestId("qadi-simulator-result");
     const fault = dock(page).getByRole("group", { name: "Fault for AttributeResolver" });
@@ -141,11 +173,14 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
       await expect(result).toContainText("2000 virtual ms");
       await expect(simulator.getByTestId("qadi-simulator-run")).not.toHaveAttribute("aria-disabled", "true");
     });
-    await test.step("As Nadia, open /edge/divergent", async () => {
-      await viewingAs("nadia");
-      await page.goto("/edge/divergent");
-      await expect(page.getByTestId("state-standing")).toHaveAttribute("data-state", "Denied");
-    });
+    // Once: each visit adds port calls, and the second width reads the same log, so both `port-wired` crops list the same.
+    if (first) {
+      await test.step("As Nadia, open /edge/divergent", async () => {
+        await viewingAs("nadia");
+        await page.goto("/edge/divergent");
+        await expect(page.getByTestId("state-standing")).toHaveAttribute("data-state", "Denied");
+      });
+    }
     await test.step("As Hakim, open /newsroom and the dock; in Log, filter by nadia", async () => {
       await viewingAs("hakim");
       await page.goto("/newsroom");
@@ -165,6 +200,8 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
       const port = dock(page).locator('[data-testid="qadi-port"][data-port="AttributeResolver"]');
       await expect(port).toContainText("standing → a value");
       await shot("port-wired", { frame: dock(page).getByTestId("qadi-services"), first: port, last: port });
+      const lines = await port.getByTestId("qadi-port-calls").locator(":scope > *").allInnerTexts();
+      sameAtBothWidths(lines.map((line) => line.replace(/[\d.]+ ms/, "").replace(/\s+/g, " ").trim()));
     });
   },
 
@@ -177,11 +214,7 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
       await openDock(page);
       await tab(page, /^Guards/);
       await expect(rate).toHaveText("1 of 1 re-checked question disagreed with the server.");
-      await shot("hydration-counts", {
-        frame: dock(page).getByTestId("qadi-questions"),
-        first: rate,
-        last: dock(page).getByTestId("qadi-hydration-scope"),
-      });
+      await shot("hydration-counts", card(page, "qadi-questions", "qadi-hydration"));
     });
     await test.step("In Log, filter by the evaluation id of the rows marked differs", async () => {
       await tab(page, /^Log/);
@@ -241,10 +274,17 @@ for (const story of new Set(rows.map((row) => row.story))) {
     if (walk === undefined || baseURL === undefined) throw new Error(`no walk or no baseURL for ${story}`);
     const mine = rows.filter((row) => row.story === story);
     const taken = new Set<string>();
+    let lines: ReadonlyArray<string> | undefined;
+    let first = true;
     for (const size of new Set(mine.flatMap((row) => [row.panel.wide, row.panel.narrow]))) {
       const { context, errors, page } = await openSized(browser, baseURL, size);
       await walk({
+        first,
         page,
+        sameAtBothWidths: (read) => {
+          lines ??= read;
+          expect(read).toEqual(lines);
+        },
         viewingAs: (user) => asUser(context, baseURL, user),
         shot: async (name, region) => {
           const row = mine.find((one) => one.name === name);
@@ -258,6 +298,7 @@ for (const story of new Set(rows.map((row) => row.story))) {
       });
       expect(errors).toEqual([]);
       await context.close();
+      first = false;
     }
     expect([...taken].sort()).toEqual(mine.flatMap((row) => [`${row.name} narrow`, `${row.name} wide`]).sort());
   });
