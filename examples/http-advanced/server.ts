@@ -128,8 +128,10 @@ const lookupSubject = (token: string): Effect.Effect<AuthSubject, SubjectExtract
     return Effect.fail(new SubjectExtractionFailed({ reason: "token store unreachable" }));
   }
   // An unrecognized token is not an outage: the subject is `anonymous`, which
-  // holds no permissions, so every guarded route denies it with 403.
-  return Effect.succeed(subjects[token] ?? makeSubject({ id: `unknown:${token}` }));
+  // holds no permissions, so every guarded route denies it with 403. The token
+  // is never part of the id: an id is in every decision record and denial, and an
+  // expired token is still a credential.
+  return Effect.succeed(subjects[token] ?? makeSubject({ id: "anonymous" }));
 };
 
 // ---------------------------------------------------------------------------
