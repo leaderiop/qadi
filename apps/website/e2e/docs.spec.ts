@@ -236,6 +236,15 @@ test.describe("the example app (LEARN-02)", () => {
   });
 });
 
+test("LEARN-05: at 320px a package page with a wide peer table does not scroll sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  // The React page has the widest peer table and the longest install command.
+  await page.goto("/docs/packages/react/");
+  await expect(page.locator(".pkg-install table")).toBeVisible();
+  const [scroll, inner] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(scroll).toBe(inner);
+});
+
 const CONCEPT_ORDER = [
   "tokens-permissions",
   "roles",
