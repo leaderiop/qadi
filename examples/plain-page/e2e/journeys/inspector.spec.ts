@@ -155,7 +155,7 @@ test.describe("J-INSPECTOR: the sub-views and their controls by keyboard (DVVER-
     await page.keyboard.press("Enter");
     await polite.heard(whyNotText.evaluatedAnnouncement(1));
     await expect.poll(async () => (await focusedInDock(page))?.tag).toBe("div");
-    await expect(dock(page).getByTestId("qadi-whynot-measured").locator(".qd-insp-heading")).toBeFocused();
+    await expect(dock(page).getByTestId("qadi-whynot-unmeasured").locator(".qd-insp-heading")).toBeFocused();
     await journey.step("Enter on Evaluate all branches, its finished run on its heading");
     await journey.scanned("Evaluate all branches finished");
     await expect(dock(page).getByRole("button", { name: "Verify remedies" }), "no remedies control without the grant").toHaveCount(0);
