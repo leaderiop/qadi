@@ -60,7 +60,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -116,7 +116,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -155,7 +155,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -217,7 +217,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -266,7 +266,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -303,7 +303,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -342,7 +342,7 @@
         "narrow": 412
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -396,7 +396,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     },
     {
@@ -443,7 +443,7 @@
         "narrow": 360
       },
       "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
-      "commit": "7f720145f20903b01d93284ac2167a0a3180991d",
+      "commit": "ebebfe62d52e1df6d095ec08448647abecc54f2a",
       "date": "2026-12-23"
     }
   ]
