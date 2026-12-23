@@ -322,7 +322,7 @@ export const RemedyRun = Data.taggedEnum<RemedyRun>();
 /** The sweep that supplies every single remedy: only what the policy asks for, never a weakening. */
 const singleRemedies = (source: SimulationSource) => ({ weakenings: false, remedies: true, source });
 
-type Decision = Extract<TimelineEntry, { readonly _tag: "TimelineDecision" }>;
+type DecisionEntry = Extract<TimelineEntry, { readonly _tag: "TimelineDecision" }>;
 
 /** A branch's edits, built from the part of the policy at its path. */
 interface BranchFix {
@@ -340,7 +340,7 @@ interface BranchFix {
  * could not be built for it is in `skipped`.
  */
 const branchFixes = (
-  entry: Decision,
+  entry: DecisionEntry,
   root: InspectNode,
   denied: Denied,
   input: SimulationInput,
