@@ -187,6 +187,7 @@ const whyNotLines = (reading: WhyNot): ReadonlyArray<string> =>
 
 const REMEDY_TONES: (result: RemedyResult) => Tone = RemedyResult.$match({
   VerifiedAllow: (): Tone => "green",
+  RestsOnUnsupplied: (): Tone => "yellow",
   DoesNotSuffice: (): Tone => "dim",
   CouldNotVerify: (): Tone => "yellow",
 });
@@ -199,7 +200,10 @@ const remedyLines = (report: RemedyReport, canColor: boolean): ReadonlyArray<str
         const text = remedy.kind === "combined" && remedy.branchRank !== undefined
           ? `${whyNotText.combinedLead(remedy.branchRank)} ${remedy.label}`
           : remedy.label;
-        const result = styled(REMEDY_TONES(remedy.result), safe(whyNotText.remedyResult(remedy.result)), canColor);
+        // An uncertain result is the dock's own words and field captions, and can be longer than `safe`'s bound.
+        const words = whyNotText.remedyResult(remedy.result);
+        const sentence = remedy.result._tag === "RestsOnUnsupplied" ? words : safe(words);
+        const result = styled(REMEDY_TONES(remedy.result), sentence, canColor);
         return `${INDENT}${safe(text)}${INDENT}${result}`;
       }),
       ...(skipped.length === 0

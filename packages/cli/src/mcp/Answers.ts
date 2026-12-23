@@ -113,6 +113,10 @@ const RemedyRow = Schema.Struct({
   label: Untrusted,
   result: Schema.Union([
     Schema.TaggedStruct("VerifiedAllow", {}),
+    Schema.TaggedStruct("RestsOnUnsupplied", {
+      verdict: Schema.Literals(["Allow", "Deny"]),
+      fields: Schema.Array(Schema.String),
+    }),
     Schema.TaggedStruct("DoesNotSuffice", { verdict: VerdictWord }),
     Schema.TaggedStruct("CouldNotVerify", { error: Untrusted }),
   ]),

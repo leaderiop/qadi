@@ -8,6 +8,7 @@ import {
   logLine,
   readOutcome,
   RemedyReport,
+  RemedyResult,
   RemedyRun,
   remedyRunOf,
   TraceView,
@@ -103,6 +104,16 @@ export const readingOf = (
 
 const label = (text: string) => untrusted(text, "label");
 
+type ResultRow = Extract<ExplainAnswer["remedies"], { readonly _tag: "Verified" }>["remedies"][number]["result"];
+
+const answerResult: (result: RemedyResult) => ResultRow = RemedyResult.$match({
+  VerifiedAllow: (): ResultRow => ({ _tag: "VerifiedAllow" }),
+  // The fields are the form's own captions, so none is record text.
+  RestsOnUnsupplied: ({ verdict, fields }): ResultRow => ({ _tag: "RestsOnUnsupplied", verdict, fields }),
+  DoesNotSuffice: ({ verdict }): ResultRow => ({ _tag: "DoesNotSuffice", verdict }),
+  CouldNotVerify: ({ error }): ResultRow => ({ _tag: "CouldNotVerify", error: label(error) }),
+});
+
 const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] = (remedies) => {
   if (remedies._tag === "NotApplicable") return { _tag: "NotApplicable" };
   if (remedies._tag === "NotGranted") return { _tag: "NotGranted", capability: "remedies" };
@@ -113,12 +124,7 @@ const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] =
         kind: row.kind,
         ...(row.branchRank === undefined ? {} : { branchRank: row.branchRank }),
         label: label(row.label),
-        result:
-          row.result._tag === "VerifiedAllow"
-            ? { _tag: "VerifiedAllow" as const }
-            : row.result._tag === "DoesNotSuffice"
-              ? { _tag: "DoesNotSuffice" as const, verdict: row.result.verdict }
-              : { _tag: "CouldNotVerify" as const, error: label(row.result.error) },
+        result: answerResult(row.result),
       })),
       skipped: skipped.map((one) => ({ requirement: label(one.requirement), reason: label(one.reason) })),
     }),
