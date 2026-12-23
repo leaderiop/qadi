@@ -426,6 +426,7 @@ describe("a verdict mark is drawn from one treatment, and a denial never looks l
     restrictsFields: undefined,
     obligations: [],
     effect: undefined,
+    precedence: undefined,
     children: [],
   });
 

@@ -215,11 +215,12 @@ describe("the heading leads with what blocks (BEH-QD-972)", () => {
   const embargo = WhyNotBlocker.DenyRowMatched({ path: "$.0", label: "embargo" });
   const banned = WhyNotBlocker.NegatedHeld({ path: "$.1", label: "banned" });
 
-  const branch = (denied: number, measured = true): WhyNotBranch => ({
+  const branch = (denied: number, measured = true, blockedBy = [embargo]): WhyNotBranch => ({
     rank: 1,
     path: "$",
     label: "editors",
     measured,
+    blockedBy,
     denied: Array.from({ length: denied }, () => inspect(hasRole("editor"), undefined)),
     neverAsked: [],
     undetermined: [],
@@ -231,29 +232,29 @@ describe("the heading leads with what blocks (BEH-QD-972)", () => {
     return WhyNot.$is("Denied")(reading) ? whyNotText.summary(reading) : assert.fail("expected a denial");
   };
 
-  it("names the deny row first, then the distance as what remains without it", () => {
+  it("names the deny row that holds every branch, and states no distance beside it", () => {
     assert.strictEqual(
       summaryOf([embargo], branch(1)),
-      "Denied. A deny row matched: embargo. Without it, 1 branch could have allowed; it is 1 requirement away.",
+      "Denied. A deny row matched: embargo. Without it, 1 branch could have allowed.",
     );
     assert.strictEqual(
       summaryOf([embargo], branch(2), branch(3)),
-      "Denied. A deny row matched: embargo. Without it, 2 branches could have allowed; the closest is 2 requirements away.",
+      "Denied. A deny row matched: embargo. Without it, 2 branches could have allowed.",
     );
     assert.strictEqual(
-      summaryOf([embargo, banned], branch(1, false)),
+      summaryOf([embargo, banned], branch(1, false, [embargo, banned])),
       "Denied. A deny row matched: embargo. Without the blockers, 1 branch could have allowed; none was fully measured by this decision.",
     );
   });
 
   it("never reads nought requirements away", () => {
     assert.strictEqual(
-      summaryOf([embargo], branch(0)),
-      "Denied. A deny row matched: embargo. Without it, 1 branch could have allowed; nothing in it was denied.",
+      summaryOf([], branch(0, true, [])),
+      "Denied. 1 branch could have allowed; nothing in it was denied.",
     );
     assert.strictEqual(
-      summaryOf([embargo], branch(0), branch(1)),
-      "Denied. A deny row matched: embargo. Without it, 2 branches could have allowed; nothing in the closest was denied.",
+      summaryOf([], branch(0, true, []), branch(1, true, [])),
+      "Denied. 2 branches could have allowed; nothing in the closest was denied.",
     );
     assert.strictEqual(whyNotText.branchLine(branch(0)), "1. nothing denied: editors");
   });
