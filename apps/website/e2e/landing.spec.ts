@@ -499,3 +499,19 @@ test("DEVX-02: section 08 ends with one link to the devtools showcase, 44px tall
     await expect(link).toHaveCSS("outline-width", "2px");
   }
 });
+
+test("DEVX-02: at 320px the showcase link's arrow follows its text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  const gap = await page.locator('#architecture a[href="/docs/devtools-showcase/"]').evaluate((link) => {
+    const arrow = link.querySelector('[aria-hidden="true"]')!;
+    const text = document.createTreeWalker(link, NodeFilter.SHOW_TEXT).nextNode()!;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const lastLine = [...range.getClientRects()].at(-1)!;
+    const box = arrow.getBoundingClientRect();
+    return { across: box.left - lastLine.right, sameLine: box.top < lastLine.bottom && box.bottom > lastLine.top };
+  });
+  expect(gap.sameLine).toBe(true);
+  expect(gap.across).toBeLessThanOrEqual(24);
+});
