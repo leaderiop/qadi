@@ -321,6 +321,10 @@ const Shell = chrome ? "header" : Fragment;
     .brand-link :global(.wordmark-ar) {
       display: none;
     }
+    /* The row has no gap until 60rem, so Search and GitHub touched. */
+    .nav-github {
+      margin-inline-start: 8px;
+    }
   }
 
   @media (min-width: 60rem) {
@@ -331,6 +335,9 @@ const Shell = chrome ? "header" : Fragment;
     }
     .nav-links {
       gap: 8px;
+    }
+    .nav-github {
+      margin-inline-start: 0;
     }
     .nav-divider,
     .brand-link :global(.wordmark-ar) {
