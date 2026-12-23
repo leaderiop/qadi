@@ -713,9 +713,9 @@ export const runGateCountPresenceSelfCheck = () =>
       ).map(({ label }) => label);
 
 // A command that fetches or runs a package, whole: `pnpm i` is not the start of `pnpm install`, though both are commands.
-// Flags may stand between the manager and its verb (`pnpm -D add`).
+// Flags may stand between the manager and its verb (`pnpm -D add`), each with a value (`pnpm --filter web add`).
 const INSTALL_COMMAND =
-  /(?<![\w-])(?:(?:pnpm|npm|yarn|bun|deno)(?: --?[\w-]+(?:=\S+)?)* (?:add|install|exec|dlx|i(?![\w-]))|npx|bunx)(?![\w-])/;
+  /(?<![\w-])(?:(?:pnpm|npm|yarn|bun|deno)(?: --?[\w-]+(?:=\S+| (?!-)[\w@./-]+)?)* (?:add|install|exec|dlx|[ix](?![\w-]))|npx|bunx)(?![\w-])/;
 
 // A command split over lines with a trailing backslash is one block.
 const joinContinued = (blocks) =>
@@ -791,6 +791,9 @@ export const UNPUBLISHED_INSTALL_SELF_CHECK = Object.freeze([
   unpublishedPlanted("a released and an unreleased name on one line", 1, "pnpm add @qadi/core @qadi/effect-ui"),
   unpublishedPlanted("an unreleased name with a version", 1, "pnpm add @qadi/cli@0.1.0"),
   unpublishedPlanted("a flag before the verb", 1, "pnpm -D add @qadi/cli"),
+  unpublishedPlanted("a flag with a value after a space", 1, "pnpm --filter web add @qadi/cli"),
+  unpublishedPlanted("npm x of an unreleased package", 1, "npm x @qadi/cli"),
+  unpublishedPlanted("bun x of an unreleased package", 1, "bun x @qadi/cli"),
   unpublishedPlanted("npm exec of an unreleased package", 1, "npm exec @qadi/cli"),
   unpublishedPlanted("pnpm exec of an unreleased package", 1, "pnpm exec @qadi/cli"),
   unpublishedPlanted("deno add of an unreleased package", 1, "deno add npm:@qadi/cli"),
