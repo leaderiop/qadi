@@ -833,12 +833,13 @@ test.describe("the capture figures against the UI contract (DEVX-01)", () => {
     await page.setViewportSize({ width: 320, height: 900 });
     await page.goto(SHOWCASE);
     const heading = page.getByRole("heading", { level: 2, name: "What did the server render, and what did hydration change?" });
-    const [lines, fits] = await heading.evaluate((node) => [
+    // The heading is an inline box, whose `clientWidth` is 0: its right edge is compared with its column's instead.
+    const [lines, past] = await heading.evaluate((node) => [
       node.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(node).lineHeight),
-      node.scrollWidth <= node.clientWidth,
+      node.getBoundingClientRect().right - node.parentElement!.getBoundingClientRect().right,
     ]);
     expect(lines).toBeGreaterThan(1.5);
-    expect(fits).toBe(true);
+    expect(past).toBeLessThanOrEqual(0.5);
   });
 
   for (const [width, variant] of [
