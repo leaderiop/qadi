@@ -12,7 +12,7 @@
  * The regions of `text` marked with `prefix`: name to `{ first, last, lines }`, `first` and
  * `last` the 1-based lines between the markers (the markers are not part of a region), and
  * `problems` as `[tag] name` strings, tag one of `empty-region`, `duplicate-region`,
- * `unterminated` and `nested-region` (a start marker while a region is open; the inner one
+ * `unterminated`, `unopened-region` (an `end` with no open region, named by its line) and `nested-region` (a start marker while a region is open; the inner one
  * is reported and not recorded).
  */
 export const codeRegions = (text, prefix) => {
@@ -28,7 +28,10 @@ export const codeRegions = (text, prefix) => {
     }
     const name = trimmed.slice(head.length);
     if (name === "end") {
-      if (open === null) continue;
+      if (open === null) {
+        problems.push(`[unopened-region] line ${index + 1}`);
+        continue;
+      }
       if (open.lines.length === 0) problems.push(`[empty-region] ${open.name}`);
       else if (regions.has(open.name)) problems.push(`[duplicate-region] ${open.name}`);
       else regions.set(open.name, { first: open.first, last: index, lines: open.lines });

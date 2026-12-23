@@ -28,6 +28,11 @@ describe("the named-region parser (LEARN-02)", () => {
     expect(codeRegions(excerpt("// docs-excerpt: a", "x"), "docs-excerpt").problems).toStrictEqual(["[unterminated] a"]);
   });
 
+  it("LEARN-02: an end with no open region is reported, so a mistyped start is not read as no region", () => {
+    const { problems } = codeRegions(excerpt("// docs-excerpts: a", "x", "// docs-excerpt: end"), "docs-excerpt");
+    expect(problems).toStrictEqual(["[unopened-region] line 3"]);
+  });
+
   it("LEARN-02: a start inside an open region is nested", () => {
     const { problems } = codeRegions(
       excerpt("// docs-excerpt: a", "x", "// docs-excerpt: b", "y", "// docs-excerpt: end"),
