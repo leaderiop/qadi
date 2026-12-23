@@ -22,6 +22,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { PORT_NAMES, PortReply, mergePorts, scriptedPort, tabulatePorts } from "@qadi/core";
 import type { DescriptionOf, PortName, PortTypes, ServiceOf, ShapeOf } from "@qadi/core";
+import { inVirtualTime } from "./AdvancingClock.ts";
 import { renderError } from "./Capture.ts";
 import type { EvaluationPorts } from "./SimulationInput.ts";
 
@@ -165,7 +166,7 @@ export const faultedPort = <K extends PortName>(
 ): Layer.Layer<ServiceOf<PortTypes[K]>> => {
   const injected = new InjectedFault({ port: d.port, fault });
   const call = d.invoke(inner);
-  return scriptedPort(
+  const double = scriptedPort(
     d,
     (...args) =>
       PortFault.$match(fault, {
@@ -176,6 +177,14 @@ export const faultedPort = <K extends PortName>(
       }),
     "injected by devtools",
   ).layer;
+  // The delay above is the dock's own, so it takes virtual time and no real time under the deterministic clock.
+  return Layer.effect(
+    d.service,
+    Effect.map(Layer.build(double), (context) => {
+      const scripted = d.invoke(Context.get(context, d.service));
+      return d.make("injected by devtools", (...args) => inVirtualTime(scripted(...args)));
+    }),
+  );
 };
 
 /**
