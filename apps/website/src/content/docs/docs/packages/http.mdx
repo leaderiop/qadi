@@ -245,8 +245,8 @@ at all.
 The 403/502 split is the library's central rule carried to the wire: a broken
 attribute store must never be reported as "not permitted." The bare-route
 `toResponse` answers an empty body for every enforcement error. A route guarded by
-`RequirePermission` answers a redacted body that always carries `_tag` — and for a
-denial, only `subjectId`, `policyTag` and `reason`. Never the [trace](/docs/reference/glossary/#trace): it names every
+`RequirePermission` answers a redacted body that always carries `_tag` — and for an
+`AccessDenied`, only `subjectId`, `policyTag` and `reason` beside it. Never the [trace](/docs/reference/glossary/#trace): it names every
 node and why it refused, and that detail is not for the caller.
 
 ## The permission registry
