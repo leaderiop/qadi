@@ -123,7 +123,7 @@ its own answer lands.
 Two constructors build a decision entry, and they are the only ones that do:
 `decision(ref, { resource })` is one question, `decisions(ref, { resources })` is
 one per resource. Each builds its arguments from the asking subject's key (`qadiAsking`), a
-policy reference and, when the policy reads a resource, a projection of it, so
+policy reference and, when the policy reads a resource, a [projection](/docs/reference/glossary/#projection) of it, so
 two components asking one question share one entry and one fetch. The arguments
 never hold the subject, and never a policy tree. A component that does not list
 `qadiReads` in its `reads` does not compile, and with the subject not yet known

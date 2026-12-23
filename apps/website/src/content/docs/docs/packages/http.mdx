@@ -55,8 +55,8 @@ HttpApiEndpoint.get("health", "/health").pipe((e) =>
 ```
 
 `publicEndpoint`'s `reason` is required and never read by the middleware — it
-exists purely so a reviewer can see that being public was a decision someone
-made, not an oversight.
+exists purely so a reviewer can see that being public was chosen, not
+overlooked.
 
 Only an endpoint declares access. A `RequiredPermission` or `PublicEndpoint` on
 a group or on the API is **refused** too, never ignored: `guardApi` fails with
@@ -195,7 +195,7 @@ export interface SubjectExtractorShape {
 ```
 
 `extract` can fail, and a failure maps to 502, never 403 — a broken credential
-store is an outage, not a decision about the caller. A request carrying no
+store is an outage, not a [decision](/docs/reference/glossary/#decision) about the caller. A request carrying no
 credential at all is a different case and stays a success, resolving to
 `anonymous`, which holds no [roles](/docs/reference/glossary/#role) or permissions, so only a policy that admits
 everyone admits it. `subjectExtractorBearer` is the supplied `Authorization: Bearer …`

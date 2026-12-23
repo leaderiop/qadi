@@ -181,7 +181,7 @@ A dehydrated decision withholds its trace and a denial's reason by default —
 that detail names the policy's internal structure and which branch a specific
 subject failed, which is not safe to ship to a browser unasked. What is rebuilt
 from it is a `SeededAllow` or `SeededDeny`, not an `Allow` or `Deny`: a seed is a
-projection of the server's decision, carrying a `disclosure` that is `Withheld`
+[projection](/docs/reference/glossary/#projection) of the server's decision, carrying a `disclosure` that is `Withheld`
 unless the server shipped the trace, and no trace or reason is invented to make
 it look like an evaluation. Read its verdict with `permits`, which accepts every
 case of the closed `ClientDecision` union; `isAllowed` does not accept one. Both,

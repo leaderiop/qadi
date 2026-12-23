@@ -77,7 +77,7 @@ Enforced by a mechanism Qadi is not — documented as a boundary, not planned.
 - Administrative RBAC, HRU, Take–Grant, the Typed Access Matrix — Qadi has no administrative surface
 - Clark–Wilson — enforced by certified transaction procedures
 - Information flow control / DIFC — enforced by a language runtime or the OS
-- Object capabilities — a language reference-graph property, not a decision
+- Object capabilities — a language reference-graph property, not a [decision](/docs/reference/glossary/#decision)
 - Sticky policies — a data-format concern; Qadi can evaluate a policy once it's extracted
 - Zero Trust, JIT / zero standing privilege, PAM, break-glass audit — architecture and operations; Qadi is one component, and break-glass additionally needs an audit trail, which is out of scope
 

@@ -40,7 +40,7 @@ const starProperty: Policy = anyOf([
 
 An evaluation that reads the action while none was supplied fails with
 `MissingAction` rather than denying — the same "a forgotten argument is a
-wiring error, not a decision" rule `MissingResource` already follows.
+wiring error, not a [decision](/docs/reference/glossary/#decision)" rule `MissingResource` already follows.
 
 See it in the playground: [Publishing needs the publish action](/playground/#preset=publish-needs-action).
 

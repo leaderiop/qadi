@@ -12,7 +12,7 @@ documentation was built for and the date it was read, so you can check it agains
 ## Where the decision runs
 
 OPA describes itself as a lightweight, general-purpose [policy](/docs/reference/glossary/#policy) engine that can be co-located with your service, which you
-can integrate as a sidecar, a host-level daemon or a library, and that services offload decisions to by executing queries
+can integrate as a sidecar, a host-level daemon or a library, and that your software offloads decisions to by executing queries
 ([OPA 1.23.3 docs: Philosophy](https://www.openpolicyagent.org/docs/philosophy), read 2026-12-19). Outside Go, the
 integration page says to deploy OPA as a host-level daemon or sidecar container and query it over HTTP
 ([OPA 1.23.3 docs: Integrating OPA](https://www.openpolicyagent.org/docs/integration), read 2026-12-19). Qadi is the

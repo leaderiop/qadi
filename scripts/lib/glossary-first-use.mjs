@@ -18,8 +18,9 @@ const compareCodeUnits = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * One row per glossary `h3`: its anchor, and the case-sensitive whole-word forms (regular expression sources) that read
- * as the term in prose. A word with an everyday sense takes only the form the docs use as the term. The forms were
- * tuned on the built docs: see the SUMMARY of plan 136-12 for each row's hit count.
+ * as the term in prose. A form excludes a neighbouring word only where the pair means something else: another entry's
+ * longer term, an OpenTelemetry trace id, a network port, the "The decision is that" of a design record. An exclusion
+ * that merely quiets one sentence would quiet every later page too, so the sentence is linked or reworded instead.
  */
 export const GLOSSARY_TERMS = Object.freeze([
   { anchor: "subject", forms: ["(?<!current )[Ss]ubjects?(?! sets?| to\\b)"] },
@@ -31,15 +32,15 @@ export const GLOSSARY_TERMS = Object.freeze([
   { anchor: "combinator", forms: ["(?<!layer )[Cc]ombinators?"] },
   { anchor: "matcher", forms: ["[Mm]atchers?"] },
   { anchor: "value-reference", forms: ["[Vv]alue references?"] },
-  { anchor: "decision", forms: ["(?<!The )(?<!was a )(?<!not a )[Dd]ecisions?(?! is that\\b)"] },
-  { anchor: "trace", forms: ["(?<!evaluation, )[Tt]races?"] },
+  { anchor: "decision", forms: ["[Dd]ecisions?(?! is that\\b)"] },
+  { anchor: "trace", forms: ["[Tt]races?(?! ids?\\b)"] },
   { anchor: "short-circuiting", forms: ["[Ss]hort-circuit(?:ing|s|ed)?"] },
   { anchor: "rule-table", forms: ["[Rr]ule tables?"] },
   { anchor: "rule-effect", forms: ["[Rr]ule effects?"] },
   { anchor: "applicability", forms: ["[Aa]pplicability"] },
   { anchor: "undetermined", forms: ["[Uu]ndetermined"] },
   { anchor: "combining-algorithm", forms: ["[Cc]ombining algorithms?"] },
-  { anchor: "predicate", forms: ["(?<!custom )(?<!, and )(?<!or )[Pp]redicates?(?! encryption| name| key)"] },
+  { anchor: "predicate", forms: ["(?<!custom )[Pp]redicates?(?! encryption| name| key)"] },
   { anchor: "folding", forms: ["(?<!case )[Ff]olding"] },
   { anchor: "translatable-subset", forms: ["[Tt]ranslatable subset"] },
   { anchor: "reference-interpreter", forms: ["[Rr]eference interpreter"] },
@@ -50,9 +51,9 @@ export const GLOSSARY_TERMS = Object.freeze([
   { anchor: "rebac", forms: ["ReBAC"] },
   { anchor: "field-visibility", forms: ["[Ff]ield visibility"] },
   { anchor: "field-strategy", forms: ["[Ff]ield strateg(?:y|ies)"] },
-  { anchor: "projection", forms: ["[Ff]ield projections?", "[Pp]rojection(?= that keeps)"] },
-  { anchor: "service", forms: ["(?<!that )[Ss]ervices(?! screen)", "[Ee]ffect services?"] },
-  { anchor: "layer", forms: ["(?<!performance )(?<!state-management )(?<!is a )[Ll]ayers?"] },
+  { anchor: "projection", forms: ["[Pp]rojections?"] },
+  { anchor: "service", forms: ["[Ss]ervices(?! screen)", "[Ee]ffect services?"] },
+  { anchor: "layer", forms: ["(?<!performance )(?<!state-management )[Ll]ayers?"] },
   { anchor: "current-subject", forms: ["[Cc]urrent subject"] },
   { anchor: "subject-set", forms: ["[Ss]ubject sets?"] },
   { anchor: "review-query", forms: ["[Rr]eview quer(?:y|ies)"] },
@@ -266,6 +267,7 @@ const planted = (label, expect, pages, options = {}) => ({
   expect,
 });
 const X = "/docs/x/index.html";
+const shipped = (...anchors) => GLOSSARY_TERMS.filter((term) => anchors.includes(term.anchor));
 
 /** The planted pages `checkGlossaryFirstUse` must judge as stated: `expect` is the count of problems each must give. */
 export const GLOSSARY_FIRST_USE_SELF_CHECK = Object.freeze([
@@ -326,6 +328,12 @@ export const GLOSSARY_FIRST_USE_SELF_CHECK = Object.freeze([
     [X, doc('<button>permission key</button><p><a href="/docs/x/"><code>role</code></a></p>')],
   ]),
   planted("a link inside a heading", 0, [[X, doc('<h2><a href="/docs/concepts/roles/">permission key role</a></h2>')]]),
+  planted("an authorization decision or trace, whatever stands before it", 2, [
+    [X, doc("<p>The decision is not a port trace.</p>")],
+  ], { terms: shipped("decision", "trace"), glossaryHtml: glossary(["decision"], ["trace"]) }),
+  planted("a design record's decision and an OpenTelemetry trace id", 0, [
+    [X, doc("<p>The decision is that the line carries a trace id.</p>")],
+  ], { terms: shipped("decision", "trace"), glossaryHtml: glossary(["decision"], ["trace"]) }),
 ]);
 
 /** The labels of the planted pages that were not judged as stated; an emptied table is itself one. */

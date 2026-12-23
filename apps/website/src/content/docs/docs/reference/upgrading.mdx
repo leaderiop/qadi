@@ -2405,7 +2405,7 @@ behaviours change: a store outage is the port's own typed error and never `"Unkn
 about a subject other than the session's is a 403 instead of an answer about the session's subject. The decision is that a port is answered remotely through its description.
 
 What a port's span says is stated on the description's `attributes`: `pose` for the question and
-`disclose(answer, request)` for the answer. `PortWire` carries no span projection, so a local and a served
+`disclose(answer, request)` for the answer. `PortWire` says nothing about the span, so a local and a served
 read of the same request leave the same span. A hand-built description (rare, because the registry is
 closed) states both. The decision is that a port's span is projected once, and every read is one body.
 

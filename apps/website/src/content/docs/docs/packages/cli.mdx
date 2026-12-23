@@ -160,8 +160,8 @@ Nothing is evaluated on the server.
 
 Standard output is the [explanation](/docs/reference/glossary/#explanation), in sections separated by one blank line:
 
-- the decision line (the same line `tail` prints) and a dim line of its ids (evaluation, trace,
-  span, and what the server's redaction erased);
+- the decision line (the same line `tail` prints) and a dim line of its ids (evaluation id, trace id,
+  span id, and what the server's redaction erased);
 - `Explanation`: the [policy](/docs/reference/glossary/#policy)'s requirements as a tree, a glyph and a word on each node: `✓ ALLOW`,
   `✕ DENY`, `! DENY` when the answer could not be established, `○ NOT REACHED`. A failed
   evaluation prints `! ERROR` and says a failure is not a denial;
@@ -339,7 +339,7 @@ it: the registration is.
 
 ### What the agent sees of a record: `--redact`
 
-A record reaches a tool only after a projection. `--redact` says how much of a record's resource
+A record reaches a tool only after a [projection](/docs/reference/glossary/#projection). `--redact` says how much of a record's resource
 the agent may see:
 
 - `id`, the default: the resource's id alone;

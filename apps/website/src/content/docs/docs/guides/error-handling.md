@@ -14,7 +14,7 @@ A refusal from the policy is an `AccessDenied`. A check that could not be made i
 history store that failed, a resource the policy needed and did not get, or a policy tree past the depth bound.
 Enforcing calls (`assert`, `enforce`, `enforceLoaded`) put both in the error channel as one
 `EnforcementError`, so you tell them apart by tag. `filter` drops what the policy refuses and fails only when a check
-could not be made or an obligation was not met. Reporting calls (`decide`, `check`) carry a refusal in the answer
+could not be made or an [obligation](/docs/reference/glossary/#obligation) was not met. Reporting calls (`decide`, `check`) carry a refusal in the answer
 and keep only a failure in the error channel.
 
 [Enforcement](/docs/concepts/enforcement/) says which call to use when. Here, handle the denial by its tag and let
