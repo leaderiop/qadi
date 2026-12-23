@@ -76,7 +76,7 @@ export const users: ReadonlyArray<DemoUser> = [
   {
     id: "hakim",
     label: "Hakim — Chief editor",
-    note: "The only subject who may publish, and the only one `/__decisions` will talk to.",
+    note: "The only subject who may publish. `/__decisions` talks to this one and to Leila, and to nobody else.",
     subject: fromRoles({
       id: "hakim",
       roles: [chiefEditor],
