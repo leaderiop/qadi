@@ -97,6 +97,87 @@ Candidate captures and scripts: `.scratch/v117-kit/137/` (git-ignored, throwaway
        becomes `1`.
     3. `examples/plain-page/e2e/journeys/inspector.spec.ts:158`, the focused heading is `qadi-whynot-unmeasured`'s, not
        `qadi-whynot-measured`'s.
+
+### Gap closure (after the code and visual reviews, 2026-12-23)
+Source: `137-REVIEW.md` and `137-UI-REVIEW.md`. Each finding was reproduced against the built packages, and each fix below was
+tried in a scratch copy with the packages' own suites before it was planned. All of these are decided autonomously, except
+where D-34 says the owner was asked.
+
+- **D-23 (CR-01):** A remedy's result is judged by what its own run read. `RemedyResult` gains a fourth member,
+  `RestsOnUnsupplied { verdict, fields }`: the run answered `verdict`, and that answer rests on fields the record does not carry.
+  It is neither "verified" nor "does not suffice".
+  - Supply is judged on the input **before** the edit. Only the exact requirement the edit satisfies is exempt.
+  - An answer rests on a leaf only when that leaf decided it: under a denied `allOf` the surest denied part, under an allowed `anyOf`
+    the surest allowed part, in a table the row that decided and the rows of the other effect that come before it. So a deny row
+    or a negation that decided on the record's own data still reads "does not suffice".
+  - A leaf the recorded decision asked and answered the same way needs no supply.
+  - The dock, `qadi explain`, its `--json`, the MCP answer, the announcement's counts and the sort order all carry it. Order:
+    verified, would allow, still denied but uncertain, does not suffice, could not verify.
+- **D-24 (CR-02):** A blocker leads only when it holds every listed branch. A deny row holds a branch when its table is on the
+  branch's path to the root, or is a part of the branch, and the row wins there under that table's own combining. Otherwise the
+  closest open branch leads, as before this phase, and the summary says how many more are blocked.
+  - Each branch says what holds it (`WhyNotBranch.blockedBy`). Measured branches still come first, then open ones before blocked.
+  - The rule looks through nested alternatives, at any depth. A part with alternatives (an `anyOf`, a table's permit rows) is held
+    when every one of them is held, and open when any is open. So
+    `allOf([reader, anyOf([allOf([not(banned), editor]), allOf([not(banned), author])])])`, denied for a banned editor-author, still
+    leads with the negation. A negation is never looked into.
+  - A part with no open alternative that hides a negation or a deny row nobody asked is not known to be held. That negation or row
+    joins the branch's `neverAsked`, so the branch is not called measured, and "Evaluate all branches" runs it.
+  - After "Evaluate all branches" the same rule reads the decision's tree with the new answers in it, so a negation that turns out to
+    hold joins `blockedBy`.
+  - When every branch is held, the summary names a blocker and states no distance: "Without it, 1 branch could have allowed." What a
+    branch still lacks behind a blocker was often never asked, and the generated questions found "it is 1 requirement away" false
+    there. "None was fully measured by this decision" is still said when it is so.
+  - A deny row over a branch that was never asked is named as `never asked: the deny row …`, inside `neverAsked`, and that
+    branch is not called measured.
+  - A deny row that wins over no permit row blocks nothing, so it is no longer listed under `blocked by`.
+  - The guard popover and who-can read the same branch. A who-can row says when its closest branch is blocked.
+- **D-25 (CR-02, where the rule lives):** `@qadi/core`'s `AlignedNode` gains `precedence`: where a row stands in the order its
+  table's rows win. Core already owns that order (`rulesDecisiveEffect`), so devtools reads it from `foldAligned` and holds no copy.
+  The walk reads `InspectNode`s, so `POLICY_WALK_BUDGET` gets no new row and no new count.
+- **D-26 (CR-03):** Under a `Live` or `Snapshot` source a custom predicate needs the subject's roles, permissions and attributes
+  supplied. Under `Fixtures` it is answered by its default, as before, and stays not measured.
+- **D-27 (WR-01):** A record that was never compared says so. `NotCalibrated.difference` is `{ _tag: "Differs" | "NotCompared", sentence }`.
+  `NotCompared` reads "This record was redacted, so it was not compared: …" and its fix names keeping the resource (`--redact` for
+  the MCP), not supplying fields. It is carried whichever verdicts the two runs gave.
+- **D-28 (WR-02):** "What differs" names the first differing node by its label and path, with both readings, then counts the
+  others. `Replay.ts`'s own summary keeps its words, because tests from before this phase pin them.
+- **D-29 (IN-05, IN-06):** Choosing another source ends a run in flight and keeps a finished result. A field listed and left empty
+  shows `none`, because an emptied list is an answer. The `takes` cell of the trace table does not wrap (visual finding 13).
+- **D-30 (visual finding 1):** A tenth capture, `dock-log`: the open dock with its Log, in "Before you start", wide and narrow. Its
+  narrow panel is 412px like `pair-differs`, with the same recorded exception for small labels.
+- **D-31 (visual findings 2, 3, 11):** `hydration-counts` starts at the `Hydration` heading. `port-wired` lists the same calls in both
+  crops; if that cannot be made stable, the page's words change instead. `pair-differs` ends at its last row's bottom border. All
+  twenty files are retaken once, in one run, after every dock change.
+- **D-32 (visual findings 4 to 10, 15):** The page and the landing link say what the review asks, in the words the fixed dock shows.
+- **D-33 (accepted, with the reason):**
+  - Finding 12, the tab strip's fade in two narrow crops: it is the dock's own cue that more tabs scroll, so a crop without it would
+    show a dock no reader has.
+  - Finding 14, alt text touching the frame when images are blocked: padding would shrink every image, and the contract asks for none.
+  - Findings 16 to 18 are older than this phase and outside the showcase.
+  - IN-03, a capture's commit may not be on `main` after a squash merge: GitHub keeps a pull request's commits reachable through its
+    `refs/pull` ref.
+- **D-34 (expectations from before this phase):** D-23 changes eight expectations: seven values in
+  `packages/devtools/test/model/WhyNotRemedies.test.ts` and one type pin in `packages/devtools/test/surface.tst.ts`. D-24 to D-29 change
+  none. With these eight changed and this phase's own tests set aside, a scratch copy of the fixes passes all twelve packages' suites,
+  the type check of the tests, the type tests, the acceptance suite and the examples' unit tests. It lacks one fix, D-28's naming of the
+  first differing node, whose words only this phase's tests pin. The browser specs were read against it, not run.
+  The eight change only after the owner's answer is recorded here.
+  In `WhyNotRemedies.test.ts`:
+  - `:117` `["single", undefined, "with role editor", "DoesNotSuffice"],` becomes `"RestsOnUnsupplied"`.
+  - `:123` `[undefined, "Deny", "Deny"],` becomes `[undefined, undefined, "Deny"],`.
+  - `:161` `["single", undefined, "with role editor", "DoesNotSuffice"],` becomes `"RestsOnUnsupplied"`.
+  - `:243` `["combined", 1, "with role editor", "DoesNotSuffice"],` becomes `"RestsOnUnsupplied"`.
+  - `:244` `["single", undefined, "with role editor", "DoesNotSuffice"],` becomes `"RestsOnUnsupplied"`.
+  - `:247` `["combined", 1, "with role editor", "VerifiedAllow"],` becomes `"RestsOnUnsupplied"`.
+  - `:248` `["single", undefined, "with role editor", "VerifiedAllow"],` becomes `"RestsOnUnsupplied"`.
+
+  In `surface.tst.ts`:
+  - `:1227` `expect<RemedyResult["_tag"]>().type.toBe<"VerifiedAllow" | "DoesNotSuffice" | "CouldNotVerify">();` becomes
+    `…toBe<"VerifiedAllow" | "RestsOnUnsupplied" | "DoesNotSuffice" | "CouldNotVerify">();`, and that test's title (`:1226`) names the
+    fourth result: "a remedy's result is a verified allow, a verdict that rests on what the record does not carry, one that does not
+    suffice, or a run that failed (DVEXP-01, ADR-QD-246)".
+  - **Owner's answer:** pending.
 </decisions>
 
 <deferred>
