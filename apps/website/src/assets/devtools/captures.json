@@ -1,0 +1,65 @@
+{
+  "captures": [
+    {
+      "name": "denied-by-a-rule",
+      "story": "why-was-this-denied",
+      "pages": [
+        "/docs/devtools-showcase/",
+        "/docs/packages/devtools/"
+      ],
+      "fault": false,
+      "alt": "The Why not view of one denial. Blocked by: A deny row matched: the embargo has not lifted. Not fully measured: the permission article:publish was never asked. Remedies: with permission article:publish does not suffice: still Deny.",
+      "words": [
+        {
+          "text": "Why not",
+          "source": "dock"
+        },
+        {
+          "text": "blocked by",
+          "source": "dock"
+        },
+        {
+          "text": "A deny row matched",
+          "source": "dock",
+          "fixed": "A deny row matched:"
+        },
+        {
+          "text": "the embargo has not lifted",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "not fully measured",
+          "source": "dock"
+        },
+        {
+          "text": "never asked",
+          "source": "dock"
+        },
+        {
+          "text": "remedies",
+          "source": "dock"
+        },
+        {
+          "text": "with permission",
+          "source": "packages/devtools/src/model/Remedies.ts",
+          "fixed": "with permission"
+        },
+        {
+          "text": "article:publish",
+          "source": "examples/nextjs-newsroom/src/domain/permissions.ts",
+          "fixed": "publish"
+        },
+        {
+          "text": "does not suffice: still Deny",
+          "source": "dock",
+          "fixed": "does not suffice: still"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts"
+    }
+  ]
+}
