@@ -7,5 +7,5 @@
 - **Why:** the record's `at` is `Clock.currentTimeMillis` (`Lifecycle.ts`); a call's `at` is its span's nanosecond start
   (`PortCalls.ts`). The two clocks can differ by about a millisecond, so the offset can be negative behind a literal `+`.
 - **How often:** once in about eight walks of the port story.
-- **Not fixed:** it predates the plan and is product code. A write run of the captures refuses a crop that shows `+-`
+- **Fixed before plan 08 (CCR-QD-638):** the offset is never below 0. Plan 07 had left it, since it is product code: A write run of the captures refuses a crop that shows `+-`
   (`examples/nextjs-newsroom/e2e/support/Captures.ts`), so no image can hold it.
