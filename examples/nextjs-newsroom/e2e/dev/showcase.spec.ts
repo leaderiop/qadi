@@ -99,10 +99,11 @@ const stories: Readonly<Record<string, (walk: Walk) => Promise<void>>> = {
         });
         expect(held).toBe(0);
       }).toPass();
-      // The header is row 1: these are the first and the sixth decision.
+      // The header is row 1: these are the first and the fourth decision. A sixth would put the wide image over its
+      // weight limit, and a fifth within a few bytes of it.
       const row = (index: number) => grid(page).locator(`[role="row"][aria-rowindex="${index}"]`);
       await expect(row(2)).toBeInViewport();
-      const last = row(7);
+      const last = row(5);
       const tabs = dock(page).getByRole("tablist");
       await shot("dock-log", { frame: tabs, first: tabs, last, grid: true, flush: true });
     });
