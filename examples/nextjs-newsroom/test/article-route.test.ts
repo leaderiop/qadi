@@ -8,7 +8,8 @@
  */
 import { afterAll, describe, expect, it } from "vitest";
 import * as HttpRouter from "effect/http/HttpRouter";
-import { articleById, PUBLIC_FIELDS, RESTRICTED_FIELDS } from "../src/domain/articles.ts";
+import { articleById } from "../src/domain/articles.ts";
+import { PUBLIC_FIELDS, RESTRICTED_FIELDS } from "../src/domain/fields.ts";
 import { SESSION_COOKIE } from "../src/server/session.ts";
 
 const { ApiLayer } = await import("../src/server/api.ts");

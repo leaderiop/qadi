@@ -33,7 +33,7 @@ import {
   rules,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import { PUBLIC_FIELDS } from "./articles.ts";
+import { PUBLIC_FIELDS } from "./fields.ts";
 import {
   publishArticle,
   readArticle,

@@ -6,7 +6,12 @@
  * `legalNotes` are on it deliberately: a policy with `fields` restricts what a
  * decision says is *visible*, and `project` is what actually removes them. The
  * difference between those two sentences is a whole route in this example.
+ *
+ * `server-only`, so a client component that imports this module, itself or
+ * through another, fails the build instead of shipping the sources to the
+ * browser. What the browser may know, the field names, is in `fields.ts`.
  */
+import "server-only";
 import type { Resource } from "@qadi/core";
 
 export type ArticleStatus = "draft" | "review" | "embargoed" | "published";
@@ -24,33 +29,6 @@ export interface Article extends Resource {
   readonly sourceContact: string;
   readonly legalNotes: string;
 }
-
-/** Every field an `Article` carries — the two lists below partition it. */
-const ALL_FIELDS = [
-  "id",
-  "title",
-  "status",
-  "authorId",
-  "embargoUntil",
-  "classification",
-  "body",
-  "sourceContact",
-  "legalNotes",
-] as const;
-
-/** The fields nobody below Editor may see, named once. */
-export const RESTRICTED_FIELDS = ["sourceContact", "legalNotes"] as const;
-
-/**
- * Everything a reader may see of any article they may read at all.
- *
- * Derived from `ALL_FIELDS` minus `RESTRICTED_FIELDS`, rather than listed a
- * second time by hand, so the two lists cannot drift apart.
- */
-const restricted = new Set<string>(RESTRICTED_FIELDS);
-export const PUBLIC_FIELDS: ReadonlyArray<string> = ALL_FIELDS.filter(
-  (field) => !restricted.has(field),
-);
 
 const label = (level: number, compartments: ReadonlyArray<string> = []) => ({ level, compartments });
 
