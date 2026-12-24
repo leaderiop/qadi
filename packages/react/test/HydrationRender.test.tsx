@@ -6,8 +6,10 @@
  * with a stand-in reason. A seed now says what it is, so a fallback can render
  * "withheld" honestly — and has to narrow before it can read a reason at all.
  */
-import { Deny, EvaluationServicesNone, hasRole, isSeeded, makeSubject, makeSubjectId } from "@qadi/core";
+import { Deny, EvaluationServicesNone, hasRole, hydrationSeededTotal, isSeeded, makeSubject, makeSubjectId } from "@qadi/core";
 import { render, screen } from "@testing-library/react";
+import * as Context from "effect/Context";
+import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Can, QadiProvider, dehydrateDecisions, hydrateDecisions, makeQadiAtoms } from "../src/index.ts";
 
@@ -74,5 +76,30 @@ describe("a seeded denial through a function fallback", () => {
     renderSeeded(true);
 
     expect(screen.getByTestId("why").textContent).toBe("subject lacks role 'admin'");
+  });
+});
+
+describe("a first render that runs its initialiser twice", () => {
+  it("counts the payload's seed once under Strict Mode", () => {
+    const payload = dehydrateDecisions([{ policy: isAdmin, decision: serverDeny }]);
+    let runs = 0;
+    const App = () => {
+      const [initialValues] = useState(() => {
+        runs += 1;
+        return Array.from(hydrateDecisions(atoms, payload, reader));
+      });
+      return (
+        <QadiProvider atoms={atoms} subject={undefined} initialValues={initialValues}>
+          <Can policy={isAdmin} fallback={<span data-testid="refused" />}>admin only</Can>
+        </QadiProvider>
+      );
+    };
+    const read = () => hydrationSeededTotal.valueUnsafe(Context.empty()).count;
+    const before = read();
+    render(<StrictMode><App /></StrictMode>);
+
+    expect(screen.getByTestId("refused")).toBeDefined();
+    expect(runs).toBeGreaterThan(1);
+    expect(read() - before).toBe(1);
   });
 });

@@ -339,7 +339,8 @@ describe("a payload that seeds nothing says so", () => {
     ).toBe(1);
     expect(
       dropped("UndecodablePolicy", () =>
-        quietly(() => hydrateDecisions(atoms, undecodable, alice)),
+        // A copy: the shared payload object may already be counted (ADR-QD-256).
+        quietly(() => hydrateDecisions(atoms, structuredClone(undecodable), alice)),
       ),
     ).toBe(1);
   });
@@ -434,7 +435,7 @@ describe("a payload that seeds nothing says so", () => {
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
     try {
-      expect(dropped("UndecodablePolicy", () => hydrateDecisions(atoms, undecodable, alice))).toBe(1);
+      expect(dropped("UndecodablePolicy", () => hydrateDecisions(atoms, structuredClone(undecodable), alice))).toBe(1);
     } finally {
       process.env.NODE_ENV = previous;
     }
@@ -548,6 +549,92 @@ describe("counting re-checks", () => {
     } finally {
       process.env.NODE_ENV = previous;
     }
+  });
+});
+
+describe("counting one payload once", () => {
+  const undecodableEntry = { policy: { _tag: "NotAPolicy" }, decision: withheldAllow("e9") };
+  const mixed = (): DehydratedDecisions => ({
+    ...dehydrateDecisions([{ policy: canRead, decision: serverAllow("u1", "e1") }]),
+    entries: [
+      ...dehydrateDecisions([{ policy: canRead, decision: serverAllow("u1", "e1") }]).entries,
+      undecodableEntry,
+    ],
+  });
+  const movedBy = (act: () => void) => {
+    let seeded = 0;
+    const lost = dropped("UndecodablePolicy", () => {
+      seeded = counted(hydrationSeededTotal, act);
+    });
+    return { seeded, lost };
+  };
+
+  it("counts a payload hydrated again before any answer once, and still seeds and reports each time", () => {
+    const fresh = freshAtoms();
+    const payload = mixed();
+    const drops: Array<HydrationDrop<unknown>> = [];
+    const pairs: Array<number> = [];
+    const run = () => pairs.push([...hydrateDecisions(fresh, payload, alice, { onDropped: (drop) => drops.push(drop) })].length);
+
+    expect(movedBy(() => { run(); run(); run(); })).toEqual({ seeded: 1, lost: 1 });
+    expect(pairs).toEqual([1, 1, 1]);
+    expect(drops.map((drop) => drop.reason)).toEqual(["UndecodablePolicy", "UndecodablePolicy", "UndecodablePolicy"]);
+  });
+
+  it("counts it once when the second run has another atom set, as a render started over may", () => {
+    const payload = mixed();
+    expect(
+      movedBy(() => {
+        for (const set of [freshAtoms(), freshAtoms()]) hydrateDecisions(set, payload, alice, { onDropped: () => {} });
+      }),
+    ).toEqual({ seeded: 1, lost: 1 });
+  });
+
+  it.each([
+    ["the first run's", 0],
+    ["the last run's", 1],
+  ] as const)("counts it again once %s seed was answered, so every re-check has a seed", (_whose, kept) => {
+    const fresh = freshAtoms();
+    const payload = dehydrateDecisions([{ policy: canRead, decision: serverAllow("u1", "e1") }]);
+    const show = () => {
+      const runs = [hydrateDecisions(fresh, payload, alice), hydrateDecisions(fresh, payload, alice)];
+      const store = AtomRegistry.make({ initialValues: [[fresh.subject, alice] as const, ...(runs[kept] ?? [])] });
+      currentDecision(store.get(fresh.decision(canRead)));
+      store.dispose();
+    };
+    let seeded = 0;
+    const rechecks = counted(hydrationRechecksTotal, () => {
+      seeded = counted(hydrationSeededTotal, () => { show(); show(); });
+    });
+    expect({ seeded, rechecks }).toEqual({ seeded: 2, rechecks: 2 });
+  });
+
+  it("counts two equal payloads as two, and one payload for each subject it is hydrated for", () => {
+    const fresh = freshAtoms();
+    const quiet = { onDropped: () => {} };
+    expect(
+      movedBy(() => {
+        hydrateDecisions(fresh, mixed(), alice, quiet);
+        hydrateDecisions(fresh, mixed(), alice, quiet);
+      }),
+    ).toEqual({ seeded: 2, lost: 2 });
+
+    const payload = mixed();
+    const refused = dropped("PayloadSubjectMismatch", () => {
+      expect(
+        movedBy(() => {
+          hydrateDecisions(fresh, payload, alice, quiet);
+          hydrateDecisions(fresh, payload, bob, quiet);
+          hydrateDecisions(fresh, payload, bob, quiet);
+        }),
+      ).toEqual({ seeded: 1, lost: 1 });
+    });
+    expect(refused).toBe(2);
+  });
+
+  it("counts every refusal of a payload that is not an object, which has no identity to compare", () => {
+    const refuse = () => hydrateDecisions(freshAtoms(), JSON.parse("5"), alice, { onDropped: () => {} });
+    expect(dropped("MalformedPayload", () => { refuse(); refuse(); })).toBe(2);
   });
 });
 

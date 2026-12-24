@@ -864,7 +864,6 @@ Next milestone: not yet defined (`/gsd-new-milestone`). v1.17's requirements are
 - The site is not deployed: the repository holds no deployment. Nine checks wait for a person, a shipped Safari or Firefox, or the deployed site (132, 133, 134 and 135-UAT.md under `.planning/milestones/v1.17-phases/`); the competitor cells of `/compare/` are read again on the day it goes live.
 - The landing's one-line code samples (`featDemos`) are compiled by nothing; two were false until 58c8b402f.
 - `Mount.ts` (79.7) and `AdvancingClock.ts` (76.5) got tests for their gaps and were not rescored for mutation.
-- `qadi_hydration_seeded_total` counts a seed at every run of the provider's state initialiser, so a first render React starts over counts it again, in a production build too (11 of 72 probed page loads, mostly on a slowed processor). Re-checks and mismatches are exact. The owner chose on 2026-12-24 to state this in the test and release; an exact count needs a change to `@qadi/react`'s hydration.
 
 ### Known Issues (carried forward from v1.16)
 
