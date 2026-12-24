@@ -6,8 +6,8 @@
  * HTML comments are not rendered, so they are stripped before any rule reads the page: a comment may name a
  * word the rules forbid.
  *
- * The markup the rules read: each numbered section is a `<section id="<id>">` in `pageSections` order and holds
- * its eyebrow `NN · title`; the rail's `section-rail-dot` buttons carry `data-section` in the same order; an
+ * The markup the rules read: each section is a `<section id="<id>">` in `pageSections` order, labelled
+ * by its one `h2` through `aria-labelledby`; the rail's `section-rail-dot` buttons carry `data-section` in the same order; an
  * animated region carries `data-animated-region="<name>"` and an `id`; its one pause control carries
  * `data-pause-for="<name>"`, `aria-controls="<region id>"` and `hidden`, and never `aria-pressed`.
  *
@@ -91,17 +91,17 @@ export const checkLandingBudget = ({ html, styles, scripts, sections, budget }) 
   const page = stripComments(html);
   const tags = tagsOf(page);
 
-  // Sections: the ids, the order, the eyebrows, the rail and the ceiling on how many.
+  // Sections: the ids, the order, the headings, the rail and the ceiling on how many.
   const expectedIds = sections.map(({ id }) => id);
   const found = tags.filter(({ name }) => name === "section");
   const ids = found.map(({ attributes }) => attributes.get("id") ?? "");
   if (!sameList(ids, expectedIds)) fail("sections", `the ids are [${ids.join(", ")}], expected [${expectedIds.join(", ")}]`);
-  found.forEach(({ index }, i) => {
+  found.forEach(({ index, attributes }, i) => {
     const expected = sections.find(({ id }) => id === ids[i]);
     if (expected === undefined) return;
-    const eyebrow = `${expected.n} · ${expected.title}`;
-    if (!page.slice(index, found[i + 1]?.index ?? page.length).includes(eyebrow)) {
-      fail("sections", `section ${expected.id} does not hold its eyebrow "${eyebrow}"`);
+    const headings = tagsOf(page.slice(index, found[i + 1]?.index ?? page.length)).filter(({ name }) => name === "h2");
+    if (headings.length !== 1 || headings[0].attributes.get("id") !== attributes.get("aria-labelledby")) {
+      fail("sections", `section ${expected.id} is not labelled by its one h2`);
     }
   });
   const rail = tags
@@ -155,11 +155,9 @@ export const checkLandingBudget = ({ html, styles, scripts, sections, budget }) 
 // silently change what the self-check proves.
 const PLANTED_BUDGET = Object.freeze({ maxSections: 9, maxRegions: 2, regions: Object.freeze(["hero-walkthrough", "arch-scenarios"]) });
 const PLANTED_SECTIONS = Object.freeze(
-  ["problem", "policy", "compare", "features", "models", "packages", "api", "architecture", "proof"].map((id, i) =>
-    Object.freeze({ id, n: String(i + 1).padStart(2, "0"), title: `title ${id}` }),
-  ),
+  ["problem", "policy", "compare", "features", "models", "packages", "api", "architecture", "proof"].map((id) => Object.freeze({ id })),
 );
-const sectionHtml = ({ id, n, title }) => `<section id="${id}"><p class="eyebrow">${n} · ${title}</p></section>`;
+const sectionHtml = ({ id, h2 = `${id}-title` }) => `<section id="${id}" aria-labelledby="${id}-title"><h2 id="${h2}">${id}</h2></section>`;
 const railHtml = (ids) =>
   `<nav>${ids.map((id) => `<button class="section-rail-dot on" data-section="${id}"></button>`).join("")}</nav>`;
 const regionHtml = (name, id = `${name}-region`) => `<div id="${id}" data-animated-region="${name}"></div>`;
@@ -186,7 +184,7 @@ const landingSite = ({
   budget,
 });
 const planted = (label, expect, patch) => ({ label, input: patch === null ? { ...landingSite(), html: undefined } : landingSite(patch), expect });
-const extra = { id: "extra", n: "10", title: "title extra" };
+const extra = { id: "extra" };
 const without = (index) => PLANTED_SECTIONS.filter((_, i) => i !== index);
 const swapped = PLANTED_SECTIONS.map((section, i) => PLANTED_SECTIONS[i === 1 ? 2 : i === 2 ? 1 : i]);
 const bodyOf = (body) => ({ body });
@@ -204,8 +202,8 @@ export const LANDING_BUDGET_SELF_CHECK = Object.freeze([
   planted("a rail with a dot too many", "[landing-budget] /index.html: sections", {
     rail: [...PLANTED_SECTIONS.map(({ id }) => id), "extra"],
   }),
-  planted("a wrong eyebrow", "[landing-budget] /index.html: sections: section models does not hold", {
-    shown: PLANTED_SECTIONS.map((s) => (s.id === "models" ? { ...s, n: "99" } : s)),
+  planted("a section its heading does not label", "[landing-budget] /index.html: sections: section models is not labelled", {
+    shown: PLANTED_SECTIONS.map((s) => (s.id === "models" ? { ...s, h2: "other" } : s)),
   }),
   planted("ten sections against ten expected, over the section ceiling", "[landing-budget] /index.html: sections: 10 sections, at most 9", {
     shown: [...PLANTED_SECTIONS, extra],

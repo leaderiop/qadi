@@ -42,13 +42,12 @@ typography:
     lineHeight: 1.6
     letterSpacing: "normal"
   label:
-    fontFamily: "'IBM Plex Mono', monospace"
+    fontFamily: "'IBM Plex Sans', sans-serif"
     fontSize: "13px"
     fontWeight: 600
     lineHeight: 1.5
     letterSpacing: "0.12em"
   scale:
-    watermark: "130px"
     heading: "36px"
     body: "15px"
     small: "13px"
@@ -86,9 +85,6 @@ components:
     textColor: "{colors.testimony}"
     rounded: "{rounded.lg}"
     padding: "24px"
-  eyebrow-label:
-    textColor: "{colors.verdict-teal-bright}"
-    typography: "{typography.label}"
 ---
 
 # Design System: Qadi
@@ -99,14 +95,14 @@ components:
 
 Qadi's site reads like a judge's own record: dark, unadorned at rest, and evidentiary rather than persuasive. It doesn't sell — it presents a case, cites the numbers behind every claim, and lets a geometric seal-mark (an eight-point star, never a circle) authenticate a page the way a wax seal authenticates a document. The name means "the judge," and the whole system is built to feel like the thing a judge would actually keep: precise, quiet, unwilling to overstate.
 
-The palette is almost monochrome — a stack of near-black, faintly blue-gray surfaces — until a decision needs marking. Then exactly two accents appear: **verdict teal**, the color of an interactive choice being offered or a decision rendered, and **seal gold**, the color of authentication and ornament — the star marks, the hairline dividers, the ledger-line under a header. Neither accent is decorative wallpaper; each carries a specific meaning and stays rare because of it. Two more colors exist purely as verdict semantics, not brand accents: green for Allow, red for Deny, used only inside the site's own decision diagrams.
+The palette is almost monochrome — a stack of near-black, faintly blue-gray surfaces — until a decision needs marking. Then exactly two accents appear: **verdict teal**, the color of an interactive choice being offered or a decision rendered, and **seal gold**, the color of authentication and ornament — the star marks, the ledger-line under a header. Neither accent is decorative wallpaper; each carries a specific meaning and stays rare because of it. Two more colors exist purely as verdict semantics, not brand accents: green for Allow, red for Deny, used only inside the site's own decision diagrams.
 
-Type carries the "judge vs. evidence" split directly: a serif display face (Marcellus) for anything that reads like a heading or a ruling, and a monospace face (IBM Plex Mono) for anything that reads like a citation, a code excerpt, or a label — the two typefaces are never used interchangeably, and a reader should be able to tell which register a line is in before reading a single word of it.
+Type carries the "judge vs. evidence" split directly: a serif display face (Marcellus) for anything that reads like a heading or a ruling, and a monospace face (IBM Plex Mono) for code and for names that come from code: a package, an export, a command — the two typefaces are never used interchangeably, and a reader should be able to tell which register a line is in before reading a single word of it.
 
 **Key Characteristics:**
 - Near-monochrome dark ground; teal and gold appear only with intent, never as ambient decoration
 - Angular geometric ornament only — the eight-point star and its diamond satellites are the system's one recurring motif, and no curved or circular decorative shape ever appears
-- Serif headings, monospace labels/code, sans body — three faces, three fixed jobs, never swapped. One exception, stated once: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face. Every face is self-hosted from the site's origin.
+- Serif headings, monospace code and code names, sans for everything else (body, links, labels, notes) — three faces, three fixed jobs, never swapped. One exception, stated once: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face. Every face is self-hosted from the site's origin.
 - Flat surfaces with colored glow instead of dark drop-shadows; depth comes from four tonal steps of near-black, not elevation shadows
 - Interactive elements are reserved at rest and reveal their ornament only on hover or focus — nothing announces itself before being addressed
 
@@ -116,11 +112,11 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 
 ### Primary
 - **Verdict Teal** (`oklch(0.72 0.15 195)`): the filled-surface accent — primary buttons, the nav scroll-progress line, the qadi-highlighted comparison card. Used as a solid fill, never as running text.
-- **Verdict Teal, Bright** (`oklch(0.78 0.13 195)`): the on-dark-text form of the same hue — eyebrow labels, links, section numbers, highlighted API names. This is the accent a reader actually reads as "teal," since the filled version is rarely seen as text.
+- **Verdict Teal, Bright** (`oklch(0.78 0.13 195)`): the on-dark-text form of the same hue — links and highlighted API names. This is the accent a reader actually reads as "teal," since the filled version is rarely seen as text.
 - **Verdict Teal, Emphasis** (`oklch(0.82 0.13 195)`): a brighter step of the same hue for text that needs to stand out against an already-teal-tinted surface — the architecture walkthrough's `evaluate` label sitting on its own teal-tinted panel, the "qadi" comparison-card's own accent text.
 
 ### Secondary
-- **Seal Gold** (`oklch(0.75 0.13 80)`): the ornament and authentication accent — the eight-point star marks, hairline section dividers, the nav's bottom gradient line, corner brackets that appear on card hover. Gold never fills a surface; it only draws lines, marks, and small geometric shapes.
+- **Seal Gold** (`oklch(0.75 0.13 80)`): the ornament and authentication accent — the eight-point star marks, the nav's bottom gradient line, corner brackets that appear on card hover. Gold never fills a surface; it only draws lines, marks, and small geometric shapes.
 - **Seal Gold, Bright** (`oklch(0.85 0.08 80)`): the hover-state form of Seal Gold for footer text links — a brighter, less saturated step than the ornament use, since it needs to read as emphasis rather than as a mark or line.
 
 ### Tertiary (verdict semantics, not brand accents)
@@ -137,7 +133,7 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 - **Parchment, Dim** (`oklch(0.85 0.006 260)`): code text and secondary emphasis.
 - **Testimony** (`oklch(0.68 0.01 260)`): body copy — the default reading color for prose.
 - **Testimony, Bright** (`oklch(0.72 0.01 260)`): a step brighter than Testimony for body copy set against a lighter surface (`Ink, Raised` cards) where full Testimony would read slightly flat.
-- **Comparison Body** (`oklch(0.7 0.01 260)`): the reading color of the package cards' descriptions in section 04 — between Testimony and Testimony Bright. It was the prose of the old "three ways to do authorization" cards until section 02 became the one-policy panel, whose code sits in Void blocks and whose SQL fragment and parameters read in Parchment, Code and Testimony, Bright.
+- **Comparison Body** (`oklch(0.7 0.01 260)`): the reading color of the feature cards' descriptions in what ships — between Testimony and Testimony Bright. It was the prose of the old "three ways to do authorization" cards until section 02 became the one-policy panel, whose code sits in Void blocks and whose SQL fragment and parameters read in Parchment, Code and Testimony, Bright.
 - **Comparison Body, Bright** (`oklch(0.8 0.01 260)`): declared and unused since section 02 became the one-policy panel; it was the reading color of the "qadi" card, the one highlighted card of the old three-way comparison.
 - **Nav Link** (`oklch(0.75 0.01 260)`): the resting-state color for top-nav text links, a step brighter than body copy since it sits on the nav's own darker glass surface.
 - **Parchment, Code** (`oklch(0.82 0.006 260)`): a brighter code-text tone than Parchment, Dim — used where a code line needs to read closer to full emphasis without reaching Parchment's heading-level brightness.
@@ -168,19 +164,18 @@ Almost monochrome by design — the palette earns its two accents by rationing t
 The landing has four sizes and two weights (400 and 600); weight 500 appears only on the Arabic wordmark run (`lang="ar"`), the one face exception named under Key Characteristics.
 
 - **Display / H1** (400, `clamp(2.25rem, 4vw, 3.625rem)`, 1.12 line-height, 0.005em tracking): the hero headline only — one per page, ever. It states the reader's outcome and is the page's LCP element, so it carries no fade-in.
-- **Headline / H2** (400, 36px, `clamp(1.75rem, 6vw, 2.25rem)` under 40rem, 1.2 line-height, -0.01em tracking): section titles. Always paired with a mono eyebrow label above it and a near-invisible oversized serif page-number watermark (`oklch(1 0 0 / 0.035)`, 130px) in the section's top-right corner.
+- **Headline / H2** (400, 36px, `clamp(1.75rem, 6vw, 2.25rem)` under 40rem, 1.2 line-height, -0.01em tracking): section titles. Nothing sits above it: no label repeats it and no number marks it, because the sections are not a sequence.
 - **Body** (400, 15px, 1.6 line-height, max ~68ch): prose paragraphs, the hero lead, section ledes and card statements, set in Testimony gray, never full Parchment brightness — full brightness is reserved for headings and short emphasis spans. Card titles, statements and the two hero buttons' labels are 600.
-- **Small** (400, 13px, 1.5 line-height, IBM Plex Mono for code, labels and links that name an export, IBM Plex Sans for card descriptions): code panels, table cells, "All N" and GitHub links, package names, the tag pills, API chips, the install line and the pause control. Labels, chips and tool names are 600.
-- **Label** (600, 13px, 0.12em tracking, uppercase): section eyebrows ("01 · the problem"), column labels and the footer's headings. It is the Small role set in capitals and tracked wide, mono only, always uppercase when it names a section.
+- **Small** (400, 13px, 1.5 line-height, IBM Plex Mono for code, package names and exports, IBM Plex Sans for links, labels, notes and card descriptions): code panels, table cells, "All N" and GitHub links, package names, the tag pills, API chips, the install line and the pause control. Labels, chips and tool names are 600.
+- **Label** (600, 13px, 0.12em tracking, uppercase, IBM Plex Sans): the footer's headings and column-group labels. It names a group that has no other heading, and never repeats one.
 
 ### Outside the ramp
 
-- **Watermark** (130px): the near-invisible oversized section-number digit, already named in Headline/H2 above — the one ornament on the landing that is not a type role, decorative and `aria-hidden`.
 - **Wordmark** (21px): the serif "qadi" brand logotype specifically, used identically (same size, tracking, and color) in the header lockup and the footer lockup so the brand mark reads as one fixed size everywhere it appears, never scaled to fit its container. The header lockup is the eight-point star, "qadi", a 1px divider, the Arabic wordmark and the gloss "· the judge", and it links to `/` on every page.
 - **Arabic wordmark** (15px, 500, 1.4 line-height, zero letter-spacing, Footnote Gold): the word قاضي in IBM Plex Sans Arabic, from one component (`ArabicWordmark.astro`), always `lang="ar"`, beside the 13px mono gloss. It is the one use of a fourth face and the one use of weight 500 on the landing; 15px is the landing's Body size, so it adds no size. Its line height keeps the descenders of ق and ي inside the box, and no ancestor clips it or sets a letter-spacing.
 
 ### Named Rules
-**The Serif-Judges, Mono-Cites Rule.** A serif face renders a claim or a heading; a monospace face renders a citation, a label, or a fact. The sans body face renders everything else. No exceptions swap a job between faces; the one exception is not a swap but an addition: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face.
+**The Serif-Judges, Mono-Cites Rule.** A serif face renders a claim or a heading; a monospace face renders code and code names. The sans body face renders everything else. No exceptions swap a job between faces; the one exception is not a swap but an addition: IBM Plex Sans Arabic (500) sets the Arabic wordmark قاضي and nothing else, and is never a fourth text face.
 
 ## Layout
 
@@ -202,12 +197,12 @@ Flat with colored glow, not drop-shadow elevation. Depth comes from four tonal s
 
 ## Shapes
 
-Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a static watermark in the status section, and as small satellite marks (diamonds and quarter-stars) flanking section dividers. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
+Angular only. The system's one recurring geometric form is an eight-point star (`clip-path`/SVG polygon, `points="50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4"`), used as the site's logo mark, as a static watermark in the status section. Corners on functional UI (cards, panels, code blocks) are gently rounded — 8-10px on containers, 6px on buttons and inputs, fully round (999px) on pills and badges — but no decorative shape is ever circular or curved. Borders are hairline (1px), always a stepped white-alpha value, never a solid gray.
 
 ### Named Rules
 **The Angles-Not-Circles Rule.** Every decorative or ornamental shape is a polygon. A circle, blob, or curved medallion never appears as decoration anywhere on the site — this was a deliberate, explicit correction made during design and is a hard invariant, not a style preference.
 
-**Scope: decoration, not informational connectors.** The rule governs ornamental shapes — the eight-point star, its diamond satellites, section-divider marks — not the edges of a functional diagram. The role diagram's connector lines (on `/models/`) are cubic-bezier curves, not straight elbow routes: this went angular → curved → angular → curved again during design, and the current curved state is a deliberate reversal ("flexible arrows read better than rigid elbow routes against this page's softer surfaces"), not an unnoticed drift. Recorded here so a future audit doesn't flag it as one.
+**Scope: decoration, not informational connectors.** The rule governs ornamental shapes — the eight-point star and its diamond satellites — not the edges of a functional diagram. The role diagram's connector lines (on `/models/`) are cubic-bezier curves, not straight elbow routes: this went angular → curved → angular → curved again during design, and the current curved state is a deliberate reversal ("flexible arrows read better than rigid elbow routes against this page's softer surfaces"), not an unnoticed drift. Recorded here so a future audit doesn't flag it as one.
 
 ## Components
 
@@ -221,19 +216,19 @@ Angular only. The system's one recurring geometric form is an eight-point star (
 - **Corner Style:** 10px radius (large panels), 8px (code blocks).
 - **Background:** Ink Raised against the Ink page background; Void for code/terminal-style panels.
 - **Border:** 1px hairline, white-alpha (`oklch(1 0 0 / 0.08)` typical); the one highlighted card in a comparison gets a Verdict Teal border instead.
-- **Signature hover behavior — the Ornate Rule:** a feature card reveals a Seal Gold corner bracket (top-left and bottom-right, `border-top`/`border-left` and `border-bottom`/`border-right` only) fading in on hover, like a wax-seal corner appearing on an authenticated page. A package card instead draws a teal-to-gold gradient hairline across its top edge on hover. Both effects are invisible at rest — nothing on the card announces its own interactivity before the reader engages it.
+- **Signature hover behavior — the Ornate Rule:** a feature card reveals a Seal Gold corner bracket (top-left and bottom-right, `border-top`/`border-left` and `border-bottom`/`border-right` only) fading in on hover, like a wax-seal corner appearing on an authenticated page. It is invisible at rest — nothing on the card announces its own interactivity before the reader engages it.
 - **Internal Padding:** 24px on a landing card.
 
-### Section Dividers (signature component)
-Every homepage section opens with the same ornament instead of a plain rule: two gradient hairlines (fading from the page edge toward the center) meeting a static outlined eight-point star flanked by two small 45°-rotated gold diamonds. This replaces a conventional `<hr>` or `border-top` everywhere on the homepage — it is the system's signature transition, not a one-off flourish.
+### Section grounds
+The homepage separates its sections with space, not ornament. The three that show the product working (the one-policy panel, the devtools and the decision diagram) sit on a full-width Chamber band with more room above and below; the rest stay on Ink. A fourth band would mark nothing.
 
 ### Navigation
 - **Style:** a sticky bar (a near-opaque Ink-to-Chamber gradient, 0.97 to 0.92, with no backdrop blur: re-blurring the page under it on every scrolled frame made the landing stutter) with a thin teal-to-gold scroll-progress line along its very top edge and a gold-fading-to-teal hairline along its bottom edge.
-- **Typography:** mono, 13px, Footnote-gray at rest.
+- **Typography:** sans, 13px, Footnote-gray at rest.
 - **Active/hover state:** the current section (via scroll-spy) or a hovered link turns Seal-Gold-tinted Parchment and draws its underline; nothing else changes.
-- **One header, every page:** the same 68px bar on the landing, the standalone pages and the docs. It holds one link list in one order (Home, Docs, Playground, Compare, Blog, Compliance), then Search, then GitHub; the brand links to `/` everywhere, docs included. The current page's link carries `aria-current="page"`, Parchment text and its underline drawn at rest; Features, Models and Packages are active nowhere.
-- **Width tiers** (each lower bound inclusive): from 80rem the lockup shows the gloss and Search and GitHub show their words (Search with its shortcut hint); from 60rem the Arabic wordmark shows and the two are icon-only; from 45rem (docs: 50rem) to 60rem the lockup is the star and "qadi" alone, so six links fit on one row with nothing wrapping or overlapping. Every header control is at least 44px by 44px.
-- **Mobile:** under 45rem a standalone page's links live in a panel fixed below the bar, opened by a 44px hamburger that becomes an X (`main` and the footer go inert while it is open; Esc, a chosen link or a resize to 45rem closes it). Under 50rem a docs page uses Starlight's own menu, with the same six links and GitHub in a footer after its hairline; Search stays in the bar there. Every link is reachable at every width. Transitions are off under `prefers-reduced-motion`.
+- **One header, every page:** the same 68px bar on the landing, the standalone pages and the docs. It holds one link list in one order (Home, Docs, Playground, Devtools, Compare, Blog, Compliance), then Search, then GitHub; the brand links to `/` everywhere, docs included. The current page's link carries `aria-current="page"`, Parchment text and its underline drawn at rest; Features, Models and Packages are active nowhere.
+- **Width tiers** (each lower bound inclusive): from 80rem the lockup shows the gloss and Search and GitHub show their words (Search with its shortcut hint); from 60rem the Arabic wordmark shows and the two are icon-only; from 45rem (docs: 50rem) to 60rem the lockup is the star and "qadi" alone, so seven links fit on one row with nothing wrapping or overlapping. Every header control is at least 44px by 44px.
+- **Mobile:** under 45rem a standalone page's links live in a panel fixed below the bar, opened by a 44px hamburger that becomes an X (`main` and the footer go inert while it is open; Esc, a chosen link or a resize to 45rem closes it). Under 50rem a docs page uses Starlight's own menu, with the same seven links and GitHub in a footer after its hairline; Search stays in the bar there. Every link is reachable at every width. Transitions are off under `prefers-reduced-motion`.
 - **Skip link:** the first focusable element on every page, "Skip to content", hidden until focused, Verdict Teal fill with Void text.
 
 ### Share card and favicon
@@ -252,9 +247,9 @@ Docs pages keep Starlight's own header, sidebar, and right-rail TOC structure �
 
 ### Do:
 - **Do** keep verdict teal and seal gold rationed — each should read as meaningful precisely because it's rare on any given screen.
-- **Do** reveal a card's ornament (corner bracket, top-edge hairline) only on hover or focus, never at rest.
-- **Do** pair every H2 with a mono eyebrow label and a numbered, near-invisible watermark — the numbering is real (it matches the page's actual section order), never decorative filler.
-- **Do** use the eight-point star and its diamond satellites as the one recurring geometric signature, in dividers, logos, and watermarks alike.
+- **Do** reveal a card's ornament (corner bracket) only on hover or focus, never at rest.
+- **Do** let a heading stand alone: no label above it that says the same thing, and no number unless the order carries meaning.
+- **Do** use the eight-point star and its diamond satellites as the one recurring geometric signature, in the logo and the status watermark alike.
 - **Do** cite a real number wherever the copy would otherwise reach for an adjective — one the build renders from its source or a gate checks (coverage threshold, mutation floor, merge-gate step count), never a hand-typed one.
 
 ### Don't:

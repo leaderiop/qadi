@@ -27,7 +27,7 @@ const shown = whenNotToUse.slice(0, 3);
     <ul class="sits-grid" role="list">
       {groups.map((group) => (
         <li class="sits-card">
-          <div class="mono sits-group">{group.name}</div>
+          <div class="sits-group">{group.name}</div>
           <p>{namesIn(group.tools).join(", ")}</p>
         </li>
       ))}
@@ -37,7 +37,7 @@ const shown = whenNotToUse.slice(0, 3);
       {shown.map((item) => (
         <li>
           <p>{item.situation}</p>
-          <p class="mono not-fit-better">
+          <p class="not-fit-better">
             A better fit:{" "}
             {typeof item.betterFit === "string"
               ? item.betterFit
@@ -46,5 +46,5 @@ const shown = whenNotToUse.slice(0, 3);
         </li>
       ))}
     </ul>
-    <a class="mono index-link" href="/compare/">Compare all {countWord(competitors)} tools<span aria-hidden="true">&nbsp;→</span></a>
+    <a class="index-link" href="/compare/">Compare all {countWord(competitors)} tools<span aria-hidden="true">&nbsp;→</span></a>
   </SectionHead>

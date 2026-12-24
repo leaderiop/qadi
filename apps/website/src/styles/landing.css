@@ -166,29 +166,6 @@ button:focus-visible,
   border-color: oklch(0.72 0.15 195 / 0.5) !important;
   transform: translateY(-3px);
 }
-.pkgcard {
-  position: relative;
-  transition: border-color 0.45s, transform 0.45s;
-}
-.pkgcard::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--verdict-teal), var(--seal-gold));
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.pkgcard:hover::before {
-  transform: scaleX(1);
-}
-.pkgcard:hover {
-  border-color: oklch(0.72 0.15 195 / 0.5) !important;
-  transform: translateY(-2px);
-}
 
 ::-webkit-scrollbar {
   width: 10px;
@@ -207,8 +184,8 @@ button:focus-visible,
 
 /* The shell's frame around `main` and the footer. The header stays outside it: `overflow-x: hidden` makes the frame
    `position: sticky`'s containing block, and the header would scroll away with the page. The frame contains the
-   decorative layers that reach past the viewport edge (the hero's star pattern, the status star, the section
-   watermarks). */
+   decorative layers that reach past the viewport edge (the hero's star pattern, the status star and
+   the section bands). */
 .landing-frame {
   font-family: var(--font-plex-sans);
   background: var(--ink);
@@ -387,7 +364,7 @@ button:focus-visible,
    mark the current section). The rail is hidden by default and shown from
    60rem (one mobile-first rule, so no engine's scrollbar can flip it at
    exactly 960px); below that it overlapped the hero and the figures and the
-   nine section headings already orient the reader.
+   section headings already orient the reader.
 
    Each dot is a 44px hit area (UI-SPEC Spacing). The rail is `position:
    fixed`, so the taller dot adds no page height, and sitting 4px from the
@@ -486,8 +463,8 @@ button:focus-visible,
 }
 /* The label's room: its right edge sits 4px right of the dot's left edge, which is 48px from the window's right, and
    past 1376px the content ends at (W + 1280) / 2, so a label L px wide clears content from W = 1368 + 2L. The widest
-   ("02 · one policy, three surfaces") is 259.81px in Chromium, Firefox and WebKit, so W = 1887.6px, rounded up to a
-   whole rem. Below it the label is not rendered in any state. */
+   was 259.81px while labels carried a number, so W = 1887.6px, rounded up to a whole rem; without one every label is
+   narrower, so the room still holds. Below it the label is not rendered in any state. */
 @media (min-width: 118rem) {
   .section-rail-dot[data-tip]::after {
     display: block;
@@ -531,29 +508,18 @@ button:focus-visible,
 .d5 { animation-delay: 0.41s; }
 .d6 { animation-delay: 0.28s; }
 
-/* Section chrome (LAND-03): one rule set for the ten numbered sections, rendered by SectionHead.astro. */
+/* Section chrome (LAND-03): one rule set for the landing's sections, rendered by SectionHead.astro. */
 .landing-section {
   position: relative;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 32px 48px 32px;
+  padding: 56px 48px;
 }
-.landing-section .sec-num {
-  position: absolute;
-  top: 56px;
-  right: 48px;
-  font-size: 130px;
-  line-height: 1;
-  color: oklch(1 0 0 / 0.035);
-  pointer-events: none;
-}
-.landing-section .eyebrow {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--verdict-teal-bright);
-  margin-bottom: 12px;
+/* The three sections that show the product working sit on a darker full-width band; the rest stay on the page's ground.
+   A border image reaches the window's edges without a wrapper and without widening the page. */
+.landing-section.band {
+  padding-block: 72px;
+  border-image: conic-gradient(var(--ink-chamber) 0 0) fill 0 / 0 / 0 100vw;
 }
 .landing-section h2 {
   font-size: clamp(1.75rem, 6vw, 2.25rem);
@@ -649,10 +615,12 @@ body.reveal-armed .reveal.in-view {
     padding: 48px 20px 32px !important;
     gap: 32px !important;
   }
-  /* Page length (SUX-03): on a phone, where the page is longest, the section's own top shrinks one step and its bottom two. */
+  /* Page length (SUX-03): on a phone, where the page is longest, a section's own padding shrinks. */
   .landing-section {
-    padding-top: 24px;
-    padding-bottom: 16px;
+    padding-block: 32px;
+  }
+  .landing-section.band {
+    padding-block: 48px;
   }
   .landing-section,
   .footer-section {
@@ -717,14 +685,6 @@ body.reveal-armed .reveal.in-view {
     color: var(--footnote-gold);
     pointer-events: none;
     z-index: 1;
-  }
-  /* The section-ordinal watermark (`.sec-num`) sits at a fixed 130px/56px/48px
-     regardless of viewport, so a wrapped two-line H2 on narrow screens runs
-     straight through the numeral — shrink and reposition it out of the way. */
-  .sec-num {
-    top: 20px !important;
-    right: 20px !important;
-    font-size: 64px !important;
   }
 }
 
@@ -889,7 +849,7 @@ body.reveal-armed .reveal.in-view {
   color: var(--parchment-code);
 }
 
-/* Sections 03 and 04 (LAND-03): the curated feature and package cards, three columns from 60rem, two from 40rem. A
+/* What ships (LAND-03): the curated feature cards, three columns from 60rem, two from 40rem. A
    card is a statement and not a control, so it has no focus stop; only the links inside it do. */
 .ship-grid {
   display: grid;
@@ -913,8 +873,7 @@ body.reveal-armed .reveal.in-view {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.ship-card,
-.pkgcard {
+.ship-card {
   box-sizing: border-box;
   height: 100%;
   display: flex;
@@ -938,8 +897,7 @@ body.reveal-armed .reveal.in-view {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.ship-card h3,
-.pkgcard h3 {
+.ship-card h3 {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
@@ -948,12 +906,10 @@ body.reveal-armed .reveal.in-view {
    the link, so the target grows with no extra page height. The pills' row gap is 10px, so two rows' areas meet and
    never overlap. */
 .ship-card h3 a,
-.pkgcard h3 a,
 .pill {
   position: relative;
 }
 .ship-card h3 a::after,
-.pkgcard h3 a::after,
 .pill::after {
   content: "";
   position: absolute;
@@ -963,15 +919,12 @@ body.reveal-armed .reveal.in-view {
   height: 44px;
   transform: translateY(-50%);
 }
-.ship-desc,
-.pkgcard p {
+.ship-desc {
   margin: 0;
   font-size: 13px;
   line-height: 1.6;
   color: var(--comparison-body);
 }
-/* Only the ship cards clamp. A package card shows its whole description: a clamp cut `@qadi/effect-ui`'s
-   mid-sentence (UI review 134). */
 .ship-desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -985,68 +938,26 @@ body.reveal-armed .reveal.in-view {
   color: var(--verdict-teal-bright);
   overflow-wrap: anywhere;
 }
-.pkgcard h3 {
-  font-size: 13px;
-}
-.pkg-count {
-  margin: 0 0 24px;
-  font-size: 13px;
-  color: var(--parchment-dim);
-}
-.pkg-unreleased {
-  color: var(--seal-gold);
-}
-.pkg-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pkg-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pkg-tag {
-  padding: 2px 8px;
-  border: 1px solid oklch(1 0 0 / 0.14);
-  border-radius: 999px;
-  color: var(--testimony-bright);
-  font-size: 13px;
-}
-.pkg-tag-unreleased {
-  border-color: oklch(0.75 0.13 80 / 0.4);
-  color: var(--seal-gold);
-}
 
-/* The shipped-models strip of section 03: eight models, each a link to its entry on /models/. */
-.models-strip {
-  margin-top: 16px;
-  padding: 24px;
-  background: var(--ink-raised);
-  border: 1px solid oklch(0.72 0.15 195 / 0.3);
-  border-radius: 10px;
-}
-.models-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  color: var(--verdict-teal-bright);
-  font-size: 13px;
-  font-weight: 600;
-}
-.model-pills {
+/* The packages to start with: one row of links under the feature cards. */
+.start-with,
+.start-with ul,
+.start-with li {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 6px;
-  list-style: none;
+  align-items: center;
+  gap: 10px 8px;
   margin: 0;
   padding: 0;
-}
-.model-pills > li {
   list-style: none;
+}
+.start-with {
+  margin-top: 24px;
+  font-size: 13px;
+  color: var(--testimony-bright);
+}
+.start-with .unreleased {
+  color: var(--seal-gold);
 }
 .pill {
   display: inline-flex;
@@ -1064,13 +975,6 @@ body.reveal-armed .reveal.in-view {
 .pill:hover {
   border-color: oklch(0.72 0.15 195 / 0.6);
   color: var(--parchment);
-}
-.models-note {
-  margin: 12px 0 0;
-  max-width: 68ch;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--testimony-bright);
 }
 
 /* The "All N" links that end sections 03, 04 and 05: a 44px target in the section's own flow. */

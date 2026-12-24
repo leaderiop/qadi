@@ -24,38 +24,38 @@ const anchor = (id: string) => `#${sectionById(id).id}`;
       </div>
       <div class="footer-links" style="display:flex;gap:64px;">
         <div style="display:flex;flex-direction:column;">
-          <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">project</span>
-          <a href="https://github.com/leaderiop/qadi" class="mono footer-link" style="font-size:13px;color:var(--testimony);">GitHub</a>
-          <a href="/docs/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Docs</a>
-          <a href={anchor("status")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">Roadmap</a>
+          <span style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">project</span>
+          <a href="https://github.com/leaderiop/qadi" class="footer-link" style="font-size:13px;color:var(--testimony);">GitHub</a>
+          <a href="/docs/" class="footer-link" style="font-size:13px;color:var(--testimony);">Docs</a>
+          <a href={anchor("status")} class="footer-link" style="font-size:13px;color:var(--testimony);">Roadmap</a>
         </div>
-        <!-- Deliberately five, not all nine sections: why (the problem, the one policy) → what (packages) → how
+        <!-- Deliberately five, not every section: why (the problem, the one policy) → what (what ships) → how
              (architecture) → proof (the evidence) is the shortest path back to the page's own argument, not an
              arbitrary sample. A reader who scrolls straight to the footer has a footer-level path back to the
              numbers that answer "why trust a pre-1.0 library". -->
         <div style="display:flex;flex-direction:column;">
-          <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">explore</span>
-          <a href={anchor("problem")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">the problem</a>
-          <a href={anchor("surfaces")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">one policy</a>
-          <a href={anchor("packages")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">packages</a>
-          <a href={anchor("architecture")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">architecture</a>
-          <a href={anchor("proof")} class="mono footer-link" style="font-size:13px;color:var(--testimony);">proof</a>
+          <span style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">explore</span>
+          <a href={anchor("problem")} class="footer-link" style="font-size:13px;color:var(--testimony);">the problem</a>
+          <a href={anchor("surfaces")} class="footer-link" style="font-size:13px;color:var(--testimony);">one policy</a>
+          <a href={anchor("ships")} class="footer-link" style="font-size:13px;color:var(--testimony);">what ships</a>
+          <a href={anchor("architecture")} class="footer-link" style="font-size:13px;color:var(--testimony);">architecture</a>
+          <a href={anchor("proof")} class="footer-link" style="font-size:13px;color:var(--testimony);">proof</a>
         </div>
         {/* The site's other pages, reached from the landing and the footer; the new index pages are listed ahead of
             the blog and the compliance page. Additive: it does not touch "project" or "explore" above. */}
         <div style="display:flex;flex-direction:column;">
-          <span class="mono" style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">site</span>
-          <a href="/features/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Features</a>
-          <a href="/models/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Models</a>
-          <a href="/packages/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Packages</a>
-          <a href="/compare/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Compare</a>
-          <a href="/blog/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Blog</a>
-          <a href="/compliance/" class="mono footer-link" style="font-size:13px;color:var(--testimony);">Compliance</a>
+          <span style="font-size:13px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--footnote);">site</span>
+          <a href="/features/" class="footer-link" style="font-size:13px;color:var(--testimony);">Features</a>
+          <a href="/models/" class="footer-link" style="font-size:13px;color:var(--testimony);">Models</a>
+          <a href="/packages/" class="footer-link" style="font-size:13px;color:var(--testimony);">Packages</a>
+          <a href="/compare/" class="footer-link" style="font-size:13px;color:var(--testimony);">Compare</a>
+          <a href="/blog/" class="footer-link" style="font-size:13px;color:var(--testimony);">Blog</a>
+          <a href="/compliance/" class="footer-link" style="font-size:13px;color:var(--testimony);">Compliance</a>
         </div>
       </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-top:1px solid oklch(1 0 0 / 0.07);padding-top:20px;">
-      <span class="mono" style="font-size:13px;color:var(--footnote);">© 2026 Mohammad AL Mechkor · MIT License</span>
-      <span class="mono" style="font-size:13px;color:var(--footnote-gold);">Effect v4 · TypeScript</span>
+      <span style="font-size:13px;color:var(--footnote);">© 2026 Mohammad AL Mechkor · MIT License</span>
+      <span style="font-size:13px;color:var(--footnote-gold);">Effect v4 · TypeScript</span>
     </div>
   </footer>

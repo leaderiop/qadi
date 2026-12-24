@@ -61,12 +61,11 @@ const description = `Qadi next to ${columns
 ---
 
 <SitePage title={pageTitle("/compare/")} description={description} path="/compare/" mainClass="wide">
-  <p class="eyebrow">Compare</p>
   <h1>Qadi next to the alternatives</h1>
   <p class="lede">{lede.charAt(0).toUpperCase() + lede.slice(1)}</p>
-  <p class="mono checked-line">Checked on {checked}. Something wrong or out of date? <a href={issues}>Open an issue</a></p>
+  <p class="small checked-line">Checked on {checked}. Something wrong or out of date? <a href={issues}>Open an issue</a></p>
 
-  <ul class="legend mono" role="list" aria-label="How to read a cell">
+  <ul class="legend small" role="list" aria-label="How to read a cell">
     {(["yes", "partial", "no"] as const).map((value) => (
       <li><Mark shape={shape[value]} color="var(--text)" size={12} /> <span class="word">{value}</span></li>
     ))}
@@ -75,7 +74,7 @@ const description = `Qadi next to ${columns
 
   <section class="compare-section" id="comparison">
     <h2>The comparison</h2>
-    <p class="mono scroll-hint">Scroll sideways to see all {countWord(columns.length)} columns.</p>
+    <p class="small scroll-hint">Scroll sideways to see all {countWord(columns.length)} columns.</p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table, scrolls sideways">
     <table class="compare">
       <caption class="sr-only">Qadi and {countWord(competitors)} other tools, compared row by row, grouped by architecture</caption>
@@ -114,7 +113,7 @@ const description = `Qadi next to ${columns
     </table>
     </div>
 
-    <p class="mono fit migrate">
+    <p class="small fit migrate">
       Coming from another tool? Migration guides:{" "}
       <a href="/docs/guides/migrating-from-casl/">CASL</a>,{" "}
       <a href="/docs/guides/migrating-from-opa/">OPA</a>,{" "}
@@ -125,20 +124,20 @@ const description = `Qadi next to ${columns
       <p class="tool-note"><strong>{t.column}.</strong> {t.note}</p>
     ))}
 
-    <h3 class="mono caps">Notes</h3>
+    <h3 class="small caps">Notes</h3>
     <ol class="notes">
       {notes.map(({ n, text, tool, row }) => (
         <li id={`fn-${n}`}>
           <p>{text}</p>
-          <p class="mono note-for">{tool.name}: {row.label} <a href={`#fnref-${n}`}>Back to the table</a></p>
+          <p class="small note-for">{tool.name}: {row.label} <a href={`#fnref-${n}`}>Back to the table</a></p>
         </li>
       ))}
     </ol>
 
-    <h3 class="mono caps">Sources</h3>
+    <h3 class="small caps">Sources</h3>
     {sources.map(({ tool, entries }) => (
       <>
-        <h4 class="mono source-tool">{tool.name}</h4>
+        <h4 class="small source-tool">{tool.name}</h4>
         <ul class="sources" role="list">
           {entries.map((e) => (
             <li>
@@ -157,7 +156,7 @@ const description = `Qadi next to ${columns
       {whenNotToUse.map((item) => (
         <li>
           <p class="situation">{item.situation}</p>
-          <p class="mono fit">
+          <p class="small fit">
             A better fit:{" "}
             {typeof item.betterFit === "string"
               ? item.betterFit

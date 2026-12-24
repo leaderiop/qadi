@@ -11,7 +11,6 @@ import Problem from "../components/landing/Problem.astro";
 import Surfaces from "../components/landing/Surfaces.astro";
 import Devtools from "../components/landing/Devtools.astro";
 import Ships from "../components/landing/Ships.astro";
-import Packages from "../components/landing/Packages.astro";
 import Sits from "../components/landing/Sits.astro";
 import Api from "../components/landing/Api.astro";
 import Architecture from "../components/landing/Architecture.astro";
@@ -55,7 +54,7 @@ const description =
 
   <!-- SECTION INDEX
        A critique found that a skimming evaluator had no way to preview how
-       much of this ten-section scroll remained, or jump to the one section
+       much of this nine-section scroll remained, or jump to the one section
        they actually wanted — the header points at real pages, not same-page
        anchors, so it can't answer that. This rail is additive: visible from
        page load (the point is gauging scope *before* committing to read),
@@ -69,14 +68,14 @@ const description =
         type="button"
         class="section-rail-dot"
         data-section={sec.id}
-        data-tip={`${sec.n} · ${sec.title}`}
-        aria-label={`Jump to section ${sec.n}: ${sec.title}`}
+        data-tip={sec.title}
+        aria-label={`Jump to section: ${sec.title}`}
         aria-current="false"
       ></button>
     ))}
   </nav>
 
-  <Hero facts={facts} nodeFloor={nodeFloor} peerExceptions={peerExceptions} releasedCount={releasedCount} />
+  <Hero facts={facts} nodeFloor={nodeFloor} releasedCount={releasedCount} />
 
   <Problem />
 
@@ -84,9 +83,7 @@ const description =
 
   <Devtools unreleasedNames={unreleasedNames} />
 
-  <Ships />
-
-  <Packages facts={facts} packageRows={packageRows} releasedCount={releasedCount} unreleasedNames={unreleasedNames} />
+  <Ships effectPeer={facts.effectPeer} packageRows={packageRows} />
 
   <Sits />
 

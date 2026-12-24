@@ -23,7 +23,6 @@ const formatDate = (d: Date) =>
   <link slot="head" rel="alternate" type="application/rss+xml" title="Qadi Blog" href="/blog/rss.xml" />
 
   <div class="qadi-blog-listing">
-    <p class="eyebrow">the blog</p>
     <h1>From the Qadi team</h1>
     <p class="qadi-blog-intro">Announcements, design notes, and deep dives on what shipped and why.</p>
 
@@ -31,7 +30,7 @@ const formatDate = (d: Date) =>
       {
         posts.map((post) => (
           <a href={`/blog/${post.id}/`} class="qadi-post-row">
-            <span class="mono qadi-post-date">{formatDate(post.data.date)}</span>
+            <span class="small qadi-post-date">{formatDate(post.data.date)}</span>
             <div>
               <h2 class="qadi-post-row-title">{post.data.title}</h2>
               <p class="qadi-post-row-desc">{post.data.description}</p>
@@ -50,8 +49,8 @@ const formatDate = (d: Date) =>
   </div>
 
   <footer slot="footer" class="blog-footer">
-    <span class="mono">&copy; 2026 Mohammad AL Mechkor &middot; MIT License</span>
-    <a href="/blog/rss.xml" class="mono">RSS</a>
+    <span class="small">&copy; 2026 Mohammad AL Mechkor &middot; MIT License</span>
+    <a href="/blog/rss.xml" class="small">RSS</a>
   </footer>
 </SitePage>
 

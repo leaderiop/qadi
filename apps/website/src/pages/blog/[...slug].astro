@@ -26,8 +26,8 @@ const formatDate = (d: Date) =>
   ogType="article"
 >
   <article class="qadi-post">
-    <a href="/blog/" class="mono qadi-back-link">&larr; All posts</a>
-    <p class="mono qadi-post-meta">
+    <a href="/blog/" class="small qadi-back-link">&larr; All posts</a>
+    <p class="small qadi-post-meta">
       {formatDate(post.data.date)} &middot; {post.data.author}
     </p>
     <h1 class="qadi-post-title">{post.data.title}</h1>
@@ -37,8 +37,8 @@ const formatDate = (d: Date) =>
   </article>
 
   <footer slot="footer" class="blog-footer">
-    <span class="mono">&copy; 2026 Mohammad AL Mechkor &middot; MIT License</span>
-    <a href="/blog/rss.xml" class="mono">RSS</a>
+    <span class="small">&copy; 2026 Mohammad AL Mechkor &middot; MIT License</span>
+    <a href="/blog/rss.xml" class="small">RSS</a>
   </footer>
 </SitePage>
 

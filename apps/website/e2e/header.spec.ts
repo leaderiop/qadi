@@ -169,7 +169,6 @@ test("SUX-05: /blog/ lists one whole-row link per post, with tag pills, 44px tar
       { name: "title", fg: [".qadi-post-row-title", "color"], min: 4.5 },
       { name: "description", fg: [".qadi-post-row-desc", "color"], min: 4.5 },
       { name: "tag", fg: [".qadi-post-tags .pill", "color"], min: 4.5 },
-      { name: "eyebrow", fg: [".eyebrow", "color"], min: 4.5 },
       { name: "footer", fg: [".blog-footer span", "color"], min: 4.5 },
     ]),
   );

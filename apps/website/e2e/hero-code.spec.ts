@@ -69,7 +69,7 @@ test("SUX-02: the hero's tab order is Get started, Open the playground, GitHub, 
   await page.locator(".hero-grid .btn-primary").focus();
   const order = [
     ".hero-grid .btn-outline",
-    ".hero-grid a.mono",
+    '.hero-grid a[href*="github"]',
     "#copy-install",
     '[data-pause-for="hero-walkthrough"]',
     REGION,

@@ -181,7 +181,7 @@ export const pickNamed = (list, names, key, listName) => {
   });
 };
 
-// What the landing's "what ships" and "packages" sections show, by name, in the order shown. The features are the ones
+// What the landing's "what ships" section shows, by name, in the order shown. The features are the ones
 // that answer the problems section's statements; the rest of each list is on its index page.
 export const curatedFeatures = /* @__PURE__ */ pickNamed(
   features,
@@ -190,14 +190,7 @@ export const curatedFeatures = /* @__PURE__ */ pickNamed(
   "features",
 );
 
-export const curatedModels = /* @__PURE__ */ pickNamed(
-  modelsShipped,
-  ["RBAC + role DAG", "ABAC", "ReBAC", "capability tokens", "field-level visibility", "ordered rule tables (RuBAC)", "separation of duty", "row-level security"],
-  (label) => label,
-  "modelsShipped",
-);
-
-/** The five packages section 04 shows. A page that joins the cards to the facts picks these names from its rows. */
+/** The five packages to start with. A page that joins the cards to the facts picks these names from its rows. */
 export const curatedPackageNames = ["@qadi/core", "@qadi/http", "@qadi/react", "@qadi/promise", "@qadi/effect-ui"];
 
 export const curatedPackages = /* @__PURE__ */ pickNamed(packages, curatedPackageNames, (pkg) => pkg.name, "packages");
@@ -221,15 +214,13 @@ export const proofBars = ({ gateCount, coverage }) => [
   { label: "merge-gate steps", value: String(gateCount), width: null },
 ];
 
-// The homepage's own section order, shared by the section-index rail (index.astro), its scroll-spy (landing.js), each
-// section's own eyebrow and the footer's anchors: one list, so reordering a section cannot desync any of them.
-// `n` is the position and never typed, so two sections cannot share a number (LAND-03).
-const sectionList = [
+// The homepage's own section order, shared by the section-index rail (index.astro), its scroll-spy (landing.js),
+// each section's id and the footer's anchors: one list, so reordering a section cannot desync any of them.
+export const pageSections = [
   { id: "problem", title: "the problem" },
   { id: "surfaces", title: "one policy, three surfaces" },
   { id: "devtools", title: "devtools" },
   { id: "ships", title: "what ships" },
-  { id: "packages", title: "packages" },
   { id: "sits", title: "where it sits" },
   { id: "api", title: "api" },
   { id: "architecture", title: "architecture" },
@@ -237,13 +228,11 @@ const sectionList = [
   { id: "status", title: "status" },
 ];
 
-export const pageSections = sectionList.map((section, i) => ({ ...section, n: String(i + 1).padStart(2, "0") }));
-
 /**
  * The `pageSections` entry for an id; an unknown id throws, so no component renders a heading the list lacks.
  *
  * @param {string} id
- * @returns {{ id: string, n: string, title: string }}
+ * @returns {{ id: string, title: string }}
  */
 export const sectionById = (id) => {
   const section = pageSections.find((entry) => entry.id === id);

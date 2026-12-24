@@ -14,10 +14,9 @@ type Facts = ReturnType<typeof readFacts>;
 interface Props {
   facts: Facts;
   nodeFloor: string;
-  peerExceptions: Facts["packages"];
   releasedCount: number;
 }
-const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
+const { facts, nodeFloor, releasedCount } = Astro.props;
 // The listing is coloured by Shiki with the TSX grammar (`codeTheme`), at build time. Each line keeps its walkthrough
 // step and the first step starts lit; the newlines between lines go, since every `.line` is a block. The wrapping
 // region is the one focus stop, so the `pre` drops Shiki's own `tabindex`, and its inline style.
@@ -68,7 +67,7 @@ const installCommand = "pnpm add @qadi/core effect";
         <div class="hero-in d3" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px;">
           <a href="/docs/" class="btn-primary" style="display:flex;align-items:center;min-height:44px;padding:0 24px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:15px;">Get started</a>
           <a href="/playground/" class="btn-outline" style="display:flex;align-items:center;min-height:44px;padding:0 24px;border-width:1px;border-style:solid;border-radius:6px;color:var(--parchment);font-size:15px;background:oklch(0.17 0.014 260 / 0.7);">Open the playground</a>
-          <a href="https://github.com/leaderiop/qadi" class="mono" style="display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">GitHub</a>
+          <a href="https://github.com/leaderiop/qadi" style="display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">GitHub</a>
         </div>
         <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:12px;">
           <span style="color:var(--verdict-teal-bright);">$</span>
@@ -82,8 +81,8 @@ const installCommand = "pnpm add @qadi/core effect";
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
-        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">The libraries require Node {nodeFloor} and peer on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
-        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:13px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
+        <p class="hero-in d4 requirements" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">The libraries require Node {nodeFloor}.</p>
+        <div class="hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:13px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
           v{facts.version}{preOne && " · pre-1.0, API may move"} · {releasedCount} of {facts.packages.length} packages on npm
         </div>
@@ -110,9 +109,9 @@ const installCommand = "pnpm add @qadi/core effect";
         {/* The whole listing is in the HTML (LAND-01). `landing.js` only moves `data-lit` from one step's lines to
             the next; no line is dimmed and nothing is typed. */}
         <div class="hero-code-region" role="region" aria-label="Code walkthrough: document.ts" tabindex="0"><Code code={heroText} lang="tsx" theme={codeTheme} transformers={[walkthrough]} class="hero-code" /></div>
-        <div style="border-top:1px solid var(--hairline);padding:16px 22px 18px;">
+        <div style="font-family:var(--font-plex-sans);border-top:1px solid var(--hairline);padding:16px 22px 18px;">
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px;">
-            <span id="cap-num" class="mono" style="font-size:13px;font-weight:600;color:var(--verdict-teal-bright);">{stepInfo[0].n}</span>
+            <span id="cap-num" style="font-size:13px;font-weight:600;color:var(--verdict-teal-bright);">{stepInfo[0].n}</span>
             <span id="cap-title" style="font-size:15px;font-weight:600;color:var(--parchment);">{stepInfo[0].title}</span>
             <div style="margin-left:auto;display:flex;">
               {stepInfo.map((info, i) => (

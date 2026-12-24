@@ -21,8 +21,8 @@ const { facts } = Astro.props;
       {proofBars(facts).map((bar) => (
         <div>
           <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
-            <span class="mono" style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
-            <span class="mono" style="font-size:13px;color:var(--parchment-dim);">{bar.value}</span>
+            <span style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
+            <span style="font-size:13px;color:var(--parchment-dim);">{bar.value}</span>
           </div>
           {bar.width !== null && (
             <div style="height:8px;background:var(--ink-void);border-radius:4px;overflow:hidden;">
@@ -42,7 +42,7 @@ const { facts } = Astro.props;
       <div>
         <pre class="mono" style="margin:0 0 8px;padding:12px 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;line-height:1.5;color:var(--testimony);overflow-x:auto;">stored    <span style="color:var(--seal-gold);">"fields": ["id", "title"]</span>
 restored  <span style="color:var(--seal-gold);">"fields" is gone</span></pre>
-        <a href="/blog/introducing-qadi/" class="mono" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">Read the full story</a>
+        <a href="/blog/introducing-qadi/" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">Read the full story</a>
       </div>
     </div>
   </SectionHead>

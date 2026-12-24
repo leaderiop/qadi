@@ -50,7 +50,7 @@ test("LAND-03: the /packages/ lede counts come from the facts", async ({ page })
   const verb = unreleased.length === 1 ? "is" : "are";
   const tail = unreleased.length > 0 ? `; ${unreleased.join(", ")} ${verb} not yet` : "";
   await expect(page.locator("main .lede")).toHaveText(
-    `${facts.packages.length} packages at ${facts.version}. ${releasedCount} are on npm${tail}.`,
+    `${facts.packages.length} packages at ${facts.version}. ${releasedCount} are on npm${tail}. The libraries peer on effect@${facts.effectPeer}, unless a card names another range.`,
   );
 });
 

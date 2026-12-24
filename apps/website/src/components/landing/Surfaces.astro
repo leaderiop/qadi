@@ -25,24 +25,24 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
 ---
 
   <!-- ONE POLICY, THREE SURFACES -->
-  <SectionHead section={sectionById("surfaces")} heading="Write the rule once">
+  <SectionHead section={sectionById("surfaces")} heading="Write the rule once" band>
     <Fragment slot="lede">One policy value guards a route, gates a React component and compiles to a SQL condition. This one is a playground preset, so you can run it.</Fragment>
     <div class="surface-panel">
       <div>
-        <div class="mono surface-label">policy · {surfacePresetId}</div>
+        <div class="surface-label">Policy: <span class="mono">{surfacePresetId}</span></div>
         <CodeRegion label="Policy" lines={surfacePolicy} />
       </div>
       <div class="surface-cols">
         <div class="surface-col">
-          <div class="mono surface-label">route · @qadi/http</div>
+          <div class="surface-label">Route: <span class="mono">@qadi/http</span></div>
           <CodeRegion label="Route guard code" lines={surfaceRoute} />
         </div>
         <div class="surface-col">
-          <div class="mono surface-label">component · @qadi/react</div>
+          <div class="surface-label">Component: <span class="mono">@qadi/react</span></div>
           <CodeRegion label="Component code" lines={surfaceCan} />
         </div>
         <div class="surface-col surface-query">
-          <div class="mono surface-label">query · @qadi/core, @qadi/predicate-sql</div>
+          <div class="surface-label">Query: <span class="mono">@qadi/core</span>, <span class="mono">@qadi/predicate-sql</span></div>
           <CodeRegion label="Query code" lines={surfaceSql} />
           {/* The fragment is `compileSql`'s own text, and the values travel beside it as a list, never inside it. */}
           <code class="mono surface-sql" id="surface-sql-text">{fragment.text}</code>
@@ -52,7 +52,7 @@ if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetI
           <p class="surface-note">The parameter is the subject's id. {fragment.note}</p>
           {fragment.constant !== undefined && <p class="surface-note">{fragment.constant}</p>}
         </div>
-        <a class="mono surface-link surface-open" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
+        <a class="surface-link surface-open" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
       </div>
     </div>
   </SectionHead>

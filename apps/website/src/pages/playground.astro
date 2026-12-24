@@ -183,20 +183,13 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
     margin: 0 0 16px;
   }
 
-  .eyebrow,
   .label,
   label {
-    font-family: var(--font-mono);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-  }
-
-  .eyebrow {
-    color: var(--teal-bright);
-    margin: 0 0 8px;
   }
 
   .lead {
@@ -269,7 +262,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
   .hint {
     margin: 0 0 8px;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     line-height: 1.5;
     color: var(--testimony);
@@ -379,7 +372,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
   /* The Not loaded word is written by the page script, so Astro's scoping never reaches it: `:global` states the
      Label role (as `.label` does) and Seal Gold, as Refused is, never red. */
   #editor-status :global(.label) {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
@@ -402,7 +395,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
   .field-error {
     margin: 8px 0 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     color: var(--gold-bright);
     white-space: pre-wrap;
@@ -570,7 +563,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
   .verdict .caption {
     margin: 16px 0 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     color: var(--testimony-bright);
   }
@@ -702,11 +695,11 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
     border-radius: 6px;
     background: transparent;
     color: var(--testimony-bright);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 
@@ -1102,7 +1095,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
   }
 
   #rows-note .label {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
@@ -1136,7 +1129,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 
   .row-card legend {
     padding: 0 8px;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
@@ -1148,7 +1141,7 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
   .row-card label {
     display: block;
     margin: 16px 0 4px;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
@@ -1262,7 +1255,6 @@ const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending cha
 <SitePage title={pageTitle("/playground/")} description={description} path="/playground/">
   <meta slot="head" http-equiv="Content-Security-Policy" content={csp} />
   <section class="intro">
-    <p class="eyebrow">Playground</p>
     <h1>Evaluate a policy</h1>
     <p class="lead">
       Edit a policy, a subject and a resource, then run it. The decision, the trace and the explanation come
