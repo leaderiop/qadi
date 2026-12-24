@@ -16,6 +16,7 @@ Out-of-scope findings logged by executors; none is fixed in the plan that found 
   *Fix:* the theme rule is in `editor.js`; the contrast pair lives in `e2e/states.spec.ts` ("every text pair clears
   4.5:1 and every boundary 3:1") and now reads `.cm-editor` in the editor project, and also asserts the border equals
   the gold token (the idle border clears 3:1 too, so the pair alone could not tell).
+  status: acknowledged
 
 ## From plan 09
 
@@ -32,3 +33,4 @@ Out-of-scope findings logged by executors; none is fixed in the plan that found 
   Testimony (6.98:1 on Void, measured in plan 09), which clears 4.5:1; the other mono data on Void (subject ids, diff
   paths) is Parchment, Code (11.54:1). The UI-SPEC lists no role for a parameter value, so nothing fails; a one-line
   rule would make the three lists agree.
+  status: acknowledged

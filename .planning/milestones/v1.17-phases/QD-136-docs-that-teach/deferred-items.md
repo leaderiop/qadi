@@ -12,6 +12,7 @@ in chromium, firefox and webkit, and `docs`, `compare`, `site` and `nav` pass in
   starts at 41 px, the header rows at 24 px. It fails on a build with `starlight-llms-txt` removed, so it predates plan 13.
   Step 30 (`VITEST_MAX_WORKERS=6 node scripts/check-website-build.mjs`) was green in plan 01, and plans 02 to 12 ran only
   `e2e/docs.spec.ts` in Chromium, so one of them broke this case unseen. Plan 15's full run will meet it.
+  status: acknowledged
 
 ## Found in plan 15
 
@@ -24,3 +25,4 @@ in chromium, firefox and webkit, and `docs`, `compare`, `site` and `nav` pass in
   `.stryker-tmp/`.
 - Plan 13's lockfile re-resolve also moved some peer variants from `@types/node` 25.9.5 to 22.20.2 (vitest, prisma).
   Plan 15's lockfile fix restored the Effect packages only; every step that ran is green with the rest.
+  status: acknowledged

@@ -1,8 +1,35 @@
 # Milestones
 
+## v1.17 Website — Value and Truth (Completed: 2026-12-24)
+
+**Delivered:** a website that says in its hero which problem Qadi removes, lets a visitor run a real decision in the browser, teaches from a runnable quickstart, and is held to its facts by gates on the built site. Branch `website`; not released, and the site is not deployed.
+
+**Phases completed:** 9 phases (129–137), 95 plans. About 750 commits (2026-12-05 → 2026-12-24); 414 files, +50,571 / −7,070 outside `.planning`.
+
+**Key accomplishments:**
+- One reader of the repository's facts (`scripts/lib/website-facts.mjs`) renders every version, package list, Node floor and count; a links gate and a claims gate read the built site in `pnpm check` (Phases 129–130).
+- Docs versus npm: a "docs track main" banner on every page, a notice on what is not on npm yet, and every website example compiled against the packed tarballs (Phase 131).
+- `/playground/`: the real `@qadi/core` in a worker, with presets, share links, a JSON editor, assertions, a trace diff, who can, and the compiled SQL, inside a 200,000 B gzip budget (Phases 132–133).
+- The landing leads with the reader's problem; `/compare/` puts seven sourced alternatives beside Qadi, the rows Qadi loses included; a Part 11 table says what the reader still provides (Phase 134).
+- One header everywhere, no overlap at any width, a joined Arabic wordmark, icons and previews on every page (Phase 135).
+- Docs that teach: a runnable quickstart, the example app's walkthrough, ordered concepts and the missing guides (Phase 136).
+- The devtools showcase: debugging stories told with real captures of the dock, and the product fixes they led to in devtools, its dock, the CLI and core (Phase 137).
+
+**Quality:**
+- The audit (`milestones/v1.17-MILESTONE-AUDIT.md`): 47/47 requirements, 9/9 phases, integration 6/6, flows 4/4, status `tech_debt` with no blocker. Its two half-held facts were fixed before the close (58c8b402f).
+- Last full regression: 14,229 tests; browser tests Next 57, Effect UI newsroom 79, plain page 146, website 941; mutation core 96.14, devtools 92.16, devtools-ui 92.29, cli 97.74.
+
+**Closeout:** override_closeout: every phase verification `passed` when written; phases 129–136 read stale because later phases edited files they cover, and the audit's independent check of all 47 requirements on the built site stands in for re-running them.
+
+**Known verification overrides:** 13 newly acknowledged (see STATE.md Deferred Items): 4 test records holding 9 checks that need a person, a shipped browser or the deployed site, still open, and 9 deferred items, resolved or accepted.
+
+**Carried forward:** the nine open checks of 132, 133, 134 and 135-UAT.md; the landing's one-line code samples are not compiled; a Firefox 360 px diagram label; `Mount.ts` and `AdvancingClock.ts` not rescored for mutation after their new tests.
+
+---
+
 ## v1.16 Devtools Enhancement (Shipped: 2026-12-17)
 
-**Delivered:** Qadi's devtools as a tool a team adopts in two calls, trusts in production-like builds, uses from any host (React, Effect UI, a plain page, a terminal, an agent), and that answers why not, who can, what a draft changes and what is not tested. Branch `devtools`; not merged, not released.
+**Delivered:** Qadi's devtools as a tool a team adopts in two calls, trusts in production-like builds, uses from any host (React, Effect UI, a plain page, a terminal, an agent), and that answers why not, who can, what a draft changes and what is not tested. Branch `devtools`; merged to `main` in #180, not released.
 
 **Phases completed:** 9 phases (120–128), 272 plans, 511 tasks. 1,889 commits (2026-12-04 → 2026-12-17); 1,296 files, +203,276 / −19,698 outside `.planning`.
 

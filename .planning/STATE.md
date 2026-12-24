@@ -2,37 +2,36 @@
 gsd_state_version: "1.0"
 milestone: v1.17
 milestone_name: Website — Value and Truth
-current_phase: 137
-status: completed
+status: Awaiting next milestone
 stopped_at: Phase 137 complete — all phases complete
-last_updated: "2026-12-24T02:11:42.488Z"
+last_updated: "2026-12-24T04:21:00.854Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 137 complete
-state_head: b7c4c5252966aaafb9e5c1a467ee596f9d405ada
+last_activity_desc: Milestone v1.17 completed and archived
+state_head: c4cafc50c4530e5fb923f99cb297ed22323704cb
 progress:
   total_phases: 9
   completed_phases: 9
   total_plans: 95
   completed_plans: 95
   percent: 100
+current_phase: 137
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-19)
+See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Phase 136 — Docs that teach (v1.16 Devtools Enhancement merged in from `main` on 2026-12-19)
+**Current focus:** Planning the next milestone (v1.17 completed 2026-12-24)
 
 ## Current Position
 
-Phase: 137
-Plan: Not started
-Status: All phases complete
-Last activity: 2026-12-24 — Phase 137 complete
-
+Phase: Milestone v1.17 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-12-24 — Milestone v1.17 completed and archived
 
 ## Performance Metrics
 
@@ -2890,6 +2889,24 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 | deferred_items | 127 | `Source.tst.ts` pin missing `onRetry` (resolved under standing approval 8) | v1.16, 2026-12-17 |
 | deferred_items | 127 | Gate 14 check 3l refused effect's own `./Redis.js` (resolved: the check judges package names) | v1.16, 2026-12-17 |
 
+Acknowledged at the v1.17 close (2026-12-24, `audit-open acknowledge`; closeout_type: override_closeout). The `uat_gaps` rows are **still open**: acknowledging them did not pass them.
+
+| Category | Phase | Item | Acknowledged |
+|----------|-------|------|--------------|
+| uat_gaps | 132 | Playground in the shipped Safari and Firefox; cold start on the deployed site (2, open) | v1.17, 2026-12-24 |
+| uat_gaps | 133 | Editor and every tab in the shipped browsers; cold start with the editor chunk (2, open) | v1.17, 2026-12-24 |
+| uat_gaps | 134 | Competitor cells on deploy day; landing height with real fonts; outside read of the Part 11 table (4, open) | v1.17, 2026-12-24 |
+| uat_gaps | 135 | Header, search, wordmark and motion in the shipped Safari and Firefox (1, open) | v1.17, 2026-12-24 |
+| deferred_items | 133 | Gold border of a refused editor (resolved in 3639b4c3) | v1.17, 2026-12-24 |
+| deferred_items | 133 | SQL parameters capped and focusable (resolved in 8fe40dde) | v1.17, 2026-12-24 |
+| deferred_items | 136 | Sidebar's first link moved 17 px (resolved in 6fc9429c2) | v1.17, 2026-12-24 |
+| deferred_items | 136 | Mutation steps 26 to 28 not finished (resolved: run in full by plan 137-11) | v1.17, 2026-12-24 |
+| deferred_items | 137 | The waterfall could show `+-1 ms` (resolved in phase 137: the offset is never negative) | v1.17, 2026-12-24 |
+| deferred_items | 137 | Firefox at 360 px: one diagram label passes its box (accepted) | v1.17, 2026-12-24 |
+| deferred_items | 137 | WebKit reaches the showcase link with Alt+Tab only (Safari's own setting) | v1.17, 2026-12-24 |
+| deferred_items | 137 | `dock-log` touches its frame (accepted; 8 px at the next retake) | v1.17, 2026-12-24 |
+| deferred_items | 137 | The walk's test titles say "walks as written" (accepted) | v1.17, 2026-12-24 |
+
 ## Session Continuity
 
 Last session: 2026-12-22T21:09:09.924Z
@@ -2898,10 +2915,4 @@ Resume file: None
 
 ## Operator Next Steps
 
-
-
-
-
-
-
-- Phase 136 next under /gsd-autonomous (discuss, UI contract, plan, execute). `devtools` (v1.16) has merged into `website` (2026-12-19), so Phases 136-137 are unblocked; Phase 136 is next.
+- Start the next milestone with /gsd-new-milestone

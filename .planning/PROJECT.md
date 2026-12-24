@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (current: v1.17 Website — Value and Truth; last shipped: v1.16 Devtools Enhancement, merged to main as PR #180; v1.15 Effect UI Binding before it)
+# Qadi — Architecture Waves (current: none, planning the next milestone; last completed: v1.17 Website — Value and Truth; v1.16 Devtools Enhancement before it, merged to main as PR #180)
 
 ## What This Is
 
@@ -16,7 +16,10 @@ module was a shallow pass-through.
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
 
-## Current Milestone: v1.17 Website — Value and Truth
+## Previous Milestone: v1.17 Website — Value and Truth (completed 2026-12-24; branch `website`; not released, not deployed)
+
+**Outcome:** 9 phases (129–137), 47/47 requirements. Every figure on the site comes from one reader of the repository, and two gates read the built site; `/playground/` runs the real `@qadi/core` in the browser; the landing, `/compare/`, the docs and the devtools showcase are done. The audit (`.planning/milestones/v1.17-MILESTONE-AUDIT.md`) is `tech_debt` with no blocker. Closeout: override (13 open items acknowledged; four of them hold the nine checks that need a person, a shipped browser or the deployed site). Archive: `.planning/milestones/v1.17-ROADMAP.md`.
+
 
 **Goal:** A developer who lands on qadi.dev learns within the hero what problem Qadi removes for them, can run a working authorized request from the docs (or a live playground) in minutes, and never meets a claim, version or code sample that is false against what npm ships.
 
@@ -31,7 +34,7 @@ The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local
 
 **Key context:** runs in parallel with v1.16 in the `website` worktree (`../qadi-website`, branch `website` from `main`). Phases start at 129 so ids don't collide with v1.16's QD-120..128. The docs-content phase goes last, after v1.16 merges (plan 120-14 and the 0.13 upgrade notes touch the same pages). Source: the 2026-12-05 website review.
 
-## Previous Milestone: v1.16 Devtools Enhancement (completed 2026-12-17; branch `devtools`; not merged, not released)
+## Previous Milestone: v1.16 Devtools Enhancement (completed 2026-12-17; merged to `main` in #180; not released)
 
 **Outcome:** 9 phases (120–128), 63/63 requirements, every phase verification `passed` at `d9b1c5339`. The dock is `@qadi/devtools-ui`, mounted in two calls on a React, Effect UI or plain host; it explains (why not, remedies, trace, changes), works on policies (pins, exported tests, semantic diff, impact replay, coverage), explores (matrix, who can, a development-only sandbox), and reaches beyond the browser through `@qadi/cli` and a read-only MCP server. The audit (`.planning/milestones/v1.16-MILESTONE-AUDIT.md`) is `tech_debt` with no blocker: its two integration warnings were fixed before close (the newsroom's import conditions follow the build mode and the bundle sentinel reads server output, CCR-QD-630), and a newsroom toolbar regression was fixed (d9b1c5339). Final regression: every `pnpm check` step green, mutation devtools-ui 91.27 and devtools 92.38. Closeout: override (8 deferred items acknowledged, each already resolved). Archive: `.planning/milestones/v1.16-ROADMAP.md`.
 
@@ -796,11 +799,11 @@ logged, counted or spanned.
 
 ### Active
 
-v1.17 Website — Value and Truth: see `.planning/REQUIREMENTS.md` (WEB-* requirements). v1.16 Devtools Enhancement is complete and merged (archived in `.planning/milestones/v1.16-REQUIREMENTS.md`).
+No milestone is in progress.
 
 - [ ] Effect UI gates are locatable on the page: a registered Effect UI `Can`/`Cannot` hands the gate registry no element, so the lens lists it in the Guards tab but draws no outline (the owner chose not to build a marker in Phase 122, unlocatable-effect-ui, ADR-QD-243; DVISL-07's outline holds for React and plain hosts only; reopening it needs an owner decision on the host-DOM change)
 
-Next milestone after v1.17: not yet defined (`/gsd-new-milestone`).
+Next milestone: not yet defined (`/gsd-new-milestone`). v1.17's requirements are archived in `.planning/milestones/v1.17-REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -856,11 +859,17 @@ Next milestone after v1.17: not yet defined (`/gsd-new-milestone`).
 - **Hot spots** (churn over the last 15 commits): react `QadiAtoms`/`Hydration`/`hooks`; http
   `RequirePermission`/`DecisionStreamRoute`; core `SinkCodec`/`Evaluate`/`PortAccess`.
 
+### Known Issues (carried forward from v1.17)
+
+- The site is not deployed: the repository holds no deployment. Nine checks wait for a person, a shipped Safari or Firefox, or the deployed site (132, 133, 134 and 135-UAT.md under `.planning/milestones/v1.17-phases/`); the competitor cells of `/compare/` are read again on the day it goes live.
+- The landing's one-line code samples (`featDemos`) are compiled by nothing; two were false until 58c8b402f.
+- `Mount.ts` (79.7) and `AdvancingClock.ts` (76.5) got tests for their gaps and were not rescored for mutation.
+
 ### Known Issues (carried forward from v1.16)
 
 - The v1.16 audit (`.planning/milestones/v1.16-MILESTONE-AUDIT.md`) is `tech_debt`, no blocker. Carried: the benchmark's F3 heap ratio and F6 bytecode-flush misses (owner-approved recorded gaps, ADR-QD-252/253; `pnpm bench` exits 1 on them by design and is outside `pnpm check`); review H-IN-03 (F5's `presses_painted` counts focus changes) and H-IN-05 (two copies of the journey helpers; only the axe judging is held identical); the plain page's Access and Guards journeys run on `backlog: 0` with no recorded reason; the two screen-reader checks accepted on automated coverage; `MatrixGrid.ts` (83.17) and `SandboxLive.ts` (83.87) between the 80 floor and 85; the newsroom's Log toolbar has about 9 px of slack at 1280 px beside the sandbox banner.
 - Effect UI gates are listed but not outlined by the lens (ADR-QD-243), still in Active.
-- Not merged, not released: branch `devtools`; the changesets wait for the owner's release request.
+- Merged to `main` in #180; the changesets wait for the owner's release request.
 
 ### Known Issues (carried forward from v1.15)
 
@@ -1213,4 +1222,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-19 after merging main (v1.16 Devtools Enhancement) into the website branch; v1.17 position unchanged (phase 136 next)*
+*Last updated: 2026-12-24 after v1.17 milestone*
