@@ -316,26 +316,26 @@ const projectDehydrate: (event: DehydrateEvent) => (hooks: DehydrateHooks) => vo
  * first and announces second, so whatever a reporter does the count is already
  * written. The count rule lives in the arm: a payload refused whole is **at least
  * one** drop, so a counter moves even when the payload held no entries and a
- * dashboard sees the refusal at all.
+ * dashboard sees the refusal at all. A `repeated` event announces and does not count.
  */
-const projectHydrate: (event: HydrateEvent) => (hooks: HydrateHooks) => void = Match.type<HydrateEvent>().pipe(
+const projectHydrate: (event: HydrateEvent) => (hooks: HydrateHooks, repeated: boolean) => void = Match.type<HydrateEvent>().pipe(
   Match.tagsExhaustive({
     PayloadRefused:
       ({ reason, entries }) =>
-      (hooks: HydrateHooks) => {
-        drop(reason, Math.max(1, entries.length));
+      (hooks: HydrateHooks, repeated: boolean) => {
+        if (!repeated) drop(reason, Math.max(1, entries.length));
         hooks.dropped?.({ reason, entries, wholePayload: true });
       },
     EntriesDropped:
       ({ reason, entries }) =>
-      (hooks: HydrateHooks) => {
-        drop(reason, entries.length);
+      (hooks: HydrateHooks, repeated: boolean) => {
+        if (!repeated) drop(reason, entries.length);
         hooks.dropped?.({ reason, entries, wholePayload: false });
       },
     Seeded:
       ({ count }) =>
-      () => {
-        hydrationSeededTotal.updateUnsafe(count, registry);
+      (_hooks: HydrateHooks, repeated: boolean) => {
+        if (!repeated) hydrationSeededTotal.updateUnsafe(count, registry);
       },
   }),
 );
@@ -377,9 +377,12 @@ export const emitDehydrate = (events: ReadonlyArray<DehydrateEvent>, hooks: Dehy
  *
  * The plan is emitted after it is built, never interleaved with it, so a
  * reporter that throws cannot stop an entry being seeded or counted.
+ *
+ * `repeated` says this hydration repeats one already counted (`HydrationRepeats.ts`): its events are announced again,
+ * because the caller of this run is owed its report, and counted no second time.
  */
-export const emitHydrate = (events: ReadonlyArray<HydrateEvent>, hooks: HydrateHooks): void => {
-  for (const event of events) projectHydrate(event)(hooks);
+export const emitHydrate = (events: ReadonlyArray<HydrateEvent>, hooks: HydrateHooks, repeated = false): void => {
+  for (const event of events) projectHydrate(event)(hooks, repeated);
 };
 
 /** Counts one re-check, then announces its disagreement, if any, to `hooks`. */

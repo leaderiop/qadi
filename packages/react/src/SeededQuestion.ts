@@ -42,6 +42,7 @@ import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import type { HydrationMismatchReporter } from "./HydrationEvent.ts";
 import { RecheckEvent, emitRecheck } from "./HydrationEvent.ts";
+import { noteAnswered } from "./HydrationRepeats.ts";
 import type { SeedStanding, SubjectsHeld } from "./SeedStanding.ts";
 import { stepSeedIn } from "./SeedStanding.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
@@ -266,6 +267,8 @@ export const makeSeededQuestion = (input: {
     // Counting must happen whether or not a reporter is wired.
     const announced = step.announce ? seeded : undefined;
     if (announced !== undefined) {
+      // From here a hydration of the same payload is a new one, and counts.
+      noteAnswered(announced);
       // A failure is not a disagreement. The client could not answer, so
       // there is nothing for the server's answer to disagree with, and
       // reporting one would be INV-QD-006 in reverse. It is still a

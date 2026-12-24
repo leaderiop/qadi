@@ -309,11 +309,10 @@ const asUser = (context: BrowserContext, baseURL: string, user: string) =>
   context.addCookies([{ name: "qadi-newsroom-user", value: user, url: baseURL }]);
 
 /**
- * `next dev` runs in React's Strict Mode, which calls the provider's state initialiser twice on each render of it, and
- * that initialiser is what counts a seed. So one seeded question is never counted once here, and the page quotes no
- * count; `../hydration-counts.spec.ts` holds the production build to one or more. A render React starts again counts two more.
+ * `next dev` runs in React's Strict Mode, which calls the provider's state initialiser twice on each render of it. The
+ * second run hydrates the same payload, so it is not counted again (ADR-QD-256).
  */
-test("the development build counts one seeded question at every run of the provider's initialiser", async ({ baseURL, context, page }) => {
+test("the development build counts one seeded question once", async ({ baseURL, context, page }) => {
   if (baseURL === undefined) throw new Error("the project names no baseURL");
   await asUser(context, baseURL, "hakim");
   await page.goto("/edge/divergent");
@@ -321,8 +320,5 @@ test("the development build counts one seeded question at every run of the provi
   await tab(page, /^Guards/);
   await expect(dock(page).getByTestId("qadi-hydration-rate")).toBeVisible();
   const counts = await dock(page).getByTestId("qadi-hydration").innerText();
-  const seeded = Number(/(\d+)\s*seeded/.exec(counts)?.[1]);
-  expect(seeded).toBeGreaterThanOrEqual(2);
-  expect(seeded % 2).toBe(0);
-  expect(counts).toMatch(/1\s*re-checked\s*1\s*mismatched/);
+  expect(counts).toMatch(/(?<!\d)1\s*seeded\s*1\s*re-checked\s*1\s*mismatched/);
 });

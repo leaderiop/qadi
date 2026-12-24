@@ -838,3 +838,7 @@ entries:
     file: "253-the-docks-live-set-is-flat-at-capacity-the-last-leak-measure.md"
     title: "The dock's live set is flat at capacity: the last leak measure"
     status: "Accepted — supersedes ADR-QD-252 in part (the question only)"
+  - id: "ADR-QD-256"
+    file: "256-a-payload-is-counted-once-however-often-a-first-render-runs.md"
+    title: "A payload is counted once, however often a first render runs"
+    status: "Accepted — amends ADR-QD-052 (what one count means)"
