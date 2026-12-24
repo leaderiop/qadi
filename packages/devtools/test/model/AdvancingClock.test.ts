@@ -6,8 +6,10 @@
  * instead of hanging.
  */
 import { assert, describe, it } from "@effect/vitest";
+import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
@@ -30,6 +32,7 @@ import {
   scriptedPort,
 } from "@qadi/core";
 import type { EvaluationOutcome, Policy, PortName } from "@qadi/core";
+import { advancingClockLayer, inVirtualTime } from "../../src/model/AdvancingClock.ts";
 import { CandidateSubject } from "../../src/model/Candidates.ts";
 import { Grant } from "../../src/model/Grants.ts";
 import { accessMatrix } from "../../src/model/Matrix.ts";
@@ -75,6 +78,28 @@ describe("an injected delay moves the deterministic clock", () => {
       assert.strictEqual(plain._tag, "Allow");
       assert.strictEqual(plain.durationMillis, 0);
     }),
+  );
+});
+
+describe("the clock under two sleeps, and under one with no end", () => {
+  it.live("a real wait that ends after a longer jump leaves the clock where the jump put it", () =>
+    Effect.gen(function* () {
+      const waiting = yield* Effect.forkChild(Effect.sleep("200 millis"), { startImmediately: true });
+      yield* inVirtualTime(Effect.sleep(Duration.minutes(10)));
+      assert.isUndefined(waiting.pollUnsafe(), "the real wait ended before the jump");
+      yield* Fiber.join(waiting);
+      assert.strictEqual(yield* Clock.currentTimeMillis, TEN_MINUTES);
+    }).pipe(Effect.provide(advancingClockLayer), ends),
+  );
+
+  it.live("a marked sleep with no end does not finish and moves no time", () =>
+    Effect.gen(function* () {
+      const endless = yield* Effect.forkChild(inVirtualTime(Effect.sleep(Duration.infinity)), { startImmediately: true });
+      yield* Effect.sleep("20 millis");
+      assert.isUndefined(endless.pollUnsafe());
+      assert.strictEqual(yield* Clock.currentTimeMillis, 20);
+      yield* Fiber.interrupt(endless);
+    }).pipe(Effect.provide(advancingClockLayer), ends),
   );
 });
 

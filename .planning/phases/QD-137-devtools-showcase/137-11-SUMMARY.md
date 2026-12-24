@@ -10,7 +10,7 @@ provides:
 affects: []
 key-files:
   created: []
-  modified: [packages/devtools-ui/test/Mount.test.ts]
+  modified: [packages/devtools-ui/test/Mount.test.ts, packages/devtools/test/model/AdvancingClock.test.ts, apps/website/src/content/docs/docs/devtools-showcase.mdx]
 decisions:
   - "The owner said not to wait for a quiet machine, so the timing-sensitive steps ran under load"
   - "A mutation score that rests on timeouts was retested without them; two tests added to Mount.test.ts"
@@ -94,20 +94,26 @@ three workers: `Pill.ts` 100, `PinStorage.ts` 87.2, `SandboxLive.ts` 93.5 (83.9 
 (`a53dce094`): a replaced poll aborts its waiting probe, and a second sandbox end keeps its whole interval. Each fails on the
 planted bug it names (four planted in memory, four caught). `Mount.ts` was not rescored by a whole Stryker run afterwards.
 
+**`AdvancingClock.ts`, new in this phase, scored 76.5** (13 of 17) in the same run, and is on no `perFileFloor` list. Two of the four
+survivors change no behavior. The other two now each fail a new test: the clock never moves back when a real wait ends after
+a longer jump, and a marked sleep with no end does not finish.
+
 ## Checks over the phase (base `09e9d1213`)
 
 - **D-22 and D-34:** the changed expectations in test files that existed at the base are the approved eleven:
   `WhyNotPanel.test.ts:70`, `:71`; `inspector.spec.ts:158`; `WhyNotRemedies.test.ts:117`, `:123`, `:161`, `:243`, `:244`,
   `:247`, `:248`; `surface.tst.ts:1227` (title on `:1226`). Other removed lines are imports
   (`docs-policies.test.ts`, `WhoCanTool.test.ts`) and inputs that gained `unsupplied: []` (`WhyNotView.test.ts`).
-- `git diff --stat 2a3e958e9..HEAD -- packages examples` is empty (`2a3e958e9` is the one commit in `captures.json`).
-- No `package.json` and no `stryker*.mjs` changed since the base, so no version and no floor moved.
+- Since `2a3e958e9`, the one commit in `captures.json`, no shipped source under `packages` changed: only tests, the captures'
+  own support files and the example's two start scripts. The captures still show the current dock.
+- No version and no `stryker*.mjs` changed since the base. The one `package.json` that did is the Next example's
+  (`--hostname localhost`, `7a83e25ab`).
 - Ports 3211 and 3212 had no listener before or after. No server or throwaway config of this run is left.
 
 ## Deviations from Plan
 
 The plan asked for coverage once, on an idle machine. The owner said on 2026-12-23 not to wait for one, so it ran under load
-and needed a second run. No shipped source file changed.
+and needed a second run, whose log replaced the first's. No shipped source file changed.
 
 ## Known Stubs
 

@@ -23,3 +23,15 @@
 - **Where:** `landing.spec.ts`, "DEVX-02: section 08 ends with one link to the devtools showcase": it presses Tab, and Safari moves to
   links with Alt+Tab. Alt+Tab reaches the link, with the markup from before this plan and after it.
 - **Why left:** the committed config runs `landing.spec.ts` in Chromium only.
+
+## The `dock-log` image touches its frame at both sides
+
+- **Found by:** the second visual review (N4, minor). The status dots meet the left edge and the collapse button the right one.
+- **Accepted, decided autonomously:** the whole dock is shown and nothing is cut. Give the crop 8px of margin at the next retake.
+
+## The walk's test titles say "walks as written"
+
+- **Found by:** the phase verification. The walk chooses the user by cookie, docks the panel at the side and does not press
+  `Evaluate all branches`; the verifier ran that paragraph's policy through the built packages and it answers as the page says.
+- **Why left:** each story's own steps and words are driven. The bottom placement has its own tests in `@qadi/devtools-ui`;
+  the example's `switch` control has no browser test of its own.
