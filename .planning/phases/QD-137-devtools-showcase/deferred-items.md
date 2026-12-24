@@ -34,4 +34,4 @@
 - **Found by:** the phase verification. The walk chooses the user by cookie, docks the panel at the side and does not press
   `Evaluate all branches`; the verifier ran that paragraph's policy through the built packages and it answers as the page says.
 - **Why left:** each story's own steps and words are driven. The bottom placement has its own tests in `@qadi/devtools-ui`;
-  the example's `switch` control has no browser test of its own.
+  the example's `switch` control is pressed in `examples/nextjs-newsroom/e2e/ssr.spec.ts`.
