@@ -469,6 +469,8 @@ button:focus-visible,
   font-size: 13px;
   font-weight: 400;
   letter-spacing: normal;
+  /* Exact advances: Chromium on Linux rounds each to a whole pixel, and the label outgrew the room measured below. */
+  text-rendering: geometricPrecision;
   text-transform: none;
   opacity: 0;
   visibility: hidden;

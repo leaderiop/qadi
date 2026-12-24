@@ -115,6 +115,11 @@ a:not(.sl-badge) {
   box-shadow: inset 2px 0 0 oklch(0.72 0.15 195);
 }
 
+/* A group's label is 600 weight inside a 400 row, two font files: as inline text their baselines moved the row by 1px when
+   the second one loaded. As a flex row its height is its line height alone. */
+.sidebar-content .group-label {
+  display: flex;
+}
 /*
  * The sidebar's first group, Getting Started, holds the two pages a reader opens first. Starlight indents a group's entries
  * by a hairline and 17px (8px margin, 1px border, 8px padding), which put Quickstart at 41px where the page's first link
@@ -498,6 +503,10 @@ starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
 .sl-markdown-content .scroll-frame > table:not(:where(.not-content *)) {
   display: table;
   overflow: visible;
+}
+/* Chromium on Linux rounds each letter's advance to a whole pixel, which pushed two labels past their boxes. */
+.scroll-frame > svg text {
+  text-rendering: geometricPrecision;
 }
 .scroll-frame > svg {
   display: block;
