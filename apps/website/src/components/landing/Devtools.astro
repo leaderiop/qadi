@@ -1,0 +1,20 @@
+---
+// Section 03, the devtools: one denial explained in the dock, and the way to the showcase.
+import SectionHead from "./SectionHead.astro";
+import DevtoolsPanel from "../DevtoolsPanel.astro";
+import { sectionById } from "../../data/landing-content.js";
+
+interface Props {
+  unreleasedNames: ReadonlyArray<string>;
+}
+
+const { unreleasedNames } = Astro.props;
+---
+
+  <!-- DEVTOOLS -->
+  <SectionHead section={sectionById("devtools")} heading="See why it was denied">
+    <Fragment slot="lede">The devtools dock opens over your running app and explains each decision it made.</Fragment>
+    <DevtoolsPanel name="remedy-verified" unreleasedNames={unreleasedNames}>
+      A real denial in the dock: one missing permission, and the fix checked against the policy.
+    </DevtoolsPanel>
+  </SectionHead>

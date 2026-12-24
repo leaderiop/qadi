@@ -654,15 +654,7 @@ body.reveal-armed .reveal.in-view {
     padding-top: 24px;
     padding-bottom: 16px;
   }
-  #problem,
-  #surfaces,
-  #ships,
-  #sits,
-  #packages,
-  #api,
-  #architecture,
-  #proof,
-  #status,
+  .landing-section,
   .footer-section {
     padding-left: 20px !important;
     padding-right: 20px !important;

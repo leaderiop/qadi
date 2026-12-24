@@ -43,7 +43,8 @@
       "story": "why-was-this-denied",
       "pages": [
         "/docs/devtools-showcase/",
-        "/docs/packages/devtools/"
+        "/docs/packages/devtools/",
+        "/features/"
       ],
       "fault": false,
       "alt": "The Why not view of one denial. Blocked by: A deny row matched: the embargo has not lifted. Not fully measured: the permission article:publish was never asked, and neither was the deny row you have not reviewed it for legal. Remedies: with permission article:publish does not suffice: still Deny.",
@@ -109,7 +110,8 @@
       "name": "remedy-verified",
       "story": "why-was-this-denied",
       "pages": [
-        "/docs/devtools-showcase/"
+        "/docs/devtools-showcase/",
+        "/"
       ],
       "fault": false,
       "alt": "The Why not view of another denial. 1 branch could have allowed; it is 1 requirement away. Denied: source:read. Remedies: with permission source:read, verified: this would allow.",

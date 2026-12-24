@@ -1,0 +1,91 @@
+---
+// What the devtools dock answers, beside one capture of it: the landing's section and the block on `/features/`.
+//
+// The slot is the capture's caption. The npm note comes from the release facts, so it goes away with the release.
+import Capture from "./Capture.astro";
+
+interface Props {
+  name: string;
+  unreleasedNames: ReadonlyArray<string>;
+}
+
+const { name, unreleasedNames } = Astro.props;
+const unreleased = unreleasedNames.includes("@qadi/devtools-ui");
+---
+
+<div class="devtools-panel">
+  <div class="devtools-text">
+    <ul role="list">
+      <li><strong>Why not.</strong> The rule that refused, and what was never asked.</li>
+      <li><strong>Remedies.</strong> A proposed fix, run against the policy before you trust it.</li>
+      <li><strong>The log.</strong> Server and client decisions side by side, with the pairs that differ marked.</li>
+    </ul>
+    <p>
+      The dock mounts on a React, Effect UI or plain page.
+      {unreleased && <Fragment>{" "}<code>@qadi/devtools-ui</code> is not yet on npm. You can run it today in the example app.</Fragment>}
+    </p>
+    <a class="devtools-open" href="/docs/devtools-showcase/">Open the devtools showcase<span aria-hidden="true">&nbsp;→</span></a>
+  </div>
+  <Capture name={name} media="(min-width: 48rem)"><slot /></Capture>
+</div>
+
+<style>
+  .devtools-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  /* The wide crop is 699px. Beside the text it keeps nearly all of that from 72rem, so its labels stay readable. */
+  @media (min-width: 72rem) {
+    .devtools-panel {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 700px);
+      gap: 32px;
+    }
+  }
+  .devtools-panel :global(.capture) {
+    min-width: 0;
+    margin: 0;
+  }
+  .devtools-text ul {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .devtools-text li,
+  .devtools-text p {
+    max-width: 68ch;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: oklch(0.72 0.01 260); /* testimony, bright */
+  }
+  .devtools-text p {
+    margin-top: 16px;
+  }
+  .devtools-text strong {
+    font-weight: 600;
+    color: oklch(0.93 0.006 260); /* parchment */
+  }
+  .devtools-text code {
+    font-family: var(--font-plex-mono);
+    font-size: 13px;
+  }
+  .devtools-open {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 16px;
+    padding: 0 24px;
+    border: 1px solid oklch(0.65 0.03 80);
+    border-radius: 6px;
+    font-size: 15px;
+    color: oklch(0.93 0.006 260);
+    text-decoration: none;
+  }
+  .devtools-open:hover {
+    color: oklch(0.75 0.13 80);
+  }
+</style>

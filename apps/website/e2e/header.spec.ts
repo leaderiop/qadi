@@ -6,7 +6,7 @@ import { expectClears, measure } from "./contrast.ts";
 import { HEIGHT, WIDTHS, expect, test, withoutHitArea44 } from "./fixtures.ts";
 
 /**
- * One header on every page (SUX-05): the same six links in the same order, the brand to `/`, the page's own link marked
+ * One header on every page (SUX-05): the same seven links in the same order, the brand to `/`, the page's own link marked
  * current and no other, and a skip link that lands in `main`. It runs in Chromium, Firefox and WebKit (the
  * `CROSS_ENGINE` match in `playwright.config.ts`): keyboard focus and the fragment jump are engine behaviour.
  */
@@ -316,7 +316,7 @@ test("SUX-05: GitHub is an outline button that reads GitHub, and does not lift o
 
 // The landing loads no `* { box-sizing: border-box }` reset, so a content-box link was 60px wide there and 47px elsewhere,
 // and the GitHub button 46px high: the row's rhythm differed on `/` alone.
-test("SUX-05: the six links and the GitHub button measure the same on the landing as on every other page", async ({ page }) => {
+test("SUX-05: the seven links and the GitHub button measure the same on the landing as on every other page", async ({ page }) => {
   const sizes = async (path: string) => {
     await page.goto(path, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
@@ -329,7 +329,7 @@ test("SUX-05: the six links and the GitHub button measure the same on the landin
     });
   };
   const reference = await sizes("/compare/");
-  expect(reference, "the reference row has the six links and GitHub").toHaveLength(NAV_LINKS.length + 1);
+  expect(reference, "the reference row has the seven links and GitHub").toHaveLength(NAV_LINKS.length + 1);
   for (const path of ["/", "/docs/", "/blog/introducing-qadi/", "/compliance/", "/features/"]) {
     expect(await sizes(path), `${path} measures like /compare/`).toEqual(reference);
   }
@@ -897,10 +897,10 @@ test.describe("#search before the page has finished loading", () => {
 test.describe("the standalone menu at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  /** The panel's rows in order: the six links, Search, then GitHub. */
+  /** The panel's rows in order: the seven links, Search, then GitHub. */
   const rowsOf = (page: Page) => page.locator("#nav-links [data-nav-link], #nav-links button[data-open-modal], #nav-links .nav-github");
 
-  test("SUX-05: the open menu is the six links, Search and GitHub as rows of at least 48px, with the page behind it inert", async ({
+  test("SUX-05: the open menu is the seven links, Search and GitHub as rows of at least 48px, with the page behind it inert", async ({
     page,
   }) => {
     await page.goto("/features/", { waitUntil: "load" });
@@ -1085,7 +1085,7 @@ test.describe("without script", () => {
 
   // The 404 renders through Starlight's shell, not `SitePage`, and it takes the standalone hamburger too (D-16).
   for (const path of ["/features/", "/no-such-page/"]) {
-    test(`SUX-05: ${path} under 45rem shows the six links as a row and no hamburger`, async ({ page }) => {
+    test(`SUX-05: ${path} under 45rem shows the seven links as a row and no hamburger`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
       await expect(page.locator(".nav-toggle")).toBeHidden();
       const links = page.locator("#nav-links [data-nav-link]");

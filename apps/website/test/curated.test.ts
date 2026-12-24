@@ -92,10 +92,11 @@ describe("the landing's curated sets (LAND-03)", () => {
 });
 
 describe("pageSections (LAND-03)", () => {
-  it("is the nine sections in the order the landing reads", () => {
+  it("is the ten sections in the order the landing reads", () => {
     expect(pageSections.map(({ id }) => id)).toStrictEqual([
       "problem",
       "surfaces",
+      "devtools",
       "ships",
       "packages",
       "sits",
@@ -107,6 +108,6 @@ describe("pageSections (LAND-03)", () => {
   });
 
   it("numbers each section from its position, so two cannot share a number", () => {
-    expect(pageSections.map(({ n }) => n)).toStrictEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09"]);
+    expect(pageSections.map(({ n }) => n)).toStrictEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]);
   });
 });

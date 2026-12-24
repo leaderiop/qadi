@@ -227,6 +227,7 @@ export const proofBars = ({ gateCount, coverage }) => [
 const sectionList = [
   { id: "problem", title: "the problem" },
   { id: "surfaces", title: "one policy, three surfaces" },
+  { id: "devtools", title: "devtools" },
   { id: "ships", title: "what ships" },
   { id: "packages", title: "packages" },
   { id: "sits", title: "where it sits" },
