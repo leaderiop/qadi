@@ -2,37 +2,37 @@
 phase: QD-137-devtools-showcase
 plan: 11
 subsystem: website
-status: incomplete
+status: complete
 tags: [verification, merge-gate]
 requires: [137-10, 137-17]
 provides:
-  - "every step that does not depend on timing, green on ad449e280"
-  - ".scratch/v117-kit/137/11-held.sh, which runs the rest behind the quiet-machine gate"
+  - "every affected step of the root check green, coverage and the four mutation suites included"
 affects: []
 key-files:
   created: []
-  modified: []
+  modified: [packages/devtools-ui/test/Mount.test.ts]
 decisions:
-  - "Coverage, the browser suites and the mutation suites were not run: the machine was not quiet within 90 minutes"
+  - "The owner said not to wait for a quiet machine, so the timing-sensitive steps ran under load"
+  - "A mutation score that rests on timeouts was retested without them; two tests added to Mount.test.ts"
   - "No per-file floor added: no why-not file is on any perFileFloor list, so the plan's rule for adding AdvancingClock.ts and WhyNotSupply.ts has nothing to follow"
 metrics:
   tasks: 0
-  commits: 0
+  commits: 1
 actuals:
   tokens: 0
   tasks: 0
-  commits: 0
-commits: 0
+  commits: 1
+commits: 1
 plan_head_before: ad449e280657b94828a3b868d63a2e7c6317c665
-plan_head_after: ad449e280657b94828a3b868d63a2e7c6317c665
-completed: 2026-12-23
+plan_head_after: a53dce094
+completed: 2026-12-24
 ---
 
-# Phase 137 Plan 11: The final run, timing-sensitive half still to do
+# Phase 137 Plan 11: The final run
 
-Every step that does not depend on timing is green on `ad449e280`; neither task is complete, and DEVX-01 and DEVX-02 stay Pending.
+Every step of the root `check` this phase can affect exits 0. DEVX-01 and DEVX-02 are complete.
 
-## Green (all exit 0, niced, under load 60 to 180)
+## Steps that do not depend on timing (first run on `ad449e280`, all exit 0)
 
 Logs: `.scratch/v117-kit/137/11-<name>.log`.
 
@@ -66,18 +66,33 @@ Logs: `.scratch/v117-kit/137/11-<name>.log`.
 | step35 | `node scripts/check-website-links.mjs` | 2s |
 | step36 | `node scripts/check-website-claims.mjs` | 11s |
 
-## Not run
+Steps 1, 2, 3, 4, 9, 10, 11, 12, 13, 29, 35 and 36 were run again on `a53dce094`, all exit 0. The others were not: since
+`ad449e280` no shipped source, `.tst.ts` file, manifest of a package, or script changed.
 
-`pnpm coverage` (step 7), the browser parts of steps 15, 16, 17 and 30, the website e2e, the four Stryker suites (core,
-devtools, devtools-ui, cli) and `node scripts/check-mutation-files.mjs`. No coverage result and no mutation score exists for
-this tree.
+## Timing-sensitive steps (on `7a83e25ab`, all exit 0)
 
-The wait ran from 19:46 to about 21:16 and ended with `rustc` running and load 146. One of 90 one-minute samples
-(`11-load-samples.txt`) was quiet, 21:13 at load 11.6 falling; builds restarted within the minute.
+| Log | Result |
+|-----|--------|
+| step07 `pnpm coverage` | 14,229 passed, 3 skipped, every threshold met (second run, load about 55) |
+| step15 Next example | 57 browser tests |
+| step16 Effect UI example | 79 browser tests |
+| step17 plain page | 146 browser tests |
+| step30 website build | 429 unit, 941 browser tests |
+| website-e2e | 941 browser tests, a second pass |
+| mutation-core | 96.14 (95.69 with timeouts counted as missed) |
+| mutation-devtools | 92.16 (91.94) |
+| mutation-devtools-ui | 92.29 (89.88) |
+| mutation-cli | 97.74 (97.10) |
+| mutation-files | `check-mutation-files`: 69 files at 80 or more |
 
-**To finish, on a quiet machine:** `sh .scratch/v117-kit/137/11-held.sh`. It gates each held step on no `rustc` and load below
-8, records the load before and after, stops at the first red step and skips steps already green on unchanged sources. Stryker
-runs with `--ignorePatterns .claude`, as in plan 136-15. Then mark DEVX-01 and DEVX-02 and set this file's status.
+**The first coverage run failed.** Under load 75 to 108, six tests in four files hit their time limits; none gave a wrong
+answer. Alone, the four files passed 186 tests in 8 s, and the full second run passed with no source change.
+
+**Timeouts counted as kills.** Four `@qadi/devtools-ui` files were at 80 only through timeouts. Retested with a 60 s limit and
+three workers: `Pill.ts` 100, `PinStorage.ts` 87.2, `SandboxLive.ts` 93.5 (83.9 without its three repeatable timeouts), and
+`Mount.ts` 79.7. `Mount.ts` is unchanged since v1.16 and is on no `perFileFloor` list, so no gate failed. Two tests were added
+(`a53dce094`): a replaced poll aborts its waiting probe, and a second sandbox end keeps its whole interval. Each fails on the
+planted bug it names (four planted in memory, four caught). `Mount.ts` was not rescored by a whole Stryker run afterwards.
 
 ## Checks over the phase (base `09e9d1213`)
 
@@ -91,7 +106,8 @@ runs with `--ignorePatterns .claude`, as in plan 136-15. Then mark DEVX-01 and D
 
 ## Deviations from Plan
 
-The order and the quiet rule follow the orchestrator's instruction. No fix was needed. No source file changed.
+The plan asked for coverage once, on an idle machine. The owner said on 2026-12-23 not to wait for one, so it ran under load
+and needed a second run. No shipped source file changed.
 
 ## Known Stubs
 

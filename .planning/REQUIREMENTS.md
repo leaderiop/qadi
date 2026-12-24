@@ -86,12 +86,12 @@ Owner decisions:
 
 ### Devtools showcase (DEVX)
 
-- [ ] **DEVX-01**: A devtools showcase page walks through concrete debugging stories in the example app, using real captures of the dock:
+- [x] **DEVX-01**: A devtools showcase page walks through concrete debugging stories in the example app, using real captures of the dock:
   - "why was this denied?"
   - "which port was slow or failed?"
   - "what did the server render, and what did hydration change?"
   - "replay this decision with a different subject"
-- [ ] **DEVX-02**: The landing links to the showcase. The devtools docs page opens with one of those stories before the reference material.
+- [x] **DEVX-02**: The landing links to the showcase. The devtools docs page opens with one of those stories before the reference material.
 
 ### Site UX (SUX)
 
@@ -179,8 +179,8 @@ Each requirement maps to exactly one phase. Phases 129-137 are in `.planning/ROA
 | LAND-05 | Phase 134 | Complete |
 | LAND-06 | Phase 134 | Complete |
 | LAND-07 | Phase 134 | Complete |
-| DEVX-01 | Phase 137 | Pending |
-| DEVX-02 | Phase 137 | Pending |
+| DEVX-01 | Phase 137 | Complete |
+| DEVX-02 | Phase 137 | Complete |
 | SUX-01 | Phase 135 | Complete |
 | SUX-02 | Phase 135 | Complete |
 | SUX-03 | Phase 135 | Complete |

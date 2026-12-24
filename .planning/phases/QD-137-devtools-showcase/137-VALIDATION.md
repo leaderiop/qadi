@@ -1,8 +1,8 @@
 ---
 phase: "137"
 slug: "devtools-showcase"
-status: pending-held-run
-nyquist_compliant: false
+status: complete
+nyquist_compliant: true
 wave_0_complete: true
 created: "2026-12-23"
 ---
@@ -10,9 +10,8 @@ created: "2026-12-23"
 # Phase 137 — Validation Strategy
 
 > Reconstructed from the eighteen PLAN/SUMMARY pairs and 137-CONTEXT, validate-phase state B. "Step N" is a step of
-> `pnpm check` (spec/process/definitions-of-done.md), named by its command. 137-11 is incomplete on purpose: coverage,
-> the browser suites and Stryker wait for a quiet machine (`.scratch/v117-kit/137/11-held.sh`). A truth only those runs
-> prove is **pending held run**, not green, and `nyquist_compliant` stays false until they pass.
+> `pnpm check` (spec/process/definitions-of-done.md), named by its command. Coverage, the
+> browser suites and Stryker ran last, in 137-11; every truth that waited for them is green (137-11-SUMMARY).
 
 ## Test Infrastructure
 
@@ -29,15 +28,15 @@ created: "2026-12-23"
 | Req | Behavior | Automated check | Status |
 |-----|----------|-----------------|--------|
 | DEVX-01 | four stories, with real captures whose words are in their sources | `test/captures.test.ts`; step 36 `[capture-words]`, `[capture-manifest]`, `[showcase-code]`, `[image-budget]` | green |
-| DEVX-01 | each story walks as written in the running app | `examples/nextjs-newsroom/e2e/dev/showcase.spec.ts` (step 15) | pending held run |
-| DEVX-01 | figures fit, are legible, shift nothing, show without scripts | `apps/website/e2e/docs.spec.ts` (step 30) | pending held run |
-| DEVX-02 | the landing links to the showcase; the devtools page opens with a story | `e2e/landing.spec.ts`, `e2e/docs.spec.ts` (step 30) | pending held run |
+| DEVX-01 | each story walks as written in the running app | `examples/nextjs-newsroom/e2e/dev/showcase.spec.ts` (step 15) | green |
+| DEVX-01 | figures fit, are legible, shift nothing, show without scripts | `apps/website/e2e/docs.spec.ts` (step 30) | green |
+| DEVX-02 | the landing links to the showcase; the devtools page opens with a story | `e2e/landing.spec.ts`, `e2e/docs.spec.ts` (step 30) | green |
 
 ## Per-plan `must_haves` truths
 
 Truths are numbered in the order of each plan's `must_haves.truths`.
 
-| Plan | Green | Check | Added by this audit | Pending held run | Not automatable or point-in-time |
+| Plan | Green | Check | Added by this audit | Green by the final run | Not automatable or point-in-time |
 |------|-------|-------|---------------------|------------------|----------------------------------|
 | 01 clock | 1-5 | `AdvancingClock`, `SimulationSession`, `SimulatorClock`, `Words` tests | | | |
 | 02 example | 1, 2 | `dock-source.test.tsx`, `devtools-services.test.ts` | | 4 (all earlier tests) | 3 (prose; the review label alone is held by step 36) |
@@ -47,9 +46,9 @@ Truths are numbered in the order of each plan's `must_haves.truths`.
 | 06 spec and built packages | 1 | steps 10 and 13 | | 3 (plain page journey) | 2 (no page describes old behaviour) |
 | 07 walk | 3, 4 | `captures.test.ts`, step 36 | | 1, 2, 5 | |
 | 08 captures | 1, 3 | `captures.test.ts`, step 36 `[image-budget]` | | 2 (the walk's crop checks) | looking at each image (manual) |
-| 09 pages | | | 4, the walkthrough's link: `apps/website/test/showcase-links.test.ts` (its sidebar half is `docs.spec.ts`, pending) | 1, 3, 5, 6, 7 | 2 (every fact is in the prose) |
+| 09 pages | | | 4, the walkthrough's link: `apps/website/test/showcase-links.test.ts` (its sidebar half is `docs.spec.ts`, green) | 1, 3, 5, 6, 7 | 2 (every fact is in the prose) |
 | 10 landing and gate | 3 | step 36 | | 1, 2 | 4 (step 11 holds the commands, not the prose) |
-| 11 final run | | | | 1, 2, 3 | 4 (diff), 5 (order of work; both requirements are still Pending) |
+| 11 final run | | | | 1, 2, 3 | 4 (diff), 5 (order of work) |
 | 12 blockers | 1-7 | `WhyNotBlocked`, `WhyNotReachable`, `ExplainBlocked`, `WhoCanTool` tests; step 4 `[policy-walk]` | | | |
 | 13 certain remedy | 1-4 | `WhyNotRemedySound`, `WhyNotCertain`, `ExplainUncertain`, `WhyNotSupply` tests | 5, a custom predicate under `Snapshot`: `WhyNotSupply.test.ts` | | 6 (diff) |
 | 14 named difference | 1-4 | `WhyNotCalibration`, `SimulationSession`, `FieldEmptied` tests | 5, a duration on one line: `devtools-ui/test/styles/TraceStyles.test.ts` | | |
@@ -58,7 +57,7 @@ Truths are numbered in the order of each plan's `must_haves.truths`.
 | 17 showcase prose | 5 | step 36; step 35 last observed by 137-11 | | 4 (arrow at 320px) | 1, 2, 3 (prose) |
 | 18 certain answer | 1-3 | `WhyNotRemedySound`, `WhyNotCertain` tests | 4, `beyond` reaches the JSON and MCP answer: `cli/test/ExplainUncertain.test.ts` | | 5 (docs), 6 (diff) |
 
-87 truths: 47 green, 4 filled, 21 pending held run, 15 not automatable or point-in-time.
+87 truths: 47 green, 4 filled, 21 green by the final run (2026-12-24), 15 not automatable or point-in-time.
 
 ## Manual-only
 

@@ -908,7 +908,7 @@ Plans:
   2. The landing links to the showcase, and the devtools docs page opens with one of those stories before the reference material (DEVX-02).
   3. Every devtools feature the page names exists in the merged `@qadi/devtools`, and the page passes the link and claims gates (DEVX-01, DEVX-02).
 
-**Plans:** 10/18 plans complete
+**Plans:** 18/18 plans complete
 **UI hint**: yes
 
 Plans:
@@ -922,14 +922,14 @@ Plans:
 - [x] 137-08-PLAN.md (W6): The eighteen captures, from one run, each measured and looked at
 - [x] 137-09-PLAN.md (W7): The figure component, the devtools page's opening story, the showcase page and its links
 - [x] 137-10-PLAN.md (W8): The landing link within its measured height, the rules wired into step 36 (`node scripts/check-website-claims.mjs`), the definition of done
-- [ ] 137-12-PLAN.md (W9): Why not leads with a way in no blocker holds, from core's own row order to every surface (CR-02)
-- [ ] 137-13-PLAN.md (W10): A remedy that rests on what the record lacks says so, never "verified" or "does not suffice" (CR-01, CR-03)
-- [ ] 137-14-PLAN.md (W11): The refusal names what differs or says nothing was compared; the source switch, the empty field, the duration (WR-01, WR-02, IN-05, IN-06)
-- [ ] 137-15-PLAN.md (W12): Spec, docs and changesets of the dock fixes, and the built packages proven in the three examples
-- [ ] 137-18-PLAN.md (W13): A remedy is certain only where nothing unknown could turn it, in every source, and its edit is run under live answers (CR-04 to CR-06, WR-04 to WR-08)
-- [ ] 137-16-PLAN.md (W14): The tenth capture and three corrected crops, then all twenty from one run
-- [ ] 137-17-PLAN.md (W15): The page, the package page's opening story and the landing link in the reviews' words
-- [ ] 137-11-PLAN.md (W16): Every affected step of the root `check`, one `pnpm coverage` on an idle machine, each touched mutation suite once, DEVX-01 and DEVX-02
+- [x] 137-12-PLAN.md (W9): Why not leads with a way in no blocker holds, from core's own row order to every surface (CR-02)
+- [x] 137-13-PLAN.md (W10): A remedy that rests on what the record lacks says so, never "verified" or "does not suffice" (CR-01, CR-03)
+- [x] 137-14-PLAN.md (W11): The refusal names what differs or says nothing was compared; the source switch, the empty field, the duration (WR-01, WR-02, IN-05, IN-06)
+- [x] 137-15-PLAN.md (W12): Spec, docs and changesets of the dock fixes, and the built packages proven in the three examples
+- [x] 137-18-PLAN.md (W13): A remedy is certain only where nothing unknown could turn it, in every source, and its edit is run under live answers (CR-04 to CR-06, WR-04 to WR-08)
+- [x] 137-16-PLAN.md (W14): The tenth capture and three corrected crops, then all twenty from one run
+- [x] 137-17-PLAN.md (W15): The page, the package page's opening story and the landing link in the reviews' words
+- [x] 137-11-PLAN.md (W16): Every affected step of the root `check`, one `pnpm coverage` on an idle machine, each touched mutation suite once, DEVX-01 and DEVX-02
 
 ### Progress (v1.17)
 
@@ -946,4 +946,4 @@ Phases execute in numeric order: 129 → 130 → 131 → 132 → 133 → 134 →
 | 134. Landing value | 11/11 | Complete    | 2026-12-07 |
 | 135. Site UX | 14/14 | Complete    | 2026-12-07 |
 | 136. Docs that teach | 15/15 | Complete    | 2026-12-23 |
-| 137. Devtools showcase | 10/18 | In Progress | - |
+| 137. Devtools showcase | 18/18 | In Progress | - |
