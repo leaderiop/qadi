@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Stream from "effect/Stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { role } from "@qadi/core";
 import { decodeStoredPins, entryKey } from "@qadi/devtools";
 import type { PinStorageMode } from "@qadi/devtools";
 import { mountDevtools } from "../src/mount/Eager.ts";
@@ -72,6 +73,27 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
     expect(first.finalized.count).toBe(0);
 
     handle.unmount();
+  });
+
+  it("names an element with no id by its tag alone in that refusal", () => {
+    const element = document.createElement("section");
+    document.body.appendChild(element);
+    mountIsland(element, {}, recordingRenderer());
+
+    expect(() => mountIsland(element, {}, recordingRenderer())).toThrow("mountIsland: SECTION already holds");
+  });
+
+  it.each([
+    ["circular", [role({ name: "a", inherits: [role({ name: "b" })] }), role({ name: "b", inherits: [role({ name: "a" })] })]],
+    ["duplicate", [role({ name: "a" }), role({ name: "a", inherits: [role({ name: "b" })] })]],
+  ] as const)("mounts over a catalogue whose roles are %s, naming no dropped parent", (_kind, roles) => {
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+
+    mountIsland(element, { catalogue: { roles } }, renderer);
+
+    expect(renderer.inputs[0]?.sessions.unknownParents.getSnapshot()).toEqual([]);
   });
 
   it("allows mount, unmount, mount on one element and leaves exactly one host (a StrictMode remount)", () => {
@@ -227,6 +249,29 @@ describe("mountIsland (ADR-QD-242, DVISL-02)", () => {
 
     expect(element.children.length).toBe(0);
     mountIsland(element, {}, renderer).unmount();
+  });
+
+  it("a new subject whose inputs the model refuses throws the model's own error, and the drawn dock stays", () => {
+    const refusalOf = (act: () => void): unknown => {
+      try {
+        act();
+      } catch (error) {
+        return error;
+      }
+      throw new Error("expected a refusal");
+    };
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const atMount = refusalOf(() => mountIsland(element, { capacity: -1 }, renderer));
+    const handle = mountIsland(element, { subjectKey: "first", capacity: 5 }, renderer);
+
+    expect(refusalOf(() => handle.configure({ subjectKey: "second", capacity: -1 }))).toEqual(atMount);
+
+    expect(renderer.inputs.length).toBe(1);
+    expect(renderer.finalized.count).toBe(0);
+    handle.configure({ subjectKey: "first", capacity: 7 });
+    expect(renderer.inputs[0]?.model.timeline.getSnapshot().capacity).toBe(7);
   });
 
   it("surfaces a defect the renderer raises while mounting, leaves no host and does not record the element", () => {
@@ -628,15 +673,58 @@ describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-24
   const noContent = () => Promise.resolve(new Response(null, { status: 204 }));
   const refused = () => Promise.resolve(new Response(null, { status: 403 }));
 
-  const mountPolling = (url: string) => {
+  const mountPolling = (url: string, diagnostics = { intervalMillis: 20 }) => {
     const element = document.createElement("div");
     document.body.appendChild(element);
     const renderer = recordingRenderer();
-    const handle = mountIsland(element, { url, diagnostics: { intervalMillis: 20 } }, renderer);
+    const handle = mountIsland(element, { url, diagnostics }, renderer);
     const model = renderer.inputs[0]?.model;
     if (model === undefined) throw new Error("the renderer was not handed a model");
     return { handle, model };
   };
+
+  /** Longer than any test, so a poll asks once. */
+  const ONE_POLL = { intervalMillis: 600_000 };
+
+  it("a grant reaches the model on its own, with no second poll to carry it", async () => {
+    const asked = stubServers(() => noContent());
+    const { model } = mountPolling("/api", ONE_POLL);
+
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "Granted", whoCan: "Granted", whyNot: "Granted" }));
+    expect(asked.filter((path) => path === "/api/__diagnostics").length).toBe(1);
+  });
+
+  it("a configure that names the same server asks it nothing again", async () => {
+    const asked = stubServers(() => noContent());
+    const { handle, model } = mountPolling("/api", ONE_POLL);
+    const granted = { remedies: "Granted", whoCan: "Granted", whyNot: "Granted" };
+    await until(() => expect(grantTags(model.grants.getSnapshot())).toEqual(granted));
+    const before = asked.length;
+
+    handle.configure({ url: "/api", diagnostics: ONE_POLL });
+    await inAct(() => new Promise<void>((done) => setTimeout(done, 60)));
+
+    expect(asked.slice(before)).toEqual([]);
+    expect(grantTags(model.grants.getSnapshot())).toEqual(granted);
+  });
+
+  it("a reading is shown while the probes still wait, and withdrawn when the server stops answering", async () => {
+    stubServers(() => new Promise<Response>(() => {}));
+    const stubbed = globalThis.fetch;
+    let up = true;
+    vi.stubGlobal("fetch", (input: URL | string, init?: RequestInit): Promise<Response> =>
+      !up && String(input).endsWith("/__diagnostics") ? refused() : stubbed(input, init),
+    );
+    const { model } = mountPolling("/api");
+    const wiring = () => model.diagnostics.getSnapshot().reading.wiring;
+    const before = wiring();
+    const served = JSON.parse(DIAGNOSTICS_BODY).wiring;
+    expect(before).not.toEqual(served);
+
+    await until(() => expect(wiring()).toEqual(served));
+    up = false;
+    await until(() => expect(wiring()).toEqual(before));
+  });
 
   it("a 204 at the who-can route and a 403 at the remedies route grant who-can only", async () => {
     stubServers((path) => (path.endsWith("/__who-can") ? noContent() : refused()));
@@ -765,6 +853,25 @@ describe("a dock under the read permission alone still shows a denial's why-not 
 
 describe("an end the page made, handed to the run that replaces this one (ADR-QD-248, BEH-QD-1039)", () => {
   afterEach(() => vi.useRealTimers());
+
+  it("a sandbox still on when the subject changes is said to have ended by the next run", async () => {
+    vi.useFakeTimers();
+    const stub = stubSeam();
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, { subjectKey: "first", sandboxSeam: stub.seam }, renderer);
+    const sandbox = renderer.inputs[0]?.sessions.sandbox;
+    if (sandbox === undefined) throw new Error("the renderer was not handed a sandbox");
+    Effect.runFork(sandbox.start());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stub.seam.active()).toBe(true);
+
+    handle.configure({ subjectKey: "second", sandboxSeam: stub.seam });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(renderer.inputs[1]?.sessions.sandboxEnded).toBe("Ended");
+  });
 
   it("a second end inside the first one's interval keeps its own whole interval, so the next run still says it", async () => {
     vi.useFakeTimers();
