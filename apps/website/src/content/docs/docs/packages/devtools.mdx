@@ -4,6 +4,7 @@ description: A headless decision timeline for @qadi/core, plus the dock island t
 ---
 import Capture from "../../../../components/Capture.astro";
 import PackageInstall from "../../../../components/PackageInstall.astro";
+import ReleaseStatus from "../../../../components/ReleaseStatus.astro";
 
 `@qadi/devtools` turns Qadi's [decisions](/docs/reference/glossary/#decision) into something a person reads. Qadi
 decides authorization in whichever process holds the [policy](/docs/reference/glossary/#policy) — a browser, a
@@ -18,6 +19,11 @@ enforcement — a policy's outcome does not depend on whether this package is
 installed, imported, or mounted.
 
 <PackageInstall pkg="@qadi/devtools" />
+
+<ReleaseStatus version="0.13.0">
+  `devtoolsServer` and `@qadi/devtools-ui`, which this page uses, come with `0.13.0`. The `@qadi/devtools` on npm today
+  does not have them.
+</ReleaseStatus>
 
 Devtools is two calls. On the server, `devtoolsServer` owns the process's decision log, its
 port-call collector and the guarded routes that serve them. In the browser, one element or one

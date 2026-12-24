@@ -44,7 +44,7 @@ const preOne = facts.version.startsWith("0.");
             `engines.node` of every public package, `catalogs.peer.effect`
             (plus each package that peers another catalog) and the expanded `pnpm check`. */}
         <div style="display:flex;justify-content:space-between;" class="mono">
-          <span style="font-size:13px;color:var(--footnote);">runtime</span>
+          <span style="font-size:13px;color:var(--footnote);">libraries</span>
           <span style="font-size:13px;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
         </div>
         {peerExceptions.map((p) => (

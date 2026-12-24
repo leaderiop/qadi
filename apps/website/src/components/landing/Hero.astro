@@ -82,7 +82,7 @@ const installCommand = "pnpm add @qadi/core effect";
               the button's own text already carries the sighted-user feedback. */}
           <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
         </div>
-        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">Requires Node {nodeFloor}. Every package peers on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
+        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">The libraries require Node {nodeFloor} and peer on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
         <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:13px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
           <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
           v{facts.version}{preOne && " · pre-1.0, API may move"} · {releasedCount} of {facts.packages.length} packages on npm

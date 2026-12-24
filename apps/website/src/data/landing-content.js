@@ -13,7 +13,7 @@
 export const featDemos = [
   "→ { id, title }  · body withheld",
   "obliged(stepUpAuth, policy)",
-  'renderExplanation(explain(policy)) → "requires the editor role"',
+  'renderExplanation(explain(policy)) → "requires role `editor`"',
   "→ [ u1 allowed, u2 denied, u3 allowed ]",
   "→ WHERE tenant_id = $1",
   "rules([denyWhen(…), permitWhen(…)])",
@@ -23,7 +23,7 @@ export const featDemos = [
   "Stream in → Stream out",
   'makeDecisionLog({ environment: "prod", capacity: 1024 })',
   "same input → same trace, same duration",
-  "<Can do={writeDoc}>…</Can>",
+  "<Can policy={writeDoc}>…</Can>",
   "await qadi.check(subject, policy)",
 ];
 

@@ -58,7 +58,10 @@ test("LAND-03: an install line appears exactly on released packages, a peer line
   page,
 }) => {
   await page.goto("/packages/", { waitUntil: "load" });
-  const exceptions = new Map(facts.packages.filter((p) => p.effectPeer !== facts.effectPeer).map((p) => [p.name, p]));
+  // A bin-only application (the CLI) has no peers.
+  const exceptions = new Map(
+    facts.packages.filter((p) => !p.binOnly && p.effectPeer !== facts.effectPeer).map((p) => [p.name, p]),
+  );
   for (const pkg of packages) {
     const card = page.locator("main li").filter({ has: page.getByRole("heading", { name: pkg.name, exact: true }) });
     const install = card.locator(".install");
