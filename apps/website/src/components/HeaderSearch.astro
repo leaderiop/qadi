@@ -53,7 +53,7 @@ const asLink = standalone && pageFacts(path).search === "link";
             // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
             // and not drawn, so the shortcut does nothing until the trigger has a box, and `#search` opens the menu first.
             const b = document.querySelector("site-search button[data-open-modal]");
-            if ((e.metaKey || e.ctrlKey) && e.key === "k" && b && b.getClientRects().length === 0) e.stopImmediatePropagation();
+            if ((e.metaKey || e.ctrlKey) && e.key === "k" && b && (b.closest("[hidden]") || b.getClientRects().length === 0)) e.stopImmediatePropagation();
           },
           { capture: true },
         );
