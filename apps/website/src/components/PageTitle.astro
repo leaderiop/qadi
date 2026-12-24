@@ -1,0 +1,39 @@
+---
+// The stock page title, then, on the pages of a package npm does not have
+// yet, a caution notice (NPMD-02).
+//
+// The notice is derived and never flagged: the entry id `docs/packages/<dir>`
+// is matched against `readFacts(...).packages[].released`, which is that
+// package's CHANGELOG heading. It disappears by itself on the release whose
+// CHANGELOG makes the package released. There is no try/catch: a missing
+// source fails the build rather than ship a guessed page.
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+import { Aside } from "@astrojs/starlight/components";
+import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+
+const dir = /^docs\/packages\/([^/]+)/.exec(Astro.locals.starlightRoute.entry.id)?.[1];
+const unreleased =
+  dir === undefined
+    ? undefined
+    : readFacts(workspaceRoot(process.cwd())).packages.find(
+        (p: { dir: string; released: boolean }) => p.dir === dir && !p.released,
+      );
+---
+
+<Default />
+{
+  unreleased && (
+    <div class="unreleased-notice">
+      <Aside type="caution" title="Not on npm yet">
+        <code>{unreleased.name}</code> is not on npm yet. It ships in the next release of the Qadi
+        packages; until then the examples on this page track <code>main</code>.
+      </Aside>
+    </div>
+  )
+}
+
+<style>
+  .unreleased-notice {
+    margin-top: 1rem;
+  }
+</style>

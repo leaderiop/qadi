@@ -29,15 +29,17 @@ export const SESSION_COOKIE = "qadi-newsroom-user";
  * deliberately not the same thing: absent means this visitor has never chosen
  * anyone, so it seeds `DEFAULT_USER`; an empty string is `switchUser`'s
  * "anonymous" option, and `?? DEFAULT_USER` does not fire for it (`""` is not
- * nullish), so it reaches `userById` and resolves to the denied-everything
+ * nullish), so it reaches `userById` and resolves to the holds-nothing
  * fallback — the same one `userFromCookieHeader`/`userById(undefined)` return.
  * That distinction only holds because `switchUser` sets an empty value rather
  * than deleting the cookie; see its comment.
  */
+// docs-excerpt: current-user
 export const currentUser = async (): Promise<DemoUser> => {
   const jar = await cookies();
   return userById(jar.get(SESSION_COOKIE)?.value ?? DEFAULT_USER);
 };
+// docs-excerpt: end
 
 /**
  * The same question for a route handler, which has a `Request` and no `cookies()`.

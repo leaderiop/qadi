@@ -1,0 +1,39 @@
+---
+// Section 01, the problem: four ways an access rule goes wrong in an application, in the order LAND-02 states them,
+// each with one line on what Qadi does about it and one link to where the reader can see it.
+//
+// Static, server-rendered and fixed: four statements and no data behind them, so nothing here animates, cycles or
+// needs a script, and the section reads the same with scripts off or under reduced motion. The one anchor into
+// `/features/` is built with `slugOf` from a feature picked by name, so it cannot point at a title that was renamed.
+import SectionHead from "./SectionHead.astro";
+import { features, pickNamed, sectionById, slugOf } from "../../data/landing-content.js";
+
+const [projection] = pickNamed(features, ["Field-level projection"], (feature) => feature.title, "features");
+---
+
+  <!-- PROBLEM -->
+  <SectionHead section={sectionById("problem")} heading="Where access rules go wrong">
+    <Fragment slot="lede">Four ways an access rule goes wrong in an application, and where Qadi addresses each.</Fragment>
+    <ul class="problem-grid" role="list">
+      <li class="problem-card">
+        <h3>Checks scattered across handlers</h3>
+        <p>The rule is one policy value. Every handler calls it.</p>
+        <a class="mono surface-link" href="#surfaces">See one policy on three surfaces<span aria-hidden="true">&nbsp;→</span></a>
+      </li>
+      <li class="problem-card">
+        <h3>Denials nobody can explain</h3>
+        <p>Every decision carries a trace of what was checked and why.</p>
+        <a class="mono surface-link" href="/playground/">Run one in the playground<span aria-hidden="true">&nbsp;→</span></a>
+      </li>
+      <li class="problem-card">
+        <h3>Fields leaking</h3>
+        <p><code class="mono">enforceProjected</code> returns only the fields the policy allows.</p>
+        <a class="mono surface-link" href={`/features/#${slugOf(projection.title)}`}>{projection.title}<span aria-hidden="true">&nbsp;→</span></a>
+      </li>
+      <li class="problem-card">
+        <h3>The UI and the API disagreeing</h3>
+        <p><code class="mono">&lt;Can&gt;</code> and the route guard read the same policy.</p>
+        <a class="mono surface-link" href="#surfaces">See <code>&lt;Can&gt;</code> in the panel<span aria-hidden="true">&nbsp;→</span></a>
+      </li>
+    </ul>
+  </SectionHead>

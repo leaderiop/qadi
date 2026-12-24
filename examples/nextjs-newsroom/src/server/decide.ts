@@ -64,6 +64,7 @@ export interface DecideOptions {
   readonly onDropped?: HydrationDropReporter<DecisionEntry, DehydrationDropReason>;
 }
 
+// docs-excerpt: decide-all
 /**
  * Decides every question and projects the answers.
  *
@@ -88,6 +89,7 @@ export const decideAll = (
         ...(question.resource === undefined ? {} : { resource: question.resource }),
         decision,
       });
+// docs-excerpt: end
     }
 
     return {

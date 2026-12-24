@@ -40,7 +40,6 @@
   --navlink: oklch(0.75 0.01 260);
   --parchment-code: oklch(0.82 0.006 260);
   --footnote-gold: oklch(0.65 0.03 80);
-  --marquee-label: oklch(0.68 0.05 80);
   --table-header: oklch(0.63 0.01 260);
   --comparison-body: oklch(0.7 0.01 260);
   --comparison-body-bright: oklch(0.8 0.01 260);
@@ -82,7 +81,7 @@ button:focus-visible,
 }
 
 .mono {
-  font-family: "IBM Plex Mono", monospace;
+  font-family: var(--font-plex-mono);
 }
 
 /* Visually hidden but present for screen readers — for text equivalents of
@@ -100,7 +99,7 @@ button:focus-visible,
 }
 
 .serif {
-  font-family: "Marcellus", Georgia, "Times New Roman", serif;
+  font-family: var(--font-marcellus);
   font-weight: 400;
   text-wrap: balance;
 }
@@ -116,36 +115,9 @@ button:focus-visible,
    instead, so the one legitimate use case keeps its smooth jump without
    fighting ordinary scrolling. */
 
-@keyframes blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-@keyframes driftOut {
-  0%, 18% { opacity: 1; transform: none; }
-  26%, 60% { opacity: 0.15; transform: translateX(6px); }
-  68%, 100% { opacity: 1; transform: none; }
-}
-@keyframes driftAlarm {
-  0%, 24% { opacity: 0; }
-  30%, 58% { opacity: 1; }
-  66%, 100% { opacity: 0; }
-}
-@keyframes dashFlow {
-  to { stroke-dashoffset: -24; }
-}
 @keyframes barGrow {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
-}
-@keyframes beamDot {
-  0% { left: 0%; opacity: 0; }
-  8% { opacity: 1; }
-  92% { opacity: 1; }
-  100% { left: 100%; opacity: 0; }
-}
-@keyframes floaty {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
 }
 @keyframes traceIn {
   from { opacity: 0; transform: translateY(5px); }
@@ -154,31 +126,6 @@ button:focus-visible,
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
-}
-@keyframes swapA {
-  0%, 42% { opacity: 1; }
-  50%, 92% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes swapB {
-  0%, 42% { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes starSpin {
-  to { transform: rotate(360deg); }
-}
-
-/* The role-DAG's floaty node groups and dag-flow-dot SMIL animateMotion
-   elements otherwise run unconditionally from page load, unlike every other
-   animated section on the page (marquee, hero canvas, typed-code,
-   architecture, feature/api cycling), which all pause off-screen via
-   `gateByVisibility` (landing.js). `#dag-svg`'s own `initDagAnimations`
-   toggles this class from the same IntersectionObserver pattern: the CSS
-   side covers the `floaty`-animated `<g>` groups, `svg.pauseAnimations()`
-   (called from JS) covers the SMIL dots this class cannot reach. */
-#dag-svg.dag-paused g {
-  animation-play-state: paused;
 }
 
 .ornate {
@@ -255,14 +202,22 @@ button:focus-visible,
   border: 2px solid var(--ink-chamber);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--marquee-label);
+  background: var(--footnote-gold);
 }
 
-.skip-link {
-  transition: top 0.2s;
+/* The shell's frame around `main` and the footer. The header stays outside it: `overflow-x: hidden` makes the frame
+   `position: sticky`'s containing block, and the header would scroll away with the page. The frame contains the
+   decorative layers that reach past the viewport edge (the hero's star pattern, the status star, the section
+   watermarks). */
+.landing-frame {
+  font-family: var(--font-plex-sans);
+  background: var(--ink);
+  color: var(--parchment);
+  min-height: 100vh;
+  overflow-x: hidden;
 }
-.skip-link:focus {
-  top: 8px !important;
+.landing-frame > main {
+  position: relative;
 }
 
 .btn-primary {
@@ -273,7 +228,10 @@ button:focus-visible,
   box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35);
 }
 
+/* The border colour lives here and not in the markup, so the hover rule below can win; Footnote on Ink is 4.85:1 as a
+   non-text cue (UI-SPEC Color). */
 .btn-outline {
+  border-color: var(--footnote);
   transition: border-color 0.3s, transform 0.3s;
 }
 .btn-outline:hover {
@@ -281,11 +239,124 @@ button:focus-visible,
   transform: translateY(-2px);
 }
 
-.copy-btn, .replay-btn {
+.copy-btn {
   transition: color 0.3s;
 }
-.copy-btn:hover, .replay-btn:hover {
+.copy-btn:hover {
   color: var(--parchment-dim) !important;
+}
+
+/* The pause control of an animated region (`PauseControl.astro`). `display` below would override the UA rule for
+   `hidden`, so the rule is restated: the script un-hides it, and without scripts it never shows. */
+.pause-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid var(--footnote);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--testimony-bright);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.3s;
+}
+.pause-control[hidden] {
+  display: none;
+}
+.pause-control:hover {
+  border-color: var(--seal-gold);
+}
+.pause-control .pc-play,
+.pause-control[data-state="paused"] .pc-pause {
+  display: none;
+}
+.pause-control[data-state="paused"] .pc-play {
+  display: inline;
+}
+
+/* The hero walkthrough (`Hero.astro`): the listing never wraps, so a long line scrolls inside its own labelled,
+   focusable region and the page never scrolls sideways (SUX-02, SUX-03). The panel clips its children, so the focus
+   ring sits inside the region's edge. */
+.hero-code-region {
+  padding: 24px 24px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.hero-code-region:focus-visible {
+  outline: 2px solid var(--seal-gold);
+  outline-offset: -2px;
+}
+.hero-code {
+  margin: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre;
+  /* The longest line sets the width, so a lit line's tint and rule run under all of it when scrolled. */
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Every line is in the HTML and the lit step's lines carry `data-lit`: a 2px Verdict Teal rule on the left and a 0.07
+   teal tint. No other line is dimmed. */
+.hero-code .line {
+  display: block;
+  padding: 1px 0 1px 10px;
+  margin-left: -12px;
+  border-left: 2px solid transparent;
+  transition: background 0.45s, border-color 0.45s;
+}
+.hero-code .line[data-lit] {
+  border-left-color: var(--verdict-teal);
+  background: oklch(0.72 0.15 195 / 0.07);
+}
+
+/* A step button: a 44x44 hit area around a 16x4 bar, Footnote when inactive and Verdict Teal, Bright when lit. */
+.step-dot {
+  appearance: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+.step-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 4px;
+  margin: -2px 0 0 -8px;
+  border-radius: 999px;
+  background: var(--footnote);
+  transition: background 0.3s;
+}
+.step-dot[aria-current="step"]::after {
+  background: var(--verdict-teal-bright);
+}
+
+/* The "Why one Schema" panel in the proof section: one column, then text beside snippet from 60rem. */
+.why-schema {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px 24px;
+}
+@media (min-width: 60rem) {
+  .why-schema {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+  }
 }
 
 .api-row {
@@ -295,99 +366,53 @@ button:focus-visible,
   background: var(--ink-raised) !important;
 }
 
+/* A 44px row per link (UI-SPEC Spacing): the column's gap is zero, so the taller hit area replaces the old gap and adds
+   only the difference to the page's height. */
 .footer-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   transition: color 0.3s;
 }
 .footer-link:hover {
   color: var(--seal-gold-bright) !important;
 }
 
-.pill {
-  transition: border-color 0.3s, color 0.3s;
-}
-.pill:hover {
-  border-color: oklch(0.72 0.15 195 / 0.6) !important;
-  color: var(--parchment) !important;
-}
-
-/* Accessible replacement for a bare `title` tooltip on the model-matrix
-   glossary pills: `title` never fires on touch and is unreliable across
-   screen readers, so the gloss also lives in `aria-label` (always announced)
-   and is shown visually on :hover, :focus-visible, and a JS-toggled
-   `.gloss-active` (see `initGlossaryTooltips` in landing.js) — :focus-visible
-   alone was reachable "by a tap on most touch browsers" per an earlier
-   version of this comment, but a critique correctly called that a hedge
-   rather than a guarantee, so touch now gets its own explicit toggle instead
-   of relying on the browser's focus heuristics. The dotted underline below
-   is the visible cue `cursor: help` never was for a touch user, who cannot
-   hover to discover it first. */
-.gloss-pill {
-  position: relative;
-}
-.gloss-pill[data-gloss] {
-  text-decoration: underline dotted;
-  text-decoration-color: oklch(1 0 0 / 0.35);
-  text-underline-offset: 3px;
-}
-.gloss-pill[data-gloss]::after {
-  content: attr(data-gloss);
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%) translateY(4px);
-  width: max-content;
-  max-width: 220px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--ink-chamber);
-  border: 1px solid oklch(1 0 0 / 0.14);
-  color: var(--parchment-code);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
-  line-height: 1.5;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: normal;
-  white-space: normal;
-  text-align: left;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
-  z-index: 20;
-}
-.gloss-pill[data-gloss]:hover::after,
-.gloss-pill[data-gloss]:focus-visible::after,
-.gloss-pill[data-gloss].gloss-active::after {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(-50%) translateY(0);
-}
 /* Section-index rail (see index.astro's SECTION INDEX comment). Each dot is
-   a slim vertical pill — the hero's own step-dots (`.step-dot`) rotated
+   a slim vertical pill — the hero's own step buttons (`.step-dot`) rotated
    into this rail's vertical orientation, not a new shape vocabulary. The
-   tooltip reuses `.gloss-pill`'s own `content: attr(...)` + opacity/
-   visibility pattern above rather than a second way of doing the same
-   thing. */
+   tooltip is a `content: attr(data-tip)` pseudo-element shown on hover and
+   keyboard focus only (UI review 134: an always-on label for the current
+   section covered body text at rest; the teal pill and `aria-current` still
+   mark the current section). The rail is hidden by default and shown from
+   60rem (one mobile-first rule, so no engine's scrollbar can flip it at
+   exactly 960px); below that it overlapped the hero and the figures and the
+   nine section headings already orient the reader.
+
+   Each dot is a 44px hit area (UI-SPEC Spacing). The rail is `position:
+   fixed`, so the taller dot adds no page height, and sitting 4px from the
+   window edge keeps the 44px box inside the section's 48px side gutter
+   instead of over a card. */
 .section-rail {
   position: fixed;
-  right: 28px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 15;
-  display: flex;
+  display: none;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+}
+@media (min-width: 60rem) {
+  .section-rail {
+    display: flex;
+  }
 }
 .section-rail-dot {
   appearance: none;
   position: relative;
-  width: 16px;
-  /* Sized to the pill's active-state (unscaled) height so the `scaleY`
-     shrink below never overflows this box's own bounds into the next
-     dot's 10px gap. */
-  height: 22px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   margin: 0;
   border: none;
@@ -428,20 +453,24 @@ button:focus-visible,
 }
 .section-rail-dot[data-tip]::after {
   content: attr(data-tip);
+  /* Never shown below the breakpoint set after this rule: there the gutter cannot hold it. */
+  display: none;
   position: absolute;
-  right: calc(100% + 12px);
+  right: calc(100% - 4px);
   top: 50%;
   transform: translateY(-50%) translateX(4px);
   white-space: nowrap;
-  padding: 6px 10px;
+  padding: 4px 8px;
   border-radius: 6px;
   background: var(--ink-chamber);
   border: 1px solid oklch(1 0 0 / 0.14);
   color: var(--parchment-code);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
   font-weight: 400;
   letter-spacing: normal;
+  /* Exact advances: Chromium on Linux rounds each to a whole pixel, and the label outgrew the room measured below. */
+  text-rendering: geometricPrecision;
   text-transform: none;
   opacity: 0;
   visibility: hidden;
@@ -455,43 +484,24 @@ button:focus-visible,
   visibility: visible;
   transform: translateY(-50%) translateX(0);
 }
+/* The label's room: its right edge sits 4px right of the dot's left edge, which is 48px from the window's right, and
+   past 1376px the content ends at (W + 1280) / 2, so a label L px wide clears content from W = 1368 + 2L. The widest
+   ("02 · one policy, three surfaces") is 259.81px in Chromium, Firefox and WebKit, so W = 1887.6px, rounded up to a
+   whole rem. Below it the label is not rendered in any state. */
+@media (min-width: 118rem) {
+  .section-rail-dot[data-tip]::after {
+    display: block;
+  }
+}
 .section-rail-dot[aria-current="true"][data-tip]::after {
   color: var(--verdict-teal-bright);
 }
-/* The rail's whole reason for existing is letting a reader gauge remaining
-   scope before committing to read — that only works if the current
-   section's own name is legible without hovering. Scoped to `pointer: fine`
-   only: a coarse pointer already gets this same label on tap (its one
-   necessary interaction), so keeping it hover-gated there avoids a label
-   floating, unrequested, over the mobile content gutter next to it. */
-@media (pointer: fine) {
-  .section-rail-dot[aria-current="true"][data-tip]::after {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(-50%) translateX(0);
-  }
-}
-
-/* Touch gets a bigger, still-honest hit area — `pointer: coarse` (adapt.md)
-   rather than a width breakpoint, since input method and screen size
-   aren't the same axis. This stops short of the usual 44px floor on
-   purpose: the rail is edge-docked inside a 20px mobile content gutter
-   (see the `max-width: 640px` section padding below), and centering a
-   full 44px *invisible* hit-box there would bleed well past the gutter and
-   sit on top of real cards/links, turning taps meant for them into
-   accidental section jumps instead. 28px, mostly filled by a visibly
-   bigger pill rather than padding around a small one, trades the ideal
-   target size for not laying an invisible trap over the content next to
-   it — the `max-height` rule below is the fallback for whichever screens
-   still find 28px too cramped to use at all. The tooltip gets no separate
-   touch path (unlike the glossary pills): the tap itself already does the
-   rail's one job — jump to the section — so there's no second tap to
-   unblock. */
+/* Touch keeps the same 44px box and a visibly bigger pill, chosen by
+   `pointer: coarse` (adapt.md) rather than a width breakpoint, since input
+   method and screen size aren't the same axis. The tooltip gets no separate
+   touch path: the tap itself already does the rail's one job — jump to the
+   section — so there's no second tap to unblock. */
 @media (pointer: coarse) {
-  .section-rail-dot {
-    width: 28px;
-    height: 28px;
-  }
   .section-rail-dot::before {
     width: 8px;
     height: 28px;
@@ -502,7 +512,7 @@ button:focus-visible,
   }
 }
 
-/* 10 dots at a 44px touch-friendly pitch need ~450px of vertical room; a
+/* Nine dots at a 44px pitch need ~400px of vertical room; a
    short landscape phone doesn't have it to spare against real content, so
    the rail steps out rather than compress into unreadable, unreachable
    micro-targets. */
@@ -510,100 +520,6 @@ button:focus-visible,
   .section-rail {
     display: none;
   }
-}
-
-/* See index.astro's COMPARE RECAP comment for why this is `position: fixed`
-   sitting outside the overflow-clipped wrapper rather than `sticky` inside
-   `.problem-compare-grid` — a sticky element there inherits the wrapper's
-   promoted `overflow-y: auto` as its containing block, which never itself
-   scrolls, so it would never actually stick. `top` is set from JS
-   (`initCompareRecap`) to the nav's real rendered height rather than a
-   guessed constant, so it tracks the nav across breakpoints without a
-   second hand-maintained number. Hidden by default (not just transparent):
-   `visibility` also removes it from tab order, and this bar has no
-   interactive content in it to reach anyway. `display: none` above 900px
-   is a hard backstop independent of the JS toggle, matching the same
-   breakpoint `.problem-compare-grid` itself collapses at (see the
-   `max-width: 900px` rule below) — the desktop side-by-side layout already
-   solves the comparison this recap exists for. */
-.compare-recap {
-  position: fixed;
-  left: 20px;
-  right: 20px;
-  z-index: 14;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 10px 14px;
-  background: oklch(0.15 0.013 260 / 0.96);
-  backdrop-filter: blur(8px);
-  border: 1px solid oklch(0.75 0.13 80 / 0.35);
-  border-radius: 8px;
-  font-family: "IBM Plex Mono", monospace;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px);
-  transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
-  pointer-events: none;
-}
-.compare-recap.visible {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-.compare-recap-tag {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--seal-gold-bright);
-}
-.compare-recap-line {
-  font-size: 11px;
-  color: var(--testimony);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (min-width: 901px) {
-  .compare-recap {
-    display: none !important;
-  }
-}
-
-/* Scoped to `.js` (set by a blocking inline script in index.astro's <head>,
-   before first paint) rather than hiding unconditionally: without it, a
-   client with JavaScript off or blocked would never be able to reach these
-   items at all, since the only way to un-hide them is the JS-driven
-   `.expanded` toggle below. With `.js` absent, every pill/card renders
-   visible from the start — degraded (no collapse), not gone. */
-.js .pill-extra {
-  display: none;
-}
-.model-category.expanded .pill-extra {
-  display: inline-flex;
-}
-.pill-toggle {
-  transition: border-color 0.3s, color 0.3s;
-}
-.pill-toggle:hover {
-  border-style: solid !important;
-}
-
-/* Same show-more mechanic as the model pill groups above, generalized for
-   card grids (Features, Packages) — the display value differs because a
-   card is a flex column, not an inline pill. */
-.js .card-extra {
-  display: none !important;
-}
-.card-group.expanded .card-extra {
-  display: flex !important;
-}
-.card-toggle {
-  transition: border-color 0.3s, color 0.3s;
-}
-.card-toggle:hover {
-  border-style: solid !important;
 }
 
 .hero-in {
@@ -614,6 +530,52 @@ button:focus-visible,
 .d4 { animation-delay: 0.32s; }
 .d5 { animation-delay: 0.41s; }
 .d6 { animation-delay: 0.28s; }
+
+/* Section chrome (LAND-03): one rule set for the ten numbered sections, rendered by SectionHead.astro. */
+.landing-section {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 48px 32px;
+}
+.landing-section .sec-num {
+  position: absolute;
+  top: 56px;
+  right: 48px;
+  font-size: 130px;
+  line-height: 1;
+  color: oklch(1 0 0 / 0.035);
+  pointer-events: none;
+}
+.landing-section .eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--verdict-teal-bright);
+  margin-bottom: 12px;
+}
+.landing-section h2 {
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  font-weight: 400;
+  margin: 0 0 12px;
+  letter-spacing: -0.01em;
+}
+.landing-section h2.no-lede {
+  margin-bottom: 24px;
+}
+.section-lede {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony);
+  margin: 0 0 24px;
+  max-width: 68ch;
+}
+@media (min-width: 40rem) {
+  .landing-section h2 {
+    font-size: 36px;
+  }
+}
 
 body.reveal-armed .reveal {
   opacity: 0;
@@ -644,47 +606,58 @@ body.reveal-armed .reveal.in-view {
    live on `.arch-grid`'s second column: at a 350px mobile track it measured
    a 386.8px minimum and bled 17px past the viewport edge. Every grid here
    collapses to a single column below 900px (see the media query just below),
-   so every one of them is exposed to the same blowout; fixing it for all six
+   so every one of them is exposed to the same blowout; fixing it for all of them
    at once rather than waiting for each to surface its own bug report. */
 .hero-grid > *,
-.problem-compare-grid > *,
-.dag-grid > *,
 .arch-grid > *,
 .proof-grid > *,
 .status-grid > * {
   min-width: 0;
 }
 
+/* Section 09: from 901px the actions sit under the status card, in the column the facts card leaves a gap beside, so
+   the card is no longer stretched to the facts card's height with nothing in it. Below that the three stack in
+   source order. */
+@media (min-width: 901px) {
+  .status-grid {
+    grid-template-areas: "text facts" "cta facts";
+    grid-template-rows: auto 1fr;
+  }
+  .status-text {
+    grid-area: text;
+  }
+  .status-facts {
+    grid-area: facts;
+  }
+  .status-cta {
+    grid-area: cta;
+    align-self: start;
+  }
+}
+
 @media (max-width: 900px) {
   .hero-grid,
-  .problem-compare-grid,
-  .dag-grid,
   .arch-grid,
   .status-grid,
   .proof-grid {
     grid-template-columns: 1fr !important;
   }
-  .tricol-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-  .problem-inner-split {
-    flex-direction: column !important;
-  }
 }
 
 @media (max-width: 640px) {
-  .tricol-grid {
-    grid-template-columns: 1fr !important;
-  }
   .hero-grid {
-    padding: 56px 20px 48px !important;
+    padding: 48px 20px 32px !important;
     gap: 32px !important;
   }
+  /* Page length (SUX-03): on a phone, where the page is longest, the section's own top shrinks one step and its bottom two. */
+  .landing-section {
+    padding-top: 24px;
+    padding-bottom: 16px;
+  }
   #problem,
-  #compare,
-  #dag,
-  #features,
-  #models,
+  #surfaces,
+  #ships,
+  #sits,
   #packages,
   #api,
   #architecture,
@@ -706,7 +679,7 @@ body.reveal-armed .reveal.in-view {
     gap: 8px;
   }
   .api-table-wrap table {
-    min-width: 480px !important;
+    min-width: 760px !important;
   }
   .api-table-wrap {
     position: relative;
@@ -745,40 +718,7 @@ body.reveal-armed .reveal.in-view {
     position: absolute;
     top: 8px;
     right: 8px;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--footnote-gold);
-    pointer-events: none;
-    z-index: 1;
-  }
-  /* Same overflow-x-with-hint idiom as `.api-table-wrap` above, for the
-     role-DAG svg: its node labels have a min-width floor (see index.astro)
-     so they scroll into view legibly rather than scaling below it. */
-  .dag-svg-wrap {
-    overflow-x: auto;
-    position: relative;
-  }
-  .dag-svg-wrap svg {
-    min-width: 480px !important;
-  }
-  .dag-svg-wrap::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 28px;
-    background: linear-gradient(to right, transparent, oklch(0.17 0.014 260 / 0.9));
-    pointer-events: none;
-  }
-  .dag-svg-wrap::before {
-    content: "scroll →";
-    position: absolute;
-    top: 8px;
-    right: 8px;
-    font-family: "IBM Plex Mono", monospace;
+    font-family: var(--font-plex-mono);
     font-size: 10px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -802,15 +742,426 @@ body.reveal-armed .reveal.in-view {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  /* The role-DAG's traveling dots are SMIL <animateMotion>, which the CSS
-     animation-duration kill above cannot reach. The static nodes, arrows,
-     and labels already convey the permission-flow relationship on their
-     own, so hiding the dots loses no information under reduced motion. */
-  .dag-flow-dot {
-    display: none;
-  }
   body.reveal-armed .reveal {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Section 02 (LAND-06) and the Promise callout (LAND-04): one policy panel, one code-block shape. A code block is a
+   focusable scroll region, so a line longer than its column scrolls inside it and never widens the page. */
+.code-region {
+  margin: 0;
+  padding: 12px 16px;
+  overflow-x: auto;
+  white-space: pre;
+  background: var(--ink-void);
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.surface-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+}
+.surface-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.surface-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.surface-col {
+  min-width: 0;
+}
+.surface-sql {
+  display: block;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--parchment-code);
+  overflow-wrap: anywhere;
+}
+.surface-params {
+  margin: 8px 0 0;
+  padding-left: 22px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+  overflow-wrap: anywhere;
+}
+.surface-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+/* From 60rem the query column is the tallest (its fragment, parameters and notes), so the link to the playground sits
+   in the gap under the route and component code and not on a row of its own. */
+@media (min-width: 60rem) {
+  .surface-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto minmax(44px, 1fr);
+  }
+  .surface-query {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .surface-open {
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
+  }
+}
+
+.promise-callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid oklch(0.72 0.15 195 / 0.3);
+  border-radius: 10px;
+}
+.promise-callout > * {
+  min-width: 0;
+}
+.promise-callout h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--parchment);
+}
+.promise-callout p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+@media (min-width: 48rem) {
+  .promise-callout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* Section 01 (LAND-02): four statements, two by two from 40rem. They are statements and not controls, so a card has no
+   hover lift and no fixed height. */
+.problem-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 40rem) {
+  .problem-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.problem-card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  list-style: none;
+}
+.problem-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--parchment);
+}
+.problem-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+.problem-card code {
+  font-size: 13px;
+  color: var(--parchment-code);
+}
+
+/* Sections 03 and 04 (LAND-03): the curated feature and package cards, three columns from 60rem, two from 40rem. A
+   card is a statement and not a control, so it has no focus stop; only the links inside it do. */
+.ship-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ship-grid > li {
+  min-width: 0;
+  list-style: none;
+}
+@media (min-width: 40rem) {
+  .ship-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 60rem) {
+  .ship-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.ship-card,
+.pkgcard {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  overflow: hidden;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  transition: border-color 0.45s, transform 0.45s;
+}
+.ship-chip {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: oklch(0.72 0.15 195 / 0.12);
+  color: var(--verdict-teal-emphasis);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ship-card h3,
+.pkgcard h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+/* A card's title link and a model pill each get a 44px hit area (UI-SPEC Spacing) from a pseudo-element centred on
+   the link, so the target grows with no extra page height. The pills' row gap is 10px, so two rows' areas meet and
+   never overlap. */
+.ship-card h3 a,
+.pkgcard h3 a,
+.pill {
+  position: relative;
+}
+.ship-card h3 a::after,
+.pkgcard h3 a::after,
+.pill::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.ship-desc,
+.pkgcard p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--comparison-body);
+}
+/* Only the ship cards clamp. A package card shows its whole description: a clamp cut `@qadi/effect-ui`'s
+   mid-sentence (UI review 134). */
+.ship-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ship-demo {
+  margin-top: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--verdict-teal-bright);
+  overflow-wrap: anywhere;
+}
+.pkgcard h3 {
+  font-size: 13px;
+}
+.pkg-count {
+  margin: 0 0 24px;
+  font-size: 13px;
+  color: var(--parchment-dim);
+}
+.pkg-unreleased {
+  color: var(--seal-gold);
+}
+.pkg-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pkg-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pkg-tag {
+  padding: 2px 8px;
+  border: 1px solid oklch(1 0 0 / 0.14);
+  border-radius: 999px;
+  color: var(--testimony-bright);
+  font-size: 13px;
+}
+.pkg-tag-unreleased {
+  border-color: oklch(0.75 0.13 80 / 0.4);
+  color: var(--seal-gold);
+}
+
+/* The shipped-models strip of section 03: eight models, each a link to its entry on /models/. */
+.models-strip {
+  margin-top: 16px;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid oklch(0.72 0.15 195 / 0.3);
+  border-radius: 10px;
+}
+.models-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--verdict-teal-bright);
+  font-size: 13px;
+  font-weight: 600;
+}
+.model-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.model-pills > li {
+  list-style: none;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid oklch(0.72 0.15 195 / 0.3);
+  border-radius: 999px;
+  background: var(--ink-void);
+  color: var(--parchment-dim);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  transition: border-color 0.3s, color 0.3s;
+}
+.pill:hover {
+  border-color: oklch(0.72 0.15 195 / 0.6);
+  color: var(--parchment);
+}
+.models-note {
+  margin: 12px 0 0;
+  max-width: 68ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+
+/* The "All N" links that end sections 03, 04 and 05: a 44px target in the section's own flow. */
+.surface-link,
+.index-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--verdict-teal-bright);
+}
+.index-link {
+  margin-top: 8px;
+}
+.index-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin-top: 8px;
+}
+.index-links .index-link {
+  margin-top: 0;
+}
+
+/* Section 05 (LAND-05): three architecture categories, then the first three situations where Qadi is not the fit. */
+.sits-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 48rem) {
+  .sits-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.sits-card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--ink-raised);
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  list-style: none;
+}
+.sits-group {
+  color: var(--comparison-body);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sits-card p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+.sits-sub {
+  margin: 24px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--parchment);
+}
+.not-fit {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.not-fit p {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--testimony-bright);
+}
+.not-fit .not-fit-better {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.not-fit-better a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

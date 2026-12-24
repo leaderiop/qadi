@@ -49,7 +49,7 @@ export interface Permission<
 `permission()` is total and preserves literal types, so two permissions differing
 in either segment are structurally incompatible at compile time:
 
-```ts
+```typescript
 import { permission } from "@qadi/core";
 
 const readDoc = permission("doc", "read");
@@ -63,7 +63,7 @@ pre-flattened `ReadonlySet` of *keys*, so a `HasPermission` check at evaluation
 time is a set-membership test rather than a role-graph walk. `permissionKey`
 formats a permission as that key:
 
-```ts
+```typescript
 import { permission, permissionKey } from "@qadi/core";
 
 const key = permissionKey(permission("doc", "read"));

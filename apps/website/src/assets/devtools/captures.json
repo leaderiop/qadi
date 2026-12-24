@@ -1,0 +1,496 @@
+{
+  "captures": [
+    {
+      "name": "dock-log",
+      "story": "before-you-start",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The open dock on its Log tab, beside the Inspector tab. A filter field and the verdict buttons, Deny among them, stand above rows of decisions, which read ALLOW or DENY.",
+      "words": [
+        {
+          "text": "Log",
+          "source": "dock"
+        },
+        {
+          "text": "Inspector",
+          "source": "dock"
+        },
+        {
+          "text": "filter",
+          "source": "dock"
+        },
+        {
+          "text": "Deny",
+          "source": "dock"
+        },
+        {
+          "text": "ALLOW",
+          "source": "dock"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 412
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "denied-by-a-rule",
+      "story": "why-was-this-denied",
+      "pages": [
+        "/docs/devtools-showcase/",
+        "/docs/packages/devtools/"
+      ],
+      "fault": false,
+      "alt": "The Why not view of one denial. Blocked by: A deny row matched: the embargo has not lifted. Not fully measured: the permission article:publish was never asked, and neither was the deny row you have not reviewed it for legal. Remedies: with permission article:publish does not suffice: still Deny.",
+      "words": [
+        {
+          "text": "Why not",
+          "source": "dock"
+        },
+        {
+          "text": "blocked by",
+          "source": "dock"
+        },
+        {
+          "text": "A deny row matched",
+          "source": "dock",
+          "fixed": "A deny row matched:"
+        },
+        {
+          "text": "the embargo has not lifted",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "not fully measured",
+          "source": "dock"
+        },
+        {
+          "text": "never asked",
+          "source": "dock"
+        },
+        {
+          "text": "you have not reviewed it for legal",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "remedies",
+          "source": "dock"
+        },
+        {
+          "text": "with permission",
+          "source": "packages/devtools/src/model/Remedies.ts",
+          "fixed": "with permission"
+        },
+        {
+          "text": "article:publish",
+          "source": "examples/nextjs-newsroom/src/domain/permissions.ts",
+          "fixed": "publish"
+        },
+        {
+          "text": "does not suffice: still Deny",
+          "source": "dock",
+          "fixed": "does not suffice: still"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "remedy-verified",
+      "story": "why-was-this-denied",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The Why not view of another denial. 1 branch could have allowed; it is 1 requirement away. Denied: source:read. Remedies: with permission source:read, verified: this would allow.",
+      "words": [
+        {
+          "text": "Why not",
+          "source": "dock"
+        },
+        {
+          "text": "could have allowed",
+          "source": "dock",
+          "fixed": "could have allowed"
+        },
+        {
+          "text": "1 requirement away",
+          "source": "dock",
+          "fixed": "away"
+        },
+        {
+          "text": "denied",
+          "source": "dock",
+          "fixed": "✕ denied:"
+        },
+        {
+          "text": "source:read",
+          "source": "examples/nextjs-newsroom/src/domain/permissions.ts",
+          "fixed": "source"
+        },
+        {
+          "text": "remedies",
+          "source": "dock"
+        },
+        {
+          "text": "with permission",
+          "source": "packages/devtools/src/model/Remedies.ts",
+          "fixed": "with permission"
+        },
+        {
+          "text": "verified: this would allow",
+          "source": "dock",
+          "fixed": "✓ verified: this would allow"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "port-fails",
+      "story": "which-port-was-slow-or-failed",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": true,
+      "alt": "The result card, marked ERROR. Under faults: AttributeResolver fails. AttributeResolveError. A lookup this evaluation depended on failed, so nothing was decided. This is not a denial.",
+      "words": [
+        {
+          "text": "ERROR",
+          "source": "dock"
+        },
+        {
+          "text": "Under faults: AttributeResolver fails",
+          "source": "dock",
+          "fixed": "Under faults:"
+        },
+        {
+          "text": "AttributeResolver",
+          "source": "packages/core/src/AttributeResolver.ts"
+        },
+        {
+          "text": "AttributeResolveError",
+          "source": "packages/core/src/Errors.ts"
+        },
+        {
+          "text": "A lookup this evaluation depended on failed, so nothing was decided. This is not a denial.",
+          "source": "packages/devtools/src/model/Verdict.ts"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "port-call",
+      "story": "which-port-was-slow-or-failed",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The Trace view, drawn as a Waterfall with the columns step, starts, takes and outcome. The evaluate row reads decided. The AttributeResolver row, for the attribute standing, reads answered.",
+      "words": [
+        {
+          "text": "Trace",
+          "source": "dock"
+        },
+        {
+          "text": "Waterfall",
+          "source": "dock"
+        },
+        {
+          "text": "step",
+          "source": "dock"
+        },
+        {
+          "text": "starts",
+          "source": "dock"
+        },
+        {
+          "text": "takes",
+          "source": "dock"
+        },
+        {
+          "text": "outcome",
+          "source": "dock"
+        },
+        {
+          "text": "evaluate",
+          "source": "dock"
+        },
+        {
+          "text": "decided",
+          "source": "dock"
+        },
+        {
+          "text": "AttributeResolver",
+          "source": "packages/core/src/AttributeResolver.ts"
+        },
+        {
+          "text": "standing",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "answered",
+          "source": "dock"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "port-wired",
+      "story": "which-port-was-slow-or-failed",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The AttributeResolver card: newsroom directory (timing out) (retrying) (bounded 8), then recent calls, each asking for standing and answered with a value.",
+      "words": [
+        {
+          "text": "AttributeResolver",
+          "source": "packages/core/src/AttributeResolver.ts"
+        },
+        {
+          "text": "newsroom directory",
+          "source": "examples/nextjs-newsroom/src/server/ports.ts"
+        },
+        {
+          "text": "(timing out)",
+          "source": "packages/core/src/PortDerivation.ts",
+          "fixed": "timing out"
+        },
+        {
+          "text": "(retrying)",
+          "source": "packages/core/src/PortDerivation.ts",
+          "fixed": "retrying"
+        },
+        {
+          "text": "(bounded 8)",
+          "source": "packages/core/src/PortDerivation.ts",
+          "fixed": "(bounded"
+        },
+        {
+          "text": "standing",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "a value",
+          "source": "packages/devtools/src/model/PortReading.ts"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "hydration-counts",
+      "story": "what-did-the-server-render-and-what-did-hydration-change",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The Hydration section: counts of dehydrated, seeded, re-checked and mismatched decisions, then notes. 1 of 1 re-checked question disagreed with the server. Nothing was dropped. Process-wide totals, not this page's.",
+      "words": [
+        {
+          "text": "hydration",
+          "source": "dock"
+        },
+        {
+          "text": "re-checked",
+          "source": "dock"
+        },
+        {
+          "text": "disagreed with the server",
+          "source": "packages/devtools/src/model/HydrationView.ts",
+          "fixed": "disagreed with the server."
+        },
+        {
+          "text": "Nothing was dropped",
+          "source": "packages/devtools/src/model/HydrationView.ts",
+          "fixed": "Nothing was dropped. All"
+        },
+        {
+          "text": "Process-wide totals, not this page's.",
+          "source": "packages/devtools/src/model/HydrationView.ts",
+          "fixed": "Process-wide totals, not this page's."
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "pair-differs",
+      "story": "what-did-the-server-render-and-what-did-hydration-change",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "Two rows of the decision log for one question. Server, ALLOW, differs. Client, DENY, differs.",
+      "words": [
+        {
+          "text": "Server",
+          "source": "examples/nextjs-newsroom/src/server/layer.ts"
+        },
+        {
+          "text": "ALLOW",
+          "source": "dock"
+        },
+        {
+          "text": "differs",
+          "source": "dock",
+          "fixed": "⇅ differs"
+        },
+        {
+          "text": "Client",
+          "source": "examples/nextjs-newsroom/src/client/atoms.ts"
+        },
+        {
+          "text": "DENY",
+          "source": "dock"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 412
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "yours-to-supply",
+      "story": "replay-this-decision-with-a-different-subject",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "A card headed seeded from a logged row, these are yours to supply. It lists roles, permissions, subject attributes, resolver attributes, relationships, history and signatures. Roles reads: a record names the subject by id and carries nothing else about them.",
+      "words": [
+        {
+          "text": "seeded from a logged row — these are yours to supply",
+          "source": "dock"
+        },
+        {
+          "text": "roles",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "permissions",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "subject attributes",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "resolver attributes",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "relationships",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "history",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "signatures",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        },
+        {
+          "text": "a record names the subject by id and carries nothing else about them",
+          "source": "packages/devtools/src/model/SimulationFields.ts"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    },
+    {
+      "name": "allowed-as-editor",
+      "story": "replay-this-decision-with-a-different-subject",
+      "pages": [
+        "/docs/devtools-showcase/"
+      ],
+      "fault": false,
+      "alt": "The result card, marked ALLOW. Under may read this article, it is published and you wrote it are marked with a cross; you edit here and the role Editor are marked with a tick.",
+      "words": [
+        {
+          "text": "ALLOW",
+          "source": "dock"
+        },
+        {
+          "text": "may read this article",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "it is published",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "you wrote it",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "you edit here",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "Editor",
+          "source": "examples/nextjs-newsroom/src/domain/policies.ts"
+        },
+        {
+          "text": "in this browser, not in the deployment that logged the row",
+          "source": "dock",
+          "fixed": "ms in this browser, not in the deployment that logged the row"
+        }
+      ],
+      "panel": {
+        "wide": 720,
+        "narrow": 360
+      },
+      "command": "pnpm build && pnpm --filter @qadi/example-nextjs build && QADI_CAPTURES=write pnpm --filter @qadi/example-nextjs exec playwright test --project development e2e/dev/showcase.spec.ts",
+      "commit": "2a3e958e972c38154a2f32d6f5f4fcc4aed9b370",
+      "date": "2026-12-23"
+    }
+  ]
+}

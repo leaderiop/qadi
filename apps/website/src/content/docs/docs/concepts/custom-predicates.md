@@ -1,12 +1,14 @@
 ---
 title: Custom Predicates
 description: hasCustom — the policy tree's one escape hatch for logic no built-in matcher expresses, and why an unregistered name errors instead of denying.
+records:
+  - ADR-QD-055
 ---
 
-Every other policy leaf is declarative: `hasAttribute`, `hasRelationship`,
-and the rest compare a value against a fixed vocabulary of matchers
+Every other [policy](/docs/reference/glossary/#policy) leaf is declarative: `hasAttribute`, `hasRelationship`,
+and the rest compare a value against a fixed vocabulary of [matchers](/docs/reference/glossary/#matcher)
 (`eq`, `gte`, `contains`, and so on). That closedness is what lets a policy
-serialize, explain itself, and compile down to a SQL predicate — but some
+serialize, explain itself, and compile down to a SQL [predicate](/docs/reference/glossary/#predicate) — but some
 conditions genuinely don't reduce to a single comparison: a cross-check
 against an external system, a computation over more than one field, logic an
 application already owns.
@@ -56,13 +58,13 @@ round-trips through `toJson`/`fromJson` exactly like every other node.
 </svg>
 
 Note that the right-hand outcome isn't drawn in Deny red on purpose. No
-registry wired at all is an intentional fail-closed default —
+registry wired at all is an intentional [fail-closed](/docs/reference/glossary/#fail-closed) default —
 `CustomPredicateNone` answers every name `false`, the same shape every other
 unwired required service answers with. A registry that **is** wired but has
 no entry for this particular name is different: almost certainly a typo in
 `hasCustom`'s own `name` argument, and that's a wiring mistake, not a
 legitimate "no". Reporting it as a denial would send whoever reads the
-decision to go audit permissions instead of the typo — the same
+[decision](/docs/reference/glossary/#decision) to go audit [permissions](/docs/reference/glossary/#permission) instead of the typo — the same
 "failure is not denial" rule that keeps a broken `AttributeResolver` lookup
 from turning into a silent `Deny`.
 
@@ -109,13 +111,11 @@ Two more boundaries worth knowing before reaching for this: `explain()`
 renders a `HasCustom` node as an honest, opaque leaf — it names the check
 without pretending to decompose logic it can't see — and `toPredicate`
 refuses the node outright with `PolicyNotTranslatable` rather than
-approximating it, since folding opaque logic to a resource-independent
+approximating it, since [folding](/docs/reference/glossary/#folding) opaque logic to a resource-independent
 expression could return rows a real evaluation would have denied. A policy
 that reaches for `hasCustom` opts out of SQL/Prisma pushdown for that branch,
 which is the cost of the escape hatch, not a bug in it.
 
 For the full requirement set and the invariant backing the error-not-denial
 split, see
-[32 — Custom Predicates](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/32-custom-predicates.md)
-and
-[ADR-QD-055](https://github.com/leaderiop/qadi/blob/main/spec/decisions/055-a-named-registered-custom-predicate.md).
+[32 — Custom Predicates](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/32-custom-predicates.md).

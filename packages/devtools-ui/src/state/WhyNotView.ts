@@ -141,27 +141,54 @@ export const whyNotIds = (base: string) =>
 
 const line = (text: string, tone: Tone = "plain"): Line => ({ text, tone });
 
-const blockerLine = (blocker: WhyNotBlocker): Line =>
-  line(whyNotText.blocker(blocker), WhyNotBlocker.$is("DenyRowUndetermined")(blocker) ? "warn" : "deny");
+const blockerTone = (blocker: WhyNotBlocker): Tone => (WhyNotBlocker.$is("DenyRowUndetermined")(blocker) ? "warn" : "deny");
 
-const cardOf = (branch: WhyNotBranch): BranchCard => ({
+const blockerLine = (blocker: WhyNotBlocker): Line => line(whyNotText.blocker(blocker), blockerTone(blocker));
+
+/** The captions of what each leaf's run lacked, by the leaf's path. */
+type Unsupplied = ReadonlyMap<string, ReadonlyArray<string>>;
+
+const cardOf = (branch: WhyNotBranch, unsupplied: Unsupplied, denied: Denied): BranchCard => ({
   key: branch.path,
   line: whyNotText.branchLine(branch),
   path: whyNotText.branchPath(branch),
   leaves: [
+    // One blocker at a time, so each line keeps its own tone.
+    ...branch.blockedBy.flatMap((blocker) =>
+      whyNotText.blockedBy(denied, { ...branch, blockedBy: [blocker] }).map((text) => line(text, blockerTone(blocker))),
+    ),
     ...branch.denied.map((leaf) => line(whyNotText.denied(leaf), "deny")),
-    ...branch.neverAsked.map((leaf) => line(whyNotText.neverAsked(leaf), "muted")),
-    ...branch.undetermined.map((leaf) => line(whyNotText.undetermined(leaf), "warn")),
+    ...branch.neverAsked.map((leaf) => {
+      const fields = unsupplied.get(leaf.path);
+      return line(fields === undefined ? whyNotText.neverAsked(leaf) : whyNotText.notSupplied(leaf, fields), "muted");
+    }),
+    // A leaf the run could not establish keeps that reading and also names what it lacked.
+    ...branch.undetermined.flatMap((leaf) => {
+      const fields = unsupplied.get(leaf.path);
+      const said = line(whyNotText.undetermined(leaf), "warn");
+      return fields === undefined ? [said] : [said, line(whyNotText.notSupplied(leaf, fields), "muted")];
+    }),
   ],
   tag: branch.evaluatedOnRequest ? whyNotText.evaluatedOnRequest() : undefined,
   note: branch.evaluatedOnRequest ? whyNotText.notPartOfDecision() : undefined,
 });
 
-const listOf = (heading: string, branches: ReadonlyArray<WhyNotBranch>): BranchList | undefined =>
-  branches.length === 0 ? undefined : { heading, branches: branches.map(cardOf) };
+const listOf = (
+  heading: string,
+  branches: ReadonlyArray<WhyNotBranch>,
+  unsupplied: Unsupplied,
+  denied: Denied,
+): BranchList | undefined =>
+  branches.length === 0 ? undefined : { heading, branches: branches.map((branch) => cardOf(branch, unsupplied, denied)) };
 
-const cardFor = (refusal: CalibrationRefusal): RefusalCard => ({
-  ...whyNotText.calibrationRefusal(refusal),
+const cardFor = ({
+  refusal,
+  difference,
+}: {
+  readonly refusal: CalibrationRefusal;
+  readonly difference?: Parameters<typeof whyNotText.calibrationRefusal>[1];
+}): RefusalCard => ({
+  ...whyNotText.calibrationRefusal(refusal, difference),
   action: BUTTON_LABELS.openInSimulator,
 });
 
@@ -210,12 +237,13 @@ const evaluateAllBlock = (state: Exclude<WhyNotState, { readonly _tag: "NoDenial
     ...idleBlock(state.evaluateAll, BUTTON_LABELS.evaluateAll, whyNotText.evaluateAllPlan),
     running: undefined,
     notes: [...stopped, ...said],
-    card: EvaluateAllOutcome.$is("NotCalibrated")(last) ? cardFor(last.refusal) : undefined,
+    card: EvaluateAllOutcome.$is("NotCalibrated")(last) ? cardFor(last) : undefined,
   };
 };
 
 const remedyTone: (result: RemedyResult) => Tone = RemedyResult.$match({
   VerifiedAllow: (): Tone => "allow",
+  RestsOnUnsupplied: (): Tone => "warn",
   DoesNotSuffice: (): Tone => "muted",
   CouldNotVerify: (): Tone => "warn",
 });
@@ -270,7 +298,7 @@ export const remediesIdleBlock = (plan: RemediesPlan, report: RemedyReport | und
     heading: SECTION_HEADINGS.remedies,
     running: undefined,
     notes,
-    card: RemedyReport.$is("NotCalibrated")(report) ? cardFor(report.refusal) : undefined,
+    card: RemedyReport.$is("NotCalibrated")(report) ? cardFor(report) : undefined,
     results: verified === undefined ? undefined : resultsOf(verified),
   };
 };
@@ -299,6 +327,11 @@ export const whyNotLayout = (state: WhyNotState): WhyNotLayout | undefined => {
   const reading: Disclosed = state.whyNot;
   if (reading._tag === "Undisclosed") return { ...NOTHING, undisclosed: whyNotText.undisclosed() };
   const painted = paintedOf(state, reading);
+  const unsupplied: Unsupplied = new Map(
+    EvaluateAllOutcome.$is("Evaluated")(state.evaluated)
+      ? state.evaluated.unsupplied.map((one) => [one.path, one.fields])
+      : [],
+  );
   const unmeasured = painted.branches.filter((branch) => !branch.measured);
   return {
     summary: whyNotText.summary(painted),
@@ -307,8 +340,8 @@ export const whyNotLayout = (state: WhyNotState): WhyNotLayout | undefined => {
       painted.blockers.length === 0
         ? undefined
         : { heading: SECTION_HEADINGS.blockers, lines: painted.blockers.map(blockerLine) },
-    measured: listOf(SECTION_HEADINGS.measured, painted.branches.filter((branch) => branch.measured)),
-    unmeasured: listOf(SECTION_HEADINGS.unmeasured, unmeasured),
+    measured: listOf(SECTION_HEADINGS.measured, painted.branches.filter((branch) => branch.measured), unsupplied, painted),
+    unmeasured: listOf(SECTION_HEADINGS.unmeasured, unmeasured, unsupplied, painted),
     evaluateAll: unmeasured.length === 0 ? undefined : evaluateAllBlock(state),
     omitted: whyNotText.omitted(painted),
     remedies: remediesBlock(state),

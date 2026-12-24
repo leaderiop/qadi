@@ -14,7 +14,14 @@ import { readPageState } from "@qadi/effect-ui";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import { DECISIONS_ROUTE_PATH } from "@qadi/core";
+import { devtoolsPath } from "@qadi/http";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
 import { CANARY, nadiaCanaryDraft } from "../src/domain/articles.ts";
+import type { Persona } from "../src/domain/users.ts";
+import { appLayer } from "../src/server/app.ts";
+import { SESSION_COOKIE } from "../src/server/session.ts";
 import { makeHarness } from "./support/Harness.ts";
 import type { Served } from "./support/Harness.ts";
 
@@ -26,6 +33,44 @@ const decodedState = (served: Served) =>
   Effect.gen(function* () {
     const reading = yield* readPageState(served.stateText);
     return reading._tag === "Adopt" ? JSON.stringify(reading.state) : yield* Effect.die("the page state was refused");
+  });
+
+/** The app under `mode`, asked as one persona at a time. */
+const deployed = (mode: "development" | "production") =>
+  Effect.map(
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        HttpRouter.toWebHandler(
+          appLayer().pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({ NODE_ENV: mode })))),
+          { disableLogger: true },
+        ),
+      ),
+      ({ dispose }) => Effect.promise(dispose),
+    ),
+    ({ handler }) =>
+      (path: string, persona: Persona, method = "GET") =>
+        Effect.promise(() => {
+          const request = new Request(`http://app.test${path}`, { method });
+          // Set after construction: happy-dom drops a `cookie` given to the constructor.
+          request.headers.set("cookie", `${SESSION_COOKIE}=${persona}`);
+          return handler(request);
+        }),
+  );
+
+/** The decision stream's text up to its `synced` frame: everything the log held when the reader connected. */
+const backlogText = (response: Response) =>
+  Effect.promise(async () => {
+    const reader = response.body?.getReader();
+    if (reader === undefined) throw new Error("no stream body");
+    const decoder = new TextDecoder();
+    let text = "";
+    while (!text.includes("event: synced")) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    await reader.cancel();
+    return text;
   });
 
 describe("the canary", () => {
@@ -113,4 +158,29 @@ describe("the canary", () => {
       assert.strictEqual(api.status, 200);
     }),
   );
+
+  for (const mode of ["development", "production"] as const) {
+    it.live(`a denied draft's sentinel is not in the decision log the auditor reads (${mode})`, () =>
+      Effect.gen(function* () {
+        const send = yield* deployed(mode);
+        // Its author is allowed, and those decisions are recorded as well as the auditor's refusals.
+        for (const persona of ["reporter", "auditor"] as const) {
+          yield* send(PAGE, persona);
+          const answer = yield* send(API, persona);
+          assert.strictEqual(answer.status, persona === "reporter" ? 200 : 403);
+        }
+        assert.strictEqual((yield* send(`${API}/publish`, "auditor", "POST")).status, 403);
+
+        // The control for the mode: only a development deployment mounts the backlog route.
+        assert.strictEqual(
+          (yield* send(devtoolsPath("backlog"), "auditor")).status,
+          mode === "production" ? 404 : 200,
+        );
+        const log = yield* backlogText(yield* send(devtoolsPath("decisions"), "auditor"));
+        // The control: the questions about this draft are in the log.
+        assert.include(log, nadiaCanaryDraft.id);
+        assert.notInclude(log, CANARY);
+      }),
+    );
+  }
 });

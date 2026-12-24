@@ -13,8 +13,8 @@
 export const featDemos = [
   "→ { id, title }  · body withheld",
   "obliged(stepUpAuth, policy)",
-  'renderExplanation(explain(policy)) → "requires the editor role"',
-  "→ [ u1 ✓, u2 ✗, u3 ✓ ]",
+  'renderExplanation(explain(policy)) → "requires role `editor`"',
+  "→ [ u1 allowed, u2 denied, u3 allowed ]",
   "→ WHERE tenant_id = $1",
   "rules([denyWhen(…), permitWhen(…)])",
   "handler(auth: Authorized<Write>)",
@@ -23,16 +23,16 @@ export const featDemos = [
   "Stream in → Stream out",
   'makeDecisionLog({ environment: "prod", capacity: 1024 })',
   "same input → same trace, same duration",
-  "<Can do={writeDoc}>…</Can>",
+  "<Can policy={writeDoc}>…</Can>",
   "await qadi.check(subject, policy)",
 ];
 
 const featureBase = [
   { api: "enforceProjected", title: "Field-level projection", desc: "The caller sees only the fields the policy allows. Visibility is a lattice where narrowing is always safe: a projected result can never widen." },
-  { api: "obliged · onObligations", title: "Obligations", desc: "Conditions on permission: step-up auth, audit duties. Enforcement refuses to run on an Allow whose obligation nobody discharged." },
+  { api: "obliged · ObligationHandler", title: "Obligations", desc: "Conditions on permission: step-up auth, audit duties. Enforcement refuses to run on an Allow whose obligation nobody discharged." },
   { api: "explain · renderExplanation", title: "Explainable decisions", desc: "explain renders the requirements of a policy as a structured tree; renderExplanation turns it into readable prose." },
   { api: "decideSubjects", title: "Reverse queries", desc: '"Who can see this?" is one policy against many subjects, for administrators. The only entry point in the library asked by nobody.' },
-  { api: "toPredicate", title: "Query-side enforcement", desc: "Compile a policy to a SQL WHERE fragment or Prisma WhereInput. The predicate is executable, so the two interpreters provably agree." },
+  { api: "toPredicate", title: "Query-side enforcement", desc: "Compile a policy to a SQL WHERE fragment or Prisma WhereInput. The predicate is executable, and property tests run the compiled SQL on PostgreSQL and SQLite against the evaluator's own answer over generated policies." },
   { api: "rules · denyWhen", title: "Rule tables", desc: "deny-overrides, permit-overrides, first-applicable: XACML's combining algorithms as one policy node, leaving allOf and anyOf untouched." },
   { api: "guard · Authorized<P>", title: "Typed witnesses", desc: "guard hands your handler a proof the check succeeded. Code typed to require Authorized cannot be called without going through it." },
   { api: "dominates · join · meet", title: "Security labels", desc: "Dominance over (level, compartments) pairs. Incomparable labels deny in both directions, and the partial order is property-tested." },
@@ -41,10 +41,40 @@ const featureBase = [
   { api: "makeDecisionLog", title: "Observability", desc: "Tracing spans, port metrics, and write-only decision sinks (a decision log that is also a readable history, forwarding) plus a devtools timeline dock to watch decisions live." },
   { api: "@qadi/testing", title: "Deterministic testing", desc: "Clock and ids are services, resolvers record their calls, and a decision (trace and duration included) reproduces exactly under test." },
   { api: "QadiProvider · Can", title: "React, hydration included", desc: "Hooks and Can/Cannot components, with server-render hydration that rechecks on the client and reports mismatches as metrics." },
-  { api: "@qadi/promise", title: "No Effect required", desc: "A Promise-returning facade over the same evaluator, for callers who do not use Effect. Same decisions, same traces." },
+  { api: "@qadi/promise", title: "No Effect knowledge needed", desc: "A Promise-returning facade over the same evaluator, for callers who do not write Effect code. effect stays a peer dependency they install. Same decisions, same traces." },
 ];
 
-export const features = featureBase.map((f, i) => ({ ...f, demo: featDemos[i] }));
+/**
+ * Each card of `base` with the demo line at its own position in `demos`. The join is positional, so a length
+ * mismatch throws: a card added without a demo would otherwise render `undefined`, and one inserted in the middle
+ * would shift every later demo onto the wrong card.
+ * @template {object} T
+ * @param {ReadonlyArray<T>} base
+ * @param {ReadonlyArray<string>} demos
+ */
+export const withDemos = (base, demos) => {
+  if (base.length !== demos.length) {
+    throw new Error(`${base.length} feature cards but ${demos.length} demo lines: each card needs exactly one demo`);
+  }
+  return base.map((f, i) => ({ ...f, demo: demos[i] }));
+};
+
+export const features = withDemos(featureBase, featDemos);
+
+/**
+ * The anchor id of a feature or a model: lower-case, each run of non-alphanumerics one `-`, trimmed. The index pages
+ * set it as an `id` and the landing links to it, so one function builds both ends (LAND-03).
+ * @param {string} text
+ */
+export const slugOf = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+// The three principles the library holds to. `/features/` leads with them and so does the landing's problem
+// section until it is rewritten, so the sentences exist once.
+export const principles = [
+  { title: "failure ≠ denial", text: 'A broken attribute lookup is an error, never a denial. An outage reported as "not authorized" sends engineers to audit permissions instead of the backend.' },
+  { title: "defaults fail closed", text: "An unwired resolver denies. A missing subject holds nothing. Wiring omissions surface as denials in testing, never as silent grants in production." },
+  { title: "determinism is a feature", text: "Time and identifiers come from services, so a decision (including its trace and duration) is reproducible under test." },
+];
 
 export const modelsShipped = [
   "RBAC + role DAG", "ABAC", "ReBAC", "capability tokens", "field-level visibility",
@@ -106,24 +136,71 @@ export const modelGlossary = {
   "attribute-based encryption": "Ciphertext itself encodes an access policy over attributes; only keys satisfying the policy can decrypt it: encryption-layer enforcement, not a runtime decision.",
   "token chains (macaroons, biscuits, UCANs)": "Delegatable, attenuable bearer tokens that chain caveats: an authentication/delegation primitive, not a decision engine.",
   "administrative RBAC": "The separate model governing who may assign or revoke roles themselves, distinct from RBAC's own access decisions.",
-  "Clark–Wilson": "An integrity model enforcing well-formed transactions and separation of duty through certified procedures, not a labeling scheme.",
+  "Clark–Wilson": "An integrity model enforcing well-formed transactions and separation of duty through vetted procedures, not a labeling scheme.",
   "information flow control": "Tracks and restricts how classified data propagates through a program's execution, enforced by the language or runtime, not a policy check.",
   "object capabilities": "A programming-language security model where possessing a reference to an object is itself the only permission: no ambient authority to check.",
 };
 
-const packageBase = [
-  { name: "@qadi/core", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
-  { name: "@qadi/testing", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
-  { name: "@qadi/react", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
-  { name: "@qadi/promise", tag: "interop", href: "/docs/packages/promise/", desc: "A Promise-returning facade over @qadi/core, for callers who do not use Effect." },
-  { name: "@qadi/http", tag: "backend", href: "/docs/packages/http/", desc: "Effect v4 HttpApi/HttpApiMiddleware and HttpRouter enforcement, subject extraction, permission registry." },
-  { name: "@qadi/devtools", tag: "observability", href: "/docs/packages/devtools/", desc: "A headless decision timeline, and a React dock that renders it." },
-  { name: "@qadi/predicate-sql", tag: "data", href: "/docs/packages/predicate-sql/", desc: "Compiles a core Predicate to a PostgreSQL, MySQL, or SQLite WHERE fragment. Authorize at the query, not after it." },
-  { name: "@qadi/predicate-prisma", tag: "data", href: "/docs/packages/predicate-prisma/", desc: "Compiles a core Predicate to a Prisma WhereInput for the same query-side enforcement." },
-  { name: "@qadi/audit", tag: "compliance", href: "/docs/packages/audit/", desc: "Audit trail, staging, circuit breaker, retention and e-signature capture, composed onto DecisionSink." },
+export const packages = [
+  { name: "@qadi/core", installAs: "dependency", tag: "foundation", href: "/docs/packages/core/", desc: "Permission tokens, role DAG, schema-derived policy ADT, matchers, the Effect evaluator, and all enforcement calls." },
+  { name: "@qadi/testing", installAs: "dev", tag: "testing", href: "/docs/packages/testing/", desc: "Fixtures, deterministic layers and recording resolvers: reproducible decisions, trace and duration included." },
+  { name: "@qadi/react", installAs: "dependency", tag: "frontend", href: "/docs/packages/react/", desc: "QadiProvider, hooks, Can/Cannot components, and server-render hydration with recheck metrics." },
+  { name: "@qadi/effect-ui", installAs: "dependency", tag: "frontend", href: "/docs/packages/effect-ui/", desc: "The Effect UI binding: decisions asked as queries, a headless Can and Cannot, and a guarded reader for a server page's state." },
+  { name: "@qadi/promise", installAs: "dependency", tag: "interop", href: "/docs/packages/promise/", desc: "A Promise-returning facade over @qadi/core, for callers who do not use Effect." },
+  { name: "@qadi/http", installAs: "dependency", tag: "backend", href: "/docs/packages/http/", desc: "Effect v4 HttpApi/HttpApiMiddleware and HttpRouter enforcement, subject extraction, permission registry." },
+  { name: "@qadi/devtools", installAs: "dependency", tag: "observability", href: "/docs/packages/devtools/", desc: "The headless devtools model: a decision timeline, why not, who can and simulation, and the server preset that feeds it." },
+  { name: "@qadi/devtools-ui", installAs: "dependency", tag: "observability", href: "/docs/packages/devtools-ui/", desc: "The devtools dock as one mount into a shadow root, on a React, Effect UI or plain page." },
+  { name: "@qadi/cli", installAs: "bin", tag: "observability", href: "/docs/packages/cli/", desc: "The qadi command: read a server's decisions from a terminal, a local dock or an MCP agent." },
+  { name: "@qadi/predicate-sql", installAs: "dependency", tag: "data", href: "/docs/packages/predicate-sql/", desc: "Compiles a core Predicate to a PostgreSQL, MySQL, or SQLite WHERE fragment. Authorize at the query, not after it." },
+  { name: "@qadi/predicate-prisma", installAs: "dependency", tag: "data", href: "/docs/packages/predicate-prisma/", desc: "Compiles a core Predicate to a Prisma WhereInput for the same query-side enforcement." },
+  { name: "@qadi/audit", installAs: "dependency", tag: "compliance", href: "/docs/packages/audit/", desc: "Audit trail, staging, circuit breaker, retention and e-signature capture, composed onto DecisionSink." },
 ];
 
-export const packages = packageBase.map((p, i) => ({ ...p, delay: i * 0.07 + "s" }));
+/**
+ * The items of `list` named by `names`, in the order of `names` (LAND-03). The landing shows a named few and links the
+ * rest, so a name the list lacks, a name given twice and an empty name list each throw, naming the offender: a rename
+ * in the full list fails the build instead of quietly shrinking the landing's set.
+ *
+ * @template T
+ * @param {ReadonlyArray<T>} list the full list
+ * @param {ReadonlyArray<string>} names the names to take, in the order to show them
+ * @param {(item: T) => string} key the name of an item
+ * @param {string} listName what the list is, for the message
+ * @returns {Array<T>}
+ */
+export const pickNamed = (list, names, key, listName) => {
+  if (names.length === 0) throw new Error(`[curated] no names for ${listName}`);
+  const byName = new Map(list.map((item) => [key(item), item]));
+  const seen = new Set();
+  return names.map((name) => {
+    const item = byName.get(name);
+    if (item === undefined) throw new Error(`[curated] "${name}" is not in ${listName}`);
+    if (seen.has(name)) throw new Error(`[curated] "${name}" is named twice`);
+    seen.add(name);
+    return item;
+  });
+};
+
+// What the landing's "what ships" and "packages" sections show, by name, in the order shown. The features are the ones
+// that answer the problems section's statements; the rest of each list is on its index page.
+export const curatedFeatures = /* @__PURE__ */ pickNamed(
+  features,
+  ["Field-level projection", "Explainable decisions", "Query-side enforcement", "Typed witnesses", "React, hydration included", "Obligations"],
+  (feature) => feature.title,
+  "features",
+);
+
+export const curatedModels = /* @__PURE__ */ pickNamed(
+  modelsShipped,
+  ["RBAC + role DAG", "ABAC", "ReBAC", "capability tokens", "field-level visibility", "ordered rule tables (RuBAC)", "separation of duty", "row-level security"],
+  (label) => label,
+  "modelsShipped",
+);
+
+/** The five packages section 04 shows. A page that joins the cards to the facts picks these names from its rows. */
+export const curatedPackageNames = ["@qadi/core", "@qadi/http", "@qadi/react", "@qadi/promise", "@qadi/effect-ui"];
+
+export const curatedPackages = /* @__PURE__ */ pickNamed(packages, curatedPackageNames, (pkg) => pkg.name, "packages");
 
 export const apiRows = [
   { call: "decide", color: "oklch(0.78 0.13 195)", when: "You need the full decision: trace, visible fields, obligations.", returns: "Decision", denial: "Carried in the Decision" },
@@ -134,41 +211,44 @@ export const apiRows = [
   { call: "filter", color: "oklch(0.75 0.13 80)", when: "A list of items to authorize one at a time.", returns: "ReadonlyArray<A>", denial: "Denied items dropped, not surfaced" },
 ];
 
-export const bars = [
-  { label: "coverage · @qadi/core", value: "95%", width: "95%" },
-  { label: "coverage · workspace", value: "90%", width: "90%" },
-  { label: "merge gates passing", value: "34 / 34", width: "100%" },
-  { label: "circular imports", value: "0", width: "100%" },
+// The gate count and the coverage thresholds are passed in from index.astro's facts: this
+// module also ships to the browser, so it must not read the repository itself. A coverage
+// bar is the threshold `pnpm coverage` enforces, never a measurement, and is labelled so. A bar is a percentage of
+// 100 and nothing else: the step count has no maximum, so it is a figure with `width: null` and no bar (UI review 134).
+export const proofBars = ({ gateCount, coverage }) => [
+  { label: "coverage threshold · @qadi/core", value: `${coverage.core}%`, width: `${coverage.core}%` },
+  { label: "coverage threshold · workspace", value: `${coverage.workspace}%`, width: `${coverage.workspace}%` },
+  { label: "merge-gate steps", value: String(gateCount), width: null },
 ];
 
-// The homepage's own section order, shared by the section-index rail
-// (index.astro) and its scroll-spy (landing.js) — one list instead of a
-// third hand-typed copy of what every section's own eyebrow label already
-// says, so reordering a section can't silently desync the rail from it.
-// A critique found "roles" (03) sitting between "where it sits" and
-// "features" — a single-feature deep dive interrupting the wide-angle pass
-// a first-time reader is still on. Moved next to "architecture" (08), the
-// section it's actually a companion to: both are "how it works internally"
-// content, and the role DAG is the mechanism the architecture trace's
-// `hasRole` step exercises.
-export const pageSections = [
-  { id: "problem", n: "01", title: "the problem" },
-  { id: "compare", n: "02", title: "where it sits" },
-  { id: "features", n: "03", title: "features" },
-  { id: "models", n: "04", title: "models" },
-  { id: "packages", n: "05", title: "packages" },
-  { id: "api", n: "06", title: "api" },
-  { id: "dag", n: "07", title: "roles" },
-  { id: "architecture", n: "08", title: "architecture" },
-  { id: "proof", n: "09", title: "proof" },
-  { id: "status", n: "10", title: "status" },
+// The homepage's own section order, shared by the section-index rail (index.astro), its scroll-spy (landing.js), each
+// section's own eyebrow and the footer's anchors: one list, so reordering a section cannot desync any of them.
+// `n` is the position and never typed, so two sections cannot share a number (LAND-03).
+const sectionList = [
+  { id: "problem", title: "the problem" },
+  { id: "surfaces", title: "one policy, three surfaces" },
+  { id: "ships", title: "what ships" },
+  { id: "packages", title: "packages" },
+  { id: "sits", title: "where it sits" },
+  { id: "api", title: "api" },
+  { id: "architecture", title: "architecture" },
+  { id: "proof", title: "proof" },
+  { id: "status", title: "status" },
 ];
 
-export const marqueeItems = [
-  "RBAC", "ABAC", "ReBAC", "capability tokens", "field-level visibility",
-  "rule tables", "separation of duty", "Bell–LaPadula", "Biba",
-  "Chinese Wall", "row-level security", "TBAC",
-].map((label) => ({ label }));
+export const pageSections = sectionList.map((section, i) => ({ ...section, n: String(i + 1).padStart(2, "0") }));
+
+/**
+ * The `pageSections` entry for an id; an unknown id throws, so no component renders a heading the list lacks.
+ *
+ * @param {string} id
+ * @returns {{ id: string, n: string, title: string }}
+ */
+export const sectionById = (id) => {
+  const section = pageSections.find((entry) => entry.id === id);
+  if (section === undefined) throw new Error(`[sections] no section "${id}"`);
+  return section;
+};
 
 // Token colors for the typed-code walkthrough — keys match the `lines` token tags below.
 export const codeColors = {
@@ -179,8 +259,43 @@ export const codeColors = {
   p: "oklch(0.82 0.006 260)",
 };
 
+/**
+ * The landing's code theme for Astro's `Code` (Shiki): the five `codeColors` and no other, assigned by the TSX grammar
+ * rather than by a pattern, so a JSX tag, an attribute, an object key and an arrow are coloured as what they are.
+ * Keywords, numbers and literals `k`; called names, components, tags, attributes and keys `f`; strings `s`; comments
+ * `c`; the rest `p`.
+ */
+export const codeTheme = {
+  name: "qadi-landing",
+  type: /** @type {const} */ ("dark"),
+  fg: codeColors.p,
+  bg: "transparent",
+  settings: [
+    { settings: { foreground: codeColors.p } },
+    { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: codeColors.c } },
+    { scope: ["string", "punctuation.definition.string"], settings: { foreground: codeColors.s } },
+    {
+      scope: ["keyword.control", "storage.type", "storage.modifier", "constant.language", "constant.numeric", "variable.language"],
+      settings: { foreground: codeColors.k },
+    },
+    {
+      scope: [
+        "entity.name.function",
+        "support.function",
+        "entity.name.tag",
+        "support.class.component",
+        "entity.other.attribute-name",
+        "meta.object-literal.key",
+      ],
+      settings: { foreground: codeColors.f },
+    },
+    { scope: ["punctuation.separator.key-value"], settings: { foreground: codeColors.p } },
+  ],
+};
+
 // `s: 0` lines are always shown (spacer/context); `s: N` lines light up
 // when the walkthrough is on step N (step index is 1-based to match `s`).
+/** @type {ReadonlyArray<{ s: number, t: ReadonlyArray<readonly [string, Tag]> }>} */
 export const lines = [
   { s: 1, t: [["// 1 · compose a policy from matchers", "c"]] },
   { s: 1, t: [["const", "k"], [" canReadTitle = ", "p"], ["allOf", "f"], ["([", "p"]] },
@@ -195,11 +310,100 @@ export const lines = [
   { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(", "p"], ["currentSubjectLayer", "f"], ["(", "p"]] },
   { s: 3, t: [["    ", "p"], ["fromRoles", "f"], ["({ id: ", "p"], ['"u1"', "s"], [", roles: [editor] })", "p"]] },
   { s: 3, t: [["  )),", "p"]] },
-  { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(qadiServices),", "p"]] },
+  { s: 3, t: [["  Effect.", "p"], ["provide", "f"], ["(EvaluationServicesNone),", "p"]] },
   { s: 2, t: [[");", "p"]] },
   { s: 0, t: [[" ", "p"]] },
   { s: 4, t: [['// 4 → { id: "doc-1", title: "…" }   internalNotes is not returned', "c"]] },
 ];
+
+// The role graph the diagram and its screen-reader text describe; flattening merges the
+// diamond's doc:write once. Same token shape as `lines`, tags `k`, `s` and `p`.
+export const rolesCode = [
+  { t: [["const", "k"], [" editor   = role({ name: ", "p"], ['"editor"', "s"], [", permissions: [readDoc, writeDoc] });", "p"]] },
+  { t: [["const", "k"], [" reviewer = role({ name: ", "p"], ['"reviewer"', "s"], [", permissions: [writeDoc] });", "p"]] },
+  { t: [["const", "k"], [" admin    = role({ name: ", "p"], ['"admin"', "s"], [", inherits: [editor, reviewer] });", "p"]] },
+];
+
+/**
+ * The playground preset section 02's three surfaces share (LAND-06). `Surfaces.astro` runs the preset's policy through the
+ * playground engine at build time, and `surfaces.test.ts` requires the policy shown below to equal that preset's.
+ */
+export const surfacePresetId = "author-edits-own-draft";
+
+/** @typedef {keyof typeof codeColors} Tag */
+
+const TOKEN = /("(?:[^"\\]|\\.)*")|\b(const|await)\b|([A-Za-z_$][\w$]*)(?=\()|(?<=<)([A-Z]\w*)/g;
+
+/**
+ * One source line as tokens: strings `s`, `const` and `await` `k`, a called name or a component `f`, the rest `p`. The tokens
+ * join back to `text`, so the line the page renders is the line `landing-samples.md` compiles.
+ *
+ * @param {string} text
+ * @returns {{ t: Array<[string, Tag]> }}
+ */
+const code = (text) => {
+  /** @type {Array<[string, Tag]>} */
+  const t = [];
+  let at = 0;
+  for (const m of text.matchAll(TOKEN)) {
+    if (m.index > at) t.push([text.slice(at, m.index), "p"]);
+    t.push([m[0], m[1] !== undefined ? "s" : m[2] !== undefined ? "k" : "f"]);
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) t.push([text.slice(at), "p"]);
+  return { t };
+};
+
+// The regions of `landing-samples.md` the panel shows, line for line: the doc-examples gate compiles the regions against
+// the packed packages and requires each to equal the text of these tokens.
+export const surfacePolicy = [
+  "const editOwnDraft = allOf([",
+  '  hasRole("author"),',
+  '  hasResourceAttribute("authorId", eq(subjectId())),',
+  "]);",
+].map(code);
+
+export const surfaceRoute = [
+  "addGuardedRoute(",
+  '  "PUT",',
+  '  "/drafts/:id",',
+  '  permission("draft", "edit"),',
+  "  editOwnDraft,",
+  "  () => Effect.succeed(draft),",
+  ")(() =>",
+  "  Effect.succeed(",
+  '    HttpServerResponse.text("saved"),',
+  "  ),",
+  ");",
+].map(code);
+
+export const surfaceCan = [
+  "<Can",
+  "  policy={editOwnDraft}",
+  "  resource={draft}",
+  ">",
+  "  <button>Edit draft</button>",
+  "</Can>;",
+].map(code);
+
+export const surfaceSql = [
+  "const where = toPredicate(editOwnDraft, {",
+  '  action: "edit",',
+  "}).pipe(",
+  "  Effect.flatMap((predicate) =>",
+  "    compileSql(predicate, {",
+  '      dialect: "postgres",',
+  "    })",
+  "  ),",
+  ");",
+].map(code);
+
+/** Section 04's Promise path: the `promise` region of `landing-samples.md`, for a caller who does not use Effect. */
+export const promiseCode = [
+  "const qadi = makeQadi(EvaluationServicesNone);",
+  'const user = makeSubject({ id: "u1", roles: ["editor"] });',
+  'await qadi.check(user, hasRole("editor"));',
+].map(code);
 
 export const stepInfo = [
   { n: "01", title: "Compose the policy", body: "Matchers combine with allOf: the subject must hold the editor role and the read permission, with visibility limited to id and title. Built once at module level: policies are values." },
@@ -213,8 +417,8 @@ export const arch = [
     label: "subject: editor",
     subject: "u1 · [editor]",
     allow: true,
-    svc1: ["✓ matched", "oklch(0.75 0.14 150)"],
-    svc2: ["✓ fields → [id, title]", "oklch(0.75 0.14 150)"],
+    svc1: ["matched", "oklch(0.75 0.14 150)"],
+    svc2: ["fields → [id, title]", "oklch(0.75 0.14 150)"],
     out: ['{ id: "doc-1", title: "…" }', "body stripped by projection", "oklch(0.75 0.14 150)"],
     trace: [
       ["▶ evaluate  subject=u1  policy=canReadTitle", "oklch(0.82 0.13 195)"],
@@ -235,7 +439,7 @@ export const arch = [
     label: "subject: anonymous",
     subject: "anonymous · []",
     allow: false,
-    svc1: ["✗ no roles held", "oklch(0.65 0.16 25)"],
+    svc1: ["failed: no roles held", "oklch(0.65 0.16 25)"],
     svc2: ["– skipped (short-circuit)", "oklch(0.6 0.01 260)"],
     out: ["AccessDenied", "the wrapped Effect never ran", "oklch(0.65 0.16 25)"],
     trace: [
@@ -243,11 +447,11 @@ export const arch = [
       ['① hasRole("editor")  →  failed · subject holds no roles', "oklch(0.65 0.16 25)"],
       ["② hasPermission(doc:read)  →  never evaluated", "oklch(0.6 0.01 260)"],
       ["decision = Deny · fail closed · trace says which matcher failed", "oklch(0.65 0.16 25)"],
-      ["enforce → AccessDenied — loadDocument never executed", "oklch(0.65 0.16 25)"],
+      ["enforceProjected → AccessDenied — loadDocument never executed", "oklch(0.65 0.16 25)"],
     ],
     caps: [
       "Same policy, same resource, but the subject is anonymous, which holds nothing.",
-      "The first matcher fails: no roles. Failure here is a matched ✗, not an exception.",
+      "The first matcher fails: no roles. Failure here is a failed match, not an exception.",
       "allOf short-circuits: the remaining matcher is never evaluated. No wasted resolver calls.",
       "Deny is a value, not a thrown error: the trace records exactly which matcher failed and why.",
       "Enforcement refuses to run the Effect at all. Nothing leaks, nothing partially executes.",

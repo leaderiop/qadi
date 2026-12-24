@@ -523,10 +523,14 @@ through the sealed simulation environment, so nothing here can write a decision,
 
 `whyNot(entry)` lists every alternative that could have allowed a denied decision, closest first. A branch is an
 `Any` part or a `Permit` row of a table; a deny row that matched, a negation that held and a deny row whose
-condition could not be established are **blockers**, which no edit satisfies. A branch the trace did not fully
+condition could not be established are **blockers** (a deny row only where it can win over a permit row), which no edit satisfies. A branch the trace did not fully
 measure is listed after the measured ones and says how many of its requirements were never asked. An allow, a
 failure, a withheld record and an orphan answer `NotADenial`, and a denial whose trace was cut below its root
-answers `Undisclosed`.
+answers `Undisclosed`. Each branch says what holds it (`blockedBy`, empty when it is open), judged by each table's own
+combining. While a branch is open the summary leads with it and says how many more are blocked; only when every branch is
+held does it name a blocker, and then it states no distance. An open branch is open as things stand: a deny row that was
+asked and did not match counts as out of the way, though meeting a requirement it shares with the branch would make it
+match, and only a run of the remedy tells.
 
 ```typescript
 import * as Effect from "effect/Effect";
@@ -592,10 +596,31 @@ A branch the trace never measured can be measured on request, and the dock does 
 over the selected row: the dock model's `whyNot` store, a `WhyNotSession`. `evaluateAll` runs each never-asked
 part of the denial through `simulate`, one run at a time, against the Simulator's source, after stating how many
 evaluations it makes and whether they reach your stores. `verifyRemedies` builds the edits that would make the
-denial allow and re-evaluates each, so a remedy is only ever `VerifiedAllow`, `DoesNotSuffice` or
-`CouldNotVerify`; it starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
+denial allow and re-evaluates each, under whichever source the Simulator reads: a live or captured source is asked
+everything but the relationship, event or signature the remedy adds. A remedy reads `VerifiedAllow` or
+`DoesNotSuffice` only when nothing outside the form could turn its answer; otherwise it is `RestsOnUnsupplied`, and a
+run that failed is `CouldNotVerify`. Verification starts only when the remedies grant reads `Granted` (see "The remedies grant"), and
 without it the state states no remedy plan. Both runs first replay the whole policy with the same input and
 refuse, naming the fields a record cannot seed, when the replay does not reproduce the recorded decision.
+`NotCalibrated.difference` then says more than the two verdicts: `Differs` names the first node that differs where the
+verdicts are the same, and `NotCompared` says a redacted record was not compared.
+
+A record names its subject by id only, so a part that reads roles, permissions, attributes, relationships, history
+or signatures that nobody supplied is counted neither way. It stays not measured, `Evaluated.unsupplied` lists it
+with the fields it needs, and `whyNotText.notSupplied` words it; supply them in the Simulator and it is evaluated.
+A live or snapshot source answers the ports' questions itself, but not what the subject carries: its roles,
+permissions and attributes are still yours to list, an empty list included. A field whose last value you removed
+reads `none`, which is an answer; open the record in the Simulator again to take it back.
+
+A remedy that is not certain says why. `fields` names what you could still supply. `beyond` names what no field holds:
+
+- `RoleGrants`: "with role X" adds the role's name only, and your application's role may also grant permissions and
+  inherit other roles.
+- `DerivedRelationships`: your store may derive further relationships from the one added.
+- `PredicateInputs`: a custom predicate runs your own code, which may read what is not in the form.
+
+One limit is not named on any line: a store of your own that computes an answer from the roles its subject holds is
+asked as it stands, and a field you list is taken as complete.
 
 ```typescript
 import { WhyNotState, whyNotText } from "@qadi/devtools";
@@ -985,6 +1010,10 @@ be mistaken for a real outage. The Simulator, the matrix, who-can and the sandbo
 `MeasuredUnder.faults`, `StaleReason` gains `"faults"` and `WhoCanLimit` gains `FaultsActive`. Pins, the policy diff, impact replay, an exported
 test, why-not's evaluate-all and a remedy verification take none. `Slow` needs an answer to delay, so `applyFaults("Live", faults)` refuses it
 with `SlowNeedsAnAnswer` naming the port, and `faultApplies` is the table of which fault each source accepts.
+
+A run with `Slow` or `Timeout` armed always finishes. Under the deterministic clock it finishes at once: virtual time
+moves to the end of the injected delay, so `Slow` decides with that virtual duration and `Timeout` fails with the
+port's typed error. A host port's own timer under a live source still waits its real time.
 
 ```typescript
 import * as Duration from "effect/Duration";

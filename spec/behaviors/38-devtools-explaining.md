@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-BEH-38                                    |
-> | Revision       | 1.10                                            |
+> | Revision       | 1.15                                            |
 > | Effective Date | 2026-12-07                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Functional Specification                       |
-> | Change History | 1.10 (2026-12-15): Read claim by claim against the code: BEH-QD-976's result words carry their marks; BEH-QD-977's DevtoolsRoute has seven members; BEH-QD-978 names Grants.test.ts; BEH-QD-981's trace summary counts interrupted calls; BEH-QD-985's rawRecordJson takes a sandbox lane entry; BEH-QD-986's cause column and the erased mark's description; BEH-QD-987 and BEH-QD-988 count eleven tabs and give the copy sentences to dockText; BEH-QD-991's service carries the Command index; BEH-QD-992's pause point is one position per session; BEH-QD-993's scan covers the CLI's source; each old sentence kept as a blockquote (CCR-QD-620)<br>1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
+> | Change History | 1.15 (2026-12-23): BEH-QD-972: a negation is named with what it negates and an open branch is open as things stand; BEH-QD-974: an attribute the subject does not own needs both attribute fields; BEH-QD-975: the not-compared sentence, its empty list and quoted names; BEH-QD-976: beyond, the edit run under every source and the rules of what is certain (CCR-QD-644)<br>1.14 (2026-12-23): A blocker leads only when it holds every branch and each branch says what holds it (BEH-QD-972, BEH-QD-974, BEH-QD-989); a refusal is `Differs` or `NotCompared` (BEH-QD-975); a remedy that rests on what the record does not carry is `RestsOnUnsupplied` (BEH-QD-976) (CCR-QD-643)<br>1.13 (2026-12-23): A call's offset is never negative: the record and the span read two clocks (CCR-QD-638)<br>1.12 (2026-12-23): A calibration refusal whose two verdicts are the same says what differs, in the dock, `qadi explain`, its JSON and the MCP answer (BEH-QD-975, BEH-QD-976) (CCR-QD-637)<br>1.11 (2026-12-23): A record carries no roles, so a leaf run on request over a field nothing supplied is not measured and names the field (BEH-QD-974); the why-not heading and the guard's closest line lead with a blocker (BEH-QD-972, BEH-QD-989) (CCR-QD-636)<br>1.10 (2026-12-15): Read claim by claim against the code: BEH-QD-976's result words carry their marks; BEH-QD-977's DevtoolsRoute has seven members; BEH-QD-978 names Grants.test.ts; BEH-QD-981's trace summary counts interrupted calls; BEH-QD-985's rawRecordJson takes a sandbox lane entry; BEH-QD-986's cause column and the erased mark's description; BEH-QD-987 and BEH-QD-988 count eleven tabs and give the copy sentences to dockText; BEH-QD-991's service carries the Command index; BEH-QD-992's pause point is one position per session; BEH-QD-993's scan covers the CLI's source; each old sentence kept as a blockquote (CCR-QD-620)<br>1.9 (2026-12-09): CCR-QD-568: BEH-QD-978's example reads the grant through fetchGrant, which replaced the remedies grant (BEH-QD-1028)<br>1.8 (2026-12-09): BEH-QD-987 counts five sub-views, Test the fifth, and the dock has nine tabs (ADR-QD-247, CCR-QD-564)<br>1.7 (2026-12-08): The next link names file 39 (CCR-QD-564)<br>1.6 (2026-12-08): BEH-QD-991's variance sentence says the real layer is assignable to the empty one's type, not the reverse (CCR-QD-558)<br>1.5 (2026-12-08): `WhyNotState.Running` keeps the evaluate-all plan and its last result (`evaluateAll`, `evaluated`), so the lists above a remedies run do not move (CCR-QD-558)<br>1.4 (2026-12-08): BEH-QD-977 states the remedies route's default policy as the read policy and the remedies permission together; BEH-QD-984 states `crossEnvironment` and the unkeyable line names the reason true of every case (CCR-QD-558)<br>1.3 (2026-12-08): BEH-QD-991 and BEH-QD-992 rewritten as built, with one compiled example and the test paths each is pinned by; every section of the document now states the behaviour as built (CCR-QD-560)<br>1.2 (2026-12-08): BEH-QD-972 to BEH-QD-990 and BEH-QD-993 rewritten as built, with twelve compiled examples and the test paths each is pinned by; the two time-travel sections stay as decided (CCR-QD-560)<br>1.1 (2026-12-07): BEH-QD-972 names a third why-not blocker, a deny row that could not be established (CCR-QD-560)<br>1.0 (2026-12-07): BEH-QD-972 to BEH-QD-993, with INV-QD-485 to INV-QD-489, written as decided before the code (ADR-QD-246, CCR-QD-560) |
 
 _Previous: [37 — The Devtools Presets](./37-devtools-presets.md)_ · _Next: [39 — Policy Work](./39-devtools-policy-work.md)_
 
@@ -48,6 +48,7 @@ export type WhyNot = Data.TaggedEnum<{
     readonly branches: ReadonlyArray<WhyNotBranch>; // closest first
     readonly blockers: ReadonlyArray<WhyNotBlocker>;
     readonly omitted: number;
+    readonly omittedBlocked?: { readonly branches: number; readonly by: ReadonlyArray<string> }; // the blocked among the omitted
     readonly bound: number;
   };
 }>;
@@ -64,6 +65,7 @@ export interface WhyNotBranch {
   readonly denied: ReadonlyArray<InspectNode>;
   readonly neverAsked: ReadonlyArray<InspectNode>;
   readonly undetermined: ReadonlyArray<InspectNode>;
+  readonly blockedBy: ReadonlyArray<WhyNotBlocker>; // what holds the branch; empty when it is open
   readonly evaluatedOnRequest: boolean; // false from `whyNot`; only an evaluate-all run sets it
 }
 export const whyNot: (entry: TimelineEntry) => WhyNot;
@@ -77,17 +79,70 @@ REQUIREMENT: `whyNot(entry)` MUST be built from `inspect(policy, trace)`, so eve
 
 REQUIREMENT: A branch MUST be an alternative that could have allowed: every not-allowed part of an `Any` and every
              not-allowed `Permit` row of a `Table`, with `All`, `Named` and `Owing` descended into. A `Negated`
-             whose inner part allowed, a `Table` row with effect `Deny` that matched and a `Table` row with effect
-             `Deny` that could not be established (denied, with the `Trace.undetermined` mark, ADR-QD-214) MUST be
-             blockers (`NegatedHeld`, `DenyRowMatched`, `DenyRowUndetermined`) and MUST NOT be branches. A branch
+             that denied, a `Table` row with effect `Deny` that matched and a `Table` row with effect `Deny` that
+             could not be established (denied, with the `Trace.undetermined` mark, ADR-QD-214), each row where it
+             wins over at least one `Permit` row of its table or the table has none, MUST be blockers
+             (`NegatedHeld`, `DenyRowMatched`, `DenyRowUndetermined`) and MUST NOT be branches. A branch
              MUST carry its path, its label and its denied, never-asked and undetermined leaves, and a leaf the
              trace did not reach MUST be `neverAsked` and never `denied`.
 
-REQUIREMENT: The ranking MUST be one order over both groups: measured branches first, then by denied-leaf count, then
+REQUIREMENT: The ranking MUST be one order over both groups: measured branches first; within each group open before
+             blocked, then by denied-leaf count, then
              by how many leaves are unknown (never asked plus undetermined), then by path. A branch the trace did
              not measure MUST NOT be ranked among the measured, and its line MUST say how many requirements were
              never asked or could not be established.
+
+REQUIREMENT: A branch MUST carry `blockedBy`, the blockers that hold it, empty when it is open. A `Deny` row holds a
+             branch when its table is on the branch's path to the root, or is a part of the branch, and the row wins
+             there under that table's own combining (its `precedence`, read from core's `foldAligned`, BEH-QD-319);
+             a negation holds when it denied with its answer established. The rule MUST look through nested
+             alternatives at any depth: a part with alternatives is held only when every one of them is held, and open
+             when any is. A negation is never looked into. A negation or `Deny` row nobody asked, over the branch or
+             inside a part that is not open, MUST join `neverAsked` (a row is worded "never asked: the deny row
+             {label}"), so the branch is not called measured.
+
+REQUIREMENT: The branch a surface shows as closest MUST be the first open listed branch, else the first
+             (`whyNotText.closest`, the one rule the summary, the guard popover and who-can read).
+             `whyNotText.summary` MUST count open and blocked branches over the whole list, those the bound left out
+             included (`omittedBlocked`). Where a branch is open it MUST word the denial as one with no blocker does
+             and add how many more are blocked. Where every branch is held it MUST name a blocker that holds every
+             listed branch (else the closest branch's first) and MUST NOT state a distance ("Without it, {n} branches
+             could have allowed.", "the blockers" where more than one holds them), keeping "none was fully measured by
+             this decision" where it is so. Where every listed branch is held and an open one was cut by the bound, it
+             MUST say that it is not listed. A measured branch with no denied leaf MUST read "nothing denied" and MUST
+             NOT read as nought requirements away.
+
+REQUIREMENT: `whyNotText.blockedBy(denied, branch)` MUST word each of the branch's blockers as "blocked by: {blocker}",
+             leaving out one that the list over every branch already names and that holds every listed branch.
+
+REQUIREMENT: A part MUST be named by its words, and a negation by what it negates ("not banned", "not not banned"), in
+             every leaf line, the blocker sentence, a calibration refusal and `qadi explain`'s leaf rows
+             (`whyNotText.part`): a negation's own label is the bare word `not`, which names nothing.
 ```
+
+**A stated limit.** An open branch is open as things stand. A `Deny` row that was asked and did not match counts as out of
+the way, though meeting a requirement it shares with the branch would make it match; `whyNot` runs nothing, so only a run
+(a remedy, BEH-QD-976) can tell.
+
+```ts
+// packages/devtools/src/model/WhyNotText.ts, a member of `WhyNotText`
+readonly part: (leaf: InspectNode) => string;
+```
+
+> Superseded 2026-12-23 (CCR-QD-643): "Where a denial has both a blocker and a branch, `whyNotText.summary` MUST name the
+> first blocker first and MUST state the closest branch's distance only as what remains without it." A blocker under one
+> branch was said of the whole denial, so a reader with an open way in was told to remove a blocker that did not hold it
+> (a negation in one branch, a deny row under permit-overrides). Superseded with it: every `Deny` row that matched was a
+> blocker, whether or not it could win, and the ranking did not put open branches before blocked ones.
+
+**A stated limit.** A negation that could not be established is still listed in `blockers` as `NegatedHeld`, so its
+sentence reads "A negated requirement held", though nobody established that it holds. No branch lists it in `blockedBy`.
+The fix is deferred.
+
+`packages/devtools/test/model/WhyNotBlocked.test.ts` pins which blocker holds which branch, the summary and the branch
+lines; `packages/devtools/test/model/WhyNotReachable.test.ts` holds over generated denials, each leaf asking for a role of its
+own, that meeting an open branch's requirements allows; `packages/devtools/test/model/WhyNotSupply.test.ts` pins the heading and the branch line beside a
+blocker.
 
 `whyNot` is the one reading every consumer takes: the dock's Why not view paints `whyNotText`'s sentences over this value, and the
 CLI and the MCP server of Phase 127 read the same two exports. A reading of an entry is a value and a sentence, with no
@@ -244,8 +299,11 @@ Pinned by `packages/devtools/test/model/WhyNot.test.ts` (60 requirements list 50
 ```ts
 // packages/devtools/src/model/WhyNotRun.ts, public from "@qadi/devtools" (the runner itself is package-private)
 export type EvaluateAllOutcome = Data.TaggedEnum<{
-  Evaluated: { readonly whyNot: Denied };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  Evaluated: {
+    readonly whyNot: Denied;
+    readonly unsupplied: ReadonlyArray<{ readonly path: string; readonly label: string; readonly fields: ReadonlyArray<string> }>;
+  };
+  NotCalibrated: NotCalibratedRun; // BEH-QD-975
   Refused: { readonly reason: string };
   Failed: { readonly error: string };
 }>;
@@ -269,11 +327,27 @@ REQUIREMENT: Before any run the state MUST say how many evaluations the run make
              Simulator would refuse); `whyNotText.evaluateAllPlan` and `whyNotText.runRefused` word it. For each
              distinct never-asked leaf of a denial, the sub-policy at its path (core's `childrenOf`, through
              `subPolicyAt`) MUST run through `simulate` against the Simulator's source, sequentially, one run in
-             flight, and the leaf MUST read `Allowed`, `Denied` or `Undetermined` from that run's own trace; a
-             sub-run that denies with the undetermined mark MUST NOT be counted denied.
+             flight, and the leaf MUST read `Allowed`, `Denied`, `Undetermined` or `Unsupplied` from that run's own trace
+             and the input it ran on; a sub-run that denies with the undetermined mark MUST NOT be counted denied.
+
+REQUIREMENT: A record names its subject by id only, so a sub-run that read a field neither the record nor the Simulator's
+             input supplies measured nothing. Its answer, an allow or a denial, MUST NOT be counted: the leaf MUST
+             read `Unsupplied`, stay never asked, and be listed in `Evaluated.unsupplied` with the form's captions of
+             the fields, and the panel MUST word it with `whyNotText.notSupplied`. A leaf the sub-run could not
+             establish keeps that reading and MUST be listed too. Only requirements the sub-run evaluated count. A
+             field is supplied when the input lists it, an empty list included; a port's field also when the source
+             is `Live` or `Snapshot`. An attribute the input's subject does not own is asked of the resolver only once
+             the subject is known not to own it, since the subject is read first, so over every source the subject
+             attributes MUST be listed, and over fixtures the resolver attributes too. A custom predicate has no field: over fixtures it is answered by
+             its default and listed with no caption, and under a `Live` or `Snapshot` source the host's own predicate
+             runs, which reads the whole subject, so the subject's roles, permissions and attributes MUST be listed.
+             An action, and a resource compared with a literal, are the
+             record's own.
 
 REQUIREMENT: The result MUST be a `WhyNot` whose former not-fully-measured branches are re-measured and marked
-             `evaluatedOnRequest`, worded "evaluated on request" with the muted line "not part of this decision". The
+             `evaluatedOnRequest`, worded "evaluated on request" with the muted line "not part of this decision". What
+             holds each re-measured branch MUST be read from the decision's tree with the new answers in it, by the
+             rule of BEH-QD-972, so a negation that turns out to hold joins `blockedBy`. The
              first run that fails MUST stop the rest and answer `Failed` with the error's tag and no partial result,
              an interruption MUST discard every answer, and a run MUST write nothing: `simulate` shadows the sink and
              the cache (INV-QD-042), so no decision, row or cache entry is made by a branch run. No core option MUST be
@@ -284,6 +358,17 @@ REQUIREMENT: The session MUST hold one run at a time: a command during a run sta
              writes nothing. Results MUST belong to the entry they were run for, so a selection change starts the new
              entry with none. `Running.done` counts 0 to `total`, and the first of them is the calibration replay.
 ```
+
+> Superseded 2026-12-23 (CCR-QD-636): "the leaf MUST read `Allowed`, `Denied` or `Undetermined` from that run's own
+> trace". A replay of a bare record holds no roles or permissions, so a leaf over them read "denied" of a subject who
+> held them. Calibration did not catch it: a deny row that short-circuits replays the same without them.
+
+> Superseded 2026-12-23 (CCR-QD-643): a custom predicate was listed under fixtures only, so under a `Live` or `Snapshot`
+> source the host's predicate read an empty subject and its answer was counted.
+
+> Superseded 2026-12-23 (CCR-QD-644): "An attribute the input's subject does not own is asked of the resolver, so over
+> fixtures, with the resolver attributes unsupplied, both attribute fields are named." Once one resolver attribute was
+> listed, nothing more was asked for, so a subject who owns `dept: news` was printed as denied it.
 
 Calibration comes before the first leaf (BEH-QD-975), so `Evaluated` is only ever the answer of a run whose replay of the whole
 policy reproduced the record. The two messages the panel shows around a run are plain functions of the value, and the example
@@ -305,7 +390,9 @@ export const afterRun = EvaluateAllOutcome.$match({
 ```
 
 Pinned by `packages/devtools/test/model/WhyNotRun.test.ts` (each never-asked part of a real denial, the order, a failure, an
-interruption, the undetermined answer), `packages/devtools/test/model/WhyNotRun.sealed.test.ts` (a run writes nothing, with a
+interruption, the undetermined answer), `packages/devtools/test/model/WhyNotSupply.test.ts` (a leaf over each kind of
+unsupplied field, and the same leaf once supplied), `packages/devtools-ui/test/state/WhyNotSupply.test.ts` (its line in the
+panel and the focus after the run), `packages/devtools/test/model/WhyNotRun.sealed.test.ts` (a run writes nothing, with a
 real sink, a real cache and a `Live` port that is reached), `packages/devtools/test/model/WhyNotSession.test.ts` (the plan before
 the run, one run at a time, the stop and the selection change), `packages/devtools/test/agreement/Agreement.test.ts` (a sub-run
 reproduces the recorded status of every branch the original run evaluated) and
@@ -327,7 +414,11 @@ export interface CalibrationRefusal {
   readonly recorded: Verdict; // what the log holds
   readonly unseeded: ReadonlyArray<string>; // the captions of what a replay never seeds (`unseededByReplay`)
 }
-// calibrate(entry, input, source): Effect<Option<CalibrationRefusal>>, package-private
+export interface NotCalibratedRun {
+  readonly refusal: CalibrationRefusal;
+  readonly difference?: { readonly _tag: "Differs" | "NotCompared"; readonly sentence: string };
+}
+// calibrate(entry, input, source): Effect<Option<NotCalibratedRun>>, package-private
 ```
 
 ```
@@ -338,11 +429,42 @@ REQUIREMENT: Every evaluate-all run and every remedy run MUST first replay the w
              and offer "Open in Simulator". A replay that failed MUST read as the verdict `Error` and be refused, never
              as a denial that happened to differ. No branch result and no remedy MUST accompany a refusal.
 
+REQUIREMENT: Where there is more to say than the two verdicts, the outcome MUST also carry `difference`. A record a
+             redaction kept from being compared MUST read `NotCompared`, whichever verdicts the runs gave: the card's
+             body says "This record was redacted, so it was not compared: {sentence}." and its fix asks for a record
+             whose resource was kept, never for supplied fields. Where a sink, or the server that reads the record for
+             an agent, erased values from it, the sentence MUST read "the record lacks {what}, so the replay's input is
+             not the one it was decided on", and either way `refusal.unseeded` MUST be empty, since no field to supply
+             undoes it. `Differs` MUST be said only where the two verdicts are
+             the same: its sentence is the comparison's caveat where it has one, else names the first differing node by
+             its quoted label and its path with both readings and counts the others ("“{label}” at {path} was allowed in
+             the record and is denied in the replay; {n} more differ"), a reading being one of "never asked", "allowed",
+             "denied" and "not established", so that it follows either verb, and the card's body MUST say that the replay
+             also gave that verdict but not in the same way, followed by it. A compared record whose verdicts differ MUST carry
+             no `difference`. `qadi explain` MUST print the same body with the sentence escaped, and its `--json` value
+             and the MCP `explain` answer MUST carry `remedies.difference` as `{ _tag, sentence }`, the sentence
+             untrusted text, with no key when there is none.
+
 REQUIREMENT: The input MUST be the Simulator's form input when the simulation session was last seeded from this same
              entry (`seededFrom`), so a reviewer who supplied the fields a replay leaves out gets a calibrated run; it
              MUST otherwise be `replayInput(entry)`, and a row that cannot be replayed MUST be `Refused` with that
              reason, never run on a guess. The source MUST be what the Simulator would run against now (`prepared`).
+             A field the input lists with nothing in it is an answer of none and supplies that field, so it MUST read as
+             `FieldView.emptied` and show `none`, which an untouched field does not.
 ```
+
+> Superseded 2026-12-23 (CCR-QD-637): the body always read "Replaying it with the same input gave {simulated} where the
+> record says {recorded}", which for two equal verdicts said that Deny differs from Deny. That sentence now stands only
+> where the verdicts differ.
+
+> Superseded 2026-12-23 (CCR-QD-643): "Where the two verdicts are the same, the outcome MUST also carry `difference`, the
+> baseline reading's caveat reason or, without a caveat, its sentence … Where the verdicts differ there MUST be no
+> `difference`", carried to JSON and MCP as one untrusted string. A redacted record, which is never compared, was said to
+> differ "by another route" and its fix asked for fields that could not help, and "differs at 3 nodes" named no node.
+
+> Superseded 2026-12-23 (CCR-QD-644): the `NotCompared` sentence was the baseline caveat's, which says a sink erased the
+> values even where the server that reads the record had, and the refusal listed fields to supply that could not help;
+> the label stood unquoted and a reading was "could not be established", so a sentence read "is could not be established".
 
 The refusal is the card that replaces every result, and it is the one place the panel names what a record cannot say: a recorded
 decision carries no subject attributes and no port answers, so a replay reconstructs them (INV-QD-488). The outcome is a value to
@@ -354,7 +476,7 @@ import { EvaluateAllOutcome, whyNotText } from "@qadi/devtools";
 // What a refused run shows: the title, the body that names the unseeded fields, and the way forward.
 export const refusalCard = EvaluateAllOutcome.$match({
   Evaluated: () => undefined,
-  NotCalibrated: ({ refusal }) => whyNotText.calibrationRefusal(refusal),
+  NotCalibrated: ({ refusal, difference }) => whyNotText.calibrationRefusal(refusal, difference),
   Refused: () => undefined,
   Failed: () => undefined,
 });
@@ -363,20 +485,32 @@ export const refusalCard = EvaluateAllOutcome.$match({
 Pinned by `packages/devtools/test/model/WhyNotRun.test.ts` (a record whose subject's grants are unseeded is refused with the
 fields named and no branch result, and a failed replay reads as `Error`), `packages/devtools/test/model/WhyNotSession.test.ts`
 (the input of a seeded Simulator against a replay), `packages/devtools/test/model/WhyNotText.test.ts` (the card) and
-`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the card on screen). Specified in ADR-QD-246.
+`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the card on screen). The same-verdict refusal is pinned by
+`packages/devtools/test/model/WhyNotCalibration.test.ts` (the difference and the body, and none where the verdicts differ),
+`packages/devtools-ui/test/state/WhyNotCalibration.test.ts` (both cards) and `packages/cli/test/ExplainCalibration.test.ts`
+(the terminal, the JSON and the MCP answer's schema). An emptied field is pinned by
+`packages/devtools/test/model/SimulationFieldEmptied.test.ts` and `packages/devtools-ui/test/dock/FieldEmptied.test.ts`.
+Specified in ADR-QD-246.
 
 ---
 
-## BEH-QD-976: Every remedy shown is verified by re-evaluation and is a `VerifiedAllow`, `DoesNotSuffice` or `CouldNotVerify`
+## BEH-QD-976: Every remedy shown is verified by re-evaluation and is a `VerifiedAllow`, `RestsOnUnsupplied`, `DoesNotSuffice` or `CouldNotVerify`
 
 > **Decision:** [ADR-QD-246](../decisions/246-explaining-a-decision-why-not-verified-remedies-a-trace-a-diff-and-a-page-pause.md) ·
 > **Requirement:** DVEXP-02 ·
 > **Invariant:** [INV-QD-485](../invariants.md#inv-qd-485-without-an-exact-remedies-grant-no-remedy-text-section-or-control-is-in-the-dock-and-the-remedy-runner-is-never-called), [INV-QD-486](../invariants.md#inv-qd-486-every-verdict-and-re-run-in-qadidevtools-and-qadidevtools-ui-comes-from-cores-evaluate-through-simulate), [INV-QD-488](../invariants.md#inv-qd-488-no-branch-result-or-remedy-is-shown-unless-the-whole-policy-replayed-with-the-same-input-and-source-reproduces-the-recorded-decision)
 
 ```ts
+// packages/devtools/src/model/WhyNotSupply.ts, package-private: the members reach a reader through `RemedyResult`
+export type Beyond = "RoleGrants" | "DerivedRelationships" | "PredicateInputs";
+export interface Unsettled {
+  readonly fields: ReadonlyArray<string>; // captions a reader could supply
+  readonly beyond: ReadonlyArray<Beyond>; // what no field could settle
+}
 // packages/devtools/src/model/WhyNotRun.ts, public from "@qadi/devtools"
 export type RemedyResult = Data.TaggedEnum<{
   VerifiedAllow: {};
+  RestsOnUnsupplied: { readonly verdict: Decision["_tag"] } & Unsettled;
   DoesNotSuffice: { readonly verdict: Verdict };
   CouldNotVerify: { readonly error: string }; // the error's tag, never its text
 }>;
@@ -389,30 +523,79 @@ export interface VerifiedRemedy {
 }
 export type RemedyReport = Data.TaggedEnum<{
   Verified: { readonly remedies: ReadonlyArray<VerifiedRemedy>; readonly skipped: ReadonlyArray<SkippedRemedy> };
-  NotCalibrated: { readonly refusal: CalibrationRefusal };
+  NotCalibrated: NotCalibratedRun; // BEH-QD-975
   Refused: { readonly reason: string };
 }>;
 ```
 
 ```
-REQUIREMENT: A remedy MUST be shown only after calibration (BEH-QD-975). Per listed branch there MUST be one combined fix
+REQUIREMENT: A remedy MUST be shown only after calibration (BEH-QD-975), and a remedy run's `NotCalibrated` MUST carry
+             and word `difference` as that section states. Per listed branch there MUST be one combined fix
              (`remedyEdits` of that branch's own sub-policy, composed, applied to the input and run through `simulate`
              on the whole policy), and the single remedies MUST come from `whatIf(policy, input, { weakenings: false,
              remedies: true, source })`. A run that errored MUST be `CouldNotVerify` with the error's tag and MUST NOT
-             be worded or toned as a denial (INV-QD-006); any other non-allow, including a denial the evaluator could
-             not establish, MUST be `DoesNotSuffice` with its verdict.
+             be worded or toned as a denial (INV-QD-006). Of a run that answered, an allow that rests on nothing missing
+             MUST be `VerifiedAllow`, any other non-allow that rests on nothing missing, including a denial the
+             evaluator could not establish, MUST be `DoesNotSuffice` with its verdict, and an answer that rests on
+             anything not known MUST be `RestsOnUnsupplied { verdict, fields, beyond }`, neither verified nor said not to
+             suffice: `fields` holds the form's captions of what nothing supplied, and `beyond`, closed and empty when
+             the fields are the only reason, what no field could settle.
 
-REQUIREMENT: The list MUST be ordered by result (verified, does not suffice, could not verify), then combined fixes before
-             single remedies, then combined fixes by branch rank, and worded "✓ verified: this would allow", "does not
-             suffice: still {verdict}" or "! could not verify: {error}. A failure is not a denial.", the mark leading each
-             so a colour is never the only cue. Remedies MUST NOT be
+REQUIREMENT: What an answer rests on MUST be read from the run's own trace against the input before the edit, so only the
+             exact requirement the edit satisfies needs nothing more; a requirement the recorded decision asked and
+             answered the same way needs no supply while the edit leaves what it reads alone. An answer rests on what
+             decided it: under a denied `allOf` the surest denied part, under an allowed `anyOf` the surest allowed
+             part, in a table the row that decided and the rows of the other effect that come before it; beneath a
+             `not`, and in a `Deny` row's condition, on every evaluated requirement, since there a denial that could
+             not be established is answered differently from one that was.
+
+REQUIREMENT: An edit MUST be run under every source. Under `Live` or `Snapshot` the relationship, event or signature a
+             combined or single remedy adds MUST be answered before the source's own port, through the fixtures' own
+             ports (so their scoping holds) and core's signature match, and only with a yes: a row adds a fact, so its
+             own "no" says nothing and every other question is the source's. A row typed in the form under those sources
+             was never read, so it MUST NOT hide a remedy as already met.
+
+REQUIREMENT: A requirement is certain when the edit itself satisfies it, when the recorded decision asked it, answered
+             the same way and the edit left alone everything it reads, or when the rules below say so. It is judged per
+             requirement, and counts only where it could turn the whole answer.
+             - The subject's roles and permissions need their field listed, over every source. A permission edit adds
+               exactly that permission, which is certain. A role edit adds the name only: a denied role or permission
+               requirement is then `RoleGrants`, listed or not, since the host's role may grant permissions and inherit
+               roles. A role or permission already held stays held.
+             - An attribute the subject owns is known when the form holds it; one it does not own needs the subject
+               attributes listed and, over fixtures, the resolver attributes too. A matcher that reads the subject needs
+               the subject attributes. The resource's attributes and the action are the record's own, and stores are
+               asked by id, which no remedy changes.
+             - A relationship, an event or a signature needs its field listed over fixtures; another source answers it.
+               The added one is answered yes. A relationship requirement that still denies after a relationship is added
+               is `DerivedRelationships`, since a store may derive it from the added one; one that allows stays.
+               Nothing derives another event or signature.
+             - A custom predicate is `PredicateInputs` over fixtures, where no field holds what it reads. Over another
+               source the host's own code runs, so the roles, permissions and subject attributes MUST be listed. After a
+               role is added it is `RoleGrants` too, and after a relationship, event or signature is added it is
+               `PredicateInputs`: it may read a store the added row is not in.
+             - A question a snapshot never captured fails the run, which is `CouldNotVerify`.
+
+REQUIREMENT: The list MUST be ordered by result (verified, would allow but not certain, still denied but not certain, does
+             not suffice, could not verify), then combined fixes before
+             single remedies, then combined fixes by branch rank, and worded "✓ verified: this would allow",
+             "○ not certain: would allow if {what refuses} refuses. {what is not known}.",
+             "○ not certain: still {verdict}, but {what is not known}.", "does not suffice: still
+             {verdict}" or "! could not verify: {error}. A failure is not a denial.", the mark leading each
+             so a colour is never the only cue. The reasons are the fields, then `beyond` in its order, joined by
+             " and " where they refuse and each its own sentence, or ", and " in the second form. The fields read
+             "nothing in {fields}" and "the record does not carry {fields}"; `RoleGrants` "nothing an added role brings"
+             and "the permissions and other roles your application gives a role are not known here";
+             `DerivedRelationships` "nothing an added relationship brings" and "the relationships your store derives
+             from an added one are not known here"; `PredicateInputs` "nothing a custom predicate reads" and "what a
+             custom predicate reads is not known here". The run's announcement MUST count the not certain apart. Remedies MUST NOT be
              matched to a branch's leaves by their label, which is prose. A requirement no edit could be built for
              MUST be listed in `skipped` with its reason, and an empty list MUST say so (`noRemedy`), not read as an
              error.
 
 REQUIREMENT: Three blockers MUST never be satisfied by a remedy: a `Deny` row that matched, a negated requirement that held
              and a `Deny` row that could not be established build no edit, so a table with an undetermined deny row
-             reads `DoesNotSuffice` for the permit rows' remedies, whose whole-policy runs keep denying at that row.
+             never reads `VerifiedAllow` for the permit rows' remedies, whose whole-policy runs keep denying at that row.
              `planRemedies` MUST state the evaluations before the run (the calibration replay, each combined fix and the
              sweep's baseline and edits) and whether they reach the host's stores, and a failure of the run MUST be
              `CouldNotVerify` per remedy and not an abort.
@@ -422,6 +605,23 @@ REQUIREMENT: Three blockers MUST never be satisfied by a remedy: a `Deny` row th
 > "could not verify: {error}. A failure is not a denial." `whyNotText.remedyResult`
 > (`packages/devtools/src/model/WhyNotText.ts`) leads the first with `✓ ` and the third with `! `, as it has since the
 > sentences were written (commit 0900e9576).
+
+> Superseded 2026-12-23 (CCR-QD-643): a remedy's result was one of three (`VerifiedAllow`, `DoesNotSuffice`,
+> `CouldNotVerify`), "any other non-allow … MUST be `DoesNotSuffice`" and the order was verified, does not suffice, could
+> not verify. A run over a bare record reads an empty subject, so a subject holding a banned role the record never names
+> was told a remedy was verified, and a subject holding the permission was told it did not suffice. An undetermined deny
+> row's table now reads not `VerifiedAllow` rather than "reads `DoesNotSuffice`", since the answer may also be uncertain.
+
+> Superseded 2026-12-23 (CCR-QD-644): "an answer that rests on a field nothing supplied MUST be
+> `RestsOnUnsupplied { verdict, fields }`, with the form's captions of those fields (none for a custom predicate's
+> inputs)", worded "the custom predicate's inputs" where there was no caption. A role's own permissions, a store's derived
+> relationships and a predicate's reads are no field, so a result the dock called verified or useless could be wrong, and
+> under `Live` or `Snapshot` the added relationship, event or signature was never read, so the exact fix read "does not
+> suffice".
+
+**A stated limit.** Events and signatures are facts on file, so one that is added proves only itself. A host store that
+computes any answer from the roles its subject holds is asked as it stands, and a field the form lists is taken as
+complete.
 
 Remedies are a recipe for gaining access, so this section's runner is behind the remedies grant (BEH-QD-978, INV-QD-485). The
 report is a value, and the example turns it into the lines the panel lists, verified first:
@@ -440,11 +640,17 @@ export const remedyLines = RemedyReport.$match({
 });
 ```
 
-Pinned by `packages/devtools/test/model/WhyNotRemedies.test.ts` (the three results over real denials, the order, the combined fix and the single remedies, an undetermined deny row, a failed run),
+Pinned by `packages/devtools/test/model/WhyNotRemedies.test.ts` (the results over real denials, the order, the combined fix and the single remedies, an undetermined deny row, a failed run),
+`packages/devtools/test/model/WhyNotRemedySound.test.ts` (a certain result is the real person's, over generated denials in a
+host whose roles grant permissions and inherit roles and whose store derives a relationship, under all three sources),
+`packages/devtools/test/model/WhyNotCertain.test.ts` (one case per rule above) and
+`packages/cli/test/ExplainUncertain.test.ts` (the terminal, the JSON and the MCP answer say not certain),
 `packages/devtools/test/model/WhyNotRun.sealed.test.ts` (nothing is written), `packages/devtools/test/model/WhyNotSession.test.ts`
 (the plan and the grant gate), `packages/devtools/test/model/WhyNotText.test.ts` (the sentences),
 `packages/devtools/test/agreement/Agreement.test.ts` (a remedy's result equals `evaluate` of the edited question) and
-`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the list on screen). Specified in ADR-QD-246.
+`packages/devtools-ui/test/dock/WhyNotPanel.test.ts` (the list on screen), with a same-verdict refusal's difference in
+`packages/devtools/test/model/WhyNotCalibration.test.ts` and `packages/cli/test/ExplainCalibration.test.ts`. Specified in
+ADR-QD-246.
 
 ---
 
@@ -711,7 +917,7 @@ export type TraceView = Data.TaggedEnum<{
 }>;
 export interface TraceCall {
   readonly port: PortCallPort;
-  readonly offsetMillis: number; // the call's start minus the record's `at`
+  readonly offsetMillis: number; // the call's start minus the record's `at`, never below 0
   readonly durationMillis?: number | undefined;
   readonly outcome?: PortCallOutcome | undefined;
   readonly attempts?: number | undefined;
@@ -723,7 +929,8 @@ export const traceView: (entry: TimelineEntry, log: PortCallLog) => TraceView;
 ```
 REQUIREMENT: `Timed` MUST hold the evaluate bar (its duration, outcome and `cache` as `hit | coalesced | miss | none`, where
              `none` is a record that carries no `cache`: no cache was consulted) and each call as an offset from the record's
-             `at`, its duration, port, outcome and attempts, ordered by offset and then by span id. A `Decided` record's
+             `at`, its duration, port, outcome and attempts, ordered by start and then by span id. An offset MUST NOT be
+             negative: a span's start can read about a millisecond before `at`, and it reads as 0. A `Decided` record's
              duration MUST be its own `durationMillis`, any other record's the collector's evaluation row for its span, and
              a record neither describes MUST have none. A call still in flight MUST have no duration and no outcome, never a
              zero. `NotRetained` MUST carry `callsOf`'s reason (`CacheHit`, `Coalesced`, `Evicted`, `NotCollected`) and
@@ -1288,15 +1495,24 @@ export const closestLineOf: (view: WhyNot) => string | undefined;
 
 ```
 REQUIREMENT: The closest line MUST appear only for a Denied gate whose decision is in the log, under the verdict. It MUST read
-             "Closest: {k} requirement(s) away: {label}", agreeing in number, for a measured first branch, "Closest: not fully
+             "Closest: {k} requirement(s) away: {label}", agreeing in number, for a measured closest branch
+             (`whyNotText.closest`, BEH-QD-972), "Closest: not fully
              measured: {label}" for an unmeasured one, and, for a denial with no branch, "Closest: none. {the first blocker as
-             `whyNotText.blocker` returns it}" or "Closest: none." with no blocker. "Open in inspector" MUST land on the Why not
+             `whyNotText.blocker` returns it}" or "Closest: none." with no blocker. Where the closest branch is held it MUST
+             read "Blocked by: {that branch's first blocker as `whyNotText.blocker` returns it}". "Open in inspector" MUST land on the Why not
              sub-view. A remedy MUST NOT appear in the popover, granted or not.
 ```
 
+> Superseded 2026-12-23 (CCR-QD-636): a denial with a blocker and a branch read the branch's distance alone, as if
+> meeting it would allow.
+
+> Superseded 2026-12-23 (CCR-QD-643): "With both a blocker and a branch it MUST read "Blocked by: {the first blocker}""
+> and a measured first branch gave the distance. A blocker that held one branch hid an open one.
+
 The line is a function of the `whyNot` reading of the decision the gate links to (BEH-QD-921), so the popover decides nothing: it
 paints what the model answered. The popover is a DOM surface in the island, so the `ts` fence lists the one function that words it.
-Pinned by `packages/devtools-ui/test/state/GuardsView.test.ts` (the line for each shape of reading, in number), `packages/devtools-ui/test/dock/Popover.test.ts`
+Pinned by `packages/devtools-ui/test/state/GuardsView.test.ts` (the line for each shape of reading, in number),
+`packages/devtools-ui/test/state/WhyNotSupply.test.ts` (the line beside a blocker), `packages/devtools-ui/test/dock/Popover.test.ts`
 (the line under the verdict, its absence for an allowed gate or an unlogged decision, no remedy text with the grant). Specified in ADR-QD-246.
 
 ---

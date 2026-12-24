@@ -18,7 +18,8 @@
 - ✅ **v1.13 Audit Fixes** — Phases 100-108, plus inserted 101.1 (completed 2026-11-29; not merged, not released; worktree `audit-fixes` off `origin/main` at `d2cc3e06`) — [archive](milestones/v1.13-ROADMAP.md)
 - ✅ **v1.14 Arch Wave 18** — Phases 109-114 (completed 2026-12-02; branch `arch-wave-18` off `main` at `184fcf26`; merged to `main` in #174; not released) — [archive](milestones/v1.14-ROADMAP.md)
 - ✅ **v1.15 Effect UI Binding** — Phases 115-119, plus inserted 119.1 (completed 2026-12-04; branch `effect-ui` off `main` at `9c85c380`; not merged, not released) — [archive](milestones/v1.15-ROADMAP.md)
-- ✅ **v1.16 Devtools Enhancement** — Phases 120-128 (completed 2026-12-17; branch `devtools`; not merged, not released) — [archive](milestones/v1.16-ROADMAP.md)
+- ✅ **v1.16 Devtools Enhancement** — Phases 120-128 (completed 2026-12-17; branch `devtools`; merged to `main` in #180; not released) — [archive](milestones/v1.16-ROADMAP.md)
+- ✅ **v1.17 Website — Value and Truth** — Phases 129-137 (completed 2026-12-24; branch `website`; not released, not deployed) — [archive](milestones/v1.17-ROADMAP.md)
 
 ## Phases
 
@@ -544,5 +545,24 @@ Full details: [milestones/v1.15-ROADMAP.md](milestones/v1.15-ROADMAP.md) · requ
 Full details: [milestones/v1.16-ROADMAP.md](milestones/v1.16-ROADMAP.md) · requirements:
 [milestones/v1.16-REQUIREMENTS.md](milestones/v1.16-REQUIREMENTS.md) · audit:
 [milestones/v1.16-MILESTONE-AUDIT.md](milestones/v1.16-MILESTONE-AUDIT.md)
+
+</details>
+
+<details>
+<summary>✅ v1.17 Website — Value and Truth (Phases 129-137) — COMPLETED 2026-12-24 (not released, not deployed)</summary>
+
+- [x] Phase 129: Facts foundation and truth corrections (7/7 plans) — completed 2026-12-05
+- [x] Phase 130: Built-site gates (4/4 plans) — completed 2026-12-05
+- [x] Phase 131: Docs versus npm (7/7 plans) — completed 2026-12-05
+- [x] Phase 132: Playground core (10/10 plans) — completed 2026-12-06
+- [x] Phase 133: Playground depth (10/10 plans) — completed 2026-12-06
+- [x] Phase 134: Landing value (11/11 plans) — completed 2026-12-07
+- [x] Phase 135: Site UX (14/14 plans) — completed 2026-12-07
+- [x] Phase 136: Docs that teach (15/15 plans) — completed 2026-12-23
+- [x] Phase 137: Devtools showcase (18/18 plans) — completed 2026-12-24
+
+Full details: [milestones/v1.17-ROADMAP.md](milestones/v1.17-ROADMAP.md) · requirements:
+[milestones/v1.17-REQUIREMENTS.md](milestones/v1.17-REQUIREMENTS.md) · audit:
+[milestones/v1.17-MILESTONE-AUDIT.md](milestones/v1.17-MILESTONE-AUDIT.md)
 
 </details>

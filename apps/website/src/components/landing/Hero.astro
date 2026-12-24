@@ -1,0 +1,127 @@
+---
+// The landing's hero: the reader's outcome as the headline, what Qadi costs in the lead, the install line, the version
+// badge and the code walkthrough (LAND-01).
+//
+// Everything a first-time reader needs is server-rendered: the headline is the page's LCP element, so it carries no
+// fade-in, and the whole listing is in the HTML. The facts it reads arrive as props, so the peer range and the
+// pre-1.0 clause cannot outlive the release that makes them false.
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+import PauseControl from "./PauseControl.astro";
+import { Code } from "astro:components";
+import { codeTheme, lines, stepInfo } from "../../data/landing-content.js";
+
+type Facts = ReturnType<typeof readFacts>;
+interface Props {
+  facts: Facts;
+  nodeFloor: string;
+  peerExceptions: Facts["packages"];
+  releasedCount: number;
+}
+const { facts, nodeFloor, peerExceptions, releasedCount } = Astro.props;
+// The listing is coloured by Shiki with the TSX grammar (`codeTheme`), at build time. Each line keeps its walkthrough
+// step and the first step starts lit; the newlines between lines go, since every `.line` is a block. The wrapping
+// region is the one focus stop, so the `pre` drops Shiki's own `tabindex`, and its inline style.
+type HastNode = { properties: { style?: unknown; tabindex?: unknown; [key: `data-${string}`]: unknown } };
+const walkthrough = {
+  pre(node: HastNode) {
+    delete node.properties.style;
+    delete node.properties.tabindex;
+  },
+  code(node: { children: Array<{ type: string }> }) {
+    node.children = node.children.filter((child) => child.type !== "text");
+  },
+  line(node: HastNode, n: number) {
+    const step = lines[n - 1]?.s ?? 0;
+    node.properties["data-step"] = step;
+    if (step === 1) node.properties["data-lit"] = "";
+  },
+};
+const heroText = lines.map((line) => line.t.map(([text]) => text).join("")).join("\n");
+// "pre-1.0" is true exactly while the shared version's major is 0.
+const preOne = facts.version.startsWith("0.");
+// The one install command: the line shows it and the copy button's `data-copy` carries it, so the clipboard cannot get a
+// command the page does not show.
+const installCommand = "pnpm add @qadi/core effect";
+---
+
+   {/* `main` stays position:relative for the whole page (see the note below),
+       so the hero's absolutely-positioned decorative layer needs its own
+       position:relative wrapper here. Without one, "inset:0" resolves
+       against `main`'s full-page containing block instead of the hero's own
+       bounds. */}
+   <div style="position:relative;">
+    <div style="position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0.5;background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23c9a227' stroke-opacity='0.16' stroke-width='1'%3E%3Cpolygon points='50,8 56.9,33.4 79.7,20.3 66.6,43.1 92,50 66.6,56.9 79.7,79.7 56.9,66.6 50,92 43.1,66.6 20.3,79.7 33.4,56.9 8,50 33.4,43.1 20.3,20.3 43.1,33.4'/%3E%3Cpolygon points='16,0 0,16 -16,0 0,-16'/%3E%3Cpolygon points='106,0 90,16 74,0 90,-16'/%3E%3Cpolygon points='16,90 0,106 -16,90 0,74'/%3E%3Cpolygon points='106,90 90,106 74,90 90,74'/%3E%3C/g%3E%3C/svg%3E&quot;);background-size:90px 90px;-webkit-mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);mask-image:radial-gradient(ellipse 75% 85% at 50% 32%, black, transparent 78%);"></div>
+    <div class="hero-grid" style="position:relative;z-index:1;display:grid;grid-template-columns:1fr 1.1fr;gap:48px;align-items:center;max-width:1280px;margin:0 auto;padding:72px 48px;">
+      <div>
+        {/* Deliberately not `.hero-in`: this is the page's LCP element, so it
+            paints immediately rather than starting at opacity:0 under a
+            fade-in. Everything after it still gets the cascading reveal. The
+            headline states the reader's outcome; the category line,
+            "Effect-native authorization for TypeScript", is in the lead and
+            the page title. */}
+        <h1 class="serif hero-title" style="line-height:1.12;font-weight:400;margin:0 0 24px;letter-spacing:0.005em;">
+          Write an access rule <span style="color:var(--verdict-teal-bright);">once</span>. Your API, UI and queries follow it.
+        </h1>
+        <p class="hero-in d2" style="font-size:15px;line-height:1.6;color:var(--testimony-bright);margin:0 0 24px;max-width:480px;">
+          Qadi is Effect-native authorization for TypeScript. It needs <span class="mono" style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span> as a peer dependency{preOne && <>, and it is pre-1.0, so the API may still move</>}.
+        </p>
+        <div class="hero-in d3" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:20px;">
+          <a href="/docs/" class="btn-primary" style="display:flex;align-items:center;min-height:44px;padding:0 24px;background:var(--verdict-teal);border-radius:6px;color:var(--ink-void);font-weight:600;font-size:15px;">Get started</a>
+          <a href="/playground/" class="btn-outline" style="display:flex;align-items:center;min-height:44px;padding:0 24px;border-width:1px;border-style:solid;border-radius:6px;color:var(--parchment);font-size:15px;background:oklch(0.17 0.014 260 / 0.7);">Open the playground</a>
+          <a href="https://github.com/leaderiop/qadi" class="mono" style="display:flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">GitHub</a>
+        </div>
+        <div class="mono hero-in d4" style="display:flex;align-items:center;gap:12px;padding:0 8px 0 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;color:var(--navlink);max-width:340px;margin-bottom:12px;">
+          <span style="color:var(--verdict-teal-bright);">$</span>
+          <span id="install-cmd" style="flex:1;user-select:text;">{installCommand}</span>
+          <button id="copy-install" type="button" class="copy-btn mono" aria-label="Copy install command" data-copy={installCommand} style="cursor:pointer;color:var(--footnote);border:none;border-left:1px solid var(--hairline);background:transparent;min-height:44px;min-width:44px;padding:0 8px 0 12px;font-size:13px;">copy</button>
+          {/* A `role="status"` region separate from the button itself: a
+              screen reader does not reliably announce an aria-live update on
+              the element the user's own focus is currently sitting on (a
+              critique reproduced this on VoiceOver/Safari), so the status
+              text lives here instead of on #copy-install. Visually hidden —
+              the button's own text already carries the sighted-user feedback. */}
+          <span id="copy-install-status" class="sr-only" role="status" aria-live="polite"></span>
+        </div>
+        <p class="mono hero-in d4" style="font-size:13px;line-height:1.6;color:var(--navlink);max-width:340px;margin:0 0 12px;">The libraries require Node {nodeFloor} and peer on <span style="color:var(--parchment-dim);">effect@{facts.effectPeer}</span>{peerExceptions.map((p, i) => <>{i === 0 ? ", except " : ", "}<span style="color:var(--parchment-dim);">{p.name}</span> (effect@{p.effectPeer})</>)}.</p>
+        <div class="mono hero-in d5" style="display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px;border:1px solid oklch(0.75 0.13 80 / 0.4);border-radius:999px;font-size:13px;color:var(--seal-gold);background:oklch(0.17 0.014 260 / 0.7);">
+          <span style="width:6px;height:6px;transform:rotate(45deg);background:var(--seal-gold);"></span>
+          v{facts.version}{preOne && " · pre-1.0, API may move"} · {releasedCount} of {facts.packages.length} packages on npm
+        </div>
+      </div>
+
+      <div id="hero-walkthrough" data-animated-region="hero-walkthrough" class="mono hero-in d6" style="background:oklch(0.13 0.012 260);border:1px solid oklch(1 0 0 / 0.1);border-radius:10px;overflow:hidden;box-shadow:0 24px 60px oklch(0 0 0 / 0.45);">
+        <div style="height:2px;background:linear-gradient(90deg,var(--verdict-teal),var(--seal-gold) 50%,var(--verdict-teal));"></div>
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--hairline);">
+          {/* These three dots echo macOS window-chrome, decoratively — not a
+              verdict. The first used to be colored with the same Deny-red
+              hue this page reserves everywhere else for an actual Deny
+              outcome (see #architecture's Allow/Deny chips); a critique
+              flagged that as the one place on the page where red carries no
+              verdict meaning at all, breaking DESIGN.md's Two-Accent Rule.
+              Recolored to a neutral gray so red stays meaning-locked. */}
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--window-chrome);"></span>
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--seal-gold);"></span>
+          <span style="width:9px;height:9px;transform:rotate(45deg);background:var(--verdict-teal);"></span>
+          <span style="margin-left:8px;font-size:13px;color:var(--footnote);">document.ts</span>
+          <div style="margin-left:auto;">
+            <PauseControl region="hero-walkthrough" controls="hero-walkthrough" what="the code walkthrough" />
+          </div>
+        </div>
+        {/* The whole listing is in the HTML (LAND-01). `landing.js` only moves `data-lit` from one step's lines to
+            the next; no line is dimmed and nothing is typed. */}
+        <div class="hero-code-region" role="region" aria-label="Code walkthrough: document.ts" tabindex="0"><Code code={heroText} lang="tsx" theme={codeTheme} transformers={[walkthrough]} class="hero-code" /></div>
+        <div style="border-top:1px solid var(--hairline);padding:16px 22px 18px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:8px;">
+            <span id="cap-num" class="mono" style="font-size:13px;font-weight:600;color:var(--verdict-teal-bright);">{stepInfo[0].n}</span>
+            <span id="cap-title" style="font-size:15px;font-weight:600;color:var(--parchment);">{stepInfo[0].title}</span>
+            <div style="margin-left:auto;display:flex;">
+              {stepInfo.map((info, i) => (
+                <button type="button" class="step-dot" data-idx={i} aria-label={`Go to step ${i + 1}: ${info.title}`} aria-current={i === 0 ? "step" : undefined}></button>
+              ))}
+            </div>
+          </div>
+          <p id="cap-body" style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0;min-height:72px;max-width:68ch;">{stepInfo[0].body}</p>
+        </div>
+      </div>
+    </div>
+   </div>

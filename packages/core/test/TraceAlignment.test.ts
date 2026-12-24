@@ -225,3 +225,54 @@ describe("foldAligned — INV-QD-103", () => {
     assert.strictEqual(positions(explanation, trace).length, 1);
   });
 });
+
+describe("foldAligned — the order a table's rows win in (BEH-QD-972)", () => {
+  const effects: ReadonlyArray<boolean> = [false, true, false, true];
+
+  const table = (denies: ReadonlyArray<boolean>, combining: P.Combining): P.Policy =>
+    P.rules(
+      denies.map((deny, i) => (deny ? P.denyWhen(P.hasRole(`r${i}`)) : P.permitWhen(P.hasRole(`r${i}`)))),
+      { combining },
+    );
+
+  /** The row indexes of `policy`'s table, the winning one first. */
+  const winningOrder = (policy: P.Policy): ReadonlyArray<number> =>
+    positions(explain(policy), undefined)
+      .flatMap(({ node }) => (node.precedence === undefined ? [] : [node]))
+      .toSorted((a, b) => (a.precedence ?? 0) - (b.precedence ?? 0))
+      .map((node) => Number(node.key.slice("$.".length)));
+
+  it("puts the rows of the decisive effect first, each group in its own order", () => {
+    assert.deepStrictEqual(winningOrder(table(effects, "DenyOverrides")), [1, 3, 0, 2]);
+    assert.deepStrictEqual(winningOrder(table(effects, "PermitOverrides")), [0, 2, 1, 3]);
+    assert.deepStrictEqual(winningOrder(table(effects, "FirstApplicable")), [0, 1, 2, 3]);
+    assert.deepStrictEqual(winningOrder(table(effects, JSON.parse('"Xor"'))), [1, 3, 0, 2]);
+  });
+
+  it("gives a position that is no row none", () => {
+    const seen = positions(explain(P.allOf([table(effects, "DenyOverrides"), P.hasRole("a")])), undefined);
+    assert.deepStrictEqual(
+      seen.filter(({ node }) => node.precedence === undefined).map(({ node }) => node.key),
+      ["$.0", "$.1", "$"],
+    );
+  });
+
+  it.effect("agrees with evaluate: the lowest row that applies gives the verdict", () =>
+    Effect.gen(function* () {
+      const rows = FastCheck.array(FastCheck.record({ deny: FastCheck.boolean(), applies: FastCheck.boolean() }), {
+        maxLength: 5,
+      });
+      const combining = FastCheck.constantFrom<P.Combining>("DenyOverrides", "PermitOverrides", "FirstApplicable");
+      for (const [given, algorithm] of FastCheck.sample(FastCheck.tuple(rows, combining), { numRuns: 300, seed: 12 })) {
+        const policy = table(given.map((row) => row.deny), algorithm);
+        const roles = given.flatMap((row, i) => (row.applies ? [`r${i}`] : []));
+        const decision = yield* evaluate(policy).pipe(Effect.provide(testLayer(subjectWith({ roles }))));
+        const [winner] = winningOrder(policy).filter((i) => given[i]?.applies === true);
+        assert.strictEqual(
+          decision._tag,
+          winner !== undefined && given[winner]?.deny === false ? "Allow" : "Deny",
+          JSON.stringify({ given, algorithm }),
+        );
+      }
+    }));
+});

@@ -426,6 +426,7 @@ describe("a verdict mark is drawn from one treatment, and a denial never looks l
     restrictsFields: undefined,
     obligations: [],
     effect: undefined,
+    precedence: undefined,
     children: [],
   });
 
@@ -493,6 +494,8 @@ describe("a verdict mark is drawn from one treatment, and a denial never looks l
     const marks = shown.querySelectorAll<HTMLElement>("[data-undetermined]");
     expect(marks).toHaveLength(2);
     expect(marks[0]?.textContent?.trim()).toBe("could not be established");
+    // In brackets after the reason, as core's `renderTrace` prints it, so the two never read as one sentence.
+    expect(rows[1]?.textContent).toContain("no resolver could confirm the relationship(could not be established)");
 
     const hidden = await drawn(tree(root, false));
     expect(hidden.querySelector("[data-undetermined]")).toBeNull();

@@ -8,6 +8,7 @@ import {
   logLine,
   readOutcome,
   RemedyReport,
+  RemedyResult,
   RemedyRun,
   remedyRunOf,
   TraceView,
@@ -15,6 +16,7 @@ import {
   traceView,
   WhyNot,
   whyNot,
+  whyNotText,
   cliText,
 } from "@qadi/devtools";
 import type { InspectNode, PortCallLog, TimelineEntry } from "@qadi/devtools";
@@ -103,6 +105,16 @@ export const readingOf = (
 
 const label = (text: string) => untrusted(text, "label");
 
+type ResultRow = Extract<ExplainAnswer["remedies"], { readonly _tag: "Verified" }>["remedies"][number]["result"];
+
+const answerResult: (result: RemedyResult) => ResultRow = RemedyResult.$match({
+  VerifiedAllow: (): ResultRow => ({ _tag: "VerifiedAllow" }),
+  // The fields are the form's own captions, so none is record text.
+  RestsOnUnsupplied: ({ verdict, fields, beyond }): ResultRow => ({ _tag: "RestsOnUnsupplied", verdict, fields, beyond }),
+  DoesNotSuffice: ({ verdict }): ResultRow => ({ _tag: "DoesNotSuffice", verdict }),
+  CouldNotVerify: ({ error }): ResultRow => ({ _tag: "CouldNotVerify", error: label(error) }),
+});
+
 const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] = (remedies) => {
   if (remedies._tag === "NotApplicable") return { _tag: "NotApplicable" };
   if (remedies._tag === "NotGranted") return { _tag: "NotGranted", capability: "remedies" };
@@ -113,20 +125,18 @@ const answerRemedies: (remedies: RemediesReading) => ExplainAnswer["remedies"] =
         kind: row.kind,
         ...(row.branchRank === undefined ? {} : { branchRank: row.branchRank }),
         label: label(row.label),
-        result:
-          row.result._tag === "VerifiedAllow"
-            ? { _tag: "VerifiedAllow" as const }
-            : row.result._tag === "DoesNotSuffice"
-              ? { _tag: "DoesNotSuffice" as const, verdict: row.result.verdict }
-              : { _tag: "CouldNotVerify" as const, error: label(row.result.error) },
+        result: answerResult(row.result),
       })),
       skipped: skipped.map((one) => ({ requirement: label(one.requirement), reason: label(one.reason) })),
     }),
-    NotCalibrated: ({ refusal }) => ({
+    NotCalibrated: ({ refusal, difference }) => ({
       _tag: "NotCalibrated" as const,
       simulated: refusal.simulated,
       recorded: refusal.recorded,
       unseeded: [...refusal.unseeded],
+      ...(difference === undefined
+        ? {}
+        : { difference: { _tag: difference._tag, sentence: label(difference.sentence) } }),
     }),
     Refused: ({ reason }) => ({ _tag: "Refused" as const, reason: label(reason) }),
   });
@@ -213,14 +223,20 @@ const whyNotAnswer = (reading: WhyNot): ExplainAnswer["whyNot"] =>
         path: branch.path,
         label: label(branch.label),
         measured: branch.measured,
+        // By path: each blocker is listed once, in `blockers`, with its label.
+        ...(branch.blockedBy.length === 0 ? {} : { blockedBy: branch.blockedBy.map(({ path }) => path) }),
         leaves: [
-          ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(leaf.label) })),
-          ...branch.neverAsked.map((leaf) => ({ kind: "neverAsked" as const, label: label(leaf.label) })),
-          ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(leaf.label) })),
+          ...branch.denied.map((leaf) => ({ kind: "denied" as const, label: label(whyNotText.part(leaf)) })),
+          ...branch.neverAsked.map((leaf) => ({
+            kind: leaf.effect === "Deny" ? ("denyRowNeverAsked" as const) : ("neverAsked" as const),
+            label: label(whyNotText.part(leaf)),
+          })),
+          ...branch.undetermined.map((leaf) => ({ kind: "undetermined" as const, label: label(whyNotText.part(leaf)) })),
         ],
       })),
       blockers: denied.blockers.map((blocker) => ({ kind: blocker._tag, path: blocker.path, label: label(blocker.label) })),
       omitted: denied.omitted,
+      ...(denied.omittedBlocked === undefined ? {} : { omittedBlocked: denied.omittedBlocked.branches }),
     }),
   });
 

@@ -3,7 +3,7 @@ title: Hooks & Can/Cannot
 description: The hooks @qadi/react exposes over a decision, and the Can/Cannot components for gating what renders.
 ---
 
-Every hook and component here reads an atom built by
+Every hook and component here reads an [atom](/docs/reference/glossary/#atom) built by
 [`makeQadiAtoms`](/docs/packages/react/). `useDecision` is the primitive; the
 rest collapse part of its state for convenience.
 
@@ -30,8 +30,8 @@ export const useDevtoolsFeed: <Extra>(extra: Extra) => DevtoolsFeed<Extra>;
 ```
 
 `usePolicies` and `useQuestions` read several questions as one record: each entry is
-still the shared decision, and the component re-renders once rather than once per
-question. `useQuestions` takes a policy and optionally a resource per entry
+still the shared [decision](/docs/reference/glossary/#decision), and the component re-renders once rather than once per
+question. `useQuestions` takes a [policy](/docs/reference/glossary/#policy) and optionally a resource per entry
 (`{ policy, resource }`); `usePolicies` is its policy-only case. Under an
 `instrument`ed provider each entry is listed as its own guard in the devtools panel.
 
@@ -41,7 +41,7 @@ question. `useQuestions` takes a policy and optionally a resource per entry
 
 | State | Meaning | `outcomeOf` |
 | ----- | ------- | ----------- |
-| `Initial` | Not known yet — no subject, or the first evaluation is running | `Pending` |
+| `Initial` | Not known yet — no [subject](/docs/reference/glossary/#subject), or the first evaluation is running | `Pending` |
 | `Success`, `waiting: false` | Decided: allow or deny — or, before this client has answered, the server's seeded allow or deny | `Allowed` / `Denied` |
 | `Success`, `waiting: true` | The previous decision, while a new one is computed | `Rechecking` |
 | `Failure`, `waiting: false` | The question could not be answered at all | `Failed` |
@@ -78,7 +78,7 @@ export const currentDecision: <E = EvaluationError>(result: DecisionResult<E>, c
 
 `useCan` returning `false` covers every case but a plain `Allowed` — pending,
 rechecking, denied, failed, and an allow that still owes a binding
-(non-advisory) obligation, which a component cannot discharge. An allow with only
+(non-advisory) [obligation](/docs/reference/glossary/#obligation), which a component cannot discharge. An allow with only
 advisory obligations is `true`. `<Can>` follows the same rule: it renders its
 `fallback`, not its children, for an obligated allow. That is safe for hiding a control and useless
 for explaining why it is hidden; reach for `useDecision` and `outcomeOf` when
@@ -115,7 +115,7 @@ discharge the duty; an allow with only advisory obligations still projects.
 
 `useInvalidate` discards every decision in the provider's context and
 re-evaluates the mounted ones, without the subject object changing — the tool
-for "a role was granted server-side and this subject now holds different
+for "a [role](/docs/reference/glossary/#role) was granted server-side and this subject now holds different
 powers." While the re-check runs, every consumer reports the decision as
 pending, never as its previous value: a decision being re-checked is not a
 decision (see [Server-Render Hydration](/docs/packages/react/hydration/) for
@@ -123,7 +123,7 @@ the fuller version of this rule).
 
 Calling any of these hooks outside a `QadiProvider` throws
 `MissingQadiProviderError`, naming the hook — a wiring mistake is not allowed
-to present as a permissions problem.
+to present as a [permissions](/docs/reference/glossary/#permission) problem.
 
 ## Feeding the devtools dock
 
@@ -132,7 +132,7 @@ the `gates`, the provider's effective registry (its `gates` prop, else
 `atoms.gates`), which the dock subscribes to (`useGateInstances` stays the hook for
 a component that wants the list itself), `questions`, which is `atoms.asked`, an
 `onInvalidate` that is `useInvalidate`, and `diagnostics` (your `extra` plus a
-`layer` that is the provider's own built services). Spread it
+`layer` that is the provider's own built [services](/docs/reference/glossary/#service)). Spread it
 onto `<QadiDevtools />`. Hold `extra` at module scope. It reads no decision and
 registers no gate, and `@qadi/devtools` takes it structurally with no dependency
 on this package. See [Devtools](/docs/packages/devtools/) for the wiring.
@@ -167,7 +167,7 @@ called with the denial that produced it — a guard is already holding that
 value at the moment it decides to render nothing, so a caller wanting to
 explain *why* a control is absent does not need a second lookup. It is a `Deny`
 once this client has decided, and a `SeededDeny` while a server-rendered page's
-seed stands in; the seed carries a reason and a trace only if the server
+seed stands in; the seed carries a reason and a [trace](/docs/reference/glossary/#trace) only if the server
 disclosed them, so narrow with `isSeeded` before reading either.
 
 ```tsx
@@ -200,7 +200,7 @@ Two rules keep `failure` from being confused with a denial:
 - A **function** `fallback`/`children` is never called for the failure branch,
   since it exists to explain a refusal, and no refusal happened during an
   outage. `Can` renders `failure ?? fallback` in that case, so an interface
-  with no `failure` node still fails closed — supply one wherever an operator
+  with no `failure` node still [fails closed](/docs/reference/glossary/#fail-closed) — supply one wherever an operator
   needs to tell an outage from a denial.
 
 ## Gating a specific resource

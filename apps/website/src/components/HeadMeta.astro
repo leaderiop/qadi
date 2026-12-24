@@ -1,0 +1,110 @@
+---
+/**
+ * The head lines both shells share (SUX-05, D-01): for a standalone page the viewport, title, description, canonical,
+ * the social tags (the share card among them, SUX-06) and the icon, and for every page the self-hosted brand faces.
+ *
+ * `part="page"` (the default) renders everything. `part="docs"` renders only what Starlight's own head does not emit,
+ * which is the faces and the apple-touch icon (Starlight emits the SVG icon from its `favicon` option), so the docs read the same lines as the standalone pages from one place. It renders no
+ * charset, because the shell writes that first so a `<meta http-equiv>` placed in the `head` slot follows it and still
+ * precedes every resource. URLs are built from `Astro.site`, so the host is written once, in `astro.config.mjs`.
+ *
+ * Astro's Fonts API emits each face's `@font-face` block and its preload link from the files installed with
+ * `@fontsource`, so a reader never asks another host for a font. The emitted family names are hashed, so CSS reads a
+ * face through its variable (`--font-marcellus`, `--font-plex-sans`, `--font-plex-mono`, `--font-plex-arabic`) and
+ * never by name (SUX-04).
+ */
+import { Font } from "astro:assets";
+import { ogImageAlt, ogImageUrl } from "../data/og-card.js";
+
+export type Props =
+  | { part: "docs" }
+  | {
+      part?: "page";
+      /** The page's `<title>`, also the social title. */
+      title: string;
+      /** The page's description, also the social description. */
+      description: string;
+      /** The page's pathname, with a trailing slash. */
+      path: string;
+      /** The `og:type`. */
+      ogType?: string;
+    };
+
+const props = Astro.props;
+const page =
+  props.part === "docs"
+    ? undefined
+    : {
+        title: props.title,
+        description: props.description,
+        ogType: props.ogType ?? "website",
+        url: new URL(props.path, Astro.site).href,
+        image: ogImageUrl(props.path, props.title),
+        imageAlt: ogImageAlt(props.title),
+      };
+---
+
+{
+  page !== undefined && (
+    <>
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <title>{page.title}</title>
+      <meta name="description" content={page.description} />
+      <link rel="canonical" href={page.url} />
+      <meta property="og:type" content={page.ogType} />
+      <meta property="og:site_name" content="Qadi" />
+      <meta property="og:title" content={page.title} />
+      <meta property="og:url" content={page.url} />
+      <meta property="og:description" content={page.description} />
+      <meta property="og:image" content={page.image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:alt" content={page.imageAlt} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={page.title} />
+      <meta name="twitter:description" content={page.description} />
+      <meta name="twitter:image" content={page.image} />
+      <meta name="twitter:image:alt" content={page.imageAlt} />
+      <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    </>
+  )
+}
+{/* Without script the hamburger opens nothing, so under 45rem the six links are a wrapped row under the bar. It is keyed on
+    the toggle and the list, not on a shell, so it serves the standalone bar and the 404's docs header alike. The rules are
+    global and `!important` because they must beat the header's scoped panel rules; Search's wrapper stays `hidden`, since
+    it needs script. A style, so the playground's CSP, which allows inline styles, gains nothing. */}
+<noscript>
+  <style is:inline>
+    @media not all and (min-width: 45rem) {
+      :has(> .nav-toggle) {
+        flex-wrap: wrap !important;
+        height: auto !important;
+      }
+      /* The docs header is fixed at one row's height and its content is padded by it: a wrapped bar takes its place
+         in the flow instead of covering the page's first lines. */
+      header.header:has(.nav-toggle) {
+        position: relative !important;
+      }
+      .page:has(.nav-toggle) > .main-frame {
+        padding-top: 0 !important;
+      }
+      .nav-toggle {
+        display: none !important;
+      }
+      .nav-toggle ~ [data-site-nav] {
+        display: flex !important;
+        position: static !important;
+        flex: 1 1 100% !important;
+        flex-wrap: wrap;
+        gap: 0 !important;
+        padding: 0 !important;
+        background: none !important;
+      }
+    }
+  </style>
+</noscript>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<Font cssVariable="--font-marcellus" preload />
+<Font cssVariable="--font-plex-sans" preload={[{ weight: 400 }]} />
+<Font cssVariable="--font-plex-mono" preload={[{ weight: 400 }]} />
+<Font cssVariable="--font-plex-arabic" preload />

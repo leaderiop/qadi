@@ -1,12 +1,13 @@
 ---
 title: Evaluation
 description: The single Effect-returning evaluator, its short-circuit default, and the Decision it always returns with a full trace.
+records:
+  - ADR-QD-013
+  - ADR-QD-026
 ---
 
 `evaluate` is the one function that turns a `Policy` into a `Decision`. There is
-exactly one evaluator in this library — no separate synchronous path — because a
-second evaluation path is precisely what made the predecessor's asynchronous
-relationship checks unreachable in practice.
+exactly one evaluator in this library, with no separate synchronous path.
 
 ```ts
 export const evaluate: (
@@ -19,19 +20,24 @@ export const evaluate: (
 >;
 ```
 
-```ts
+```typescript
 import { evaluate, hasPermission, isAllowed, permission } from "@qadi/core";
 
 const decision = evaluate(hasPermission(permission("doc", "read")));
 // Effect<Decision, EvaluationError, ...services>
 ```
 
+:::note[Design note]
+The predecessor library had a second, synchronous evaluation path, and that second path is what made its asynchronous
+relationship checks unreachable in practice. This library has one evaluator for that reason.
+:::
+
 ## Short-circuit by default
 
-Children of a composite policy are evaluated sequentially, and evaluation stops
+Children of a composite [policy](/docs/reference/glossary/#policy) are evaluated sequentially, and evaluation stops
 as soon as the answer is known: `allOf` stops at its first denying child,
 `anyOf` at its first allowing one. An unevaluated branch triggers no attribute
-lookup, no relationship check — nothing. `HasAttribute` reads the subject's own
+lookup, no relationship check — nothing. `HasAttribute` reads the [subject](/docs/reference/glossary/#subject)'s own
 attributes before ever calling out to `AttributeResolver`, and even then, only
 at the node that actually needs the value.
 
@@ -39,8 +45,7 @@ The one exception is an `anyOf` with `fieldStrategy: "Union"`, which has to
 observe every child in order to merge their visible-field sets — that's a
 requirement of the strategy itself, not a missed optimization. An explicit
 `Intersection` on `anyOf` is honored rather than silently downgraded to
-short-circuiting, too
-([ADR-QD-013](https://github.com/leaderiop/qadi/blob/main/spec/decisions/013-short-circuit-default.md)).
+short-circuiting, too.
 Short-circuiting is the default, not the only mode — `EvaluateOptions.concurrency`
 is an opt-in escape hatch when a policy genuinely needs several independent
 remote lookups and latency matters more than avoiding the ones that turn out to
@@ -50,14 +55,14 @@ be unnecessary.
 
 A broken attribute or relationship lookup is an error in `EvaluationError`,
 never a `Deny`. Reporting an outage as "not authorized" sends whoever's
-debugging it toward the permissions table instead of the backend that's
+debugging it toward the [permissions](/docs/reference/glossary/#permission) table instead of the backend that's
 actually down — so the two stay in different channels all the way through.
-This is also why an unwired resolver **denies**: `AttributeResolverNone`,
-`RelationshipResolverNever`, and the rest all answer with the fail-closed
+This is also why an unwired [resolver](/docs/reference/glossary/#resolver) **denies**: `AttributeResolverNone`,
+`RelationshipResolverNever`, and the rest all answer with the [fail-closed](/docs/reference/glossary/#fail-closed)
 default rather than throwing, so a wiring omission shows up as denials in
 testing rather than a silent grant in production.
 
-```ts
+```typescript
 import { AccessDenied, AttributeResolveError } from "@qadi/core";
 // AttributeResolveError propagates as a typed failure.
 // AccessDenied is what an *enforcing* call raises on a legitimate Deny —
@@ -115,8 +120,7 @@ Short-circuiting is the default, not the only mode. `EvaluateOptions.concurrency
 is an opt-in that evaluates a composite's children in parallel instead of one
 at a time — worth reaching for when a policy genuinely has several independent
 remote lookups and latency matters more than avoiding the ones that turn out
-to be unnecessary
-([ADR-QD-026](https://github.com/leaderiop/qadi/blob/main/spec/decisions/026-concurrent-evaluation.md)).
+to be unnecessary.
 
 It changes which lookups happen and how long they take, and nothing else: the
 `Decision` and the whole `Trace` come out identical either way, because both
@@ -164,5 +168,4 @@ const concurrent = evaluate(policy, { concurrency: "unbounded" });
 For the deterministic-time requirement, the recursion-depth bound
 (`PolicyTooDeep`), and the missing-resource/missing-action failure modes, see
 [05 — Evaluator](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/05-evaluator.md).
-Concurrency is specified in
-[ADR-QD-026](https://github.com/leaderiop/qadi/blob/main/spec/decisions/026-concurrent-evaluation.md).
+Concurrency has its own design record, listed at the end of this page.

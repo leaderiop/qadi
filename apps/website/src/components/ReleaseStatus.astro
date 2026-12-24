@@ -1,0 +1,46 @@
+---
+// The release notice under one version heading of Upgrading (D-35, NPMD-02).
+//
+// It renders when `version` is newer than the last npm release, `readFacts(...).version`
+// (the changesets' fixed group, which the CHANGELOG heading confirms), and nothing
+// otherwise, so the release PR's version bump turns it off by itself. Step 36's (`node scripts/check-website-claims.mjs`)
+// `[unreleased-notice]` requires it under exactly the versions it renders under. A page about something else that
+// waits for `version` says what in the slot, and the notice goes away with the same bump.
+import { Aside } from "@astrojs/starlight/components";
+import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+
+interface Props {
+  version: string;
+}
+const { version } = Astro.props;
+const FORM = /^(\d+)\.(\d+)\.(\d+)$/;
+const parse = (text: string) => {
+  const m = FORM.exec(text);
+  if (m === null) throw new Error(`[release-status] version "${text}" is not of the form X.Y.Z`);
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+};
+// The facts' version may carry a prerelease suffix; only its X.Y.Z counts.
+const released = parse(readFacts(workspaceRoot(process.cwd())).version.split("-")[0]);
+const shown = parse(version);
+const differs = shown.findIndex((n, i) => n !== released[i]);
+const unreleased = differs >= 0 && shown[differs] > released[differs];
+---
+
+{
+  unreleased && (
+    <div class="release-status">
+      <Aside type="caution" title="Not on npm yet">
+        <slot>
+          <code>{version}</code> is not on npm yet. It ships in the next release of the Qadi packages; until
+          then the changes below describe <code>main</code>.
+        </slot>
+      </Aside>
+    </div>
+  )
+}
+
+<style>
+  .release-status {
+    margin-top: 1rem;
+  }
+</style>

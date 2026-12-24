@@ -21,9 +21,9 @@
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
-import * as TestClock from "effect/testing/TestClock";
 import { currentSubjectLayer, Decided, evaluate, evaluationEnvironment, Failed } from "@qadi/core";
 import type { EvaluationOutcome, EvaluationClock, EvaluationServices, Policy } from "@qadi/core";
+import { advancingClockLayer } from "./AdvancingClock.ts";
 import { evaluationOptionsOf, subjectOf, type SimulationInput } from "./SimulationInput.ts";
 import type { FaultSet, PortFault } from "./PortFaults.ts";
 import { portsOf } from "./SimulationSource.ts";
@@ -60,9 +60,26 @@ export const simulate = (
   policy: Policy,
   input: SimulationInput,
   options?: SimulationOptions,
+): Effect.Effect<EvaluationOutcome> => runOver(policy, input, simulationLayer(input, options));
+
+/**
+ * `simulate` over an edited input. Under a source that answers a port itself, the relationships, events and signatures
+ * the edit added are answered first and every other question is the source's, so the edit is run and not ignored.
+ */
+export const simulateEdit = (
+  policy: Policy,
+  before: SimulationInput,
+  edited: SimulationInput,
+  options?: SimulationOptions,
+): Effect.Effect<EvaluationOutcome> => runOver(policy, edited, simulationLayer(edited, options, before));
+
+const runOver = (
+  policy: Policy,
+  input: SimulationInput,
+  layer: Layer.Layer<EvaluationServices>,
 ): Effect.Effect<EvaluationOutcome> =>
   evaluate(policy, evaluationOptionsOf(input)).pipe(
-    Effect.provide(simulationLayer(input, options)),
+    Effect.provide(layer),
     Effect.result,
     Effect.map((outcome) =>
       Result.isSuccess(outcome)
@@ -82,13 +99,14 @@ export const simulate = (
 export const simulationLayer = (
   input: SimulationInput,
   options?: SimulationOptions,
+  before?: SimulationInput,
 ): Layer.Layer<EvaluationServices> =>
   Layer.merge(
     // Always the panel's subject, never a live one — the subject is the thing
     // being simulated, so taking it from anywhere else would defeat the screen.
     currentSubjectLayer(subjectOf(input.subject)),
     evaluationEnvironment({
-      ports: portsOf(options?.source, input, options?.faults),
+      ports: portsOf(options?.source, input, options?.faults, before),
       idPrefix: "sim",
       clock: clockLayer(options?.clock ?? "live"),
       shadow: "sealed",
@@ -103,6 +121,9 @@ export const simulationLayer = (
  * the evaluation environment asks of a clock, which provides nothing the
  * evaluation requires by type. Exported for the matrix, which builds the same
  * environment (ADR-QD-248); out of the barrel, so package-private.
+ *
+ * `deterministic` is `AdvancingClock.ts`'s: virtual time starts at zero and a
+ * sleep moves it, so an armed delay finishes (ADR-QD-248).
  */
 export const clockLayer = (clock: EvaluationClock): Layer.Layer<never> =>
-  clock === "deterministic" ? TestClock.layer() : Layer.empty;
+  clock === "deterministic" ? advancingClockLayer : Layer.empty;

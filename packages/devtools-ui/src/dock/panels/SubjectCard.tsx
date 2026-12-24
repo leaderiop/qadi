@@ -6,7 +6,7 @@
  * chip's remove button are `dockText.fields`', and the card's heading, its id label and its fields' names arrive as props from the
  * panel that draws it, never written here (WR-B-07). Every string reaches the DOM as a text node.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactElement, ReactNode, RefObject } from "react";
 import { dockText } from "@qadi/devtools";
 import type { ChipAdded, FieldView } from "@qadi/devtools";
@@ -53,6 +53,7 @@ export function FieldEditor(props: {
   const { field, testId, add: commit, remove } = props;
   const [buffer, setBuffer] = useState<Buffer>(EMPTY_BUFFER);
   const input = useInputInView(field.chips.length);
+  const noneId = useId();
 
   const add = (): void => {
     const added = commit(buffer.text);
@@ -79,10 +80,16 @@ export function FieldEditor(props: {
           </button>
         </span>
       ))}
+      {field.emptied ? (
+        <span id={noneId} className="qd-muted qd-small">
+          {dockText.fields.none}
+        </span>
+      ) : null}
       <input
         ref={input}
         className="qd-input"
         aria-label={dockText.fields.add(field.label)}
+        aria-describedby={field.emptied ? noneId : undefined}
         placeholder={field.placeholder}
         value={buffer.text}
         onChange={(event) => setBuffer({ text: event.target.value, error: undefined })}

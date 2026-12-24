@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Marcellus&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
-
 @layer base, starlight, theme, components, utilities;
 
 @import "@astrojs/starlight-tailwind";
@@ -14,8 +12,8 @@
  * gray scale is Qadi's own ink/void/chamber/parchment neutrals, not Zinc.
  */
 @theme {
-  --font-sans: "IBM Plex Sans", sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
 
   --color-accent-50: oklch(0.97 0.02 195);
   --color-accent-100: oklch(0.93 0.04 195);
@@ -45,7 +43,7 @@
 /* Headings read as a ruling, not a citation — Marcellus, everywhere except
    the sidebar/nav chrome, which stays in the mono/sans "evidence" register. */
 main :is(h1, h2, h3, h4, h5, h6) {
-  font-family: "Marcellus", Georgia, "Times New Roman", serif;
+  font-family: var(--font-marcellus);
   font-weight: 400;
 }
 
@@ -105,14 +103,33 @@ a:not(.sl-badge) {
  * pill (Starlight's own [aria-current='page'] rule in SidebarSublist.astro)
  * — exactly the "wallpaper" use of the accent DESIGN.md's No-Wallpaper Rule
  * rules out. Replaced with the same vocabulary the rest of the site already
- * uses to mark "this one, not the others": a mark, not a fill.
+ * uses to mark "this one, not the others": a mark, not a fill. The header's link rows at the foot of the mobile menu
+ * (`MobileMenuFooter`) sit inside the same container but mark their current row the header's way, an underline
+ * under the word, so they are left out.
  */
-.sidebar-content [aria-current="page"],
-.sidebar-content [aria-current="page"]:hover,
-.sidebar-content [aria-current="page"]:focus {
+.sidebar-content [aria-current="page"]:not([data-menu-link]),
+.sidebar-content [aria-current="page"]:not([data-menu-link]):hover,
+.sidebar-content [aria-current="page"]:not([data-menu-link]):focus {
   background-color: oklch(0.19 0.014 260 / 0.7); /* ink-raised */
   color: oklch(0.78 0.13 195); /* verdict teal, bright */
   box-shadow: inset 2px 0 0 oklch(0.72 0.15 195);
+}
+
+/* A group's label is 600 weight inside a 400 row, two font files: as inline text their baselines moved the row by 1px when
+   the second one loaded. As a flex row its height is its line height alone. */
+.sidebar-content .group-label {
+  display: flex;
+}
+/*
+ * The sidebar's first group, Getting Started, holds the two pages a reader opens first. Starlight indents a group's entries
+ * by a hairline and 17px (8px margin, 1px border, 8px padding), which put Quickstart at 41px where the page's first link
+ * used to start at 24px, the column the other group labels and the menu's header rows start in. Its entries keep that
+ * column: 16px of pane padding and the link's own 8px. The first group is the one this reaches, whatever it is called.
+ */
+.sidebar-content ul.top-level > li:first-child > details > ul > li {
+  margin-inline-start: 0;
+  border-inline-start: 0;
+  padding-inline-start: 0;
 }
 
 /*
@@ -133,6 +150,37 @@ a:not(.sl-badge) {
  */
 header.header {
   height: auto;
+  /* Starlight's 1px bottom border (void on void, never seen) made an auto-height bar 69px; the gold hairline below is the edge. */
+  border-bottom: 0;
+}
+
+/*
+ * The bar's inline padding is the standalone bar's at every width (20px, 24px from 45rem, 48px from 60rem), so the brand
+ * stays where it was when a reader moves between the docs and any other page. It was Starlight's 16px and 24px, and
+ * the docs bar stayed at 24px on a wide screen. A page with a sidebar keeps Starlight's wider end padding below 50rem,
+ * which leaves room for its menu button.
+ */
+header.header {
+  --bar-pad: 20px;
+  padding-inline-start: var(--bar-pad);
+}
+@media (min-width: 45rem) {
+  header.header {
+    --bar-pad: 24px;
+  }
+}
+@media (min-width: 60rem) {
+  header.header {
+    --bar-pad: 48px;
+  }
+}
+:root:not([data-has-sidebar]) header.header {
+  padding-inline-end: var(--bar-pad);
+}
+@media (min-width: 50rem) {
+  header.header {
+    padding-inline-end: var(--bar-pad);
+  }
 }
 header.header::after {
   content: "";
@@ -152,42 +200,18 @@ header.header::after {
 }
 
 /*
- * Matches the marketing nav's own translucent-gradient, blurred bar
- * (src/pages/index.astro) rather than Starlight's flat --sl-color-bg-nav
- * fill — one visual identity across both the marketing and docs chrome.
+ * Matches the marketing nav's own near-opaque gradient bar (SiteNav.astro)
+ * rather than Starlight's flat --sl-color-bg-nav fill — one visual identity
+ * across both the marketing and docs chrome. No backdrop blur, as there.
  */
 header.header {
-  background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.94), oklch(0.17 0.014 260 / 0.78));
-  backdrop-filter: blur(16px) saturate(1.3);
+  background: linear-gradient(180deg, oklch(0.15 0.013 260 / 0.97), oklch(0.17 0.014 260 / 0.92));
 }
 
 /*
- * Starlight's own search trigger ships as a bordered, input-shaped button
- * (`border, background-color, width:100%, max-width:22rem` at ≥50rem) —
- * Header.astro now composes it inline among plain nav links and a single
- * bordered GitHub pill, so the search trigger is restyled down to the same
- * quiet, unbordered register as those nav links rather than reading as a
- * second, competing input box.
+ * Starlight's own search trigger is restyled in site-search.css, with the one
+ * Search every header carries (SUX-05).
  */
-button[data-open-modal] {
-  border: 0;
-  background-color: transparent;
-  padding: 0;
-  width: auto;
-  max-width: none;
-  height: auto;
-  gap: 0.5rem;
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.8125rem;
-  color: oklch(0.75 0.01 260);
-}
-button[data-open-modal]:hover {
-  border-color: transparent;
-  color: oklch(0.92 0.006 260);
-}
-button[data-open-modal] kbd {
-  background-color: var(--sl-color-gray-6);
-}
 
 /*
  * Every focus ring in this header fell back to the browser's UA-default
@@ -203,24 +227,509 @@ header.header button:focus-visible {
 }
 
 /*
+ * The docs bar is 68px at every width (12px padding, a 44px row), the same
+ * as the standalone bar, and Starlight's menu button is 44px (SUX-05, D-16).
+ * These unlayered values beat Starlight's layered 3.5rem / 4rem and 2rem.
+ */
+:root {
+  --sl-nav-height: 4.25rem;
+  --sl-menu-button-size: 2.75rem;
+}
+
+/*
  * Starlight's stock mobile menu toggle ships as a filled circle
  * (`border-radius: 50%`) — a direct violation of the Angles-Not-Circles
  * hard invariant, and the single busiest interactive element on every
- * mobile page load. Restyled flat and transparent to match the
- * neighboring Search button's own minimal treatment; the open (X) state
- * gets a flat Ink-Raised fill to mark it as active, per Flat-Until-Marked.
+ * mobile page load. Restyled flat and transparent with a 1px Footnote border
+ * so it matches the standalone hamburger; the open (X) state gets a flat
+ * Ink-Raised fill to mark it as active, per Flat-Until-Marked. The rules
+ * once targeted a `starlight-menu-button` element Starlight no longer renders,
+ * so none of them applied; the button is `.sl-menu-button` now, and it sits
+ * outside `header.header`, so it carries its own focus ring.
  */
-starlight-menu-button button {
+.sl-menu-button {
+  /* The button grew from 32 to 44px; Starlight's icon stayed at the top left of the box (`sl-flex` makes it a flex row). */
+  align-items: center;
+  justify-content: center;
+  border: 1px solid oklch(0.65 0.03 80);
   border-radius: 6px;
   background-color: transparent;
   color: var(--sl-color-gray-2);
   box-shadow: none;
 }
-starlight-menu-button button:hover {
+.sl-menu-button:hover {
   color: var(--sl-color-white);
 }
-starlight-menu-button[aria-expanded="true"] button {
+.sl-menu-button:has(~ :popover-open) {
   background-color: var(--sl-color-gray-6);
   color: var(--sl-color-text-accent);
   box-shadow: none;
+}
+.sl-menu-button:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * The skip link follows the standalone shell's recipe (SitePage.astro): hidden
+ * until focused, then a 44px Verdict Teal button at the top left. Starlight's
+ * own rules hide it with `clip` and show it on focus; the unlayered values
+ * here replace its look and keep its mechanism.
+ */
+.sl-skip-link {
+  top: -64px;
+  inset-inline-start: 8px;
+}
+.sl-skip-link:focus {
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background-color: var(--sl-color-accent);
+  color: var(--sl-color-black);
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  box-shadow: none;
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/*
+ * The docs-track-main banner (NPMD-01) is a quiet strip, not a call to
+ * action. Starlight's stock banner fills the whole bar with the bright
+ * accent and casts a shadow; both are wallpaper-scale marking on a notice
+ * that is mostly absent. Flat-Until-Marked: Ink, Raised surface, one hairline,
+ * no shadow. Serif-Judges, Mono-Cites: the branch name and version are facts,
+ * so they are set in mono; the sentence around them stays sans. Starlight
+ * reads --sl-color-banner-bg and --sl-color-banner-text, so the two colours
+ * go through them.
+ */
+:root,
+:root[data-theme="light"] {
+  --sl-color-banner-bg: oklch(0.19 0.014 260); /* ink-raised */
+  --sl-color-banner-text: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.sl-banner {
+  font-size: 13px;
+  padding-block: 8px; /* quiet strip; horizontal padding stays Starlight's */
+  line-height: 1.5; /* a wrapped banner at 320px stays readable */
+  border-bottom: 1px solid oklch(1 0 0 / 0.08); /* hairline */
+  box-shadow: none;
+}
+.sl-banner code {
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 400;
+  color: oklch(0.82 0.006 260); /* parchment-code */
+  background: none;
+  padding: 0;
+}
+.sl-banner a {
+  color: oklch(0.78 0.13 195); /* verdict-teal-bright */
+  /* Teal against the sentence's grey is about 1.2:1 in luminance, so the link needs a cue beyond colour. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sl-banner a code {
+  color: inherit; /* the count is the link, so it takes the link's teal rather than parchment */
+}
+.sl-banner a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * Starlight's stock caution aside is a saturated orange: a third accent
+ * outside the Two-Accent Rule, and an orange fill is the wallpaper-scale
+ * marking the No-Wallpaper Rule refuses. The unreleased-package notice
+ * (NPMD-02) takes Seal Gold as a line and a title mark instead: the gold
+ * draws, it does not fill. The surface is Ink, Raised, a step of the same
+ * ink; the end edge takes the 8px container radius and the start edge stays
+ * square against its border.
+ */
+.starlight-aside--caution {
+  --sl-color-asides-border: oklch(0.75 0.13 80); /* seal-gold, a line */
+  --sl-color-asides-text-accent: oklch(0.85 0.08 80); /* seal-gold-bright */
+  background-color: oklch(0.19 0.014 260); /* ink-raised */
+  border-radius: 0 8px 8px 0;
+}
+
+/*
+ * A "Design note" (`:::note[Design note]`) holds a page's history after the teaching: what the predecessor library did and
+ * why this one does not. History is not a decision, so it takes no accent: Starlight's blue fill, border and circular
+ * icon give way to Ink Raised, a 2px Footnote start line and no icon, the end edge on the container radius like the
+ * caution aside. The title is the Label role (13px mono, uppercase) in Testimony, Bright, and so is the content; a link
+ * inside it stays Verdict Teal, Bright and underlined, because colour alone cannot mark it (UI-SPEC S6).
+ */
+.starlight-aside--note {
+  --sl-color-asides-border: oklch(0.6 0.01 260); /* footnote */
+  --sl-color-asides-text-accent: oklch(0.72 0.01 260); /* testimony-bright */
+  background-color: oklch(0.19 0.014 260); /* ink-raised */
+  border-inline-start: 2px solid oklch(0.6 0.01 260);
+  border-radius: 0 8px 8px 0;
+  color: oklch(0.72 0.01 260);
+}
+.starlight-aside--note .starlight-aside__icon {
+  display: none;
+}
+.starlight-aside--note .starlight-aside__title {
+  font-family: var(--sl-font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.starlight-aside--note .starlight-aside__content,
+.starlight-aside--note .starlight-aside__content p {
+  color: oklch(0.72 0.01 260); /* testimony-bright */
+}
+.starlight-aside--note .starlight-aside__content a {
+  color: var(--sl-color-accent-high);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/*
+ * Starlight's LinkButton is a 999px pill with its own padding; the 404's three
+ * actions (and any other `sl-link-button`) follow DESIGN.md's buttons instead:
+ * 6px radius, `0 24px` padding, a 44px target. Primary is a Verdict Teal fill
+ * with Ink Void text (8.95:1); secondary is transparent with a 1px Footnote
+ * border and Parchment text, and its hover border is Seal Gold, a line.
+ */
+/*
+ * Starlight pads a splash hero's top only from 50rem, so on a phone the 404's title sat 23px under the bar, tighter than
+ * any other page's first heading (the landing's is 48px, /compare/'s 66px). 40px is the floor of its own wide clamp.
+ */
+@media not all and (min-width: 50rem) {
+  [data-has-hero] .hero {
+    padding-top: 2.5rem;
+  }
+}
+
+.sl-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  line-height: 1.2;
+}
+.sl-link-button.primary {
+  background-color: oklch(0.72 0.15 195); /* verdict teal */
+  border-color: oklch(0.72 0.15 195);
+  color: oklch(0.13 0.012 260); /* ink-void */
+}
+.sl-link-button.primary:hover {
+  background-color: oklch(0.72 0.15 195);
+  border-color: oklch(0.72 0.15 195);
+  color: oklch(0.13 0.012 260);
+}
+.sl-link-button.secondary {
+  background-color: transparent;
+  border-color: oklch(0.6 0.01 260); /* footnote */
+  color: oklch(0.93 0.006 260); /* parchment */
+}
+.sl-link-button.secondary:hover {
+  background-color: transparent;
+  border-color: oklch(0.75 0.13 80); /* seal-gold */
+  color: oklch(0.93 0.006 260);
+}
+
+/*
+ * Every Starlight tab on the docs (the install block's package managers, the quickstart's Effect and Promise) is a
+ * citation of a tool or an API, so it is set in mono: Serif-Judges, Mono-Cites. 13px is the ramp's Label size and 44px
+ * the target size; Testimony at rest, Parchment 600 with a teal underline when selected. The rules are unlayered so
+ * they beat Starlight's layered component styles (LEARN-05).
+ */
+starlight-tabs .tablist-wrapper [role="tab"] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2); /* testimony */
+  border-bottom: 2px solid transparent;
+}
+starlight-tabs .tablist-wrapper [role="tab"][aria-selected="true"] {
+  font-weight: 600;
+  color: var(--sl-color-white); /* parchment */
+  border-bottom-color: var(--sl-color-accent); /* verdict teal */
+}
+starlight-tabs .tablist-wrapper [role="tab"]:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
+ * One keyboard focus ring for what a reader tabs to inside a docs page: prose and heading links, a code block that
+ * scrolls, and the scroll box of a table or a diagram. Without it a link drew the browser's blue ring, and Expressive
+ * Code's own ring on a `pre` was 1.30:1 on its frame. It sits inside a box that clips.
+ */
+.sl-markdown-content a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+.sl-markdown-content .scroll-frame:focus-visible,
+.expressive-code .frame pre:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
+ * The scroll box of a table or a diagram (`data/scroll-frames.js`). Its cue shows only while there is more to scroll to,
+ * with no script: the edge lines stay put (`scroll`), and two page-coloured covers that move with the content (`local`)
+ * hide each line when its end of the content is in view, which is always the case when nothing overflows.
+ */
+.scroll-frame {
+  --cue: oklch(0.6 0.01 260); /* footnote */
+  --cue-fade: oklch(0.6 0.01 260 / 0.35);
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--sl-color-bg) 40%, transparent) left / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--sl-color-bg) 40%, transparent) right / 40px 100% no-repeat local,
+    linear-gradient(to right, var(--cue) 2px, var(--cue-fade) 2px, transparent) left / 16px 100% no-repeat scroll,
+    linear-gradient(to left, var(--cue) 2px, var(--cue-fade) 2px, transparent) right / 16px 100% no-repeat scroll;
+}
+.sl-markdown-content .scroll-frame > table:not(:where(.not-content *)) {
+  display: table;
+  overflow: visible;
+}
+/* Chromium on Linux rounds each letter's advance to a whole pixel, which pushed two labels past their boxes. */
+.scroll-frame > svg text {
+  text-rendering: geometricPrecision;
+}
+.scroll-frame > svg {
+  display: block;
+}
+
+/*
+ * A terminal frame is a window title bar Qadi does not draw: its three dots are decoration that reads as a macOS
+ * window, and the frame keeps its hairline and its screen-reader title (S9).
+ */
+.expressive-code .frame.is-terminal .header::before {
+  display: none;
+}
+
+/*
+ * With the dots gone, an untitled terminal's bar is an empty black strip. It is clipped to a pixel rather than removed,
+ * so its "Terminal window" text is still read out; the code takes back the top border the bar drew, and the copy button
+ * moves up into the frame.
+ */
+.expressive-code .frame.is-terminal:not(.has-title) {
+  --button-spacing: 2px; /* a 44px button, centred in a one-line frame */
+}
+.expressive-code .frame.is-terminal:not(.has-title) .header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.expressive-code .frame.is-terminal:not(.has-title) pre {
+  border-top: var(--ec-brdWd) solid var(--ec-brdCol);
+}
+
+/*
+ * Expressive Code's copy button is 32px (40px without a hover device), under the 44px target. The icon is a mask
+ * inset by the `::after` margin, so the margin grows with the box to keep the icon at its own 16.8px, and the first
+ * line leaves room for the larger button.
+ */
+.expressive-code .copy button {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+.expressive-code .copy button::after {
+  margin: 0.85rem;
+}
+.expressive-code :nth-child(1 of .ec-line) .code {
+  padding-inline-end: calc(2.75rem + var(--ec-codePadInl));
+}
+.expressive-code .copy button:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: -3px;
+}
+
+/*
+ * The install block (PackageInstall.astro): a labelled group of a caption, the command tabs, and the peer table. The
+ * caption is the group's visible name.
+ */
+.pkg-install .pkg-install-caption {
+  margin: 0;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sl-color-white); /* parchment */
+}
+.pkg-install .pkg-install-caption code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.pkg-install .pkg-install-caption + * {
+  margin-top: 8px;
+}
+.pkg-install-unreleased {
+  position: relative;
+  padding-inline-start: 18px;
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.pkg-install-diamond {
+  position: absolute;
+  inset-inline-start: 4px;
+  top: calc(0.875em - 3px);
+  width: 6px;
+  height: 6px;
+  background: var(--qadi-seal-gold);
+  transform: rotate(45deg);
+}
+.pkg-install table caption {
+  caption-side: top;
+  padding-bottom: 8px;
+  text-align: start;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--sl-color-white); /* parchment */
+}
+
+/*
+ * The excerpt (Excerpt.astro): a region of a real example file under its code frame, with the link to those lines on
+ * GitHub. The link is a 44px target (UI-SPEC S2).
+ */
+/* The figure's side and bottom margins go; its top margin stays Starlight's flow gap from the text above. */
+.excerpt {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+.excerpt-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sl-color-accent-high); /* verdict teal, bright */
+  text-decoration: underline;
+}
+.excerpt-source code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+.excerpt-source:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * The design records list (MarkdownContent.astro): one 44px row per spec record, the id then its title, wrapping under
+ * the id when the title is long (UI-SPEC S6). Docs pages load only this sheet, so the values are literals and aliases.
+ */
+.design-records {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sl-color-hairline);
+}
+.design-records > h2 {
+  margin-top: 0;
+}
+.design-records ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.design-records li {
+  margin: 0;
+  padding: 0;
+}
+.design-records a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-height: 44px;
+  color: var(--sl-color-accent-high); /* verdict teal, bright */
+  text-decoration: none;
+}
+/* The underline sits on the title: a decoration on the link would run under the id too, and a child cannot remove it. */
+.design-records a > span:not(.design-record-id) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.design-records .design-record-id {
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  color: oklch(0.72 0.01 260); /* testimony, bright */
+}
+.design-records a:focus-visible {
+  outline: 2px solid var(--qadi-seal-gold);
+  outline-offset: 2px;
+}
+
+/*
+ * The devtools capture (Capture.astro, UI-SPEC S2). The frame's ground is the dock's own dark surface, `DARK.surface` in
+ * `packages/devtools-ui/src/styles/Tokens.ts`, so a crop narrower than the frame shows no edge. It is not a site token.
+ * No inline padding: a narrow crop gets every pixel of a phone's column.
+ */
+.capture {
+  margin: 16px 0;
+}
+.capture-fault {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: oklch(0.85 0.08 80); /* seal gold, bright: an armed fault is not a verdict */
+}
+.capture-fault span {
+  width: 6px;
+  height: 6px;
+  background: var(--qadi-seal-gold);
+  transform: rotate(45deg);
+}
+.capture-frame {
+  padding: 8px 0;
+  overflow: hidden;
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 8px;
+  background: #14161a;
+  font-size: 13px; /* the alt text of an image that failed to load */
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.capture-frame img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.capture figcaption {
+  max-width: 68ch;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2); /* testimony */
+}
+.capture figcaption p {
+  margin: 0;
 }

@@ -76,7 +76,7 @@ export const users: ReadonlyArray<DemoUser> = [
   {
     id: "hakim",
     label: "Hakim — Chief editor",
-    note: "The only subject who may publish, and the only one `/__decisions` will talk to.",
+    note: "The only subject who may publish. `/__decisions` talks to this one and to Leila, and to nobody else.",
     subject: fromRoles({
       id: "hakim",
       roles: [chiefEditor],
@@ -98,10 +98,11 @@ export const users: ReadonlyArray<DemoUser> = [
 
 export const DEFAULT_USER = "yasmine";
 
+// docs-excerpt: anonymous-fallback
 const fallback: DemoUser = {
   id: "anonymous",
   label: "Anonymous",
-  note: "No cookie, or a cookie naming nobody. Holds nothing, and is denied everything.",
+  note: "No cookie, or a cookie naming nobody. Holds nothing, so reads only the public fields of a published article.",
   subject: fromRoles({ id: "anonymous", roles: [], attributes: {} }),
 };
 
@@ -114,6 +115,7 @@ const fallback: DemoUser = {
  */
 export const userById = (id: string | undefined): DemoUser =>
   users.find((user) => user.id === id) ?? fallback;
+// docs-excerpt: end
 
 /** Every subject id this app will mint a session for. */
 export const knownUserIds: ReadonlyArray<string> = users.map((user) => user.id);

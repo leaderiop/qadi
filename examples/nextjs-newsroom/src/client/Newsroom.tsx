@@ -27,12 +27,14 @@ import {
 import { Fields, GateState, Guarded } from "./Guards.tsx";
 import { card, h2, mono, muted } from "../ui/theme.ts";
 
+// docs-excerpt: article-view
 export interface ArticleView {
   readonly resource: ArticleResource;
   readonly title: string;
   /** Everything the server's `viewArticle` decision left visible. Partial. */
   readonly content: Partial<Article>;
 }
+// docs-excerpt: end
 
 const Row = ({ article }: { readonly article: ArticleView }) => (
   <article style={card} data-testid={`article-${article.resource.id}`}>

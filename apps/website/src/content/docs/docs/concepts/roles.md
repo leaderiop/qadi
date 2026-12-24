@@ -1,9 +1,11 @@
 ---
 title: Roles
 description: The role inheritance DAG — construction that cannot fail, and the one place cycles become possible.
+records:
+  - ADR-QD-015
 ---
 
-A `Role` names a set of permissions and may inherit from other roles. Holding a
+A `Role` names a set of [permissions](/docs/reference/glossary/#permission) and may inherit from other roles. Holding a
 role means holding every permission it grants directly, plus every permission
 granted by anything it inherits, transitively.
 
@@ -19,7 +21,7 @@ export interface Role<TName extends string = string> {
 
 `role()` takes its parents **by value**, not by name:
 
-```ts
+```typescript
 import { permission, role } from "@qadi/core";
 
 const readDoc = permission("doc", "read");
@@ -33,19 +35,25 @@ Because `editor.inherits` holds the actual `viewer` value, you cannot construct 
 role that inherits from a role that doesn't exist yet — which means you cannot
 construct a cycle. The inheritance graph is a DAG (a directed acyclic graph —
 a graph whose arrows can't loop back on themselves) by construction, and `role()`
-is total: there's no error channel to check. This is a deliberate correction of
-the predecessor library, which returned a `Result` from role construction to
-report cycles that were actually unreachable on that path — the cycle check
-existed for a failure mode the by-value API had already ruled out (see
-[ADR-QD-015](https://github.com/leaderiop/qadi/blob/main/spec/decisions/015-role-dag-acyclic-by-construction.md)).
+is total: there's no error channel to check. The cycle check that a by-name API
+needs has no failure mode left to report here.
+
+:::note[Design note]
+This is a deliberate correction of the predecessor library, which returned a `Result` from role construction to report
+cycles that were actually unreachable on that path. The cycle check existed for a failure mode the by-value API had
+already ruled out.
+:::
 
 ## Flattening
 
 `flattenPermissions` walks a role and everything it inherits, returning the full
-set of permission keys reachable from it:
+set of [permission keys](/docs/reference/glossary/#permission-key) reachable from it:
 
-```ts
-import { flattenPermissions } from "@qadi/core";
+```typescript
+import { flattenPermissions, permission, role } from "@qadi/core";
+
+const viewer = role({ name: "viewer", permissions: [permission("doc", "read")] });
+const editor = role({ name: "editor", permissions: [permission("doc", "write")], inherits: [viewer] });
 
 flattenPermissions(editor);
 // ReadonlySet<PermissionKey> { "doc:write", "doc:read" }
@@ -53,7 +61,7 @@ flattenPermissions(editor);
 
 The walk keeps a visited set, so a diamond — two parents sharing a grandparent —
 is visited once rather than exponentially. `flattenAll` does the same over a list
-of roles at once, which is what a subject's permission set is built from.
+of roles at once, which is what a [subject](/docs/reference/glossary/#subject)'s permission set is built from.
 `roleNames` returns the transitive set of role *names* the same way: a subject
 holding `admin`, which inherits `editor`, satisfies `hasRole("editor")` even
 though it never named `editor` directly.

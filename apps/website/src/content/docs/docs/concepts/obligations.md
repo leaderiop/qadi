@@ -1,9 +1,11 @@
 ---
 title: Obligations
 description: Permit, provided the access is logged — the duty fields can't express, and why an enforcing call refuses an allow nobody has discharged.
+records:
+  - ADR-QD-019
 ---
 
-`fields` restricts what a subject sees. It has no way to say "permit, but
+`fields` restricts what a [subject](/docs/reference/glossary/#subject) sees. It has no way to say "permit, but
 only if you also do this" — log the access, notify an owner, capture a
 reason. That's a different kind of condition: not a restriction on what comes
 back, but a duty the caller owes *in exchange for* the permit. That's an
@@ -17,8 +19,8 @@ export const Obligation = Schema.Struct({
 });
 ```
 
-`obliged(obligation, policy)` attaches one to a policy. The obligation only
-reaches the decision when the wrapped policy actually **allows** — a denied
+`obliged(obligation, policy)` attaches one to a [policy](/docs/reference/glossary/#policy). The obligation only
+reaches the [decision](/docs/reference/glossary/#decision) when the wrapped policy actually **allows** — a denied
 `obliged` policy carries no duty, because there's nothing being permitted in
 exchange for it.
 
@@ -69,7 +71,7 @@ an allow carrying one that nobody discharged.
 </svg>
 
 The handler runs **before** the guarded effect, on purpose: an obligation is
-a condition on the permission, not a follow-up to it, so if discharging it
+a condition on the [permission](/docs/reference/glossary/#permission), not a follow-up to it, so if discharging it
 fails, the protected work must never start.
 
 ```typescript
@@ -129,7 +131,7 @@ An HTTP-guarded route passes no handler, so a binding obligation there answers
 `decide` and `check` never run a handler — they report the `Decision` as-is,
 obligations included, and leave discharging them to the caller. That's the
 whole reporting/enforcing split
-([Enforcement](./enforcement/)): a reporting call has nowhere to run a
+([Enforcement](/docs/concepts/enforcement/)): a reporting call has nowhere to run a
 handler, so a binding obligation reached through `decide` is simply data on
 the `Allow` until an enforcing call (or the caller's own code) discharges it.
 `check`'s `boolean` return makes this sharper — there's no room in a boolean
@@ -140,6 +142,4 @@ the default.
 For the full combination rules — how obligations merge across `allOf`'s
 children (union, never intersection — narrowing here would be a quiet grant,
 not a restriction) and how `not` interacts with an obliged policy — see
-[11 — Obligations](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/11-obligations.md)
-and
-[ADR-QD-019](https://github.com/leaderiop/qadi/blob/main/spec/decisions/019-obligations.md).
+[11 — Obligations](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/11-obligations.md).

@@ -1,0 +1,176 @@
+[
+  {
+    "id": "editor-reads-title",
+    "title": "Editor reads a title",
+    "summary": "An editor with 'doc:read' is allowed to read the id and title fields.",
+    "policy": {
+      "_tag": "AllOf",
+      "policies": [
+        { "_tag": "HasRole", "role": "editor" },
+        {
+          "_tag": "HasPermission",
+          "permission": { "resource": "doc", "action": "read" },
+          "fields": ["id", "title"]
+        }
+      ],
+      "fieldStrategy": "Intersection"
+    },
+    "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+    "resource": { "id": "doc-1", "title": "Quarterly report", "internalNotes": "Draft figures, not for readers" },
+    "action": "read",
+    "expect": "Allow",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u4", "roles": ["viewer"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "u4", "roles": ["viewer"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "u9", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} },
+      { "id": "u6", "roles": ["editor"], "permissions": [], "attributes": {} }
+    ]
+  },
+  {
+    "id": "anonymous-denied",
+    "title": "Anonymous is denied",
+    "summary": "The same policy, with a subject that has no roles and no permissions.",
+    "policy": {
+      "_tag": "AllOf",
+      "policies": [
+        { "_tag": "HasRole", "role": "editor" },
+        {
+          "_tag": "HasPermission",
+          "permission": { "resource": "doc", "action": "read" },
+          "fields": ["id", "title"]
+        }
+      ],
+      "fieldStrategy": "Intersection"
+    },
+    "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} },
+    "resource": { "id": "doc-1", "title": "Quarterly report", "internalNotes": "Draft figures, not for readers" },
+    "action": "read",
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u5", "roles": [], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} },
+      { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "u5", "roles": [], "permissions": ["doc:read"], "attributes": {} }
+    ]
+  },
+  {
+    "id": "unwired-resolver-denies",
+    "title": "Unwired resolver denies",
+    "summary": "A relationship check with no resolver wired: the port gives its fail-closed answer, Deny.",
+    "policy": { "_tag": "HasRelationship", "relation": "owner" },
+    "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+    "resource": { "id": "doc-1" },
+    "action": "read",
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "u2", "roles": ["admin"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "u2", "roles": ["admin"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }
+    ]
+  },
+  {
+    "id": "suspended-editor-refused",
+    "title": "Suspended editor is denied",
+    "summary": "A rule that denies a suspended subject overrides the permit.",
+    "policy": {
+      "_tag": "Rules",
+      "rules": [
+        {
+          "condition": {
+            "_tag": "HasAttribute",
+            "attribute": "suspended",
+            "matcher": { "_tag": "Eq", "ref": { "_tag": "LiteralRef", "value": true } }
+          },
+          "effect": "Deny"
+        },
+        { "condition": { "_tag": "HasRole", "role": "editor" }, "effect": "Permit" }
+      ],
+      "combining": "DenyOverrides"
+    },
+    "subject": { "id": "u2", "roles": ["editor"], "permissions": [], "attributes": { "suspended": true } },
+    "resource": { "id": "doc-1" },
+    "action": "edit",
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u2", "roles": ["editor"], "permissions": [], "attributes": { "suspended": true } }, "expect": "Allow", "mark": "Differs" },
+      { "subject": { "id": "u7", "roles": ["editor"], "permissions": [], "attributes": { "suspended": false } }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "u2", "roles": ["editor"], "permissions": [], "attributes": { "suspended": true } },
+      { "id": "u7", "roles": ["editor"], "permissions": [], "attributes": { "suspended": false } },
+      { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }
+    ]
+  },
+  {
+    "id": "author-edits-own-draft",
+    "title": "Author edits own draft",
+    "summary": "Allowed when the subject's id matches the resource's author.",
+    "policy": {
+      "_tag": "AllOf",
+      "policies": [
+        { "_tag": "HasRole", "role": "author" },
+        {
+          "_tag": "HasResourceAttribute",
+          "attribute": "authorId",
+          "matcher": { "_tag": "Eq", "ref": { "_tag": "SubjectIdRef" } }
+        }
+      ],
+      "fieldStrategy": "Intersection"
+    },
+    "subject": { "id": "u3", "roles": ["author"], "permissions": [], "attributes": {} },
+    "resource": { "id": "draft-7", "authorId": "u3" },
+    "action": "edit",
+    "expect": "Allow",
+    "assertions": [
+      { "subject": { "id": "u3", "roles": ["author"], "permissions": [], "attributes": {} }, "expect": "Allow", "mark": "Matches" },
+      { "subject": { "id": "u8", "roles": ["author"], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "u3", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "u3", "roles": ["author"], "permissions": [], "attributes": {} },
+      { "id": "u8", "roles": ["author"], "permissions": [], "attributes": {} },
+      { "id": "u3", "roles": [], "permissions": [], "attributes": {} }
+    ]
+  },
+  {
+    "id": "publish-needs-action",
+    "title": "Publishing needs the publish action",
+    "summary": "Allows only the publish action. It loads with the action 'edit', so this is a Deny; type 'publish' and run again.",
+    "policy": {
+      "_tag": "AllOf",
+      "policies": [
+        { "_tag": "HasRole", "role": "editor" },
+        { "_tag": "HasAction", "action": "publish" }
+      ],
+      "fieldStrategy": "Intersection"
+    },
+    "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+    "resource": { "id": "doc-1" },
+    "action": "edit",
+    "expect": "Deny",
+    "assertions": [
+      { "subject": { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} }, "expect": "Deny", "mark": "Matches" },
+      { "subject": { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }, "expect": "Deny", "mark": "Matches" }
+    ],
+    "subjects": [
+      { "id": "u1", "roles": ["editor"], "permissions": ["doc:read"], "attributes": {} },
+      { "id": "anonymous", "roles": [], "permissions": [], "attributes": {} }
+    ]
+  }
+]

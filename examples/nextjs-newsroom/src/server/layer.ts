@@ -51,6 +51,8 @@ export const devtools = devtoolsOnce(() =>
   devtoolsServer({
     environment: "Server",
     capacity: 500,
+    // the diagnostics route reports this layer's wiring: each port's name and wrappers, no value.
+    services: ports,
     redact: NO_REDACTION,
     permission: readDevtools,
     policy: canReadDevtools,
@@ -60,6 +62,7 @@ export const devtools = devtoolsOnce(() =>
   }),
 );
 
+// docs-excerpt: app-layer
 /** What `evaluate` needs, minus the subject — which travels per request. */
 export const AppLayer = Layer.mergeAll(
   ports,
@@ -67,3 +70,4 @@ export const AppLayer = Layer.mergeAll(
   decisionCacheLayer({ capacity: 512 }),
   devtools.layer,
 );
+// docs-excerpt: end

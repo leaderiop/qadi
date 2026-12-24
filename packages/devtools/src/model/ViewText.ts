@@ -86,6 +86,8 @@ export interface ViewText {
     readonly closestUnmeasured: (label: string) => string;
     readonly closestNone: string;
     readonly closestBlocker: (blocker: string) => string;
+    /** A blocker where a branch exists too, which `closestBlocker`'s `none` would deny. */
+    readonly closestBlockedBy: (blocker: string) => string;
     readonly noExplanation: (reason: string) => string;
     readonly more: (count: number) => string;
     readonly checkFailed: string;
@@ -148,6 +150,8 @@ export interface ViewText {
     readonly droppedParents: (dropped: ReadonlyArray<string>) => string;
     readonly notMeasured: string;
     readonly measured: (millis: number) => string;
+    /** A duration on the deterministic clock that a slept delay moved. */
+    readonly virtual: (millis: number) => string;
   };
 }
 
@@ -205,6 +209,7 @@ export const viewText: ViewText = {
     closestUnmeasured: (label) => `Closest: not fully measured: ${label}`,
     closestNone: "Closest: none.",
     closestBlocker: (blocker) => `Closest: none. ${blocker}`,
+    closestBlockedBy: (blocker) => `Blocked by: ${blocker}`,
     noExplanation: (reason) => `No explanation: ${reason}.`,
     more: (count) => `and ${String(count)} more in the inspector`,
     checkFailed: "the check failed",
@@ -281,5 +286,6 @@ export const viewText: ViewText = {
       `⚠ dropped unknown ${plural(dropped.length, "parent", "parents")}: ${dropped.join(", ")} — those roles grant less than their author wrote.`,
     notMeasured: "not measured — the deterministic clock does not advance",
     measured: (millis) => `${String(millis)} ms in this browser, not in the deployment that logged the row`,
+    virtual: (millis) => `${String(millis)} virtual ms — the deterministic clock counts the delays slept, not the time taken`,
   },
 };

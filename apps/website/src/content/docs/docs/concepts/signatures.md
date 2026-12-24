@@ -1,9 +1,11 @@
 ---
 title: Signatures
 description: hasSignature is the policy tree's own e-signature check, reading a SignatureHistory port — decomposable and explainable, unlike hasCustom, but still refused by toPredicate.
+records:
+  - ADR-QD-058
 ---
 
-`hasSignature` answers one narrow question: *does this subject already have
+`hasSignature` answers one narrow question: *does this [subject](/docs/reference/glossary/#subject) already have
 a signature on file matching this meaning?* It is a `Policy` leaf like any
 other — schema-derived, JSON-round-trippable, explainable — backed by its
 own required service, `SignatureHistory`. This page is about that check.
@@ -23,19 +25,19 @@ export const hasSignature: (meaning: string | SignatureMeaning, options?: Signat
       <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--sl-color-gray-3)"/>
     </marker>
   </defs>
-  <rect x="20" y="55" width="200" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
-  <text x="120" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureCapturePort</text>
-  <text x="120" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">.capture() — @qadi/audit</text>
-  <rect x="260" y="55" width="160" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-accent)"/>
+  <rect x="10" y="55" width="180" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <text x="100" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureCapturePort</text>
+  <text x="100" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">.capture() — @qadi/audit</text>
+  <rect x="275" y="55" width="130" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-accent)"/>
   <text x="340" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">SignatureHistory</text>
   <text x="340" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">port — @qadi/core</text>
-  <rect x="460" y="55" width="200" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
-  <text x="560" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">hasSignature(meaning)</text>
-  <text x="560" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">policy leaf — @qadi/core</text>
-  <path d="M 220 85 L 260 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
-  <text x="240" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">ledger records</text>
-  <path d="M 460 85 L 420 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
-  <text x="440" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">reads</text>
+  <rect x="490" y="55" width="180" height="60" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <text x="580" y="80" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">hasSignature(meaning)</text>
+  <text x="580" y="97" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">policy leaf — @qadi/core</text>
+  <path d="M 190 85 L 275 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
+  <text x="232" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">ledger records</text>
+  <path d="M 490 85 L 405 85" fill="none" stroke="var(--sl-color-gray-3)" stroke-width="1" marker-end="url(#sig-arrow)"/>
+  <text x="448" y="75" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">reads</text>
   <text x="340" y="145" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">Capture runs once, at enforcement time, through an ObligationHandler; a SignatureLedger records it under (signer, resource).</text>
   <text x="340" y="160" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">hasSignature only ever reads what's already there — trust-on-presence, no re-verification.</text>
 </svg>
@@ -53,12 +55,12 @@ meaning of `scope: "Any"` is not: for `hasSignature` it reads only the
 signatures on file subject-wide (recorded for no resource), whereas for
 `hasActed` it means any resource. The evaluator passes the
 `meaning` and `signerRole` a `HasSignature` node requires as context, so the
-port's span says what was asked, locally or when served; a store answers with
+[port](/docs/reference/glossary/#port)'s span says what was asked, locally or when served; a store answers with
 every signature on file whatever they say, and the evaluator does the matching. Its default,
 `SignatureHistoryNone`, answers with an empty list — no signatures on file, so
 `hasSignature` denies. Unlike `DecisionHistory`'s `ActedResult`, there's no
 third "unknown" value here, and `not(hasSignature(...))` grants on the empty
-list, as `not` of any denying leaf does. Wire the port wherever a policy
+list, as `not` of any denying leaf does. Wire the port wherever a [policy](/docs/reference/glossary/#policy)
 negates a signature requirement.
 
 The devtools simulator does not use that default for a signature request its
@@ -112,7 +114,7 @@ const program = doPublish.pipe(
 ## Decomposable, unlike `hasCustom`
 
 `hasSignature` and [`hasCustom`](/docs/concepts/custom-predicates/) are both
-escape-hatch-shaped — each depends on a service outside the closed matcher
+escape-hatch-shaped — each depends on a service outside the closed [matcher](/docs/reference/glossary/#matcher)
 vocabulary — but they land in different places:
 
 | | `hasCustom` | `hasSignature` |
@@ -121,7 +123,7 @@ vocabulary — but they land in different places:
 | `explain()` | names the check, can't see inside it | fully decomposes it, scope-aware |
 | `toPredicate` | refused — opaque, external logic | refused — external port, same shape as `hasRelationship`'s refusal, not `hasCustom`'s |
 
-Both end up outside the translatable subset `@qadi/predicate-sql`/
+Both end up outside the [translatable subset](/docs/reference/glossary/#translatable-subset) `@qadi/predicate-sql`/
 `@qadi/predicate-prisma` compile, but for different reasons: `hasCustom` is
 opaque by design, while `hasSignature`'s fields are public — it's refused
 because a signature lookup is keyed by subject/resource through an external
@@ -132,10 +134,9 @@ port and can't fold into a resource-independent expression, the same reason
 member — the ninth service overall, after the two optional ones,
 `DecisionCache` and `DecisionSink`. A wired-but-unreachable store fails with
 `SignatureHistoryUnavailable` rather than answering with an empty list —
-failure, not denial, same as every other resolver in this library.
+failure, not denial, same as every other [resolver](/docs/reference/glossary/#resolver) in this library.
 
-For the full requirement set, see
-[ADR-QD-058](https://github.com/leaderiop/qadi/blob/main/spec/decisions/058-hassignature-a-ninth-service-and-a-decomposable-leaf.md).
+The full requirement set is in the design records below.
 For capture — how a `Signature` actually gets produced, and
 `@qadi/audit`'s `SignatureCapturePort` — see
 [E-Signatures](/docs/packages/audit/signatures/).

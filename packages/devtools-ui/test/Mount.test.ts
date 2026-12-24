@@ -16,6 +16,7 @@ import { mountDock } from "./support/mountDock.ts";
 import { pinOne, watchModels } from "./support/pinFixtures.ts";
 import { recordingRenderer } from "./support/recordingRenderer.ts";
 import { eventStream } from "./support/streams.ts";
+import { stubSeam } from "./support/stubSeam.ts";
 
 // Every mount a test makes is released after it, with its mocks and its elements, so one failing case leaves no
 // dock, key listener or element for the cases that follow. `unmount` is idempotent, so a test may unmount itself.
@@ -662,6 +663,23 @@ describe("the mount probes every capability once per poll (ADR-QD-246, ADR-QD-24
     expect(grantTags(model.grants.getSnapshot())).toEqual({ remedies: "NotGranted", whoCan: "NotGranted", whyNot: "NotGranted" });
   });
 
+  it("a probe still waiting when the poll is replaced is aborted, so no request to the old server is left open", async () => {
+    stubServers(() => new Promise<Response>(() => {}));
+    const stubbed = globalThis.fetch;
+    const probes: Array<AbortSignal | null | undefined> = [];
+    vi.stubGlobal("fetch", (input: URL | string, init?: RequestInit): Promise<Response> => {
+      if (new URL(String(input)).pathname === "/old/__remedies") probes.push(init?.signal);
+      return stubbed(input, init);
+    });
+    const { handle } = mountPolling("/old");
+    await until(() => expect(probes.length).toBe(1));
+    expect(probes[0]?.aborted).toBe(false);
+
+    handle.configure({ url: "/new", diagnostics: { intervalMillis: 20 } });
+
+    await until(() => expect(probes[0]?.aborted).toBe(true));
+  });
+
   it("a new poll target forgets both grants at once", async () => {
     const asked = stubServers((path) => (path.startsWith("/other/") ? new Promise<Response>(() => {}) : noContent()));
     const { handle, model } = mountPolling("/api");
@@ -742,6 +760,37 @@ describe("a dock under the read permission alone still shows a denial's why-not 
 
     expect(dock.within.getByRole("tab", "Why not").getAttribute("aria-selected")).toBe("true");
     expect(dock.root.querySelector("[data-testid=qadi-whynot-measured]")).not.toBeNull();
+  });
+});
+
+describe("an end the page made, handed to the run that replaces this one (ADR-QD-248, BEH-QD-1039)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("a second end inside the first one's interval keeps its own whole interval, so the next run still says it", async () => {
+    vi.useFakeTimers();
+    const stub = stubSeam();
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    const renderer = recordingRenderer();
+    const handle = mountIsland(element, { subjectKey: "first", sandboxSeam: stub.seam }, renderer);
+    const sandbox = renderer.inputs[0]?.sessions.sandbox;
+    if (sandbox === undefined) throw new Error("the renderer was not handed a sandbox");
+    const startThenEnd = async (): Promise<void> => {
+      Effect.runFork(sandbox.start());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(stub.seam.active()).toBe(true);
+      stub.endByPage();
+      await vi.advanceTimersByTimeAsync(2000);
+    };
+
+    await startThenEnd();
+    // The first end's three seconds pass one second before the subject changes; the second's have not.
+    await startThenEnd();
+    handle.configure({ subjectKey: "second", sandboxSeam: stub.seam });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(renderer.inputs.length).toBe(2);
+    expect(renderer.inputs[1]?.sessions.sandboxEnded).toBe("Ended");
   });
 });
 

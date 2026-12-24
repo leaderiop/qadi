@@ -1,0 +1,158 @@
+---
+/**
+ * The one Search control in every header (SUX-05, D-15), rendered by `SiteNav` on both shells.
+ *
+ * It is Starlight's `<Search />`: the dialog, the Pagefind UI and the ⌘K / Ctrl+K shortcut are the docs' own, so a
+ * standalone page opens the same dialog over the same `/pagefind/` index. Plan 02's trial showed the component renders
+ * on a page with no Starlight route. A standalone page's wrapper is `hidden` in the HTML and shown by the script, so a
+ * reader without JavaScript sees no button that cannot work.
+ *
+ * `#search` is the entry point other pages link to: a page loaded with that fragment opens the dialog and drops the
+ * fragment. No element carries `id="search"`, so the fragment never scrolls anywhere.
+ *
+ * The playground is the one page that gets a link instead (D-15a): Starlight's `<Search />` carries an inline script
+ * and the dialog loads Pagefind's WebAssembly, and the playground's CSP allows neither. The link goes to `/docs/#search`,
+ * which opens the dialog there, so the playground's policy gains nothing.
+ *
+ * When the dialog opens, the script asks for the one file Pagefind needs first. An unreachable index shows a line with a
+ * way to the docs, the trigger stays enabled, and the next open asks again.
+ */
+import Search from "@astrojs/starlight/components/Search.astro";
+import { pageFacts } from "../data/site-pages.js";
+import "../styles/site-search.css";
+
+export interface Props {
+  /** True on the standalone shell, whose wrapper starts hidden. */
+  standalone?: boolean;
+  /** The page's pathname: a standalone page's registry entry says whether it gets the dialog or the link. */
+  path: string;
+}
+
+const { standalone = false, path } = Astro.props;
+const asLink = standalone && pageFacts(path).search === "link";
+---
+
+{
+  asLink ? (
+    <div class="qadi-search" data-search-control>
+      <a href="/docs/#search" data-search-link aria-label="Search">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z" />
+        </svg>
+        <span aria-hidden="true">Search</span>
+      </a>
+    </div>
+  ) : (
+    <div class="qadi-search" data-search-control hidden={standalone}>
+      <script is:inline>
+        // Before Starlight's Search: its trigger and Ctrl+K are live as soon as its module runs, which may be before the
+        // module below. The two guards cannot wait for it. The playground renders the link branch, so no policy changes.
+        addEventListener(
+          "keydown",
+          (e) => {
+            // Below 45rem a standalone page's trigger sits in the closed menu panel: a dialog opened there would be modal
+            // and not drawn, so the shortcut does nothing until the trigger has a box, and `#search` opens the menu first.
+            const b = document.querySelector("site-search button[data-open-modal]");
+            if ((e.metaKey || e.ctrlKey) && e.key === "k" && b && b.getClientRects().length === 0) e.stopImmediatePropagation();
+          },
+          { capture: true },
+        );
+        // A reader who pressed or tapped something before the `#search` step runs has taken over: the step only drops the
+        // fragment. A modifier on its own is not an action.
+        if (location.hash === "#search") {
+          const modifiers = ["Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock", "NumLock", "ScrollLock", "Fn", "FnLock", "OS"];
+          for (const type of ["pointerdown", "keydown"])
+            addEventListener(
+              type,
+              (e) => {
+                if (!modifiers.includes(e.key)) document.documentElement.dataset.searchActed = "";
+              },
+              { capture: true },
+            );
+        }
+      </script>
+      <Search />
+    </div>
+  )
+}
+
+<script>
+  for (const control of document.querySelectorAll<HTMLElement>("[data-search-control][hidden]")) control.hidden = false;
+
+  /** The line the dialog shows when the index cannot be reached: a way to the docs, which hold the same pages. */
+  const errorLine = (): HTMLParagraphElement => {
+    const line = document.createElement("p");
+    line.dataset.searchError = "";
+    line.setAttribute("role", "alert");
+    const docs = document.createElement("a");
+    docs.href = "/docs/";
+    docs.textContent = "browse the docs";
+    line.append("Search could not load. Check your connection and try again, or ", docs, ".");
+    return line;
+  };
+
+  /**
+   * Probes the index and shows the error line in `frame` when it cannot be reached. Pagefind's UI exposes no load-error
+   * hook, so a request for the file it needs first is the check. The UI does not retry a load that failed, so when the
+   * next open finds the index answering, the page reloads on `#search`, which clears the line and opens the dialog on a
+   * UI that loads. A dialog closed before the answer comes does not reload: the reader has left it.
+   */
+  const probe = (frame: Element): void => {
+    fetch("/pagefind/pagefind-entry.json", { cache: "no-store" })
+      .then(
+        (answer) => answer.ok,
+        () => false,
+      )
+      .then((reachable) => {
+        const shown = frame.querySelector("[data-search-error]");
+        if (!reachable && shown === null) frame.prepend(errorLine());
+        else if (reachable && shown !== null && frame.closest("dialog")?.open) {
+          history.replaceState(null, "", `${location.pathname}${location.search}#search`);
+          location.reload();
+        }
+      });
+  };
+
+  const button = document.querySelector<HTMLButtonElement>("site-search button[data-open-modal]");
+  const dialog = document.querySelector<HTMLDialogElement>("site-search dialog");
+  const frame = document.querySelector("site-search .dialog-frame");
+  // The dev server has no index: Starlight's dialog says so itself, so the probe runs on a build only.
+  if (dialog && frame && !import.meta.env.DEV) {
+    new MutationObserver(() => {
+      if (dialog.open) probe(frame);
+    }).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
+  if (button) {
+    // The Ctrl+K stopper and the reader-acted flag are the inline script above, live before Starlight's Search is.
+    const drawn = () => button.getClientRects().length > 0;
+    customElements.whenDefined("site-search").then(() => {
+      button.setAttribute("aria-keyshortcuts", "Control+K Meta+K");
+      // A dialog opened by the shortcut or `#search` leaves focus on the page, so closing returns it to the trigger.
+      button.closest("site-search")?.querySelector("dialog")?.addEventListener("close", () => button.focus());
+      // A dialog already open when the window narrows past 45rem (a phone turned to portrait) would be modal and not
+      // drawn, with the page inert and nothing on screen: close it. The trigger has no box to take focus back, so the
+      // menu's toggle does, and the next Tab starts from the header.
+      window.matchMedia("not all and (min-width: 45rem)").addEventListener("change", () => {
+        if (!dialog?.open || drawn()) return;
+        dialog.close();
+        document.querySelector<HTMLButtonElement>(".nav-toggle")?.focus();
+      });
+      if (location.hash === "#search") {
+        // `SiteNav`'s script wires the menu toggle in its own module, which may be fetched after this one. Every deferred
+        // module runs before DOMContentLoaded, so that is when the toggle's click opens the menu; `load` would also wait
+        // for fonts and images. `readyState` is already "interactive" while deferred modules run, so it cannot say that
+        // DOMContentLoaded has passed: the navigation timing does.
+        // A reader who pressed or tapped something before the step runs has taken over: the step only drops the fragment.
+        const readerActed = () => "searchActed" in document.documentElement.dataset;
+        const openFromFragment = () => {
+          if (!readerActed() && !drawn()) document.querySelector<HTMLButtonElement>(".nav-toggle")?.click();
+          if (!readerActed() && drawn()) button.click();
+          history.replaceState(null, "", location.pathname + location.search);
+        };
+        const navigation = performance.getEntriesByType("navigation")[0];
+        if (navigation instanceof PerformanceNavigationTiming && navigation.domContentLoadedEventEnd > 0) openFromFragment();
+        else document.addEventListener("DOMContentLoaded", openFromFragment, { once: true });
+      }
+    });
+  }
+</script>

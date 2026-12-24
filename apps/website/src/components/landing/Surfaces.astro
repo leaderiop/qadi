@@ -1,0 +1,58 @@
+---
+// Section 02, one policy on three surfaces (LAND-06): the playground preset `author-edits-own-draft` guarding a route,
+// gating a React component and compiling to a SQL condition.
+//
+// The code is rendered from tokens that `landing-samples.md` compiles against the packed packages. The `WHERE` fragment
+// and its parameters are not typed anywhere: the playground engine compiles the preset here, at build time, and the page
+// shows its answer verbatim, so no engine code reaches the browser. The build throws unless the preset compiles.
+import SectionHead from "./SectionHead.astro";
+import CodeRegion from "./CodeRegion.astro";
+import presets from "../../data/playground-presets.json";
+import { runSqlPromise } from "../../playground/engine.js";
+import { sqlView } from "../../playground/view.js";
+import { surfaceCan, surfacePolicy, surfacePresetId, surfaceRoute, surfaceSql, sectionById } from "../../data/landing-content.js";
+
+const preset = presets.find((p) => p.id === surfacePresetId);
+if (preset === undefined) throw new Error(`[surfaces] no preset "${surfacePresetId}"`);
+const outcome = await runSqlPromise({
+  policy: JSON.stringify(preset.policy),
+  subject: JSON.stringify(preset.subject),
+  action: preset.action,
+  dialect: "postgres",
+});
+const fragment = outcome._tag === "Compiled" ? sqlView(outcome, "postgres").fragment : undefined;
+if (fragment === undefined) throw new Error(`[surfaces] preset "${surfacePresetId}" did not compile: ${outcome._tag}`);
+---
+
+  <!-- ONE POLICY, THREE SURFACES -->
+  <SectionHead section={sectionById("surfaces")} heading="Write the rule once">
+    <Fragment slot="lede">One policy value guards a route, gates a React component and compiles to a SQL condition. This one is a playground preset, so you can run it.</Fragment>
+    <div class="surface-panel">
+      <div>
+        <div class="mono surface-label">policy · {surfacePresetId}</div>
+        <CodeRegion label="Policy" lines={surfacePolicy} />
+      </div>
+      <div class="surface-cols">
+        <div class="surface-col">
+          <div class="mono surface-label">route · @qadi/http</div>
+          <CodeRegion label="Route guard code" lines={surfaceRoute} />
+        </div>
+        <div class="surface-col">
+          <div class="mono surface-label">component · @qadi/react</div>
+          <CodeRegion label="Component code" lines={surfaceCan} />
+        </div>
+        <div class="surface-col surface-query">
+          <div class="mono surface-label">query · @qadi/core, @qadi/predicate-sql</div>
+          <CodeRegion label="Query code" lines={surfaceSql} />
+          {/* The fragment is `compileSql`'s own text, and the values travel beside it as a list, never inside it. */}
+          <code class="mono surface-sql" id="surface-sql-text">{fragment.text}</code>
+          <ol class="mono surface-params" id="surface-sql-params">
+            {fragment.params.map((param) => <li>{param.value}</li>)}
+          </ol>
+          <p class="surface-note">The parameter is the subject's id. {fragment.note}</p>
+          {fragment.constant !== undefined && <p class="surface-note">{fragment.constant}</p>}
+        </div>
+        <a class="mono surface-link surface-open" href={`/playground/#preset=${surfacePresetId}`}>Open this policy in the playground<span aria-hidden="true">&nbsp;→</span></a>
+      </div>
+    </div>
+  </SectionHead>

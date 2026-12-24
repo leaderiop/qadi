@@ -47,9 +47,9 @@ const program = loadDocument("doc-1").pipe(enforceProjected(canReadTitle));
 
 On an allow, `enforceProjected` runs `loadDocument` and returns only the fields the policy makes visible. On a deny, the wrapped effect never executes at all — nothing partially runs, nothing leaks.
 
-## What's in the box today
+## What was in the box
 
-Nine packages ship today: [`@qadi/core`](/docs/packages/core/) (the foundation — tokens, the policy ADT, matchers, the evaluator, every enforcement call), [`@qadi/testing`](/docs/packages/testing/), [`@qadi/react`](/docs/packages/react/), [`@qadi/promise`](/docs/packages/promise/) for callers who don't use Effect, [`@qadi/http`](/docs/packages/http/), [`@qadi/devtools`](/docs/packages/devtools/), query-side enforcement via [`@qadi/predicate-sql`](/docs/packages/predicate-sql/) and [`@qadi/predicate-prisma`](/docs/packages/predicate-prisma/), and [`@qadi/audit`](/docs/packages/audit/) for regulated environments that need a real, assembled audit trail.
+These were the packages when this post was written: [`@qadi/core`](/docs/packages/core/) (the foundation — tokens, the policy ADT, matchers, the evaluator, every enforcement call), [`@qadi/testing`](/docs/packages/testing/), [`@qadi/react`](/docs/packages/react/), [`@qadi/promise`](/docs/packages/promise/) for callers who don't use Effect, [`@qadi/http`](/docs/packages/http/), [`@qadi/devtools`](/docs/packages/devtools/), query-side enforcement via [`@qadi/predicate-sql`](/docs/packages/predicate-sql/) and [`@qadi/predicate-prisma`](/docs/packages/predicate-prisma/), and [`@qadi/audit`](/docs/packages/audit/) for regulated environments that need a real, assembled audit trail.
 
 Every access-control model Qadi can express — and every one it can't — is documented plainly in the [access control models reference](/docs/reference/models/), with nothing implied that isn't backed by a test.
 
@@ -57,4 +57,4 @@ Every access-control model Qadi can express — and every one it can't — is do
 
 Read the [Getting Started guide](/docs/) for a minimal working example, or the [Concepts](/docs/concepts/tokens-permissions/) pages for the six ideas — tokens, roles, the policy ADT, matchers, evaluation, enforcement — that everything else builds on.
 
-Qadi is still `0.0.0` and unpublished. The API may still move before the first release — but every piece described above is real, wired, and tested today.
+When this post was written, Qadi was at `0.0.0` and not yet on npm; it has since been published, and the [changelog](https://github.com/leaderiop/qadi/blob/main/packages/core/CHANGELOG.md) has the current release. The API may still move, since the packages are pre-1.0 — but every piece described above was real, wired, and tested when this was written.

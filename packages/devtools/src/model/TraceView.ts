@@ -113,7 +113,8 @@ const callOf = (record: DecisionRecord) => (call: PortCall): TraceCall => {
   const { durationMillis, outcome } = call;
   return {
     port: call._tag,
-    offsetMillis: call.at - record.at,
+    // `at` is the wall clock's millisecond and a span's start is the tracer's, so they can disagree by about one.
+    offsetMillis: Math.max(0, call.at - record.at),
     ...(durationMillis !== undefined && outcome !== undefined ? { durationMillis, outcome } : {}),
     ...(call.attempts === undefined ? {} : { attempts: call.attempts }),
     fields: fieldsOf(call),

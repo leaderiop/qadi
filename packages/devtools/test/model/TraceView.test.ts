@@ -527,6 +527,12 @@ describe("a trace built from calls written by hand (DVEXP-03, DVEXP-04)", () => 
     assert.deepStrictEqual(viewOf().calls.map((call) => call.offsetMillis), [3, 4, 5]);
   });
 
+  it("a call whose span clock reads before the record's starts at zero, since no call precedes its evaluation", () => {
+    const early = { ...handLog(vouching), calls: [attributeCall({ spanId: "c1", at: 99 })] };
+    const view = timedOf(traceView(timelineOf(handRecord), early));
+    assert.deepStrictEqual(view.calls.map((call) => call.offsetMillis), [0]);
+  });
+
   it("a finished call carries its duration, outcome and attempts, and a call in flight carries none of the three", () => {
     const [finished, inFlight, partial] = viewOf().calls;
     assert.deepStrictEqual(finished?.durationMillis, 2);

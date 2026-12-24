@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-21                                    |
-> | Revision       | 1.0                                            |
+> | Revision       | 1.1                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.0 (2026-07-26): Initial release (CCR-QD-007) |
+> | Change History | 1.1 (2026-12-23): The organisation examples ask `exists()` of the subject first, since `eq` matches `null` to `null` (CCR-QD-634)<br>1.0 (2026-07-26): Initial release (CCR-QD-007) |
 
 ---
 
@@ -68,13 +68,14 @@ hasRelationship("acme:owner");
 
 // Or as an attribute required to match the resource's: no resolver, no lookup,
 // no failure mode, because both sides are already in hand.
-hasResourceAttribute("orgId", eq(subject("orgId")));
+allOf([hasAttribute("orgId", exists()), hasResourceAttribute("orgId", eq(subject("orgId")))]);
 ```
 
 Prefixing is right when a subject acts inside several organisations at once and
 the names would otherwise clash. The attribute form is right when the
 organisation is a boundary — one line, no cost, and the whole of tenant
-isolation. Most systems want both. Note that `subject(path)` traverses
+isolation. Its `exists()` is not redundant: `eq` matches `null` to `null`, so a
+subject with no organisation would otherwise reach a record with none. Most systems want both. Note that `subject(path)` traverses
 dot-paths, but `hasResourceAttribute`'s first argument is a **flat key**, not a
 path; descending into a resource value is `fieldMatch`'s job.
 
@@ -108,7 +109,9 @@ import {
   check,
   currentSubjectLayer,
   eq,
+  exists,
   fromJson,
+  hasAttribute,
   hasResourceAttribute,
   hasRole,
   literal,
@@ -118,9 +121,12 @@ import {
   portsLayer,
 } from "@qadi/core";
 
-// Tenant isolation, in one line and with no resolver: the subject's own
-// organisation must equal the resource's. This branch performs no I/O.
-const inSameOrganisation = hasResourceAttribute("orgId", eq(subject("orgId")));
+// Tenant isolation, with no resolver: the subject has an organisation, and it
+// equals the resource's. With `orgId` on the subject, this branch performs no I/O.
+const inSameOrganisation = allOf([
+  hasAttribute("orgId", exists()),
+  hasResourceAttribute("orgId", eq(subject("orgId"))),
+]);
 
 // Acme's rule, in Acme's vocabulary: organisation × role × view. The activity
 // is absent — there is nowhere in a policy to put it.

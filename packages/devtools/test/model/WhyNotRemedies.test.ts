@@ -114,13 +114,13 @@ describe("verifyRemedies reports what each remedy's own run said", () => {
 
       assert.deepStrictEqual(listed(report), [
         ["combined", 1, "with role editor + with subject attribute dept = news", "VerifiedAllow"],
-        ["single", undefined, "with role editor", "DoesNotSuffice"],
+        ["single", undefined, "with role editor", "RestsOnUnsupplied"],
         ["single", undefined, "with subject attribute dept = news", "DoesNotSuffice"],
       ]);
       if (report._tag !== "Verified") return assert.fail("expected Verified");
       assert.deepStrictEqual(
         report.remedies.map((r) => (r.result._tag === "DoesNotSuffice" ? r.result.verdict : undefined)),
-        [undefined, "Deny", "Deny"],
+        [undefined, undefined, "Deny"],
       );
     }));
 
@@ -158,7 +158,7 @@ describe("verifyRemedies reports what each remedy's own run said", () => {
         ["combined", 1, "with role admin", "VerifiedAllow"],
         ["combined", 2, "with role editor + with subject attribute dept = news", "VerifiedAllow"],
         ["single", undefined, "with role admin", "VerifiedAllow"],
-        ["single", undefined, "with role editor", "DoesNotSuffice"],
+        ["single", undefined, "with role editor", "RestsOnUnsupplied"],
         ["single", undefined, "with subject attribute dept = news", "DoesNotSuffice"],
       ]);
     }));
@@ -240,12 +240,12 @@ describe("verifyRemedies runs every remedy under the session's source (INV-QD-48
       const fixtures = yield* verifyRemedies(entry, deniedOf(entry), roleless, fixturesSource);
 
       assert.deepStrictEqual(listed(live), [
-        ["combined", 1, "with role editor", "DoesNotSuffice"],
-        ["single", undefined, "with role editor", "DoesNotSuffice"],
+        ["combined", 1, "with role editor", "RestsOnUnsupplied"],
+        ["single", undefined, "with role editor", "RestsOnUnsupplied"],
       ]);
       assert.deepStrictEqual(listed(fixtures), [
-        ["combined", 1, "with role editor", "VerifiedAllow"],
-        ["single", undefined, "with role editor", "VerifiedAllow"],
+        ["combined", 1, "with role editor", "RestsOnUnsupplied"],
+        ["single", undefined, "with role editor", "RestsOnUnsupplied"],
       ]);
     }));
 

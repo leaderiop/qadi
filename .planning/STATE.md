@@ -1,43 +1,42 @@
 ---
 gsd_state_version: "1.0"
-milestone: v1.16
-milestone_name: Devtools Enhancement
+milestone: v1.17
+milestone_name: Website — Value and Truth
 status: Awaiting next milestone
-stopped_at: Phase 128 complete — all phases complete
-last_updated: "2026-12-17T01:52:03.889Z"
-last_activity: 2026-12-17
-last_activity_desc: Milestone v1.16 completed and archived
-state_head: 4ffe39d79fc11a7f73ecc034f1588be2ed7b5ff6
+stopped_at: Phase 137 complete — all phases complete
+last_updated: "2026-12-24T04:21:00.854Z"
+last_activity: 2026-12-24
+last_activity_desc: Milestone v1.17 completed and archived
+state_head: c4cafc50c4530e5fb923f99cb297ed22323704cb
 progress:
   total_phases: 9
   completed_phases: 9
-  total_plans: 272
-  completed_plans: 272
+  total_plans: 95
+  completed_plans: 95
   percent: 100
-current_phase: 128
+current_phase: 137
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-12-17)
+See: .planning/PROJECT.md (updated 2026-12-24)
 
 **Core value:** An authorization decision is never wrong and never silent.
-**Current focus:** Planning the next milestone (`/gsd-new-milestone`); v1.16 Devtools Enhancement completed 2026-12-17
+**Current focus:** Planning the next milestone (v1.17 completed 2026-12-24)
 
 ## Current Position
 
-Phase: Milestone v1.16 complete
+Phase: Milestone v1.17 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-12-17 — Milestone v1.16 completed and archived
-
+Last activity: 2026-12-24 — Milestone v1.17 completed and archived
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 1273
+- Total plans completed: 1369
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -166,6 +165,15 @@ Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 | 126 | 38 | - | - |
 | 127 | 38 | - | - |
 | 128 | 40 | - | - |
+| 129 | 7 | - | - |
+| QD-130 | 4 | - | - |
+| QD-131 | 7 | - | - |
+| QD-132 | 10 | - | - |
+| QD-133 | 10 | - | - |
+| QD-134 | 11 | - | - |
+| QD-135 | 14 | - | - |
+| 136 | 15 | - | - |
+| 137 | 18 | - | - |
 **Per-Plan Metrics:**
 
 | Plan | Duration | Tasks | Files |
@@ -1329,6 +1337,67 @@ Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 | Phase QD-128 P38 | 12 min | 2 tasks | 2 files |
 | Phase QD-128 P39 | 1 min | 2 tasks | 1 files |
 | Phase 128 P40 | 6h | 3 tasks | 7 files |
+| Phase 129 P01 | 15 min | 3 tasks | 6 files |
+| Phase QD-129 P02 | 15 min | 2 tasks | 2 files |
+| Phase 129 P03 | 10 min | 2 tasks | 3 files |
+| Phase QD-129 P04 | 20 min | 3 tasks | 2 files |
+| Phase QD-129 P05 | 15 min | 3 tasks | 4 files |
+| Phase 129 P06 | 25min | 3 tasks | 5 files |
+| Phase 129 P07 | 25min | 2 tasks | 5 files |
+| Phase QD-130 P01 | 11 min | 3 tasks | 6 files |
+| Phase QD-130 P02 | 8min | 2 tasks | 3 files |
+| Phase QD-130 P03 | 6 min | 3 tasks | 3 files |
+| Phase QD-130 P04 | 35min | 3 tasks | 8 files |
+| Phase QD-131 P01 | 3 min | 2 tasks | 3 files |
+| Phase QD-131 P131-02 | 4 min | 2 tasks | 3 files |
+| Phase QD-131 P03 | 10 min | 2 tasks | 4 files |
+| Phase QD-131 P04 | 15min | 2 tasks | 2 files |
+| Phase QD-131 P07 | 14 min | 2 tasks | 5 files |
+| Phase QD-131 P05 | 10 min | 3 tasks | 4 files |
+| Phase QD-131 P06 | 70 min | 2 tasks | 2 files |
+| Phase QD-132 P01 | 7 min | 2 tasks | 8 files |
+| Phase QD-132 P02 | 7 min | 2 tasks | 8 files |
+| Phase QD-132 P03 | 6 min | 1 tasks | 1 files |
+| Phase QD-132 P04 | 12 min | 3 tasks | 7 files |
+| Phase QD-132 P05 | 14 min | 2 tasks | 8 files |
+| Phase QD-132 P06 | 9 min | 2 tasks | 6 files |
+| Phase QD-132 P07 | 12 min | 3 tasks | 6 files |
+| Phase QD-132 P08 | 25 min | 3 tasks | 8 files |
+| Phase QD-132 P09 | 20 min | 2 tasks | 3 files |
+| Phase QD-132 P10 | 66 min | 3 tasks | 5 files |
+| Phase QD-133 P01 | 45min | 2 tasks | 10 files |
+| Phase QD-133 P02 | 25 min | 2 tasks | 5 files |
+| Phase QD-133 P03 | 25 min | 2 tasks | 8 files |
+| Phase QD-133 P04 | 16 min | 3 tasks | 11 files |
+| Phase QD-133 P05 | 21 min | 3 tasks | 11 files |
+| Phase QD-133 P06 | 21 min | 3 tasks | 11 files |
+| Phase QD-133 P07 | 36min | 3 tasks | 17 files |
+| Phase QD-133 P08 | 12 min | 3 tasks | 7 files |
+| Phase QD-133 P09 | 47min | 3 tasks | 5 files |
+| Phase QD-133 P10 | 56 min | 2 tasks | 8 files |
+| Phase QD-134 P01 | 18 min | 2 tasks | 4 files |
+| Phase QD-134 P02 | 20 min | 2 tasks | 13 files |
+| Phase QD-134 P03 | 40 min | 3 tasks | 19 files |
+| Phase QD-134 P04 | 25 min | 2 tasks | 8 files |
+| Phase QD-134 P05 | 40 min | 3 tasks | 10 files |
+| Phase QD-134 P06 | 1h | 3 tasks | 8 files |
+| Phase QD-134 P07 | 1h | 3 tasks | 14 files |
+| Phase QD-134 P08 | 40min | 2 tasks | 15 files |
+| Phase QD-134 P10 | 90min | 2 tasks | 13 files |
+| Phase QD-136 P01 | 75min | 3 tasks | 5 files |
+| Phase QD-136 P02 | 35min | 2 tasks | 4 files |
+| Phase QD-136 P03 | 40min | 3 tasks | 11 files |
+| Phase QD-136 P04 | 60min | 3 tasks | 17 files |
+| Phase QD-136 P05 | 60min | 3 tasks | 6 files |
+| Phase QD-136 P06 | 9min | 3 tasks | 36 files |
+| Phase QD-136 P07 | 40min | 3 tasks | 8 files |
+| Phase 136 P08 | 40min | 3 tasks | 14 files |
+| Phase QD-136 P09 | 50min | 3 tasks | 12 files |
+| Phase QD-136 P10 | 50min | 3 tasks | 15 files |
+| Phase QD-136 P11 | 60min | 3 tasks | 30 files |
+| Phase QD-136 P12 | 60min | 3 tasks | 58 files |
+| Phase QD-136 P13 | 60min | 3 tasks | 9 files |
+| Phase 136 P15 | 5400s mutation + full gate | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -2604,6 +2673,75 @@ Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 - [Phase 128]: CCR-QD-623: ADR-QD-247 to ADR-QD-251 reconciled (174 ledger rows C-669 to C-842: 129 true, 30 corrected, 15 historical); the records now state the redis probe, the floor skip and the island sentinel as the code does them
 - [Phase 128]: 128-37: CCR-QD-625 covers the DoD rows 16 and 17, AGENTS.md 13b, traceability and README edits; the @qadi/devtools changeset is minor and states the dockText.diff.unavailable.full removal; no changeset for other packages (only devtools and devtools-ui touched src)
 - [Phase 128]: 128-40: Stryker run at --concurrency 6 to match the six-worker vitest cap; page-pause spec reads the polite region from a MutationObserver history (owner-visible: reading changed, expected sentence did not)
+- [Phase 129]: Readers lifted into scripts/lib with a root parameter and imported back; gates keep their own fail so output is unchanged (129-01)
+- [Phase 129]: Publish-status gate reads four Markdown documents only; homepage version renders from website-facts (CCR-QD-534)
+- [Phase QD-129]: 129-04: the gate count reaches the browser-shipped landing-content.js as proofBars(gateCount); facts enter only through index.astro frontmatter
+- [Phase QD-129]: 129-05: blog heading 'What was in the box'; PRODUCT.md drops step numbers outright
+- [Phase 129]: Landing name check runs inside check-website-doc-examples.mjs; DoD row 25 amended in place (Revision 1.30, CCR-QD-535), no step or row added
+- [Phase 129]: Code review: WR-01..04 and IN-07 fixed (per-package effect peer, coverage thresholds read and labelled, PRODUCT.md stops restating packages, blog wording); IN-01..06 open as hardening notes; UI review warnings applied; todo 130-product-package-set-gate closed (nothing left to guard)
+- [Phase QD-130]: 130-01: LINK_FLOOR 2500 (largest multiple of 500 not above 75% of 3369 links measured 2026-12-05); readBuiltPages lives in website-runtime.mjs; /favicon.svg fixed by shipping the landing's star mark, not allow-listed; the favicon finding is on 42 pages (41 docs + 404)
+- [Phase QD-130]: 130-02: astroFloor returns { problem } for known failures so both gates keep their own prefix and only a parsed floor can yield a skip; belowFloorNotice is pure so the boundary is planted without an old Node
+- [Phase QD-130]: Claims gate: allow-list entries are whole sentences compared exactly after the page's own normalization; the one entry is the /compliance/ negated sentence. Qadi version and Node literals are anchored to context words so unanchored history is not a claim.
+- [Phase QD-130]: Built-site gates are steps 30 and 31 on this branch; devtools appended step 30 (bench:criteria:self-test, K=1), so the Phase 136 merge renumbers these to 31 and 32 — Dry-run merge-tree showed one appended step; check-dod-table.mjs only accepts the branch's own numbering. Merge note is in 130-04-SUMMARY.md.
+- [Phase QD-131]: 131-01: the docs banner is set by Starlight routeMiddleware (works on 0.42.10, no Banner override needed); formatDocsBanner validates X.Y.Z before the zero check
+- [Phase 131]: 131-02: D-16 contingency taken: 5 effect-ui fences fail TS2883 against the packed declarations (barrel omits HydrationMarker and StartupRecheck), so NPMD-03's gate switch moves to Phase 136
+- [Phase 131]: 131-02: no HEAD stamp for packSandbox: warm pack 7.11 s, under the 60 s rule; sandbox and gate outDir must not share .website-doc-examples
+- [Phase QD-131]: 131-03: unreleased notice derived from packages[].released via PageTitle override; effect-ui install fence replaced by time-independent prose
+- [Phase QD-131]: 131-07: HydrationMarker and StartupRecheck exported type-only from the effect-ui root (TS2883); classes stay out, runtime surface unchanged; CCR-QD-541
+- [Phase QD-131]: 131-05: step 25 compiles the website fences against the ten packed tarballs (paths {}), with a planted src-only self-check on a copy of packed @qadi/react; CCR-QD-542, DoD Revision 1.32
+- [Phase QD-131]: 131-06: mutation run not started with an ignore pattern the plan does not authorise; NPMD-01 and NPMD-03 stay unmarked, check:pr exit 0 is the evidence
+- [Phase QD-132]: 132-01: pnpm 10.17.1 runs pre-scripts, so apps/website uses predev, prebuild and pretypecheck to build @qadi/core first; the Effect fingerprint is ~effect/Layer/MemoMap (once in effect/dist, once in the worker chunk); the engine uses Match.tag chains because Match.tagsExhaustive cannot read an object literal in a JavaScript file; the playground route measures 65,170 B gzip total of 200,000 (initial 2,055, worker 63,115)
+- [Phase QD-132]: CSP exit 1 (vite.build.assetsInlineLimit function) removed every inline script from dist/playground; SiteNav externalToggle exit not needed — C7 passes with zero violations and the /compliance/ toggle still flips aria-expanded
+- [Phase QD-132]: Playwright preview server runs with astro preview --ignore-lock — Astro 7 detaches the preview in an agent environment, so Playwright saw its webServer exit
+- [Phase QD-132]: 132-03: the spike verdict is a pass over all eight D-02 criteria (C1 65,170 B of 200,000; C2 121 ms median of 1,500); the D-03 fallback is not taken, so plans 04 to 10 proceed on the live playground (decided autonomously)
+- [Phase QD-132]: 132-04: the website suite has no @effect/vitest; tests run Effects with Effect.runPromise, and the sink scan reads a syntax tree so prose never counts
+- [Phase QD-132]: 132-04: the reference decodes subject and resource through core's untrustedDecoder, since makeSubject needs branded permission keys
+- [Phase QD-132]: 132-05: preset 6 loads with action edit (Deny); an empty action gives Failed MissingAction, so the UI-SPEC rows were corrected
+- [Phase QD-132]: 132-05: Copy link stays hidden until plan 08 wires it; view.js is the one outcome-to-text module for build-time and live renders
+- [Phase QD-132]: 132-06: the 320px document-overflow check is polled; /compliance/ is 1.3px wide with its menu closed from a pre-existing body anchor
+- [Phase QD-132]: 132-07: the first-focus warm-up starts the worker and its 20 s cap but shows no card; Loading appears only when a run waits, so focusing a field never replaces the build-time result — A card on focus would hide the result before the visitor ran anything and nothing would restore it on ready
+- [Phase QD-132]: 132-07: lifecycle cards are a closed LifecycleKind set in view.js; a worker error terminates the worker (Crashed), a defect reply shows Crashed but keeps it — Every card is one function's output; a defect reply means the worker is healthy
+- [Phase QD-132]: 132-08: a shared link's engine-refused field falls back to preset 1 by tracking the link's own run id; the notice is written after the fallback run because a run clears it
+- [Phase QD-132]: 132-08: the one fragment-length comparison lives in withinFragmentLimit with the # counted; encode refuses what decode would (32,768 chars, 270,000 bytes)
+- [Phase QD-132]: 132-09: [presets] runs before the astro-floor skip over @qadi/core lib/; [effect-isolation] scans the any-closure of every other page; PLAYGROUND_MEASURED is recorded not enforced (2026-12-05: initial 6569, total 69698, worker 63129 B gzip)
+- [Phase QD-132]: 132-10: one Revision (1.34) and one CCR (CCR-QD-543) cover DoD rows 26 and 31; PLAY-01..05 marked on CHECK_PR_EXIT=0 plus MUTATION_EXIT=0 (path A, 2766s)
+- [Phase QD-133]: D-21b direct pins: @codemirror/view 6.43.15 and @codemirror/commands 6.11.1 (newest at least 14 days old), the other four at latest; transitives @lezer/common 1.5.7 and @lezer/lr 1.4.13 are under 14 days and flagged, not pinned — Direct pins follow the release-age rule; pinning transitives needs a repo-wide pnpm setting this phase does not own
+- [Phase QD-133]: Playground budget record 2026-12-06: initial 7742, editor 97447, worker 63190, total 168379 B gzip; projected 184676 B, headroom 15324 B, D-20a not triggered — Measured with the editor counted; real check is plan 10
+- [Phase QD-133]: Retry once means at most two editor chunk requests per page load; the status line says Using the code editor. only when the toggle is unchecked with the chunk loaded
+- [Phase QD-133]: The editor font size is a clamp step on the root, because style-mod renders an ampersand key inside an at-media rule without its selector
+- [Phase QD-133]: The Not loaded line is written only while the toggle is unchecked; markField writes refusal marks on the textarea and the mounted editor content element
+- [Phase QD-133]: Editor-mode bulk text is one synthetic paste after select-all; the textarea must equal it afterwards — CodeMirror handled it for every vector up to 5 MB, so no fill fallback exists; the helper fails if the editor did not mirror
+- [Phase QD-133]: Hostile and layout vectors are built in the spec and written through setField, not by in-page evaluate writers — One write path for both modes; a 5 MB string crosses the protocol once (543 ms in the editor)
+- [Phase QD-133]: 133-04: Refused is generic over the field it names (default the four run fields), so a tab's refusal may name subjects or rows without widening a run's
+- [Phase QD-133]: 133-04: the diff baseline is a makeDiffSession closure owned by the worker; compare decides before answering NoBaseline; assertion rows are 0-based index, who-can positions 1-based
+- [Phase QD-133]: Compiled SQL leaves the SQL status block empty: the UI-SPEC gives no answered sentence for SQL, so none was invented
+- [Phase QD-133]: A failed or stopped request clears its tab's last inputs key, so reselecting the tab asks again; a lifecycle state is not an answer
+- [Phase QD-133]: Tab plans register a controller with controllers.set(kind, controller) in page.js and fill their empty panel; the SQL notes use .sql-note, not .note, to keep 132 specs intact
+- [Phase QD-133]: 133-06: the page loads on the first preset's rows, and choosing a preset replaces them; a row's stored mark is the gate's promise and the page marks from the real decision
+- [Phase QD-133]: 133-06: a tab controller whose tab can have nothing to ask returns undefined from request() and the page calls show(undefined); an answer is read against the rows snapshot its request held
+- [Phase QD-133]: Plan 07: the Who can Running sentence counts entries with a non-parsing scanner (countListEntries), because the sink scan bans JSON.parse in page code
+- [Phase QD-133]: Plan 07: the Subjects editor mounts only when its tab panel is first shown (mountEditors skips fields under a hidden tabpanel); a refused editor wears the gold border via a :has rule in the editor theme
+- [Phase QD-133]: Plan 08: Pin and Clear travel on their own request lane (diff-baseline), mapped to the worker's diff kind at post time, so a compare never supersedes a pin — The page tracks the newest request per kind; sharing the diff kind would drop a pin's reply when a compare follows
+- [Phase QD-133]: Plan 08: stopWorker is the single place the Diff baseline is lost and the lost sentence written; a pin or clear empties the Diff status rather than comparing at once — The worker holds the one slot, so dropping the worker for any cause (stop, crash, load timeout, defect) loses it
+- [Phase QD-133]: Plan 09: script-built row controls take their own border-box and a row's result sentence is Testimony, Bright, both fixed in playground.astro after the 320 px and contrast measurements found them
+- [Phase QD-133]: No D-20a cut: the finished route measured 181,289 B gzip, 18,711 B under the 200,000 B budget; editor.js untouched
+- [Phase QD-133]: The DESIGN.md figure is checked by the claims gate against PLAYGROUND_MEASURED, with four planted cases; the sink scan floor is 13 files
+- [Phase QD-134]: Landing ceilings are ceilingOf(measured fonts-stubbed height): 6,500 desktop and 11,000 mobile, in a sibling landing-budget.js that the page never imports (LAND-03)
+- [Phase QD-134]: Plan 02: landing split into Hero plus ten section components and Footer; build byte-identical (sha256 dd0ce35c...c6b03); marquee and compare recap stay in the shell
+- [Phase QD-134]: Plan 03: section 02 is one policy (preset author-edits-own-draft) on addGuardedRoute, Can and a build-time SQL fragment; the Promise callout states the effect peer from facts; the link gate accepts #preset=<id> for preset ids only
+- [Phase QD-134]: 134-05: the /models/ role DAG is restyled with pages.css classes and [index-count] reads digits anywhere and number words only after All
+- [Phase QD-134]: 134-06: /compare/ ships seven sourced rows (six planned rows dropped for lack of a primary source); section headings carry no numerals so the last h2 equals When not to use Qadi
+- [Phase QD-134]: 134-07: a paused architecture shows the whole scenario (step 4) so paused is a complete state; the lit hero step is a data-lit attribute so every line stays class=line
+- [Phase QD-134]: Plan 10: footer links meet 44 px inside the unchanged ceilings; the footer wordmark joins the closed type exception list; decorative pill borders are not rated as non-text cues
+- [Phase QD-134]: 134-11: LAND-07 owner approval - approved by the owner on 2026-12-07, verbatim: "approved"; table as shown at checkpoint (17 rows, 9 with support, eCFR 2026-12-03), no changes requested; LAND-07 stays unmarked until the phase regression gate
+- [Phase QD-134]: 134-11 re-approval - after the code review (WR-10) changed only two cited ids (11.10(b) now INV-QD-399; 11.10(e) now BEH-QD-183, BEH-QD-249) and the verb rule became a closed set with four pinned descriptive sentences, the owner chose "Approve both changes" on 2026-12-07
+- [Phase QD-136]: A bin-only package's Node floor is admitted by the claims gate only on that package's own /docs/packages/<dir>/ pages (decided autonomously)
+- [Phase QD-136]: 136-03: the install kind check lives in installBlockOf, beside the command builder, so joinPackages' tests are unchanged
+- [Phase QD-136]: 136-06: an Excerpt may name only a file under examples/; Excerpt.astro fails on any parser problem in the file it reads
+- [Phase QD-136]: 136-07: WIRE_VERSION is the sink record wire's version, so the persisting guide states policies carry no version
+- [Phase 136]: 08: CASL cited as 'CASL 7' and OPA as 'OPA 1.23.3' (the docs version each page names); the preset rule reads docs pages only
+- [Phase QD-136]: 136-11: MarkdownContent override renders Starlight's own wrapper (it carries the markdown stylesheet); spec ids live only in a page's records list
+- [Phase 136]: Plan 15: Effect packages restored to 4.2.0 in pnpm-lock.yaml; Stryker run with --ignorePatterns .claude; steps 26 to 28 not completed under the 90-minute mutation cap
 
 ### Pending Todos
 
@@ -2704,6 +2842,8 @@ Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 - [Phase 124] Review closed: 1 critical, 23 warnings, 22 info; 45 fixed in three fixer passes, IN-03 no change (necessity); owner rounds H to M approved six pre-phase expectation changes; regression at 8e2517aeb's parent d6d991181: every `pnpm check` step exit 0, nine mutation runs 92.19–98.97; verification 7/7, owner validation passed (Sequence view with port calls, 280 px lens popover and calibration-refusal title not checked by eye); security 50/50 closed; validation compliant; UI review 17/24, its nine fixes applied.
 - [Phase 124] Commit 7627a54e5 does not compile on its own (the helper lands in the next commit); the Next e2e in `pnpm check` runs on the committed ports 3211/3212, so run the gate only while the owner's tunnel is down.
 - 128-13: Access matrix states unscanned until the owner approves new matrix cell names (MT14): gridcell names omit the visible DENY/ERROR word (WCAG 2.5.3)
+- [Phase 131] Review (131-REVIEW-DISPOSITION.md): 0 critical, 0 open warnings; three rounds, 5 warnings fixed (banner and notice presence rules, banner link underline, sandbox-only wipe guard, the no-built-page planted case, DoD Rev 1.33), IN-01..09 open (info). Security 27/27 closed (T-131-05 closed by bounding the `tsc` child, d970c5242); validation compliant; UI review 19/24, the install sentence fixed and the page checked in a browser at 1280 and 320px. Verification passed 4/4 on `check:pr` exit 0 plus a separate mutation run exit 0. `phase.complete` ticked NPMD-02 (split with Phase 136, D-10); returned to Pending by hand.
+- Stryker in this worktree needs `--ignorePatterns /.claude` (ENOTSUP on the .claude/agents socket); with it, the separate mutation run passed for Phase 130 (12:08) and Phase 131 (17:45, `reports/131-06-mutation-ignore-claude.log`), so SGATE-01..03 and NPMD-01/03 stand on `check:pr` plus that run
 
 ### Roadmap Evolution
 
@@ -2718,6 +2858,7 @@ Last activity: 2026-12-17 — Milestone v1.16 completed and archived
 - v1.14 roadmap created 2026-12-01: Phases 109-114, one per review candidate (ARCH-147 to ARCH-152), strictly serial (decision D3); 30 of 30 requirements mapped (23 phase-specific, 7 cross-cutting WX-01 to WX-07 on every phase); research skipped (owner); Phase 109 is a live defect with an owner-approved characterisation change (D5), Phase 113 may close as a recorded decision (D7) and Phase 114 as a recorded rejection (D6)
 - Phase 119.1 inserted after Phase 119: Address tech debt: v1.15 review items (the 21 items in .planning/v1.15-MILESTONE-AUDIT.md) (URGENT)
 - v1.16 roadmap created 2026-12-04: Phases 120-128 (owner-approved, one milestone, numeric order); 63 of 63 requirements mapped (DVDATA-07 to Phase 121, not 120: two of its four loss stages need 121's batching and bounded stores); spike flags on 122 (renderer, pre-registered criteria, React-island fallback) and 125 (replay source); threat models before planning 120, 126 and 127; DVDATA-01's reason-leak fix ships first as its own PR off `main`, Phase 120 verifies it and keeps its pins; 123's server half needs only 120 and 121
+- v1.17 roadmap created 2026-12-05: Phases 129-137 (129 facts and truth corrections, 130 built-site gates, 131 docs versus npm, 132 playground core, 133 playground depth, 134 landing value, 135 site UX, 136 docs that teach, 137 devtools showcase); 47 of 47 requirements mapped; runs in parallel with v1.16 (phases 120-128 on `devtools`) in the `website` worktree; 136 and 137 hold every edit to a file v1.16 touches and start only after `devtools` merges into `website`; research flags (spike or verification as plan 1) on 131, 132, 133 and 134
 
 ## Deferred Items
 
@@ -2748,19 +2889,30 @@ Acknowledged at the v1.16 close (2026-12-17, `audit-open acknowledge`; closeout_
 | deferred_items | 127 | `Source.tst.ts` pin missing `onRetry` (resolved under standing approval 8) | v1.16, 2026-12-17 |
 | deferred_items | 127 | Gate 14 check 3l refused effect's own `./Redis.js` (resolved: the check judges package names) | v1.16, 2026-12-17 |
 
+Acknowledged at the v1.17 close (2026-12-24, `audit-open acknowledge`; closeout_type: override_closeout). The `uat_gaps` rows are **still open**: acknowledging them did not pass them.
+
+| Category | Phase | Item | Acknowledged |
+|----------|-------|------|--------------|
+| uat_gaps | 132 | Playground in the shipped Safari and Firefox; cold start on the deployed site (2, open) | v1.17, 2026-12-24 |
+| uat_gaps | 133 | Editor and every tab in the shipped browsers; cold start with the editor chunk (2, open) | v1.17, 2026-12-24 |
+| uat_gaps | 134 | Competitor cells on deploy day; landing height with real fonts; outside read of the Part 11 table (4, open) | v1.17, 2026-12-24 |
+| uat_gaps | 135 | Header, search, wordmark and motion in the shipped Safari and Firefox (1, open) | v1.17, 2026-12-24 |
+| deferred_items | 133 | Gold border of a refused editor (resolved in 3639b4c3) | v1.17, 2026-12-24 |
+| deferred_items | 133 | SQL parameters capped and focusable (resolved in 8fe40dde) | v1.17, 2026-12-24 |
+| deferred_items | 136 | Sidebar's first link moved 17 px (resolved in 6fc9429c2) | v1.17, 2026-12-24 |
+| deferred_items | 136 | Mutation steps 26 to 28 not finished (resolved: run in full by plan 137-11) | v1.17, 2026-12-24 |
+| deferred_items | 137 | The waterfall could show `+-1 ms` (resolved in phase 137: the offset is never negative) | v1.17, 2026-12-24 |
+| deferred_items | 137 | Firefox at 360 px: one diagram label passes its box (accepted) | v1.17, 2026-12-24 |
+| deferred_items | 137 | WebKit reaches the showcase link with Alt+Tab only (Safari's own setting) | v1.17, 2026-12-24 |
+| deferred_items | 137 | `dock-log` touches its frame (accepted; 8 px at the next retake) | v1.17, 2026-12-24 |
+| deferred_items | 137 | The walk's test titles say "walks as written" (accepted) | v1.17, 2026-12-24 |
+
 ## Session Continuity
 
-Last session: 2026-12-16T14:57:00.640Z
-Stopped at: Phase 128 complete — all phases complete
+Last session: 2026-12-22T21:09:09.924Z
+Stopped at: Phase 137 complete — all phases complete
 Resume file: None
 
 ## Operator Next Steps
-
-
-
-
-
-
-
 
 - Start the next milestone with /gsd-new-milestone

@@ -3,10 +3,10 @@ title: Subject Sets & Review Queries
 description: decideSubjects and filterSubjects run one policy across many subjects instead of many resources — and report an answer rather than granting one.
 ---
 
-Every other entry point in this library asks "can **this** subject do
+Every other entry point in this library asks "can **this** [subject](/docs/reference/glossary/#subject) do
 this?" — one subject, evaluated against one or many resources. Subject-set
 evaluation flips that around: `decideSubjects(policy, subjects)` asks "which
-of **these** subjects would this policy allow?" — one policy, evaluated
+of **these** subjects would this [policy](/docs/reference/glossary/#policy) allow?" — one policy, evaluated
 across many subjects instead. It's the question a sharing dialog asks
 ("who can I add?"), an access review asks ("who currently has this?"), and a
 leak investigation asks ("who *could* have seen this?").
@@ -81,7 +81,7 @@ Second — and this is the one that matters for correctness, not just
 ergonomics — it **reports**. `filterSubjects` looks like `filter` with the
 axis swapped, but it doesn't enforce: it hands identities to an
 administrator, not access to the subjects themselves, so nothing is being
-granted and no obligation is discharged. That's the whole reason
+granted and no [obligation](/docs/reference/glossary/#obligation) is discharged. That's the whole reason
 `filterSubjects` exists as a separate call from `filter` rather than `filter`
 just running "backwards" — discharging here would fire every obligation once
 per candidate, logging accesses that never actually happened.
@@ -122,7 +122,7 @@ they report a broken lookup per subject and carry on: `decideSubjectsStream`
 emits a `SubjectOutcome` (`SubjectDecided` or `SubjectFailed`) for each subject,
 and `filterSubjectsStream` emits `SubjectAllowed` for those who qualify and
 `SubjectFailed` for those it could not review. Both stay sequential by default,
-for the same reason the array forms do: multiplying a resolver store's load by
+for the same reason the array forms do: multiplying a [resolver](/docs/reference/glossary/#resolver) store's load by
 the batch size isn't a default this library chooses for a caller. A
 `concurrency` option reaches each subject's own `allOf`/`anyOf`/`rules`; it
 never evaluates subjects concurrently.

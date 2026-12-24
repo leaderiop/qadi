@@ -28,8 +28,8 @@
  *                   package filter), in its own table row or paragraph, and N is that command's
  *                   row. Read in the docs, `apps/website` and every example and package README.
  *   4. COUNT      — README.md's "all N gates" and the roadmap's "N numbered steps" are the real
- *                   number, in words; the website's "N / N" gate bar and "N total merge gates"
- *                   are it, in digits.
+ *                   number, in words. The website renders its own count from `pnpm check`
+ *                   (`scripts/lib/website-facts.mjs`) and holds no literal for this step to read.
  *
  * Change history is **exempt from check 2**: a CCR row saying a gate was added "as
  * merge gate 10" records what was true then, and rewriting history to keep a gate
@@ -38,6 +38,7 @@
 import { existsSync, globSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { mergeGateSteps } from "./lib/merge-gate.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOD = join(ROOT, "spec", "process", "definitions-of-done.md");
@@ -50,30 +51,7 @@ const fail = (where, message) => failures.push(`${where}  ${message}`);
 // 1. TABLE — expand `check`, compare to the table row for row.
 // ---------------------------------------------------------------------------
 
-const scripts = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).scripts;
-
-/**
- * The commands `pnpm check` runs, in order, with the alias each came from.
- *
- * `pnpm <name>` is expanded recursively so `typecheck` and `lint` contribute their
- * two commands each, which is why the table has more rows than `check` has parts.
- *
- * **`pnpm --filter …` is not expanded.** A workspace boundary is one step — it is
- * how the table already treats `pnpm --filter @qadi/features test`, and following it
- * would replace a gate a reader recognises with another package's private script
- * name.
- */
-const expand = (command, alias) =>
-  command.split("&&").flatMap((raw) => {
-    const part = raw.trim();
-    const inner = /^pnpm ([\w:-]+)$/.exec(part);
-    if (inner !== null && inner[1] in scripts) {
-      return expand(scripts[inner[1]], inner[1]);
-    }
-    return [{ command: part, alias }];
-  });
-
-const steps = expand(scripts.check, "check");
+const steps = mergeGateSteps(ROOT);
 
 const dod = readFileSync(DOD, "utf8");
 
@@ -451,25 +429,6 @@ if (roadmapTotal === null) {
   fail("spec/roadmap.md", `[count] the "**N** numbered steps" phrase is gone, so its total is no longer checked.`);
 } else if (roadmapTotal[1] !== expectedWord) {
   fail("spec/roadmap.md", `[count] says "${roadmapTotal[1]}" numbered steps and \`pnpm check\` runs ${steps.length}.`);
-}
-
-// The website states the total in digits, twice: the landing page's gate bar ("32 / 32") and the product brief
-// ("32 total merge gates"). Neither is a place to restate it without this check reading it.
-const WEBSITE_TOTALS = [
-  [
-    "apps/website/src/data/landing-content.js",
-    /label: "merge gates passing", value: "(\d+) \/ (\d+)"/,
-    (match) => (match[1] === match[2] ? Number(match[1]) : undefined),
-  ],
-  ["apps/website/PRODUCT.md", /(\d+) total merge gates/, (match) => Number(match[1])],
-];
-for (const [file, pattern, read] of WEBSITE_TOTALS) {
-  const match = readFileSync(join(ROOT, file), "utf8").match(pattern);
-  if (match === null) {
-    fail(file, `[count] the merge-gate total is gone, so it is no longer checked.`);
-  } else if (read(match) !== steps.length) {
-    fail(file, `[count] says ${match[0].trim()} and \`pnpm check\` runs ${steps.length}.`);
-  }
 }
 
 // ---------------------------------------------------------------------------

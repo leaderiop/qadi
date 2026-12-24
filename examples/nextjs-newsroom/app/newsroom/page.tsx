@@ -62,6 +62,7 @@ const Page = async () => {
 
       const decided = yield* decideAll(questions);
 
+      // docs-excerpt: project-content
       // `project` is what removes a field. `visibleFields` on a decision says
       // what may be *seen*; it takes nothing away by itself, and a page that
       // read it and did nothing would have decided without acting.
@@ -75,6 +76,7 @@ const Page = async () => {
           content: view === undefined ? {} : project(view.decision, article),
         };
       });
+      // docs-excerpt: end
 
       return { payload: decided.payload, views };
     }),

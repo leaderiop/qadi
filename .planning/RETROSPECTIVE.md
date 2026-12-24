@@ -661,6 +661,39 @@
 - Sessions: one autonomous run, resumed across many context windows and a few network and API-limit interruptions.
 - Notable: 1,889 commits (2026-12-04 → 2026-12-17); outside `.planning`, 1,296 files changed (+203,276 / −19,698). Two new packages (`@qadi/devtools-ui`, `@qadi/cli`).
 
+## Milestone: v1.17 — Website: Value and Truth
+
+**Shipped:** 2026-12-24 (completed; not released, the site not deployed; branch `website`)
+**Phases:** 9 (129–137) | **Plans:** 95 | **Sessions:** one `/gsd-autonomous` run in its own worktree, partly beside v1.16
+
+### What Was Built
+- 129–131: one facts reader, a links gate and a claims gate on the built site, docs measured against npm.
+- 132–133: a playground on the real core, in a worker, inside a byte budget.
+- 134–135: the landing, `/compare/`, the Part 11 table and one header at every width.
+- 136–137: docs that teach, and the devtools showcase with real captures.
+
+### What Worked
+- Gates that read the built site, not the source, each proving itself on planted errors before it judges.
+- Telling real debugging stories: writing them found product faults (a negative offset, a clock that never advanced, unclear why-not words) that the dock's own tests had not.
+- An independent check of all 47 requirements at the audit: it found two facts only half true after nine green phase verifications.
+
+### What Was Inefficient
+- Mutation runs beside other heavy work: several stopped at their time limits and had to be explained or run again.
+- One older test held a false sentence in place, so correcting the page needed the owner's approval.
+
+### Patterns Established
+- A page that waits for a release says so from the facts, and the notice disappears with the version bump.
+- Throwaway Playwright configs move the ports, so the owner's own servers are never touched.
+
+### Key Lessons
+1. A gate knows only the sentences it was told about: one-line samples outside the compiled mirror went stale unseen.
+2. A bin-only package breaks sentences that say "every package": state who the sentence is about.
+3. A mutation score that rests on timeouts has to be read again with a longer limit before it is believed.
+
+### Cost Observations
+- Model mix: Opus for the orchestrator, planners, checkers, reviewers, verifiers and auditors; Sonnet for executors, fixers and regression runs.
+- Notable: about 750 commits (2026-12-05 → 2026-12-24); outside `.planning`, 414 files changed (+50,571 / −7,070).
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
@@ -683,6 +716,7 @@
 | v1.14 | 1 (autonomous) | 6 | Speculative phases open with a probe or ledger at the phase base and may close as a recorded decision; the audit fixes its own small findings |
 | v1.15 | several (interactive) | 6 | A feature milestone from an owner-settled design; prototypes as committed tests before the binding; a tech-debt phase inserted after the audit; closed as an override |
 | v1.16 | 1 (autonomous, many windows) | 9 | Pre-registered spike and benchmark criteria; numbered owner approvals; Opus/Sonnet split by role; every phase re-verified after the audit fixes; an integration check that found a latent build-condition defect |
+| v1.17 | 1 (autonomous, own worktree) | 9 | Gates on the built site; a second milestone run beside another in its own worktree; an independent requirement check in place of re-running stale verifications |
 
 ### Cumulative Quality
 
@@ -703,6 +737,7 @@
 | v1.13 | vitest 314 files / 8,056 tests, BDD 570 (`check:pr` at `b1a9272c`) | 99.71% statements / 98.86% branches; no touched file's mutation score fell, 108's six files at 100 | 0 |
 | v1.14 | vitest 337 files / 8,694 tests (post-merge gate after Phase 114) | core ≥95%, others ≥90% (enforced); no touched file's mutation score fell, every added-line mutant killed | 0 |
 | v1.16 | vitest 697 files / 14,075 tests, BDD 608, tstyche 648, e2e plain page 146 (×3), Effect UI newsroom 79, Next 50 | 98.7% statements / 95.83% branches; mutation devtools-ui 91.27, devtools 92.38, per-file floors pass | 0 |
+| v1.17 | vitest 14,229 tests, e2e website 941, plain page 146, Effect UI newsroom 79, Next 57 | thresholds met; mutation core 96.14, devtools 92.16, devtools-ui 92.29, cli 97.74 | 0 (CodeMirror is the private site's) |
 | v1.15 | vitest plus 18 Chromium newsroom specs and `@qadi/effect-ui`'s suite (`check:pr` green on the final tree) | core ≥95%, others ≥90% (enforced), `@qadi/effect-ui` at 90%; full `pnpm check` with mutation green in Phases 115–119 | 0 |
 
 ### Top Lessons (Verified Across Milestones)

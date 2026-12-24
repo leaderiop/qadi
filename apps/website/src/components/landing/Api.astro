@@ -1,0 +1,54 @@
+---
+// Section 06, api: which of the six calls to use.
+//
+// Static: the two chips name the line that divides the calls and are both shown at rest, so the table needs no
+// cycling highlight and no pause control. Markup only, with no style block and no script block.
+import SectionHead from "./SectionHead.astro";
+import { apiRows, sectionById } from "../../data/landing-content.js";
+
+// The two chips take the colour their rows' call names carry, so the table's teal and gold are a legend and not a
+// signal the reader has to guess: teal reports, gold enforces.
+const colorOf = (call: string) => {
+  const row = apiRows.find((r) => r.call === call);
+  if (row === undefined) throw new Error(`[api] no row for "${call}"`);
+  return row.color;
+};
+const reporting = colorOf("decide");
+const enforcing = colorOf("assert");
+---
+
+  <!-- API -->
+  <SectionHead section={sectionById("api")} heading="Which of the six to call">
+    <Fragment slot="lede">
+      The line that actually divides these: reporting versus enforcing. <span class="mono">decide</span> and <span class="mono">check</span> report: they hand back an answer and run nothing. <span class="mono">assert</span>, <span class="mono">enforce</span>, <span class="mono">enforceProjected</span> and <span class="mono">filter</span> enforce: each refuses an allow whose obligation nobody has discharged.
+    </Fragment>
+    <div class="mono" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:16px;">
+      <span style={`font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:${reporting};`}>reporting: decide · check</span>
+      <span style={`font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid oklch(1 0 0 / 0.14);color:${enforcing};`}>enforcing: assert · enforce · enforceProjected · filter</span>
+    </div>
+    <div class="api-table-wrap" tabindex="0" role="region" aria-label="API call reference table" style="border:1px solid var(--hairline);border-radius:10px;overflow-x:auto;padding:8px 0;">
+      <table style="width:100%;min-width:560px;border-collapse:collapse;font-size:13px;">
+        <thead>
+          <tr style="background:oklch(0.21 0.014 260);">
+            <th scope="col" class="mono" style="text-align:left;padding:12px 20px;color:var(--table-header);font-weight:600;font-size:13px;">call</th>
+            <th scope="col" style="text-align:left;padding:12px 20px;color:var(--table-header);font-weight:600;font-size:13px;">use when</th>
+            <th scope="col" class="mono" style="text-align:left;padding:12px 20px;color:var(--table-header);font-weight:600;font-size:13px;">returns</th>
+            <th scope="col" style="text-align:left;padding:12px 20px;color:var(--table-header);font-weight:600;font-size:13px;">on denial</th>
+          </tr>
+        </thead>
+        <tbody>
+          {apiRows.map((row) => (
+            <tr class="api-row" style="border-top:1px solid var(--hairline);background:transparent;">
+              <td class="mono" style={`padding:8px 20px;color:${row.color};`}>{row.call}</td>
+              <td style="padding:8px 20px;color:var(--navlink);">{row.when}</td>
+              <td class="mono" style="padding:8px 20px;color:var(--parchment-dim);">{row.returns}</td>
+              <td style="padding:8px 20px;color:oklch(0.65 0.01 260);">{row.denial}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size:13px;line-height:1.6;color:var(--footnote);margin:16px 0 0;max-width:68ch;">
+      Beyond the six: <span class="mono">guard</span> hands the handler an <span class="mono">Authorized</span> witness as a value; <span class="mono">filterStream</span>, <span class="mono">decideSubjectsStream</span> and <span class="mono">filterSubjectsStream</span> are streamed siblings for collections too large to hold in memory.
+    </p>
+  </SectionHead>

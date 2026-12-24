@@ -1,0 +1,61 @@
+---
+title: "@qadi/core"
+description: Tokens, the policy ADT, matchers, the evaluator, and every enforcement call — the foundation the rest of Qadi is built on.
+---
+import PackageInstall from "../../../../../components/PackageInstall.astro";
+
+`@qadi/core` is Qadi itself: everything else in this documentation — `@qadi/react`,
+`@qadi/http`, `@qadi/audit`, the [predicate](/docs/reference/glossary/#predicate) compilers — is built on top
+of what this package exports, and nothing in those packages re-implements
+evaluation or enforcement.
+
+<PackageInstall pkg="@qadi/core" />
+
+The smallest use is one call: build a [subject](/docs/reference/glossary/#subject), ask whether a [policy](/docs/reference/glossary/#policy) allows it.
+
+```typescript
+import * as Effect from "effect/Effect";
+import { EvaluationServicesNone, check, currentSubjectLayer, fromRoles, hasRole } from "@qadi/core";
+
+const program = check(hasRole("editor")).pipe(
+  Effect.provide(currentSubjectLayer(fromRoles({ id: "u1", roles: [] }))),
+  Effect.provide(EvaluationServicesNone),
+);
+// A subject with no `editor` role is denied: `program` succeeds with `false`.
+```
+
+Inside it:
+
+- **Tokens** — `Permission`, `Role`, `AuthSubject`, the identity brands
+  (`SubjectId`, `ResourceId`).
+- **The policy ADT** — `Policy`, the schema-derived recursive union every rule
+  is built from, and the [matcher](/docs/reference/glossary/#matcher) language (`Matcher`, `ValueRef`) that its
+  leaves compare against.
+- **The evaluator** — `evaluate`, which turns a `Policy` plus a subject,
+  resource and action into a `Decision` carrying a full `Trace`.
+- **Enforcement** — every call that acts on a [decision](/docs/reference/glossary/#decision): `decide`, `check`,
+  `assert`, `enforce`, `enforceProjected`, `enforceLoaded`,
+  `enforceProjectedLoaded`, `filter`, `filterProjected`, `guard`, and their
+  streamed siblings.
+
+This overview assumes you already know — or are about to learn — the six
+fundamentals: [tokens & permissions](/docs/concepts/tokens-permissions/),
+[roles](/docs/concepts/roles/), [the policy ADT](/docs/concepts/policy-adt/),
+[matchers](/docs/concepts/matchers/), [evaluation](/docs/concepts/evaluation/),
+and [enforcement](/docs/concepts/enforcement/). Those live in **Concepts**,
+not here, because they are not specific to this package's internals — they
+are the vocabulary the whole library, and this documentation, is written in.
+
+What *is* specific to `@qadi/core`, and covered in this section:
+
+- [Wiring Services & Resolvers](/docs/packages/core/services/) — the [port](/docs/reference/glossary/#port)
+  architecture the evaluator depends on: `AttributeResolver`,
+  `RelationshipResolver`, `DecisionHistory`, `EvaluationId`, `CurrentSubject`,
+  and the optional `DecisionCache`/`DecisionSink`.
+- [Advanced Policy Features](/docs/packages/core/advanced/) — [obligations](/docs/reference/glossary/#obligation),
+  [rule tables](/docs/reference/glossary/#rule-table), security labels, subject-set (reverse) queries, [explanation](/docs/reference/glossary/#explanation),
+  and the decision cache.
+
+For the exhaustive, generated list of every export this package ships, see
+[`spec/overview.md`](https://github.com/leaderiop/qadi/blob/main/spec/overview.md#tokens)
+— that document, not this page, is normative.

@@ -4,20 +4,20 @@ description: The data-only comparison DSL that Policy leaves like hasAttribute e
 ---
 
 A `Matcher` is a comparison, expressed as data rather than a function. It
-describes how to compare *some value* — a subject attribute, a resource field —
+describes how to compare *some value* — a [subject](/docs/reference/glossary/#subject) attribute, a resource field —
 against a reference, without knowing yet what that value will turn out to be.
 Because a matcher contains no closures, it serializes right along with the
-policy that holds it, the same way `Policy` itself does.
+[policy](/docs/reference/glossary/#policy) that holds it, the same way `Policy` itself does.
 
 `Matcher` values don't appear on their own; they're the second argument to the
 `Policy` leaves that need a comparison — `hasAttribute(attribute, matcher)` and
 `hasResourceAttribute(attribute, matcher)`:
 
-```ts
-import { eq, hasAttribute, subjectId } from "@qadi/core";
+```typescript
+import { eq, hasResourceAttribute, subjectId } from "@qadi/core";
 
 // "the resource's owner attribute equals this subject's own id"
-const ownsResource = hasAttribute("owner", eq(subjectId()));
+const ownsResource = hasResourceAttribute("owner", eq(subjectId()));
 ```
 
 <svg viewBox="0 0 620 210" width="100%" style="max-width: 620px" role="img" aria-label="Diagram: a Matcher's three value references — subject(path), resource(path), and literal(value) — flow into a comparison such as eq or gte, which produces a plain boolean consumed by the Policy leaf that holds the matcher.">
@@ -88,12 +88,14 @@ from ever shadowing — or being shadowed by — the subject's identity. Paths a
 dot-separated and resolve to `undefined` at any missing step rather than
 throwing: an unset attribute is a legitimate answer, not a policy defect.
 
+See it in the playground: [Author edits own draft](/playground/#preset=author-edits-own-draft).
+
 ## Reaching into structure
 
 `fieldMatch`, `someMatch`, `everyMatch`, and `size` let a matcher look inside a
 nested value rather than comparing it whole:
 
-```ts
+```typescript
 import { fieldMatch, gte, size, someMatch } from "@qadi/core";
 
 // at least one item in the array has an "approvals" field of 1 or more
@@ -133,15 +135,15 @@ const allLinesStocked = hasResourceAttribute(
 
 ## Composing at the policy level
 
-Matchers themselves don't have `allOf`/`anyOf`/`not` — those combinators live on
+Matchers themselves don't have `allOf`/`anyOf`/`not` — those [combinators](/docs/reference/glossary/#combinator) live on
 `Policy`, one level up, and combine whole leaves (`hasAttribute(...)`,
 `hasRole(...)`, and so on), not raw matchers:
 
-```ts
-import { allOf, eq, hasAttribute, hasRole, not, subjectId } from "@qadi/core";
+```typescript
+import { allOf, eq, hasResourceAttribute, hasRole, not, subjectId } from "@qadi/core";
 
 const canEdit = allOf([
-  hasAttribute("owner", eq(subjectId())),
+  hasResourceAttribute("owner", eq(subjectId())),
   not(hasRole("suspended")),
 ]);
 ```

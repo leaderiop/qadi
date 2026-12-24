@@ -1,13 +1,16 @@
 ---
 title: Field Visibility
 description: Why an absent field set means everything, not nothing — and how a composite policy merges what its children agree a subject may see.
+records:
+  - ADR-QD-006
+  - INV-QD-004
 ---
 
-Authorization in Qadi isn't just a yes/no gate — a policy can also say *which
-fields* of an allowed record a subject may see. `hasPermission(perm, { fields:
+Authorization in Qadi isn't just a yes/no gate — a [policy](/docs/reference/glossary/#policy) can also say *which
+fields* of an allowed record a [subject](/docs/reference/glossary/#subject) may see. `hasPermission(perm, { fields:
 ["id", "title"] })` means "yes, and only these two fields." That set of
 visible fields is projected onto the record by `enforceProjected` (or, when
-the decision depends on the record itself, `enforceProjectedLoaded`), so
+the [decision](/docs/reference/glossary/#decision) depends on the record itself, `enforceProjectedLoaded`), so
 authorization becomes a projection, not just a boolean.
 
 The one rule that trips people up: **an absent field set means all fields**,
@@ -63,11 +66,9 @@ const visible = project(decision, document);
 `allOf`/`anyOf` don't just AND/OR their children's verdicts — they also have
 to decide what the combined field set is when more than one child allows and
 each names different fields. That's `fieldStrategy`, and it's a **required**
-field on the schema rather than an optional one: the predecessor library left
-it optional and never wrote it, so a policy that was stored and reloaded
-silently reverted to the default, narrowing visibility on every round trip
-with no error anywhere
-([ADR-QD-006](https://github.com/leaderiop/qadi/blob/main/spec/decisions/006-field-strategy-always-encoded.md)).
+field on the schema rather than an optional one: an optional strategy that is
+never written means a policy that was stored and reloaded silently reverts to
+the default, narrowing visibility on every round trip with no error anywhere.
 
 <svg viewBox="0 0 620 200" width="100%" style="max-width: 620px" role="img" aria-label="Diagram: two allowing children with field sets id-title and id-body merged three ways — Intersection produces id only, Union produces id title body, First produces id title (the first child's set).">
   <text x="10" y="20" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-gray-2)">child A → { id, title }</text>
@@ -93,7 +94,7 @@ with no error anywhere
 `Intersection` keeps only what every allowing child agrees on — the default
 for `allOf`, and the least-privileged choice when two branches of a policy
 each restrict differently. `Union` merges every allowing child's fields,
-which is also the one case that forfeits short-circuiting: `evaluate` has to
+which is also the one case that forfeits [short-circuiting](/docs/reference/glossary/#short-circuiting): `evaluate` has to
 keep going after the first allowing child of an `anyOf` just to collect the
 rest of the fields, because narrowing would silently hide something a later
 child would have shown. `First` — the default for `anyOf` — takes the first
@@ -115,5 +116,9 @@ const restricted = allOf([
 ```
 
 For the encoding requirements and the `Union` short-circuit exception, see
-[07 — Enforcement](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/07-enforcement.md)
-and [INV-QD-004](https://github.com/leaderiop/qadi/blob/main/spec/invariants.md#inv-qd-004-field-visibility-is-a-lattice-with-undefined-at-the-top).
+[07 — Enforcement](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/07-enforcement.md).
+
+:::note[Design note]
+The predecessor library left `fieldStrategy` optional and never wrote it, which is the defect described above and the
+reason the field is required here.
+:::

@@ -38,7 +38,7 @@ import type { FaultArming } from "../../sandbox/Sandbox.ts";
 import { pinAnnouncement, simulatorPinControls, updateAnnouncement } from "../../state/PinsView.ts";
 import type { SimulatorPinButton } from "../../state/PinsView.ts";
 import type { RunAnnouncements } from "../../state/RunAnnouncements.ts";
-import { durationText, inOrder } from "../../state/Words.ts";
+import { inOrder, simulatedDurationText } from "../../state/Words.ts";
 import { focusWithRing } from "../../Focus.ts";
 import { useStore } from "../Store.ts";
 import { FieldsPanel, ObligationList } from "./DecisionPanels.tsx";
@@ -83,7 +83,7 @@ function RefusedCard({ choice, refusal }: { readonly choice: SourceChoice; reado
 
 /** The number, and what it measured: the clock is labelled, never inferred, because a live run of a trivial policy reports zero too. */
 function Duration({ outcome, clock }: { readonly outcome: EvaluationOutcome; readonly clock: EvaluationClock }): ReactElement | null {
-  const text = durationText(outcome, clock);
+  const text = simulatedDurationText(outcome, clock);
   if (text === undefined) return null;
   return (
     <span className="qd-muted" data-testid="qadi-simulator-duration">

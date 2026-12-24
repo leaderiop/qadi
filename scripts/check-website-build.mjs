@@ -15,11 +15,17 @@
  * manifest rather than restated here, which is what
  * keeps this file correct after the next dependency bump rather than rotting
  * the moment Astro moves its own floor. See ADR-QD-059 and ADR-QD-074.
+ *
+ * It also refuses a build warning that is not listed with its reason (`[build-warning]`,
+ * `scripts/lib/website-build-warnings.mjs`): the app check's output is printed as it arrives and also kept, and once
+ * the check has passed the kept text is read for `[WARN]` lines. A listed line the build no longer prints fails too.
  */
-import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { StringDecoder } from "node:string_decoder";
+import { BUILD_WARNING_SELF_CHECK, checkBuildWarnings, runBuildWarningSelfCheck } from "./lib/website-build-warnings.mjs";
+import { astroFloor, runtimeVersion, satisfiesFloor } from "./lib/website-runtime.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const WEBSITE = join(ROOT, "apps", "website");
@@ -34,60 +40,20 @@ const die = (message) => {
 
 const explain = process.argv.includes("--explain");
 
+// The warning matcher proves itself on planted output before anything may skip, on every invocation.
+const misjudged = runBuildWarningSelfCheck();
+if (misjudged.length > 0) die(`[build-warning] self-check misjudged: ${misjudged.join("; ")}`);
+say(`[build-warning] self-check passed (${BUILD_WARNING_SELF_CHECK.length} cases)`);
+
 // ---------------------------------------------------------------------------
 // 1. Resolve the floor from Astro's own manifest.
 // ---------------------------------------------------------------------------
 
-const require = createRequire(import.meta.url);
-
-let astroManifestPath;
-try {
-  astroManifestPath = require.resolve("astro/package.json", { paths: [WEBSITE] });
-} catch (error) {
-  if (error.code === "MODULE_NOT_FOUND") {
-    die("astro/package.json did not resolve from apps/website — run `pnpm install`.");
-  }
-  throw error;
-}
-
-const astroManifest = JSON.parse(readFileSync(astroManifestPath, "utf8"));
-const declaredFloor = astroManifest.engines?.node;
-
-if (declaredFloor === undefined) {
-  die(
-    `${astroManifestPath} no longer declares engines.node — the skip condition ` +
-      "has lost its source. Read Astro's manifest and update this script deliberately.",
-  );
-}
-
-// ---------------------------------------------------------------------------
-// 2. Parse it, narrowly. Only a bare `>=MAJOR.MINOR.PATCH` is understood.
-// ---------------------------------------------------------------------------
-
-const FLOOR_PATTERN = /^>=(\d+)\.(\d+)\.(\d+)$/;
-const floorMatch = FLOOR_PATTERN.exec(declaredFloor.trim());
-
-if (floorMatch === null) {
-  die(
-    `astro's engines.node is "${declaredFloor}", which this script understands only ` +
-      "as a bare >=MAJOR.MINOR.PATCH range. Widen the parser deliberately rather than " +
-      "guess which runtimes a compound range admits.",
-  );
-}
-
-const floor = {
-  major: Number(floorMatch[1]),
-  minor: Number(floorMatch[2]),
-  patch: Number(floorMatch[3]),
-};
-
-const compareVersions = (a, b) => {
-  if (a.major !== b.major) return a.major - b.major;
-  if (a.minor !== b.minor) return a.minor - b.minor;
-  return a.patch - b.patch;
-};
-
-const satisfiesFloor = (version) => compareVersions(version, floor) >= 0;
+// The read and its narrow parse (only a bare `>=MAJOR.MINOR.PATCH` is understood) live in
+// `scripts/lib/website-runtime.mjs`, which every gate over the built site shares.
+const floorResult = astroFloor(WEBSITE);
+if (floorResult.problem !== undefined) die(floorResult.problem);
+const { floor, manifestPath: astroManifestPath } = floorResult;
 
 // ---------------------------------------------------------------------------
 // 3. Read the matrix. Parse the workflow's text rather than adding a YAML
@@ -144,7 +110,7 @@ const parseLeg = (leg) => {
   };
 };
 
-const legVerdicts = legs.map((leg) => ({ leg, satisfies: satisfiesFloor(parseLeg(leg)) }));
+const legVerdicts = legs.map((leg) => ({ leg, satisfies: satisfiesFloor(parseLeg(leg), floor) }));
 
 // ---------------------------------------------------------------------------
 // 4. Assert coverage. No satisfying leg is a failure, not a silent skip.
@@ -165,11 +131,7 @@ if (satisfyingLegs.length === 0) {
 // 5. Build, or state the skip.
 // ---------------------------------------------------------------------------
 
-const runtimeVersion = process.versions.node
-  .split(".")
-  .map(Number);
-const runtime = { major: runtimeVersion[0], minor: runtimeVersion[1], patch: runtimeVersion[2] };
-const runtimeSatisfies = satisfiesFloor(runtime);
+const runtimeSatisfies = satisfiesFloor(runtimeVersion(), floor);
 
 if (explain) {
   say(`floor: >=${floor.major}.${floor.minor}.${floor.patch} (read from ${astroManifestPath})`);
@@ -191,11 +153,32 @@ if (!runtimeSatisfies) {
 
 say(`Node ${process.versions.node} satisfies astro's floor — building apps/website.`);
 
-try {
-  execFileSync("pnpm", ["--filter", "@qadi/website", "check"], {
-    cwd: ROOT,
-    stdio: "inherit",
+// `spawn`, not `execFileSync`: the output is teed to this process's own streams as it arrives, and kept.
+const child = spawn("pnpm", ["--filter", "@qadi/website", "check"], { cwd: ROOT, stdio: ["inherit", "pipe", "pipe"] });
+// Each stream has its own decoder and its own text: a multi-byte character split across two chunks stays whole, and the
+// two streams never interleave inside a warning's line.
+const streams = [
+  [child.stdout, process.stdout, new StringDecoder("utf8"), []],
+  [child.stderr, process.stderr, new StringDecoder("utf8"), []],
+];
+for (const [stream, sink, decoder, text] of streams) {
+  stream.on("data", (chunk) => {
+    sink.write(chunk);
+    text.push(decoder.write(chunk));
   });
-} catch (error) {
-  process.exit(typeof error.status === "number" ? error.status : 1);
+  stream.on("end", () => text.push(decoder.end()));
 }
+const status = await new Promise((resolve) => {
+  child.on("error", () => resolve(1));
+  child.on("close", (code) => resolve(code ?? 1));
+});
+// The check's own failure is this gate's exit status, before any warning is read.
+if (status !== 0) process.exit(status);
+
+const captured = streams.map(([, , , text]) => text.join("")).join("\n");
+const { problems, count } = checkBuildWarnings(captured);
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`${PREFIX}${problem}`);
+  process.exit(1);
+}
+say(`[build-warning] ${count} warning line(s), all allowed`);

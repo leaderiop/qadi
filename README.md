@@ -261,8 +261,11 @@ it into a `WhereInput`:
 import * as Effect from "effect/Effect";
 import {
   EvaluationServicesNone,
+  allOf,
   currentSubjectLayer,
   eq,
+  exists,
+  hasAttribute,
   hasResourceAttribute,
   makeSubject,
   subject,
@@ -270,7 +273,11 @@ import {
 } from "@qadi/core";
 import { compileSql } from "@qadi/predicate-sql";
 
-const sameTenant = hasResourceAttribute("tenantId", eq(subject("tenantId")));
+// `exists()` first: `eq` compares `null` like any other value, and would match an unstamped row.
+const sameTenant = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenantId", eq(subject("tenantId"))),
+]);
 
 const where = toPredicate(sameTenant).pipe(
   Effect.flatMap((predicate) => compileSql(predicate, { dialect: "postgres" })),
@@ -456,7 +463,7 @@ pnpm install
 pnpm typecheck     # tsc -b across project references
 pnpm test          # vitest
 pnpm lint          # oxlint + house-style checks
-pnpm check         # all thirty-four gates, in order
+pnpm check         # all thirty-six gates, in order
 ```
 
 `pnpm check` is the merge gate, and [CI](./.github/workflows/check.yml) runs

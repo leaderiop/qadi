@@ -11,36 +11,39 @@ it requires `AuditTrailPort` and reads `AuditStagingPort` optionally, via
 it. Every capability it composes is reached through `record()`, the one
 method `DecisionSink` exposes:
 
-```ts
-import { AuditDecisionSinkLive } from "@qadi/audit";
+```typescript
+import * as Layer from "effect/Layer";
+import { AuditDecisionSinkLive, AuditTrailPort } from "@qadi/audit";
+
+declare const myAuditTrailPortLive: Layer.Layer<AuditTrailPort>;
 
 const AppLayer = AuditDecisionSinkLive({ failureThreshold: 5, resetTimeoutMs: 30_000 }).pipe(
   Layer.provide(myAuditTrailPortLive),
 );
 ```
 
-The layer fails with `InvalidAuditSinkOption` when an option cannot work: a `failureThreshold` that is not a positive safe integer, a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, or a `storeCallTimeout` that is not a positive duration.
+The [layer](/docs/reference/glossary/#layer) fails with `InvalidAuditSinkOption` when an option cannot work: a `failureThreshold` that is not a positive safe integer, a `resetTimeoutMs` that is not a finite, positive, whole number of milliseconds within the safe integers, or a `storeCallTimeout` that is not a positive duration.
 
 **Audit trail** (`AuditTrailPort`) — one method, `write(entry): Effect<void, AuditWriteError>`.
 `AuditEntry` is a type that only the codec makes: `encodeAuditEntry` makes a row
 from a record and `decodeAuditEntry` makes one from what a store returns, so an
 object literal or a spread of a row is not an `AuditEntry`. The codec is built on
 `@qadi/core`'s own record codec rather than re-deriving `Policy`/`Trace`/`Obligation`
-a second time. An audit row's `record` is the same JSON the decision stream and
+a second time. An audit row's `record` is the same JSON the [decision](/docs/reference/glossary/#decision) stream and
 forwarding emit for that record (`encodeSinkRecord`'s output), so a store persists
 `JSON.stringify(entry)` as it is; read rows back with `decodeAuditEntry`, the
 depth-guarded reader, which is also the one route a store's sequence number
 reaches a row: `decodeAuditEntry({ record, sequenceNumber })`.
 
 Rows are versioned. A row's `record` carries a `version` and the decision's
-outcome as one tagged `outcome`. The wire is version 1 (the trace may carry
+outcome as one tagged `outcome`. The wire is version 1 (the [trace](/docs/reference/glossary/#trace) may carry
 `undetermined`), written and read alone: a row of any other version is refused as
 `UnsupportedVersion` with `supported: [1]`
-([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+([Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses)).
 A row written before 0.10 has no
 `version` key, and `decodeAuditEntry` refuses it as `UnsupportedVersion`.
 Re-encode such rows with 0.10.x before upgrading; see
-[Upgrading to 0.11](/docs/reference/upgrading/#audit-rows-written-before-010).
+[Upgrading](/docs/reference/upgrading/#audit-rows-written-before-010).
 A row whose record contradicts itself, such as a decision that says allow beside a trace that says deny, is refused as `Inconsistent` by the same reader.
 `decodeAuditEntry` reads the row's envelope first, as untrusted, and then its record, so
 a row that is not an object, has no record or carries an undeclared top-level key is refused
@@ -60,7 +63,7 @@ the caller's own reconciliation. An `AuditStagingError` from either method
 never blocks or fails the write that follows it; a `commit()` failure is
 still tracked, never silently swallowed.
 
-**Circuit breaker** — internal, no port and no public error type for a tripped breaker; a breaker whose options cannot work is never built (`InvalidAuditSinkOption`). It trips
+**Circuit breaker** — internal, no [port](/docs/reference/glossary/#port) and no public error type for a tripped breaker; a breaker whose options cannot work is never built (`InvalidAuditSinkOption`). It trips
 only on `AuditWriteError`, never on `AuditStagingError`, which the stage and commit breakers count. While open, `record()` still calls `stage()` if staging is wired
 (and the stage breaker is closed) but skips `write()` entirely. Every state transition is computed and written
 back in one atomic `Ref.modify`, since `filter`/`filterStream` evaluate items
@@ -198,8 +201,15 @@ bundle to long-term storage; read it back with `readAuditArchive`; `planPurge`
 against it and delete `purge`; then revoke signing keys and notify whoever your
 process requires.
 
-```ts
+```typescript
+import * as Effect from "effect/Effect";
+import * as Result from "effect/Result";
 import { archiveAuditTrail, planPurge, readAuditArchive } from "@qadi/audit";
+import type { AuditEntry } from "@qadi/audit";
+
+declare const entries: ReadonlyArray<AuditEntry>;
+declare const now: number;
+declare const store: { put: (text: string) => Promise<void>; get: () => Promise<string> };
 
 const bundle = await Effect.runPromise(archiveAuditTrail(entries, now));
 await store.put(JSON.stringify(bundle));

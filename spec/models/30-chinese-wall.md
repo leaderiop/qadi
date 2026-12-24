@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-30                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.1 (2026-07-26): Shipped and verified as `@REQ-QD-018`; `DecisionHistorySealed` withdrawn; the shipped form added (CCR-QD-022)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
+> | Change History | 1.2 (2026-12-23): The engagement example asks `exists()` of the subject first, since `eq` matches `null` to `null` (CCR-QD-634)<br>1.1 (2026-07-26): Shipped and verified as `@REQ-QD-018`; `DecisionHistorySealed` withdrawn; the shipped form added (CCR-QD-022)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
 
 ---
 
@@ -125,7 +125,8 @@ attributes, plus an engagement marker if the caller maintained one.
 ```typescript
 import {
   AttributeResolverNone, DecisionHistoryUnknown, EvaluationIdLive, allOf, anyOf, check,
-  currentSubjectLayer, eq, hasRelationship, hasResourceAttribute, hasRole, labeled,
+  currentSubjectLayer, eq, exists, fieldMatch, hasAttribute, hasRelationship,
+  hasResourceAttribute, hasRole, labeled,
   literal, makeSubject, relationshipResolverFromEdges, subject,
   portsLayer,
 } from "@qadi/core";
@@ -139,9 +140,14 @@ const sanitised = labeled("wall.sanitised", hasResourceAttribute("sanitised", eq
 // Engagement as subject state: the caller precomputes, per class, the company
 // this analyst is committed to. One node per class — the attribute path cannot be
 // derived from the resource, so every further class needs its own node.
+// The `exists()` keeps an analyst whose engagement is `null` off an object with no
+// company, since `eq` matches `null` to `null`.
 const committed = labeled(
   "wall.retail-banking",
-  hasResourceAttribute("company", eq(subject("wall.retail-banking"))),
+  allOf([
+    hasAttribute("wall", fieldMatch("retail-banking", exists())),
+    hasResourceAttribute("company", eq(subject("wall.retail-banking"))),
+  ]),
 );
 
 // Engagement as a relationship: an "already engaged with" edge the caller keeps

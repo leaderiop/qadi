@@ -13,6 +13,7 @@ import {
   railRevisions,
   resourceText,
   shortEvaluationId,
+  simulatedDurationText,
 } from "../../src/state/Words.ts";
 import { allow } from "../support/records.ts";
 
@@ -58,6 +59,23 @@ describe("the panels' sentences", () => {
 
     expect(durationText(decided, "deterministic")).toBe("not measured — the deterministic clock does not advance");
     expect(durationText(decided, "live")).toBe(`${String(decided.decision.durationMillis)} ms in this browser, not in the deployment that logged the row`);
+  });
+});
+
+describe("the duration a deterministic run shows", () => {
+  const decidedIn = (durationMillis: number) =>
+    new Decided({ decision: allow({ evaluationId: "e", durationMillis }) });
+
+  it("names a virtual duration as virtual, and leaves a zero run and a live run as durationText says them", () => {
+    expect(simulatedDurationText(decidedIn(600000), "deterministic")).toBe(
+      "600000 virtual ms — the deterministic clock counts the delays slept, not the time taken",
+    );
+    for (const [outcome, clock] of [
+      [decidedIn(0), "deterministic"],
+      [decidedIn(7), "live"],
+    ] as const) {
+      expect(simulatedDurationText(outcome, clock)).toBe(durationText(outcome, clock));
+    }
   });
 });
 

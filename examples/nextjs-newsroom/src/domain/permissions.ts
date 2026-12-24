@@ -7,11 +7,13 @@
  */
 import { permission } from "@qadi/core";
 
+// docs-excerpt: permissions
 export const readArticle = permission("article", "read");
 export const writeArticle = permission("article", "write");
 export const publishArticle = permission("article", "publish");
 export const redactArticle = permission("article", "redact");
 export const readSource = permission("source", "read");
+// docs-excerpt: end
 
 /** What `/__decisions` and `/__permissions` are guarded by. Not a debug flag. */
 export const readDevtools = permission("devtools", "read");

@@ -9,6 +9,7 @@ export const REMEDY_STRINGS: ReadonlyArray<string> = [
   "remedies",
   "Verify remedies",
   "verified: this would allow",
+  "not certain",
   "does not suffice",
   "could not verify",
   "no remedy could be built for",

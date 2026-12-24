@@ -16,6 +16,7 @@ export default defineConfig({
     name: "cli",
     include: ["test/**/*.test.ts"],
     // The served-page tests read the built page, so the project builds it first (BuildIsland.ts).
-    globalSetup: ["test/support/BuildIsland.ts"],
+    // Absolute, because Stryker runs this config with the repository root as its root (stryker.cli.mjs).
+    globalSetup: [fileURLToPath(new URL("./test/support/BuildIsland.ts", import.meta.url))],
   },
 });

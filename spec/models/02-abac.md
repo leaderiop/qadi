@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-02                                    |
-> | Revision       | 1.0                                            |
-> | Effective Date | 2026-07-26                                     |
+> | Revision       | 1.1                                            |
+> | Effective Date | 2026-12-23                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.0 (2026-07-26): Initial release (CCR-QD-006) |
+> | Change History | 1.1 (2026-12-23): The worked example asks `exists()` of the subject's site first (CCR-QD-633)<br>1.0 (2026-07-26): Initial release (CCR-QD-006) |
 
 ---
 
@@ -141,6 +141,7 @@ import {
   check,
   currentSubjectLayer,
   eq,
+  exists,
   gte,
   hasAttribute,
   hasResourceAttribute,
@@ -152,17 +153,20 @@ import {
 } from "@qadi/core";
 
 // A case worker may work a case that is still open, sits at their own site, and
-// is within their clearance band. Order is not decoration: the two cheap
-// resource comparisons run before the branch that may cost a lookup.
+// is within their clearance band. Order is not decoration: the cheap checks run
+// before the branch that may cost a lookup. The `exists()` check is not
+// redundant: `eq` compares `null` like any other value, so a subject with no
+// site would otherwise match a case with none.
 const canWorkCase = allOf([
+  hasAttribute("site", exists()),
   hasResourceAttribute("state", eq(literal("open"))),
   hasResourceAttribute("site", eq(subject("site"))),
   hasAttribute("clearance", gte(3)),
 ]);
 
 // `site` is carried by the subject, so `subject("site")` reads it directly.
-// `clearance` is not, so the resolver supplies it — and only once the first two
-// branches have allowed. A closed case costs no lookup at all.
+// `clearance` is not, so the resolver supplies it — and only once the branches
+// before it have allowed. A closed case costs no lookup at all.
 const services = Layer.mergeAll(
   portsLayer({
     AttributeResolver: attributeResolverFromRecord({ clearance: 5 }),

@@ -1,6 +1,6 @@
 import { makeSubject, valueLabel } from "@qadi/core";
 import type { Redaction } from "@qadi/core";
-import { candidatesOf, DirectoryState, matrixText, whoCanRun, whoCanText } from "@qadi/devtools";
+import { candidatesOf, DirectoryState, matrixText, whoCanRun, whoCanText, whyNotText } from "@qadi/devtools";
 import type { CatalogueWire, WhoCan, WhoCanLimit, WhoCanResult } from "@qadi/devtools";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -42,7 +42,7 @@ export type WhoCanParameters = typeof WhoCanParameters.Type;
  * limits, so an answer is never read as everyone who could be allowed. It runs under its own grant, `whoCan`, on every call.
  */
 export const whoCanTool = Tool.make("who_can", {
-  description: `${MCP_PREAMBLE} Ask which candidates may perform an action on a resource under one policy, answered by the evaluator the server itself runs, sealed and over no stored data. The candidates are the catalogue's roles, a subject with no role, and the subjects you give as JSON text; the answer lists who is allowed with the way in, who is denied with the closest branch, and who could not be answered, and always states its limits: it is only the candidates asked, never everyone. Needs the server's whoCan permission.`,
+  description: `${MCP_PREAMBLE} Ask which candidates may perform an action on a resource under one policy, answered by the evaluator the server itself runs, sealed and over no stored data. The candidates are the catalogue's roles, a subject with no role, and the subjects you give as JSON text; the answer lists who is allowed with the way in, who is denied with the closest branch and what blocks it, and who could not be answered, and always states its limits: it is only the candidates asked, never everyone. Needs the server's whoCan permission.`,
   parameters: WhoCanParameters,
   success: WhoCanToolAnswer,
   failure: ToolRefusal,
@@ -84,11 +84,15 @@ export const rowOf: (row: WhoCan) => WhoCanRow = Match.type<WhoCan>().pipe(
         attributes: untrusted(valueLabel(duty.attributes), "label"),
       })),
     }),
-    Denied: (denied): WhoCanRow => ({
-      _tag: "Denied",
-      candidate: untrusted(matrixText.candidate(denied.candidate), "label"),
-      ...(denied.closest === undefined ? {} : { closest: untrusted(denied.closest.label, "label") }),
-    }),
+    Denied: (denied): WhoCanRow => {
+      const [blocker] = denied.closest?.blockedBy ?? [];
+      return {
+        _tag: "Denied",
+        candidate: untrusted(matrixText.candidate(denied.candidate), "label"),
+        ...(denied.closest === undefined ? {} : { closest: untrusted(denied.closest.label, "label") }),
+        ...(blocker === undefined ? {} : { blocked: untrusted(whyNotText.blocker(blocker), "reason") }),
+      };
+    },
     Failed: unansweredRow,
     NotCaptured: unansweredRow,
   }),

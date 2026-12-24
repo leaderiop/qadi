@@ -142,7 +142,15 @@ refusal it prints no `remedies` heading and no word about remedies, on either st
 `408` or a `429` there is a server that could not answer now, and ends the run with exit code 4. With
 the grant, each remedy is run on the whole policy in this process, over fixtures, and never reaches your resolvers. If
 the replay of the record does not reproduce its decision (a record does not carry roles, relationships or attributes),
-the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees.
+the section says so and lists which fields were not seeded, rather than measure a remedy against a run that disagrees. Where the replay reached the
+same verdict in another way, the section names what differs, and a redacted record says it was not compared. `--json`
+carries either as `remedies.difference`, a `_tag` (`Differs` or `NotCompared`) and a sentence.
+
+A remedy reads verified, or `does not suffice`, only when nothing the record lacks could turn its answer. Otherwise it
+reads `not certain` and says why: the fields the record does not carry, or that a role you add may grant permissions and
+inherit other roles (only its name is added), that your store may derive relationships from an added one, or what a
+custom predicate reads. A store of your own that computes an answer from the roles its subject holds is asked as it
+stands. An open branch is open as things stand: meeting its requirement may also make a deny row match.
 
 `--json` prints one line instead: the `ExplainAnswer` the MCP `explain` tool answers, with no colour. Every string a
 record or a policy wrote is `{ "_tag": "Untrusted", … }` text, fenced and capped, and `remedies` is

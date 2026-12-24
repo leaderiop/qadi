@@ -1,7 +1,10 @@
 /**
  * Extracts ```typescript and ```tsx blocks from a Markdown/MDX source string,
  * ignoring ```ts fragments (an explicit opt-out for illustrative snippets),
- * and compiles the extracted blocks against the workspace's real packages.
+ * and compiles the extracted blocks against the module resolution the caller
+ * names: the workspace sources (`PACKAGE_PATHS`, the default) for spec/, the
+ * packed tarballs of this commit (`paths: {}` from a scratch directory inside
+ * the pack sandbox) for the website.
  *
  * Shared by scripts/check-doc-examples.mjs (spec/) and
  * scripts/check-website-doc-examples.mjs (apps/website's docs content) so the
@@ -11,9 +14,12 @@
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 export const COMPILED_EXTENSIONS = { typescript: "ts", tsx: "tsx" };
+
+// The same bound pack-sandbox.mjs puts on each of its children.
+const COMPILE_TIMEOUT_MS = 600_000;
 
 /**
  * The compiled fences in a Markdown source: each one's extension, its text, and
@@ -49,6 +55,32 @@ export const extractCodeFences = (source) => {
 };
 
 /**
+ * Every fence of a Markdown/MDX source, whatever its language: `{ lang, meta, source, startLine }`, `meta` being the
+ * info string after the language (`title="quickstart.mts" quickstart="effect"`), `startLine` as in `extractCodeFences`.
+ *
+ * `extractCodeFences` stays the compiled-fence view step 9 shares; this one reads the fences a checker pairs by their
+ * meta (the quickstart's program, run and output). An unterminated fence is dropped, as there.
+ */
+export const extractFences = (source) => {
+  const blocks = [];
+  let current = null;
+  for (const [index, line] of source.split("\n").entries()) {
+    const fence = /^[ \t]*```(\w*)(.*)$/.exec(line);
+    if (fence !== null) {
+      if (current === null) {
+        current = { lang: fence[1], meta: fence[2].trim(), lines: [], startLine: index + 2 };
+      } else {
+        blocks.push({ lang: current.lang, meta: current.meta, source: current.lines.join("\n"), startLine: current.startLine });
+        current = null;
+      }
+      continue;
+    }
+    if (current !== null) current.lines.push(line);
+  }
+  return blocks;
+};
+
+/**
  * Every public package's `src/index.ts` (and `@qadi/devtools`' React entry point), as a scratch-tsconfig `paths` map
  * relative to a scratch directory one level below repo root (e.g. `.doc-examples/`).
  * The one map both checkers use — adding a 10th package means editing this
@@ -76,11 +108,75 @@ export const PACKAGE_PATHS = {
 };
 
 /**
+ * Writes `sources` (`[{ name, text }]`) to `outDir` (emptied first) beside a scratch `tsconfig.json`, compiles
+ * them with `tsc`, and returns `{ ok, output }` (the compiler's stdout on failure). It prints nothing, exits
+ * nothing and removes nothing, so a caller decides what a failure costs and when the directory goes.
+ *
+ * `paths` is the module resolution, `PACKAGE_PATHS` by default (relative to a scratch directory one level below
+ * the root). Pass `{}` from a scratch directory inside the pack sandbox and `@qadi/*` resolves only through the
+ * packed manifests' `exports` maps. The scratch `extends` is computed from `outDir`, so the directory can sit at
+ * any depth under `root`.
+ */
+export const compileScratch = ({ root, outDir, sources, paths = PACKAGE_PATHS }) => {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  for (const { name, text } of sources) writeFileSync(join(outDir, name), text);
+
+  writeFileSync(
+    join(outDir, "tsconfig.json"),
+    JSON.stringify(
+      {
+        // `tsconfig.react-base.json`, not `tsconfig.base.json` directly: a
+        // `tsx`-fenced example needs `jsx`/`DOM`, which live only in the
+        // react-base config now that tsconfig.base.json no longer carries
+        // them for every package (ticket 56 of the 2026-09-06 audit sweep).
+        extends: relative(outDir, join(root, "tsconfig.react-base.json")).split(sep).join("/"),
+        include: ["*.ts", "*.tsx"],
+        compilerOptions: {
+          noEmit: true,
+          composite: false,
+          // An example is never emitted, so no declaration is written for it. Left on, TS2883 ("cannot be named without a
+          // reference to ...") fires on every inferred export that mentions a package-private type of a workspace package
+          // another package links in its node_modules (`@qadi/effect-ui` under `@qadi/devtools-ui`, an optional peer).
+          declaration: false,
+          declarationMap: false,
+          // Examples are illustrative: an unused import in a snippet is not a
+          // defect, but an unresolved one is.
+          noUnusedLocals: false,
+          noUnusedParameters: false,
+          paths,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+
+  try {
+    execFileSync("npx", ["tsc", "-p", join(outDir, "tsconfig.json")], {
+      cwd: root,
+      stdio: "pipe",
+      encoding: "utf8",
+      // A hung compiler fails the gate instead of hanging `pnpm check`.
+      timeout: COMPILE_TIMEOUT_MS,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return { ok: true, output: "" };
+  } catch (error) {
+    if (error.code === "ETIMEDOUT") {
+      return { ok: false, output: `tsc did not finish within ${COMPILE_TIMEOUT_MS / 1000} s` };
+    }
+    return { ok: false, output: error.stdout ?? String(error.message) };
+  }
+};
+
+/**
  * Extracts every fenced example from `files`, writes them to `outDir` (which
  * is emptied first) alongside a scratch `tsconfig.json` extending root's
- * `tsconfig.base.json`, compiles the batch with `tsc`, and reports the
+ * `tsconfig.react-base.json`, compiles the batch with `tsc`, and reports the
  * result. `outDir` and `root` are absolute paths; `label` names the checker
- * in its own log lines (e.g. `"doc-examples"`).
+ * in its own log lines (e.g. `"doc-examples"`). `paths` is the module
+ * resolution (`compileScratch`), `PACKAGE_PATHS` by default.
  *
  * Returns nothing — exits the process directly (0 on success or "nothing to
  * check", 1 with the compiler's own output on failure), matching how both
@@ -100,51 +196,25 @@ export const PACKAGE_PATHS = {
  * would be. (A *missing* docs directory is a different, always-wrong case,
  * handled by that script itself before this function ever runs.)
  */
-export const compileFencedExamples = ({ root, outDir, files, label, failOnEmpty = false }) => {
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-
-  let count = 0;
+export const compileFencedExamples = ({
+  root,
+  outDir,
+  files,
+  label,
+  failOnEmpty = false,
+  paths = PACKAGE_PATHS,
+}) => {
+  const sources = [];
   for (const file of files) {
     const blocks = extractCodeFences(readFileSync(file, "utf8"));
     blocks.forEach((block, index) => {
       const name = `${relative(root, file).replace(/[/.]/g, "_")}_${index}.${block.ext}`;
-      writeFileSync(join(outDir, name), block.source);
-      count += 1;
+      sources.push({ name, text: block.source });
     });
   }
 
-  writeFileSync(
-    join(outDir, "tsconfig.json"),
-    JSON.stringify(
-      {
-        // `tsconfig.react-base.json`, not `tsconfig.base.json` directly: a
-        // `tsx`-fenced example needs `jsx`/`DOM`, which live only in the
-        // react-base config now that tsconfig.base.json no longer carries
-        // them for every package (ticket 56 of the 2026-09-06 audit sweep).
-        extends: "../tsconfig.react-base.json",
-        include: ["*.ts", "*.tsx"],
-        compilerOptions: {
-          noEmit: true,
-          composite: false,
-          // An example is never emitted, so no declaration is written for it. Left on, TS2883 ("cannot be named without a
-          // reference to ...") fires on every inferred export that mentions a package-private type of a workspace package
-          // another package links in its node_modules (`@qadi/effect-ui` under `@qadi/devtools-ui`, an optional peer).
-          declaration: false,
-          declarationMap: false,
-          // Examples are illustrative: an unused import in a snippet is not a
-          // defect, but an unresolved one is.
-          noUnusedLocals: false,
-          noUnusedParameters: false,
-          paths: PACKAGE_PATHS,
-        },
-      },
-      null,
-      2,
-    ),
-  );
-
-  if (count === 0) {
+  if (sources.length === 0) {
+    rmSync(outDir, { recursive: true, force: true });
     if (failOnEmpty) {
       console.error(
         `${label}: no \`\`\`typescript/\`\`\`tsx blocks found across ${files.length} file(s). ` +
@@ -158,18 +228,13 @@ export const compileFencedExamples = ({ root, outDir, files, label, failOnEmpty 
     process.exit(0);
   }
 
-  try {
-    execFileSync("npx", ["tsc", "-p", join(outDir, "tsconfig.json")], {
-      cwd: root,
-      stdio: "pipe",
-      encoding: "utf8",
-    });
-    console.log(`${label}: ${count} block(s) compile`);
-    rmSync(outDir, { recursive: true, force: true });
-  } catch (error) {
-    console.error(error.stdout ?? "");
-    console.error(`\n${label}: ${count} block(s) extracted, compilation FAILED.`);
+  const { ok, output } = compileScratch({ root, outDir, sources, paths });
+  if (!ok) {
+    console.error(output);
+    console.error(`\n${label}: ${sources.length} block(s) extracted, compilation FAILED.`);
     console.error(`Scratch files kept in ${outDir} for inspection.`);
     process.exit(1);
   }
+  console.log(`${label}: ${sources.length} block(s) compile`);
+  rmSync(outDir, { recursive: true, force: true });
 };

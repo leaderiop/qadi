@@ -1,0 +1,48 @@
+---
+// Section 09, proof: the numbers a merge gate checks.
+//
+// Cut from pages/index.astro unchanged (LAND-01, LAND-02): markup only, with no style block and no script block,
+// so the built page is byte-identical to the one before the split. The facts it reads arrive as props.
+import SectionHead from "./SectionHead.astro";
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+import { proofBars, sectionById } from "../../data/landing-content.js";
+
+type Facts = ReturnType<typeof readFacts>;
+interface Props {
+  facts: Facts;
+}
+const { facts } = Astro.props;
+---
+
+  <!-- PROOF / GRAPHS -->
+  <SectionHead section={sectionById("proof")} heading="Measured, not asserted">
+    <Fragment slot="lede">Numbers a merge gate actually checks, not a claim in a README.</Fragment>
+    <div class="proof-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px 40px;">
+      {proofBars(facts).map((bar) => (
+        <div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+            <span class="mono" style="font-size:13px;color:var(--testimony-bright);">{bar.label}</span>
+            <span class="mono" style="font-size:13px;color:var(--parchment-dim);">{bar.value}</span>
+          </div>
+          {bar.width !== null && (
+            <div style="height:8px;background:var(--ink-void);border-radius:4px;overflow:hidden;">
+              <div style={`height:100%;width:${bar.width};background:var(--verdict-teal);transform-origin:left;animation:barGrow 1.2s cubic-bezier(0.22,1,0.36,1) both;`}></div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+    {/* The predecessor story (LAND-02): static, and the post it summarises tells it in full. The two snippet lines
+        are an example of the failure (the wire shape of the `fields` list on a `HasPermission` node), not a quote. */}
+    <div class="why-schema" style="margin-top:40px;padding:24px;background:var(--ink-raised);border:1px solid var(--hairline);border-radius:10px;">
+      <div>
+        <h3 style="font-size:15px;font-weight:600;line-height:1.6;margin:0 0 8px;color:var(--parchment);">Why one Schema</h3>
+        <p style="font-size:15px;line-height:1.6;color:var(--testimony);margin:0;max-width:68ch;">The predecessor kept a hand-maintained serializer beside its policy type, and on a JSON round trip it dropped a field. A round trip that loses a field can silently change what a stored policy grants. Qadi derives the type and the codec from one Schema, so there is no second description to drift.</p>
+      </div>
+      <div>
+        <pre class="mono" style="margin:0 0 8px;padding:12px 16px;background:var(--ink-void);border:1px solid var(--hairline);border-radius:6px;font-size:13px;line-height:1.5;color:var(--testimony);overflow-x:auto;">stored    <span style="color:var(--seal-gold);">"fields": ["id", "title"]</span>
+restored  <span style="color:var(--seal-gold);">"fields" is gone</span></pre>
+        <a href="/blog/introducing-qadi/" class="mono" style="display:inline-flex;align-items:center;min-height:44px;font-size:13px;color:var(--verdict-teal-bright);">Read the full story</a>
+      </div>
+    </div>
+  </SectionHead>

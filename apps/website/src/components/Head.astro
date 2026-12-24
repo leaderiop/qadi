@@ -1,0 +1,11 @@
+---
+/**
+ * Starlight's `Head` override: its default head, then the shared head helper's docs part (the self-hosted brand faces),
+ * so the docs read the same lines as the standalone pages (SUX-04, SUX-05, D-01).
+ */
+import Default from "@astrojs/starlight/components/Head.astro";
+import HeadMeta from "./HeadMeta.astro";
+---
+
+<Default><slot /></Default>
+<HeadMeta part="docs" />

@@ -1,6 +1,8 @@
 ---
 title: Predicates
 description: Compiling a policy into a filter over rows the caller hasn't loaded yet — and why a node that can't fold fails rather than being approximated.
+records:
+  - ADR-QD-024
 ---
 
 `evaluate` answers a question about a resource **already in hand**: is this
@@ -13,7 +15,7 @@ SQL and no database dependency, that a caller (or a companion package like
 `@qadi/predicate-sql`) turns into a real query fragment.
 
 A predicate answers **which rows**, never which columns — that split matters
-enough that a policy carrying a `fields` restriction is refused outright by
+enough that a [policy](/docs/reference/glossary/#policy) carrying a `fields` restriction is refused outright by
 `toPredicate` rather than silently ignoring the restriction, because a row
 filter alone would let a caller select columns the policy meant to withhold.
 Narrow the rows with a predicate, then judge the columns with `decide` and
@@ -21,8 +23,8 @@ Narrow the rows with a predicate, then judge the columns with `decide` and
 
 ## Folding: a node that doesn't need the row
 
-Some policy nodes ask about the *subject* — do they hold this role? this
-permission? — and a subject doesn't change per row. Those nodes **fold**:
+Some policy nodes ask about the *[subject](/docs/reference/glossary/#subject)* — do they hold this [role](/docs/reference/glossary/#role)? this
+[permission](/docs/reference/glossary/#permission)? — and a subject doesn't change per row. Those nodes **fold**:
 `toPredicate` reduces them to a constant (`True` or `False`) once, up front,
 rather than carrying them into the compiled filter at all. Only nodes that
 genuinely vary per row — a comparison against a resource's own column —
@@ -43,7 +45,7 @@ survive into the `Predicate` tree.
   <line x1="380" y1="38" x2="530" y2="64" stroke="var(--sl-color-gray-3)"/>
   <rect x="20" y="64" width="180" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="110" y="84" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">HasRole("editor")</text>
-  <rect x="400" y="64" width="260" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
+  <rect x="392" y="64" width="276" height="32" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="530" y="84" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="9.5" fill="var(--sl-color-white)">HasResourceAttribute("status", eq("published"))</text>
   <path d="M 110 96 L 300 128" fill="none" stroke="var(--sl-color-accent)" stroke-width="1" marker-end="url(#pred-arrow-accent)"/>
   <path d="M 530 96 L 380 128" fill="none" stroke="var(--sl-color-accent)" stroke-width="1" marker-end="url(#pred-arrow-accent)"/>
@@ -75,11 +77,11 @@ rather than approximates the ones that don't:
   column form either.
 - **`hasCustom`** — opaque, externally-registered logic. There's nothing in
   the policy tree itself to translate.
-- **`hasSignature`** — looked up through an external port, not a column any
+- **`hasSignature`** — looked up through an external [port](/docs/reference/glossary/#port), not a column any
   row carries.
 - **`obliged`** — a predicate has no channel to carry a duty. Rows selected
-  by one would be handed over with an obligation nobody was told about.
-- **A `HasResourceAttribute` matcher with no predicate form** — `someMatch`,
+  by one would be handed over with an [obligation](/docs/reference/glossary/#obligation) nobody was told about.
+- **A `HasResourceAttribute` [matcher](/docs/reference/glossary/#matcher) with no predicate form** — `someMatch`,
   `everyMatch`, `contains`, and a few others have no column-comparison
   equivalent.
 - **Any node restricting `fields`** — see the "which rows, never columns"
@@ -89,8 +91,7 @@ Each of these fails with `PolicyNotTranslatable` rather than being rendered
 as `True`. That distinction is the entire reason this feature is safe to
 ship: a node quietly treated as "always matches" would return rows the
 original policy actually denies, silently — the one failure mode worse than
-the feature not existing at all
-([ADR-QD-024](https://github.com/leaderiop/qadi/blob/main/spec/decisions/024-predicate-output.md)).
+the feature not existing at all.
 
 ## The reference interpreter
 

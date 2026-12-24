@@ -1,13 +1,14 @@
-import { Allow, Deny, hasCustom, hasPermission, makeSubjectId, obliged, obligation, permission, role } from "@qadi/core";
-import { CandidateSubject, WhoCan, whoCanText } from "@qadi/devtools";
+import { allOf, Allow, Deny, hasCustom, hasPermission, hasRole, makeSubject, makeSubjectId, not, obliged, obligation, permission, role } from "@qadi/core";
+import { CandidateSubject, WhoCan, whoCanRun, whoCanText } from "@qadi/devtools";
 import type { CatalogueWire, WhyNotBranch } from "@qadi/devtools";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import type * as McpTest from "effect/ai/McpTest";
 import { ToolRefusal, WhoCanToolAnswer } from "../../src/mcp/Answers.ts";
-import { rowOf, whoCanTool } from "../../src/mcp/WhoCanTool.ts";
+import { answerOf, rowOf, whoCanTool } from "../../src/mcp/WhoCanTool.ts";
 import { MCP_PREAMBLE, UNTRUSTED_FENCE, untrusted } from "../../src/mcp/Untrusted.ts";
 import { READ, fixtureUpstream } from "../support/FixtureUpstream.ts";
 import type { FixtureUpstream, FixtureUpstreamOptions } from "../support/FixtureUpstream.ts";
@@ -73,6 +74,22 @@ describe("who_can through the MCP machinery", () => {
         expect(allowed?._tag === "Allowed" && allowed.fields).toEqual({ _tag: "EveryField" });
         expect(allowed?._tag === "Allowed" && allowed.path.length).toBeGreaterThan(0);
         // The read probe, then the whoCan grant route: nothing read from a store.
+        expect(urlsOf(fixture)).toEqual(["/__diagnostics", "/__who-can"]);
+      }),
+    ),
+  );
+
+  it.live("says what blocks a denied row under the whoCan grant alone, with whyNot neither held nor asked for", () =>
+    withFixture({}, (fixture) =>
+      Effect.gen(function* () {
+        const policies = { guarded: allOf([hasRole("editor"), not(hasRole("banned"))]) };
+        const client = yield* mcpClient(fixture, { catalogue: { version: 1, policies, roles: [] } });
+        const candidates = JSON.stringify([{ id: "eve", roles: ["editor", "banned"] }]);
+
+        const { answer } = yield* called(client, asked({ policy: "guarded", candidates }));
+
+        const eve = answer?.rows.find((row) => row.candidate.text.includes("eve"));
+        expect(eve?._tag === "Denied" && eve.blocked).toEqual(untrusted("✕ A negated requirement held: not banned", "reason"));
         expect(urlsOf(fixture)).toEqual(["/__diagnostics", "/__who-can"]);
       }),
     ),
@@ -362,6 +379,7 @@ describe("a row of the model as a row of the answer", () => {
       denied: [],
       neverAsked: [],
       undetermined: [],
+      blockedBy: [],
       evaluatedOnRequest: false,
     };
     const denied = WhoCan.Denied({
@@ -385,6 +403,30 @@ describe("a row of the model as a row of the answer", () => {
     expect(deniedRow._tag === "Denied" && deniedRow.closest?.truncated).toBe(true);
     expect(failedRow._tag === "Failed" && failedRow.reason.truncated).toBe(true);
   });
+
+  it.effect("says what blocks a closest branch, in the dock's words, and nothing for an open one ", () =>
+    Effect.gen(function* () {
+      const answer = yield* whoCanRun(
+        {
+          policy: allOf([hasRole("editor"), not(hasRole("banned"))]),
+          action: "docs.edit",
+          resource: { id: "doc-1" },
+          candidates: [["editor", "banned"], ["viewer"]].map((roles) =>
+            CandidateSubject.Typed({ subject: makeSubject({ id: roles.join("-"), roles }) }),
+          ),
+          source: { _tag: "Fixtures" },
+          faults: HashMap.empty(),
+        },
+        {},
+      );
+
+      const [blocked, open] = Schema.encodeSync(WhoCanToolAnswer)(answerOf(answer)).rows;
+      const said = "✕ A negated requirement held: not banned";
+      expect(blocked?._tag === "Denied" && blocked.blocked).toEqual(untrusted(said, "reason"));
+      const [first] = answer.denied;
+      expect(first === undefined ? undefined : whoCanText.deniedRow(first).rest).toContain(`, blocked: ${said}`);
+      expect(open?._tag === "Denied" && "blocked" in open).toBe(false);
+    }));
 
   it("names no closest branch for a denial that has none", () => {
     const denied = WhoCan.Denied({

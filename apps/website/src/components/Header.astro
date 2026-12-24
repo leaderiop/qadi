@@ -1,46 +1,32 @@
 ---
 // Docs header. Renders the shared SiteNav content (star logo, wordmark,
-// Arabic subtitle, nav links, GitHub pill — the same markup the marketing
+// Arabic subtitle, nav links, GitHub button — the same markup the marketing
 // pages use) inside Starlight's own header chrome, with `chrome={false}`
-// since Starlight's header wrapper already supplies the sticky bar,
-// background and padding. `Home`/`Blog`/`Compliance` are the marketing
-// nav's own `Docs`/`Blog`/`Compliance` with `Docs` swapped for `Home` (this
-// page IS the docs), which is also why the logo links to `/docs/` rather
-// than `/` — there's already a distinct link back to the marketing site.
-// No mobile toggle here: Starlight already gives docs pages their own
-// responsive nav (the sidebar toggle), so the nav links simply hide under
-// the same breakpoint they always have, unreplaced.
+// since Starlight's header wrapper already supplies the fixed bar,
+// background and padding. The links are `NAV_LINKS`, the one list every page
+// reads, with the current path marking Docs; the brand links to `/` here as
+// everywhere (SUX-05).
 //
-// Search stays functional (Pagefind, ⌘K) via Starlight's own `<Search />`,
-// restyled in starlight.css to the same quiet, unbordered register as the
-// nav links — the marketing nav has no search to copy, so this is the one
-// element built to match the surrounding voice rather than shared.
+// A page with a sidebar gets no hamburger here: Starlight's own menu button
+// opens the sidebar below 50rem, and `MobileMenuFooter` ends that menu with the
+// same links, so the bar's list hides under 50rem and the lockup keeps its
+// Arabic run and divider, which have room until the list returns. A page with
+// no sidebar (the 404 splash) has no Starlight menu at all, so it takes the
+// standalone hamburger and panel and keeps the standalone tiers (D-16).
 //
-// It is imported from Starlight's public `components/*` export. Starlight
-// 0.42 ships compiled JavaScript and no longer declares its
-// `virtual:starlight/*` modules for consumers. The default Header's
-// `shouldRenderSearch` check is not repeated here: this site neither
-// overrides `Search` nor disables `pagefind` in `astro.config.mjs`, so it is
-// always true. If either changes, this needs to change with it.
-import Search from "@astrojs/starlight/components/Search.astro";
+// Search is the one `HeaderSearch` that `SiteNav` renders on both shells
+// (D-15), so the docs header holds no search of its own. The default
+// Header's `shouldRenderSearch` check is not repeated there: this site
+// neither overrides `Search` nor disables `pagefind` in `astro.config.mjs`,
+// so it is always true. If either changes, `HeaderSearch` needs to change
+// with it.
 import SiteNav from "./SiteNav.astro";
+
+const { hasSidebar } = Astro.locals.starlightRoute;
 ---
 
-<div class="qadi-header">
-  <SiteNav
-    homeHref="/docs/"
-    links={[
-      { href: "/", label: "Home" },
-      { href: "/blog/", label: "Blog" },
-      { href: "/compliance/", label: "Compliance" },
-    ]}
-    mobileToggle={false}
-    chrome={false}
-  >
-    <div slot="extra" class="qadi-search sl-flex print:hidden">
-      <Search />
-    </div>
-  </SiteNav>
+<div class:list={["qadi-header", { "has-sidebar": hasSidebar }]}>
+  <SiteNav path={Astro.url.pathname} mobileToggle={!hasSidebar} chrome={false} />
 </div>
 
 <style>
@@ -51,9 +37,17 @@ import SiteNav from "./SiteNav.astro";
     gap: 1.5rem;
     height: 100%;
   }
-  @media (max-width: 50rem) {
-    .qadi-header :global(.nav-links > :is(.navlink, .nav-github)) {
+  /* Starlight's menu takes over below 50rem, a band wider than SiteNav's own 45rem
+     tier: the divider and the Arabic run SiteNav hides from 45rem stay until the list
+     returns. The extra `.brand-link` outweighs SiteNav's scoped rule whatever the
+     order the two stylesheets load in. */
+  @media not all and (min-width: 50rem) {
+    .qadi-header.has-sidebar :global(.nav-links > :is(.navlink, .nav-github)) {
       display: none;
+    }
+    .qadi-header.has-sidebar :global(.brand-link .wordmark-ar),
+    .qadi-header.has-sidebar :global(.brand-link .nav-divider) {
+      display: block;
     }
   }
 </style>

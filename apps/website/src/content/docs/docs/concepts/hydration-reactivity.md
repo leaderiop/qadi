@@ -1,9 +1,13 @@
 ---
 title: Hydration & Reactivity
 description: How a server's decisions survive the trip to the browser, and why a decision being re-checked is treated as not decided at all.
+records:
+  - ADR-QD-014
+  - ADR-QD-017
+  - ADR-QD-028
 ---
 
-`@qadi/react` answers every authorization question exactly once per policy,
+`@qadi/react` answers every authorization question exactly once per [policy](/docs/reference/glossary/#policy),
 shares that answer across every component asking it, and recomputes it only
 when something that could change the answer actually happens — a login, an
 invalidation, a grant revoked. That's a reactive graph, built on
@@ -27,13 +31,13 @@ companion to this page.)
   <rect x="10" y="66" width="190" height="30" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="105" y="85" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">dehydrateDecisions()</text>
   <line x1="235" y1="0" x2="235" y2="260" stroke="var(--sl-color-hairline)" stroke-dasharray="4 4"/>
-  <text x="235" y="130" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)" transform="rotate(90 235 130)">network — bound to subject id</text>
+  <text x="110" y="180" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="9" fill="var(--sl-color-gray-3)">network — bound to subject id</text>
   <path d="M 200 81 L 300 60" fill="none" stroke="var(--sl-color-gray-3)" marker-end="url(#hr-arrow)"/>
   <text x="270" y="16" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" style="letter-spacing:0.08em" fill="var(--sl-color-gray-3)">CLIENT</text>
   <rect x="270" y="22" width="200" height="30" rx="7" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="370" y="41" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">hydrateDecisions()</text>
   <path d="M 370 52 L 370 74" fill="none" stroke="var(--sl-color-gray-3)" marker-end="url(#hr-arrow)"/>
-  <rect x="200" y="74" width="320" height="166" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
+  <rect x="200" y="74" width="370" height="176" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
   <text x="220" y="94" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" font-weight="500" style="letter-spacing:0.1em" fill="var(--sl-color-accent-high)">ATOM REGISTRY (one per QadiProvider)</text>
   <rect x="220" y="112" width="90" height="30" rx="6" fill="none" stroke="oklch(0.75 0.14 150)"/>
   <text x="265" y="131" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="oklch(0.75 0.14 150)">seed: Allow</text>
@@ -61,7 +65,7 @@ running its own. The **atom registry** — one per `QadiProvider` — is what
 computes those atom values, tracks their dependencies, and disposes them once
 nothing is watching; because each provider owns its own registry, two
 authorization contexts in the same page are structurally unable to see each
-other's decisions.
+other's [decisions](/docs/reference/glossary/#decision).
 
 ```typescript
 import { DecisionOutcome, currentDecision, hasPermission, outcomeOf, permission } from "@qadi/core";
@@ -106,24 +110,24 @@ in production too.
 An `AsyncResult` that's re-checking carries a `waiting` flag, and the value
 it's waiting to replace can still be a `Success` — for most cached data
 that's stale-while-revalidate, a feature. For authorization it's an
-over-permission: the subject may have just signed out, had a grant revoked,
+over-permission: the [subject](/docs/reference/glossary/#subject) may have just signed out, had a grant revoked,
 or been swapped for a different subject whose decision is still in flight.
 Every convenience API in this package reads a waiting result as **not
 decided**, full stop — `outcomeOf` returns `Rechecking` and `currentDecision`
 returns `undefined`, not the stale value. A failed re-check is the same: the
 `Failure` keeps the last allow as `previousSuccess`, and `outcomeOf` reads it as
-`Failed`, carrying only the cause. See [ADR-QD-017](https://github.com/leaderiop/qadi/blob/main/spec/decisions/017-stale-decisions-are-not-decisions.md).
+`Failed`, carrying only the cause.
 
 **Invalidation** is what puts a decision into `waiting` on purpose: writing
 to `atoms.invalidate` discards every held decision and re-evaluates the
 mounted ones. It exists because authority changes independently of
-identity — a role granted server-side leaves the same subject id holding
+identity — a [role](/docs/reference/glossary/#role) granted server-side leaves the same subject id holding
 different powers, and nothing in the atom graph notices that on its own.
 
 ## Hydration is a seed, not an authority
 
 A server-rendered page has already answered every policy that needed no
-resolver, by the time `renderToString` finishes. `dehydrateDecisions` and
+[resolver](/docs/reference/glossary/#resolver), by the time `renderToString` finishes. `dehydrateDecisions` and
 `hydrateDecisions` carry that answer to the client so the first paint shows
 it directly instead of a `pending` flash — but the seed is a **first-paint
 cover**, read only until the client produces its own answer, never again
@@ -131,7 +135,7 @@ after. That's the same discipline as the waiting rule above, applied to the
 server's answer specifically: the server decided earlier, with its own
 resolvers, about a subject whose grants may already have changed. A payload
 is bound to a subject id and refused whole on a mismatch, and it carries no
-trace by default — a trace names a policy's internal structure and which
+[trace](/docs/reference/glossary/#trace) by default — a trace names a policy's internal structure and which
 branch a specific subject failed, which doesn't belong on the wire unasked.
 
 ```ts
@@ -146,7 +150,5 @@ const initialValues = hydrateDecisions(atoms, payload, clientSubject);
 See the full request/response contract, the mismatch-reporting rules, and
 what gets dropped and why, in
 [Server-Render Hydration](../../packages/react/hydration/). The underlying
-spec: [ADR-QD-028](https://github.com/leaderiop/qadi/blob/main/spec/decisions/028-decision-hydration.md),
-[ADR-QD-014](https://github.com/leaderiop/qadi/blob/main/spec/decisions/014-react-via-atoms.md),
-[9 — React](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/09-react.md), and
+spec: [9 — React](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/09-react.md), and
 [19 — Hydration](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md).

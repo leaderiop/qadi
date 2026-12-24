@@ -25,7 +25,7 @@ import type { Obligation } from "./Obligation.ts";
 import { permissionKey } from "./Permission.ts";
 import { defaultFieldStrategy, effectiveEffect, foldPolicyCases, isRuleEffect } from "./Policy.ts";
 import { isHistoryScope, isResourceScoped } from "./ScopedLeaf.ts";
-import { effectiveCombining, isCombining } from "./ShortCircuit.ts";
+import { effectiveCombining, isCombining, rulesDecisiveEffect } from "./ShortCircuit.ts";
 import { childKey } from "./TraceKey.ts";
 import { foldTree, foldTreeBy } from "./TreeFold.ts";
 import { valueLabel, valueText } from "./ValueText.ts";
@@ -240,13 +240,27 @@ export const foldExplanationCases = <R>(self: Explanation, cases: ExplanationCas
  * `"Deny"` for a written value outside the closed union) when the position is a
  * `Table` row's condition, and `undefined` anywhere else. The written value
  * stays on `Row.effect`, where the rendering names it (ADR-QD-213).
+ * `precedence` is where that row stands in the order its table's rows win, the
+ * lower of two applying rows deciding, and `undefined` for a position that is no
+ * row.
  */
 export interface AlignedNode {
   readonly explanation: Explanation;
   readonly trace: Trace | undefined;
   readonly key: string;
   readonly effect: RuleEffect | undefined;
+  readonly precedence: number | undefined;
 }
+
+/** The rows of the table's decisive effect come first, then the others, each in their own order. */
+const precedenceOf = (
+  table: Extract<Explanation, { readonly _tag: "Table" }>,
+  effect: RuleEffect,
+  index: number,
+): number => {
+  const decisive = rulesDecisiveEffect(table.combining);
+  return decisive === undefined || effect === decisive ? index : table.rows.length + index;
+};
 
 /**
  * Folds an explanation and one evaluation's trace together, position by position,
@@ -282,15 +296,18 @@ export const foldAligned = <R>(
   combine: (node: AlignedNode, children: ReadonlyArray<R>) => R,
 ): R =>
   foldTree<AlignedNode, R>(
-    { explanation, trace, key: "$", effect: undefined },
+    { explanation, trace, key: "$", effect: undefined, precedence: undefined },
     (node) =>
       explanationChildrenOf(node.explanation).map((part, i) => {
-        const row = node.explanation._tag === "Table" ? node.explanation.rows[i] : undefined;
+        const table = node.explanation._tag === "Table" ? node.explanation : undefined;
+        const row = table?.rows[i];
+        const effect = row === undefined ? undefined : effectiveEffect(row.effect);
         return {
           explanation: part,
           trace: node.trace?.children[i],
           key: childKey(node.key, i),
-          effect: row === undefined ? undefined : effectiveEffect(row.effect),
+          effect,
+          precedence: table === undefined || effect === undefined ? undefined : precedenceOf(table, effect, i),
         };
       }),
     combine,

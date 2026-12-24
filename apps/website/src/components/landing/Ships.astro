@@ -1,0 +1,54 @@
+---
+// Section 03, what ships: six named features, eight named shipped models and the two links to their full lists (LAND-03).
+//
+// Nothing here collapses, cycles or hides: every demo line is visible, the cards are not controls, and each model is a
+// link to its entry on `/models/`. The sets are picked by name in `landing-content.js`, so a rename in the full list
+// fails the build, and each "All N" count is the array's length, never typed.
+import SectionHead from "./SectionHead.astro";
+import Mark from "../Mark.astro";
+import {
+  curatedFeatures,
+  curatedModels,
+  features,
+  modelCount,
+  modelsExcluded,
+  modelsShipped,
+  modelsWiring,
+  sectionById,
+  slugOf,
+} from "../../data/landing-content.js";
+
+// A trailing `*` marks "shipped in part" and is no part of the model's name or its anchor.
+const bare = (label: string) => label.replace(/\*$/, "");
+const partial = curatedModels.some((label) => label.endsWith("*"));
+---
+
+  <!-- WHAT SHIPS -->
+  <SectionHead section={sectionById("ships")} heading="What ships">
+    <Fragment slot="lede">Every capability here is implemented, wired and tested. {features.length} features and {modelCount} models ({modelsShipped.length} shipped, {modelsWiring.length} wiring recipes, {modelsExcluded.length} declined) are listed in full on their own pages.</Fragment>
+    <ul class="ship-grid" role="list">
+      {curatedFeatures.map((ft) => (
+        <li>
+          <div class="ornate ship-card">
+            <span class="mono ship-chip">{ft.api}</span>
+            <h3><a href={`/features/#${slugOf(ft.title)}`}>{ft.title}</a></h3>
+            <p class="ship-desc">{ft.desc}</p>
+            <div class="mono ship-demo">{ft.demo}</div>
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div class="models-strip">
+      <div class="mono models-label"><Mark shape="filled" color="var(--verdict-teal-bright)" size={8} />shipped: expressible today, covered by tests</div>
+      <ul class="model-pills" role="list">
+        {curatedModels.map((label) => (
+          <li><a class="mono pill" href={`/models/#${slugOf(bare(label))}`}>{label}</a></li>
+        ))}
+      </ul>
+      {partial && <p class="mono models-note">* shipped in part: the remainder is named and either staged or declined, never implied.</p>}
+    </div>
+    <div class="index-links">
+      <a class="mono index-link" href="/features/">All {features.length} features<span aria-hidden="true">&nbsp;→</span></a>
+      <a class="mono index-link" href="/models/">All {modelCount} models<span aria-hidden="true">&nbsp;→</span></a>
+    </div>
+  </SectionHead>

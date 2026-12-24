@@ -1,0 +1,57 @@
+---
+// Section 04, packages: the five a first-time reader needs, joined to the facts by name, and a link to all of them.
+//
+// The five are named in `landing-content.js` and picked from the joined rows, so an unreleased package keeps its
+// "not yet on npm" marker from the facts and a name the rows lack fails the build. Nothing collapses.
+import SectionHead from "./SectionHead.astro";
+import CodeRegion from "./CodeRegion.astro";
+import { curatedPackageNames, pickNamed, promiseCode, sectionById } from "../../data/landing-content.js";
+import { notYetVerb } from "../../data/site-packages.js";
+import type { readFacts } from "../../../../../scripts/lib/website-facts.mjs";
+import type { packages } from "../../data/landing-content.js";
+
+type Facts = ReturnType<typeof readFacts>;
+type PackageRow = (typeof packages)[number] & { released: boolean };
+interface Props {
+  facts: Facts;
+  packageRows: PackageRow[];
+  releasedCount: number;
+  unreleasedNames: string[];
+}
+const { facts, packageRows, releasedCount, unreleasedNames } = Astro.props;
+const shown = pickNamed(packageRows, curatedPackageNames, (pkg) => pkg.name, "packages");
+---
+
+  <!-- PACKAGES -->
+  <SectionHead section={sectionById("packages")}>
+    <Fragment slot="heading">{facts.packages.length} packages, one enforcement path</Fragment>
+    <p class="mono pkg-count">{releasedCount} on npm at {facts.version}{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="pkg-unreleased">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.</p>
+    <ul class="ship-grid" role="list">
+      {shown.map((pkg, i) => (
+        <li>
+          <div class="pkgcard" style={`animation:fadeUp 0.6s ease ${(i * 0.07).toFixed(2)}s both;`}>
+            <div class="pkg-head">
+              {/* The name links its docs page: PRODUCT.md's success metric is finding the page for one package. */}
+              <h3 class="mono"><a href={pkg.href}>{pkg.name}</a></h3>
+              <span class="pkg-tags">
+                {!pkg.released && <span class="mono pkg-tag pkg-tag-unreleased">not yet on npm</span>}
+                <span class="mono pkg-tag">{pkg.tag}</span>
+              </span>
+            </div>
+            <p>{pkg.desc}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+    {/* The Promise path (LAND-04): a caller who does not use Effect still installs it, so the peer range is stated beside the
+        sample and read from the facts. */}
+    <div id="promise-path" class="promise-callout">
+      <div>
+        <h3>No Effect knowledge needed</h3>
+        <p><code class="mono">@qadi/promise</code> wraps the same evaluator in Promises. <code class="mono">effect@{facts.effectPeer}</code> is still a peer dependency you install. A denial resolves; a failure rejects.</p>
+        <a class="mono surface-link" href="/docs/packages/promise/"><code>@qadi/promise</code>&nbsp;docs<span aria-hidden="true">&nbsp;→</span></a>
+      </div>
+      <CodeRegion label="Promise sample" lines={promiseCode} />
+    </div>
+    <a class="mono index-link" href="/packages/">All {packageRows.length} packages<span aria-hidden="true">&nbsp;→</span></a>
+  </SectionHead>

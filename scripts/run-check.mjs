@@ -17,7 +17,7 @@
  *
  * `--tier fast` is the loop an implementer runs after every change, and it is
  * *not* a merge gate. It runs `check` minus the steps that build, instrument or
- * serve (`FAST_DROPS`), with the instrumented `pnpm coverage` swapped for the
+ * serve, or read what `pnpm website` built (`FAST_DROPS`), with the instrumented `pnpm coverage` swapped for the
  * same tests uninstrumented (`FAST_SWAPS`). Every named step must appear in
  * `check` exactly once, or it refuses to run, so a rename in `check` cannot
  * quietly shrink the tier. Output is quiet: one line per passing step, and for
@@ -29,8 +29,15 @@ import { readFileSync } from "node:fs";
 
 const MUTATION = "pnpm mutation";
 
-/** Steps the fast tier leaves to `pnpm check:pr`: each builds, instruments or serves. */
-const FAST_DROPS = [MUTATION, "pnpm example", "pnpm website", "pnpm spec:package"];
+/** Steps the fast tier leaves to `pnpm check:pr`: each builds, instruments or serves, or reads what `pnpm website` built. */
+const FAST_DROPS = [
+  MUTATION,
+  "pnpm example",
+  "pnpm website",
+  "pnpm spec:package",
+  "pnpm spec:website-links",
+  "pnpm spec:website-claims",
+];
 /** Steps the fast tier runs in a cheaper form: the same tests, without instrumentation. */
 const FAST_SWAPS = { "pnpm coverage": "pnpm vitest run" };
 /** Lines of a failing step's output the fast tier prints. */

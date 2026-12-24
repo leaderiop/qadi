@@ -16,7 +16,7 @@
   // check` actually gates on (step 2), and `features/tsconfig.test.json` is
   // `pnpm --filter @qadi/features typecheck`'s own standalone graph. Each
   // needs the glob to be complete on its own; see the note there.
-  "include": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx", "packages/*/test/**/*.ts", "packages/*/test/**/*.tsx", "packages/*/bench/**/*.ts", "features/features/**/*.steps.test.ts"],
+  "include": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx", "packages/*/test/**/*.ts", "packages/*/test/**/*.tsx", "packages/*/bench/**/*.ts", "features/features/**/*.steps.test.ts", "examples/http-advanced/*.ts"],
   "compilerOptions": {
     "noEmit": true,
     "composite": false,

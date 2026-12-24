@@ -1,0 +1,27 @@
+---
+// The chrome of one numbered landing section: the landmark, the divider, the watermark digit, the eyebrow, the
+// heading and the lede, all from the section's `pageSections` entry (LAND-03). No section types its own number, so
+// the rail, the watermark and the eyebrow cannot disagree.
+//
+// `heading` is the h2 text; a heading with markup in it goes in the `heading` slot instead. The `lede` slot is
+// the paragraph under it, and the default slot is the section's content.
+import SectionDivider from "../SectionDivider.astro";
+
+interface Props {
+  section: { id: string; n: string; title: string };
+  heading?: string;
+}
+
+const { section, heading } = Astro.props;
+const titleId = `${section.id}-title`;
+const hasLede = Astro.slots.has("lede");
+---
+
+<section id={section.id} class="reveal landing-section" tabindex="-1" aria-labelledby={titleId}>
+  <SectionDivider />
+  <div class="serif sec-num" aria-hidden="true">{section.n}</div>
+  <div class="mono eyebrow">{section.n} · {section.title}</div>
+  <h2 id={titleId} class:list={["serif", { "no-lede": !hasLede }]}>{heading}<slot name="heading" /></h2>
+  {hasLede && <p class="section-lede"><slot name="lede" /></p>}
+  <slot />
+</section>

@@ -7,23 +7,47 @@
   "author": "Mohammad AL Mechkor",
   "description": "The official website for Qadi: landing page, documentation, compliance section, and blog.",
   "scripts": {
+    "predev": "pnpm --filter @qadi/predicate-sql build",
     "dev": "astro dev",
+    "prebuild": "pnpm --filter @qadi/predicate-sql build",
     "build": "astro build",
     "preview": "astro preview",
+    "pretypecheck": "pnpm --filter @qadi/predicate-sql build",
     "typecheck": "astro check",
-    "check": "pnpm typecheck && pnpm build"
+    "test": "vitest run",
+    "e2e": "node scripts/e2e.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm e2e"
   },
   "dependencies": {
     "@astrojs/rss": "4.0.19",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "0.42.10",
     "@astrojs/starlight-tailwind": "5.0.0",
+    "@codemirror/commands": "6.11.1",
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.15",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/ibm-plex-sans-arabic": "5.3.0",
+    "@fontsource/marcellus": "5.3.0",
+    "@lezer/highlight": "1.2.5",
+    "@qadi/core": "workspace:*",
+    "@qadi/predicate-sql": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.3.5",
+    "astro-og-canvas": "0.13.3",
+    "canvaskit-wasm": "0.42.0",
+    "effect": "catalog:",
+    "sharp": "0.35.5",
+    "starlight-llms-txt": "0.12.0",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "typescript": "6.0.3"
+    "@playwright/test": "1.65.0",
+    "typescript": "6.0.3",
+    "vitest": "catalog:"
   }
 }

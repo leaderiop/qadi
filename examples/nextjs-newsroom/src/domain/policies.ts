@@ -33,7 +33,7 @@ import {
   rules,
 } from "@qadi/core";
 import type { Policy } from "@qadi/core";
-import { PUBLIC_FIELDS } from "./articles.ts";
+import { PUBLIC_FIELDS } from "./fields.ts";
 import {
   publishArticle,
   readArticle,
@@ -51,6 +51,7 @@ import {
  * *never resolved* rather than denied — and why that distinction had to be built
  * ([BEH-QD-208](../../../../spec/behaviors/27-devtools-timeline.md)).
  */
+// docs-excerpt: can-read-article
 export const canReadArticle: Policy = labeled(
   "may read this article",
   anyOf([
@@ -59,6 +60,7 @@ export const canReadArticle: Policy = labeled(
     labeled("you edit here", hasRole("Editor")),
   ]),
 );
+// docs-excerpt: end
 
 /**
  * A rule table, denying overrides.
@@ -68,6 +70,7 @@ export const canReadArticle: Policy = labeled(
  * table is the right shape here rather than an `allOf` of negations: a reviewer
  * reading the Policy explorer sees the two refusals as rows, named.
  */
+// docs-excerpt: can-publish-article
 export const canPublishArticle: Policy = labeled(
   "may publish this article",
   rules(
@@ -89,8 +92,9 @@ export const canPublishArticle: Policy = labeled(
         ),
       ),
       denyWhen(
+        // Asks whether this subject has the event on this article, not whether anyone has.
         labeled(
-          "legal has not signed it off",
+          "you have not reviewed it for legal",
           not(hasActed("legal-review", { scope: "Resource" })),
         ),
       ),
@@ -99,6 +103,7 @@ export const canPublishArticle: Policy = labeled(
     { combining: "DenyOverrides" },
   ),
 );
+// docs-excerpt: end
 
 /**
  * The same question, with the fields the answer permits.
@@ -108,6 +113,7 @@ export const canPublishArticle: Policy = labeled(
  * only narrow what is visible. `Union` here would let one satisfied branch widen
  * a denial's redaction, which is the field-lattice version of a fail-open.
  */
+// docs-excerpt: view-article
 export const viewArticle: Policy = labeled(
   "may view this article, and how much of it",
   allOf(
@@ -117,15 +123,18 @@ export const viewArticle: Policy = labeled(
         "sources are Editor and above",
         anyOf([
           hasPermission(readSource),
-          // The branch that restricts. Below Editor this is the only satisfied
-          // arm, and its `fields` is what the intersection lands on.
+          // The two branches that restrict. Below Editor one of them is what
+          // holds, and its `fields` is what the intersection lands on.
           hasPermission(readArticle, { fields: PUBLIC_FIELDS }),
+          // A visitor who holds no permission, the anonymous one included.
+          hasResourceAttribute("status", eq(literal("published")), { fields: PUBLIC_FIELDS }),
         ]),
       ),
     ],
     { fieldStrategy: "Intersection" },
   ),
 );
+// docs-excerpt: end
 
 /** Reading a source is allowed, and owes an audit entry for having been. */
 export const readSourceContact: Policy = labeled(

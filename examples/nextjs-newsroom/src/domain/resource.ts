@@ -20,10 +20,14 @@
  * them anything worth reading. The article's body and its source travel
  * separately, already narrowed by `project` on the server, and what a reader may
  * not see is *absent* rather than hidden.
+ *
+ * The same rule holds for a decision that never crosses to a browser: its resource is recorded in
+ * the log `/__decisions` serves, so a server route decides against these attributes too.
  */
 import type { Resource } from "@qadi/core";
 import type { Article } from "./articles.ts";
 
+// docs-excerpt: article-resource
 export interface ArticleResource extends Resource {
   readonly id: string;
   readonly status: string;
@@ -49,3 +53,4 @@ export const policyResource = (article: Article, nowMillis: number): ArticleReso
   embargoLifted: nowMillis >= article.embargoUntil,
   classification: article.classification,
 });
+// docs-excerpt: end

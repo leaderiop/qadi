@@ -108,6 +108,8 @@ export interface InspectNode {
   readonly obligations: ReadonlyArray<Obligation>;
   /** `Permit` or `Deny` when this node is a row of a rule table. */
   readonly effect: RuleEffect | undefined;
+  /** Where a rule table's row stands in the order its rows win, lower first; `undefined` for any other node. */
+  readonly precedence: number | undefined;
   readonly children: ReadonlyArray<InspectNode>;
 }
 
@@ -132,6 +134,7 @@ export const inspect = (policy: Policy, trace: Trace | undefined): InspectNode =
     visibleFields: node.trace?.visibleFields,
     obligations: node.trace?.obligations ?? [],
     effect: node.effect,
+    precedence: node.precedence,
     children,
   }));
 

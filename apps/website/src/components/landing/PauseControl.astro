@@ -1,0 +1,25 @@
+---
+// The one pause control of an animated region (LAND-03).
+//
+// Hidden in the HTML and shown by `landing.js` once it runs: a visitor without scripts sees a page that never moves
+// and is never offered a control that does nothing. The script keeps the accessible name and the visible word in step
+// (`Pause the …` / `Play the …`) and never sets `aria-pressed`, because a toggle changes its name or its pressed
+// state and not both. Its style lives in `landing.css` under `.pause-control`.
+interface Props {
+  /** The region's `data-animated-region` name. */
+  region: string;
+  /** The region element's id. */
+  controls: string;
+  /** What it stops, as the end of the accessible name: "the code walkthrough". */
+  what: string;
+}
+const { region, controls, what } = Astro.props;
+---
+
+<button type="button" class="pause-control mono" hidden data-pause-for={region} data-what={what} aria-controls={controls} aria-label={`Pause ${what}`}>
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
+    <g class="pc-pause"><rect x="2" y="1" width="3" height="10"></rect><rect x="7" y="1" width="3" height="10"></rect></g>
+    <polygon class="pc-play" points="2,1 11,6 2,11"></polygon>
+  </svg>
+  <span class="pc-word">Pause</span>
+</button>

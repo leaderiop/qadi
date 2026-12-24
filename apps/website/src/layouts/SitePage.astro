@@ -1,0 +1,101 @@
+---
+/**
+ * The standalone page shell (SUX-05): the document, its head, the skip link, the header and `main`.
+ *
+ * Every page outside the docs and the blog's posts used to write its own `<html>`, head and header, and they had
+ * drifted in their links, their brand target and their titles. The shell owns them once. A page keeps its own base
+ * stylesheet, its own rules and its own footer.
+ *
+ * Slots: `head` (after the charset and before every stylesheet, preload and script, so the playground's CSP `<meta>`
+ * governs all of them, and the landing's JSON-LD), `before-main` (between the header and `main`, the landing's section
+ * rail), the default slot (the content of `main`) and `footer` (after `main`).
+ *
+ * The header must stay a sibling of any overflow frame. A frame with `overflow-x: hidden` becomes `position:
+ * sticky`'s containing block and the header scrolls away with the page, so `frameClass` wraps `main` and the footer
+ * and leaves the header outside it.
+ */
+import HeadMeta from "../components/HeadMeta.astro";
+import SiteNav from "../components/SiteNav.astro";
+import { pageFacts } from "../data/site-pages.js";
+
+export interface Props {
+  /** The page's `<title>`, from `SITE_PAGES`. */
+  title: string;
+  /** The page's description. */
+  description: string;
+  /** The page's pathname, with a trailing slash. */
+  path: string;
+  /** A class on `main`. */
+  mainClass?: string;
+  /** A class on a wrapper around `main` and the footer. No wrapper without it. */
+  frameClass?: string;
+  /** The landing's scroll-position line along the header's top edge. */
+  scrollProgress?: boolean;
+  /** The `og:type`. */
+  ogType?: string;
+}
+
+const { title, description, path, mainClass, frameClass, scrollProgress = false, ogType } = Astro.props;
+// `data-pagefind-body` on `main` puts the page in Search's index and, once any page carries it, leaves out every
+// page that does not (D-15). The registry says which pages do.
+const pagefindBody = pageFacts(path).indexed ? "" : undefined;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <slot name="head" />
+    <HeadMeta title={title} description={description} path={path} ogType={ogType} />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to content</a>
+    <SiteNav path={path} showScrollProgress={scrollProgress} />
+    <slot name="before-main" />
+    {
+      frameClass ? (
+        <div class={frameClass}>
+          <main id="main-content" tabindex="-1" class={mainClass} data-pagefind-body={pagefindBody}>
+            <slot />
+          </main>
+          <slot name="footer" />
+        </div>
+      ) : (
+        <>
+          <main id="main-content" tabindex="-1" class={mainClass} data-pagefind-body={pagefindBody}>
+            <slot />
+          </main>
+          <slot name="footer" />
+        </>
+      )
+    }
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: -64px;
+    left: 8px;
+    z-index: 50;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    background: oklch(0.72 0.15 195);
+    color: oklch(0.13 0.012 260);
+    font-family: var(--font-plex-mono);
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  .skip-link:focus {
+    top: 8px;
+    outline: 2px solid oklch(0.75 0.13 80);
+    outline-offset: 2px;
+  }
+
+  #main-content:focus {
+    outline: none;
+  }
+</style>

@@ -1,0 +1,248 @@
+/*
+ * The one Search control in every header (SUX-05, D-15, D-16). `HeaderSearch.astro` renders Starlight's `<Search />` on
+ * docs and standalone pages alike, or a link to it on the playground, and this sheet gives both the one look.
+ *
+ * Starlight's own rules sit in `@layer starlight.core`, so every rule here, unlayered, wins over them without a
+ * specificity contest. The trigger is an outline button 44px high: the icon alone below 80rem, the word and the
+ * shortcut hint from 80rem, in the register of the GitHub button beside it.
+ */
+
+.qadi-search {
+  display: flex;
+  align-items: center;
+}
+.qadi-search[hidden] {
+  display: none;
+}
+@media print {
+  .qadi-search {
+    display: none;
+  }
+}
+
+.qadi-search button[data-open-modal],
+.qadi-search a[data-search-link] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  min-width: 44px;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid oklch(0.65 0.03 80);
+  border-radius: 6px;
+  background: transparent;
+  color: oklch(0.75 0.01 260);
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.3s, color 0.3s;
+}
+.qadi-search button[data-open-modal]:disabled {
+  cursor: default;
+}
+.qadi-search button[data-open-modal]:hover,
+.qadi-search a[data-search-link]:hover {
+  border-color: oklch(0.75 0.13 80 / 0.6);
+  color: oklch(0.93 0.006 260);
+}
+.qadi-search button[data-open-modal]:focus-visible,
+.qadi-search a[data-search-link]:focus-visible {
+  outline: 2px solid oklch(0.75 0.13 80);
+  outline-offset: 2px;
+}
+.qadi-search button[data-open-modal] svg,
+.qadi-search a[data-search-link] svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+/* The word and the shortcut hint are the wide pieces: they show from 80rem. */
+.qadi-search button[data-open-modal] > span,
+.qadi-search button[data-open-modal] > kbd,
+.qadi-search a[data-search-link] > span {
+  display: none;
+}
+.qadi-search button[data-open-modal] > kbd {
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  color: oklch(0.72 0.01 260);
+  font-family: var(--font-plex-mono);
+  font-size: 13px;
+}
+.qadi-search button[data-open-modal] > kbd > kbd {
+  font-family: inherit;
+}
+@media (min-width: 80rem) {
+  .qadi-search button[data-open-modal] > span,
+  .qadi-search a[data-search-link] > span {
+    display: inline;
+  }
+  .qadi-search button[data-open-modal] > kbd {
+    display: inline-flex;
+  }
+}
+
+/*
+ * In an open hamburger menu (below 45rem) Search is a row: a hairline above it, then the trigger full width and at
+ * least 48px high, label left-aligned, the icon and the word showing and no border (D-16). The menu is `.nav-links.nav-open`
+ * on both shells: the standalone bar's, and the docs 404's, which has no sidebar and so takes the same hamburger.
+ * `:not([hidden])` keeps the wrapper hidden until its script shows it; the hint stays out, the row has no room for it.
+ */
+@media not all and (min-width: 45rem) {
+  .nav-links.nav-open .qadi-search:not([hidden]) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nav-links.nav-open .qadi-search:not([hidden])::before {
+    content: "";
+    height: 1px;
+    margin: 8px 0;
+    background: oklch(1 0 0 / 0.08);
+  }
+  .nav-links.nav-open .qadi-search site-search {
+    display: contents;
+  }
+  .nav-links.nav-open .qadi-search button[data-open-modal],
+  .nav-links.nav-open .qadi-search a[data-search-link] {
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+  }
+  .nav-links.nav-open .qadi-search button[data-open-modal] > span,
+  .nav-links.nav-open .qadi-search a[data-search-link] > span {
+    display: inline;
+  }
+  .nav-links.nav-open .qadi-search button[data-open-modal] > kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qadi-search button[data-open-modal],
+  .qadi-search a[data-search-link] {
+    transition: none;
+  }
+}
+
+/*
+ * The error line: the dialog opened and the index did not answer (UI-SPEC, Search could not load).
+ */
+.qadi-search [data-search-error] {
+  margin: 0;
+  color: oklch(0.72 0.01 260);
+  font-family: var(--font-plex-sans);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.qadi-search [data-search-error] a {
+  color: oklch(0.78 0.13 195);
+  text-decoration: underline;
+}
+
+/*
+ * A standalone page loads none of Starlight's stylesheet, so the dialog's own rules find none of the tokens and
+ * utilities they read. The values are what each token computes to on `/docs/`; the selector is one only the standalone
+ * bar matches, so docs keep Starlight's own values. A custom property inherits down the tree, and the open dialog is a
+ * descendant of this wrapper however far up the top layer draws it.
+ */
+.site-nav .qadi-search {
+  --sl-color-white: oklch(93% 0.006 260);
+  --sl-color-gray-1: oklch(85% 0.006 260);
+  --sl-color-gray-2: oklch(68% 0.01 260);
+  --sl-color-gray-3: oklch(60% 0.01 260);
+  --sl-color-gray-4: oklch(42% 0.012 260);
+  --sl-color-gray-5: oklch(30% 0.013 260);
+  --sl-color-gray-6: oklch(19% 0.014 260);
+  --sl-color-black: oklch(13% 0.012 260);
+  --sl-color-text: oklch(68% 0.01 260);
+  --sl-color-text-accent: oklch(78% 0.13 195);
+  --sl-color-accent: oklch(72% 0.15 195);
+  --sl-color-accent-low: oklch(30% 0.08 195);
+  --sl-color-accent-high: oklch(78% 0.13 195);
+  --sl-color-text-invert: oklch(13% 0.012 260);
+  --sl-color-backdrop-overlay: #545864a8;
+  --sl-text-xl: 1.25rem;
+  --sl-text-sm: 0.875rem;
+  --sl-text-2xs: 0.75rem;
+  --sl-shadow-lg: 0px 25px 7px #00000003, 0px 16px 6px #00000008, 0px 9px 5px #16181d14, 0px 4px 4px #00000029,
+    0px 4px 2px #0000000a;
+  --__sl-font: var(--font-plex-sans);
+}
+
+/*
+ * A standalone page's unlayered `a { color }` and `a:hover { text-decoration }` outrank Starlight's layered rules and
+ * the Pagefind sheet, so a result's title would come out in the page's link colour and underline on hover. The docs'
+ * own rules give it the dialog's text colour and no underline.
+ */
+.site-nav .qadi-search .pagefind-ui__result-link,
+.site-nav .qadi-search .pagefind-ui__result-link:hover {
+  color: var(--pagefind-ui-text);
+  text-decoration: none;
+}
+
+/*
+ * The page-level rule a standalone page sets and the docs do not: its body's line height (the docs read 1.75, which is
+ * what spaces the result rows).
+ */
+.site-nav .qadi-search dialog {
+  line-height: 1.75;
+}
+
+/*
+ * Below 50rem the dialog is full screen and its "Close search" button is laid over the frame's right edge, with the input
+ * stopping `--sl-search-cancel-space` short of it. Starlight sizes that space for its own "Cancel" (5rem), so the longer
+ * "Close search" ran into the input's right edge, 6px under it on a standalone page and 20px on the docs, whose button
+ * also took the browser's own font. One font on both, and a space of the button plus 16px.
+ */
+@media not all and (min-width: 50rem) {
+  .qadi-search dialog #starlight__search {
+    --sl-search-cancel-space: 7rem;
+  }
+  .qadi-search dialog button[data-close-modal] {
+    font-family: var(--font-plex-sans);
+    font-size: 16px;
+  }
+}
+
+/*
+ * Every control in the dialog takes the 2px Seal Gold ring at 2px offset, on both shells. Pagefind's input has no focus
+ * style, so it fell back to the browser's own blue box, and its clear button's `:focus` rule is a 1px teal outline under
+ * an id selector, which the second selector outranks.
+ */
+.qadi-search dialog :focus-visible,
+.qadi-search dialog #starlight__search :focus-visible {
+  outline: 2px solid oklch(0.75 0.13 80);
+  outline-offset: 2px;
+}
+
+/* The utilities the dialog's markup carries, at the lowest specificity so the trigger rules above still decide. */
+:where(.site-nav .qadi-search) .sl-hidden {
+  display: none;
+}
+:where(.site-nav .qadi-search) .sl-flex {
+  display: flex;
+}
+@media (min-width: 50rem) {
+  :where(.site-nav .qadi-search) .md\:sl-hidden {
+    display: none;
+  }
+  :where(.site-nav .qadi-search) .md\:sl-flex {
+    display: flex;
+  }
+  :where(.site-nav .qadi-search) .md\:sl-block {
+    display: block;
+  }
+}

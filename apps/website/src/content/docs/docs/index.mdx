@@ -1,0 +1,155 @@
+---
+title: Quickstart
+description: One file and one command to see Qadi allow an editor and deny an anonymous visitor, in Effect or with plain Promises.
+sidebar:
+  label: Quickstart
+---
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import PackageInstall from "../../../components/PackageInstall.astro";
+import { readFacts, workspaceRoot } from "../../../../../../scripts/lib/website-facts.mjs";
+
+export const facts = readFacts(workspaceRoot(process.cwd()));
+
+Qadi is an authorization library for TypeScript. By the end of this page you will have run one [policy](/docs/reference/glossary/#policy)
+against two people: an editor it allows and an anonymous visitor it denies.
+
+## Requirements
+
+- Node.js <code>{facts.nodeFloor}</code>
+- <code>effect</code> <code>{facts.effectPeer}</code>, a peer every Qadi package needs, installed by the command below
+
+<Tabs syncKey="api">
+<TabItem label="Effect">
+
+<PackageInstall pkg="@qadi/core" />
+
+Save this as `quickstart.mts`:
+
+```typescript title="quickstart.mts" quickstart="effect"
+import * as Effect from "effect/Effect";
+import {
+  type AuthSubject,
+  EvaluationServicesNone,
+  allOf,
+  anonymous,
+  currentSubjectLayer,
+  decide,
+  fromRoles,
+  hasPermission,
+  hasRole,
+  permission,
+  role,
+} from "@qadi/core";
+
+const readDoc = permission("doc", "read");
+const editor = role({ name: "editor", permissions: [readDoc] });
+
+const canReadTitle = allOf([
+  hasRole("editor"),
+  hasPermission(readDoc, { fields: ["id", "title"] }),
+]);
+
+const decideFor = (subject: AuthSubject) =>
+  decide(canReadTitle).pipe(
+    Effect.provide(currentSubjectLayer(subject)),
+    Effect.provide(EvaluationServicesNone),
+  );
+
+const program = Effect.gen(function* () {
+  const allowed = yield* decideFor(fromRoles({ id: "u1", roles: [editor] }));
+  const denied = yield* decideFor(anonymous);
+  console.log(`editor: ${allowed._tag}`);
+  console.log(`anonymous: ${denied._tag}`);
+});
+
+await Effect.runPromise(program);
+```
+
+Run it:
+
+```sh quickstart="effect"
+node --experimental-strip-types quickstart.mts
+```
+
+It prints:
+
+```text quickstart="effect"
+editor: Allow
+anonymous: Deny
+```
+
+</TabItem>
+<TabItem label="Promise">
+
+<PackageInstall pkg="@qadi/promise" />
+
+Save this as `quickstart.mts`:
+
+```typescript title="quickstart.mts" quickstart="promise"
+import {
+  EvaluationServicesNone,
+  allOf,
+  anonymous,
+  fromRoles,
+  hasPermission,
+  hasRole,
+  permission,
+  role,
+} from "@qadi/core";
+import { makeQadi } from "@qadi/promise";
+
+const readDoc = permission("doc", "read");
+const editor = role({ name: "editor", permissions: [readDoc] });
+
+const canReadTitle = allOf([
+  hasRole("editor"),
+  hasPermission(readDoc, { fields: ["id", "title"] }),
+]);
+
+const qadi = makeQadi(EvaluationServicesNone);
+
+const allowed = await qadi.decide(fromRoles({ id: "u1", roles: [editor] }), canReadTitle);
+const denied = await qadi.decide(anonymous, canReadTitle);
+console.log(`editor: ${allowed._tag}`);
+console.log(`anonymous: ${denied._tag}`);
+```
+
+Run it:
+
+```sh quickstart="promise"
+node --experimental-strip-types quickstart.mts
+```
+
+It prints:
+
+```text quickstart="promise"
+editor: Allow
+anonymous: Deny
+```
+
+</TabItem>
+</Tabs>
+
+## What just happened
+
+A policy is a plain value. `canReadTitle` says who may read a document's title: someone with the `editor` [role](/docs/reference/glossary/#role)
+who also holds the `doc` `read` [permission](/docs/reference/glossary/#permission), and then only the `id` and `title` fields. Nothing runs when you build it.
+
+Deciding is where the work happens. The editor holds the role and the permission, so the [decision](/docs/reference/glossary/#decision) is an `Allow`. The
+anonymous visitor holds neither, so it is a `Deny`. A denial is an ordinary answer you read, not an error you catch.
+
+The Effect tab hands the [subject](/docs/reference/glossary/#subject) (who is asking) to the decision as a [layer](/docs/reference/glossary/#layer), as it would for any dependency in an
+Effect program. The Promise tab passes the subject as an argument and awaits the answer. Both ask the same
+evaluator, so both print the same two lines.
+
+## Try it in the playground
+
+Run the same two decisions without installing anything: [Editor reads a title](/playground/#preset=editor-reads-title)
+allows the editor, and [Anonymous is denied](/playground/#preset=anonymous-denied) denies the visitor.
+
+## Next steps
+
+- [The example app](/docs/walkthrough/): a Next.js newsroom, followed from its domain to its server to its client in the
+  code it really runs.
+- [Tokens & Permissions](/docs/concepts/tokens-permissions/): how `permission` and `role` work, and how roles inherit,
+  under the checks used above.

@@ -22,18 +22,19 @@
  * source — `Live` included — can reach the subject a request would use, write a
  * record, touch the application's cache, or count, trace or log as host traffic.
  */
+import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Result from "effect/Result";
-import { fixturePortsLayer } from "@qadi/core";
-import type { PortFixtureData, PortName } from "@qadi/core";
+import { decoratePorts, fixturePortsLayer, signatureHistoryPort } from "@qadi/core";
+import type { AnswerOf, ArgsOf, PortFixtureData, PortName, PortTypes } from "@qadi/core";
 import type { CapturedAnswers } from "./Capture.ts";
 import { capturing, replayLayer } from "./Capture.ts";
 import { applyFaults, faultedPorts } from "./PortFaults.ts";
 import type { FaultSet } from "./PortFaults.ts";
-import type { FixtureCell } from "./SimulationFields.ts";
-import { FIXTURE_DATA, fixtureData } from "./SimulationFields.ts";
+import type { FieldElements, FixtureCell, SimulationField } from "./SimulationFields.ts";
+import { FIXTURE_DATA, fieldOps, fixtureData } from "./SimulationFields.ts";
 import type { EvaluationPorts, EvaluationPortsLayer, SimulationInput } from "./SimulationInput.ts";
 
 /** Answers typed by the reviewer. The default, and the only one that needs nothing. */
@@ -105,8 +106,14 @@ export const portsOf = (
   source: SimulationSource | undefined,
   input: SimulationInput,
   faults?: FaultSet | undefined,
+  before?: SimulationInput | undefined,
 ): Layer.Layer<EvaluationPorts> => {
-  const ports = source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  const answering = source === undefined ? fixtureLayer(input) : dispatch(source)(input);
+  // Fixtures read the edited input itself.
+  const ports =
+    before === undefined || source === undefined || source._tag === "Fixtures"
+      ? answering
+      : answeredFirst(addedRows(before, input), answering);
   if (faults === undefined) return ports;
   // Unreachable through `simulate`'s options and the matrix and who-can plans, which refuse the pair before a run; a
   // fault that cannot apply is a defect and never one silently dropped, which would let a test pass without its fault.
@@ -115,6 +122,50 @@ export const portsOf = (
     onFailure: (error) => Layer.unwrap(Effect.die(error)),
   });
 };
+
+/** The rows of the fields a port answers that `edited` holds and `before` does not. */
+const addedRows = (before: SimulationInput, edited: SimulationInput): SimulationInput => {
+  const added = <K extends SimulationField>(key: K): ReadonlyArray<FieldElements[K]> =>
+    fieldOps(key)
+      .elements(edited)
+      .filter((row) => !fieldOps(key).holds(before, row));
+  return {
+    subject: edited.subject,
+    relationships: added("relationships"),
+    history: added("history"),
+    signatures: added("signatures"),
+  };
+};
+
+/**
+ * Whether an added row answers a question by itself; where none does, the source is asked. A row only adds a fact, so
+ * the rows' own "no" is never the answer. The rows' scoping and a signature's match are the ports' own.
+ */
+const answeredByRows: {
+  readonly [K in PortName]: (answer: AnswerOf<PortTypes[K]>, request: ArgsOf<PortTypes[K]>) => boolean;
+} = {
+  AttributeResolver: () => false,
+  RelationshipResolver: (answer) => answer === "Related",
+  DecisionHistory: (answer) => answer === "Acted",
+  SignatureHistory: (answer, request) => signatureHistoryPort.attributes.disclose(answer, request).matched === true,
+  CustomPredicate: () => false,
+};
+
+/** `ports`, with every question the rows of `added` answer answered by them, through the fixtures' own ports. */
+const answeredFirst = (added: SimulationInput, ports: Layer.Layer<EvaluationPorts>): Layer.Layer<EvaluationPorts> =>
+  Layer.unwrap(
+    Effect.map(Layer.build(fixtureLayer(added)), (rows) =>
+      decoratePorts(ports, (d, inner) => {
+        const first = d.invoke(Context.get(rows, d.service));
+        const rest = d.invoke(inner);
+        return d.make(inner.name ?? d.port, (...args) =>
+          Effect.flatMap(first(...args), (answer) =>
+            answeredByRows[d.port](answer, args) ? Effect.succeed(answer) : rest(...args),
+          ),
+        );
+      }),
+    ),
+  );
 
 const dispatch: (self: SimulationSource) => (input: SimulationInput) => Layer.Layer<EvaluationPorts> =
   Match.type<SimulationSource>().pipe(

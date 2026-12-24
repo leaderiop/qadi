@@ -26,7 +26,8 @@
  *
  * Once the session is built, `writeDraft` is the one place the draft and its
  * resource text are assigned, and `clearRun` is the one operation that stops the run
- * in flight and sets it `Idle`, called from `reseed`, `choosePolicy` and `setPorts`.
+ * in flight and sets it `Idle`, called from `reseed`, `choosePolicy`, `setPorts`,
+ * `setRemedies`, `setFaults` and `setClock`.
  *
  * The store is a closure over `makeExternalStore`, the mechanics
  * `TimelineStore.ts` shares; commands are synchronous and notify once.
@@ -685,20 +686,23 @@ export const makeSimulationSession = Effect.fn("qadi.devtools.makeSimulationSess
     setFaults: (next) => {
       if (Equal.equals(next, faults)) return;
       faults = next;
+      // A run in flight was asked under the faults just replaced; a finished result stays.
+      if (run._tag === "Running") clearRun();
       commit();
     },
 
     chooseSource: (choice) => {
       if (choice === sourceChoice) return;
-      // The result stays: switching source changes where the *next* answers
-      // come from, and the run that produced this one still happened.
       sourceChoice = choice;
+      // A run in flight was asked of the source just left; a finished result stays, since that run happened.
+      if (run._tag === "Running") clearRun();
       commit();
     },
 
     setClock: (next) => {
       if (next === clock) return;
       clock = next;
+      if (run._tag === "Running") clearRun();
       commit();
     },
 

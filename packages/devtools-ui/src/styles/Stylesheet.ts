@@ -545,7 +545,7 @@ const PANEL_RULES: ReadonlyArray<string> = [
   `.qd-trace-summary { margin: 0; overflow-wrap: anywhere; }`,
   `.qd-trace-table th, .qd-trace-table td { vertical-align: middle; }`,
   `.qd-trace-table tbody tr { height: ${ROW_PX}; }`,
-  `.qd-trace-table :is(th, td):nth-child(2), .qd-trace-table :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }`,
+  `.qd-trace-table :is(th, td):nth-child(2), .qd-trace-table :is(th, td):nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }`,
   `.qd-trace-table th { background: var(--qd-raised); }`,
   `.qd-trace-table td.qd-trace-track, .qd-trace-table th.qd-trace-track { position: relative; min-width: 96px; width: 40%; padding: 0; }`,
   `.qd-trace-table td.qd-trace-track { background: var(--qd-surface); }`,

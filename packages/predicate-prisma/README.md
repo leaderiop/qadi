@@ -21,6 +21,8 @@ import {
   allOf,
   currentSubjectLayer,
   eq,
+  exists,
+  hasAttribute,
   hasResourceAttribute,
   makeSubject,
   subject,
@@ -30,7 +32,11 @@ import { compilePrismaWhere } from "@qadi/predicate-prisma";
 
 // Tenancy, compiled once and pushed into the query — nothing here mentions
 // a query until `compilePrismaWhere` is called.
-const visible = allOf([hasResourceAttribute("tenantId", eq(subject("tenantId")))]);
+// `exists()` first: `eq` compares `null` like any other value, and would match an unstamped row.
+const visible = allOf([
+  hasAttribute("tenantId", exists()),
+  hasResourceAttribute("tenantId", eq(subject("tenantId"))),
+]);
 
 const services = Layer.mergeAll(
   currentSubjectLayer(makeSubject({ id: "u-1", attributes: { tenantId: "t-1" } })),

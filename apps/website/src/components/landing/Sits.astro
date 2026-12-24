@@ -1,0 +1,50 @@
+---
+// Section 05, where Qadi sits: the three architecture categories, the first three situations where Qadi is not the
+// right choice, and a link to the full comparison (LAND-05).
+//
+// Everything comes from `compare.js`, the one source `/compare/` also reads, so editing the data edits both pages and
+// nothing is retyped here. There is no yes/no cell on the landing: the verified values live in one place.
+import SectionHead from "./SectionHead.astro";
+import { countWord, groups, tools, whenNotToUse } from "../../data/compare.js";
+import { sectionById } from "../../data/landing-content.js";
+
+if (groups.length === 0 || whenNotToUse.length === 0) throw new Error("[compare] no group or when-not-to-use item to show");
+const byId = new Map(tools.map((tool) => [tool.id, tool]));
+// Qadi's own name goes last in its group: the group is the reader's alternatives, with Qadi among them.
+const namesIn = (ids: ReadonlyArray<string>) =>
+  [...ids].sort((a, b) => Number(a === "qadi") - Number(b === "qadi")).map((id) => {
+    const tool = byId.get(id);
+    if (tool === undefined) throw new Error(`[compare] group names unknown tool "${id}"`);
+    // The column name, not the short name: it carries "(archived)", so the disclosure travels with Oso.
+    return tool.column;
+  });
+const competitors = groups.flatMap((group) => group.tools).length - 1;
+const shown = whenNotToUse.slice(0, 3);
+---
+
+  <!-- WHERE IT SITS -->
+  <SectionHead section={sectionById("sits")} heading="Where Qadi fits">
+    <ul class="sits-grid" role="list">
+      {groups.map((group) => (
+        <li class="sits-card">
+          <div class="mono sits-group">{group.name}</div>
+          <p>{namesIn(group.tools).join(", ")}</p>
+        </li>
+      ))}
+    </ul>
+    <h3 class="sits-sub">When Qadi is not the fit</h3>
+    <ul class="not-fit" role="list">
+      {shown.map((item) => (
+        <li>
+          <p>{item.situation}</p>
+          <p class="mono not-fit-better">
+            A better fit:{" "}
+            {typeof item.betterFit === "string"
+              ? item.betterFit
+              : item.betterFit.map((fit, i) => <>{i > 0 && ", "}<a href={fit.href}>{fit.name}</a></>)}
+          </p>
+        </li>
+      ))}
+    </ul>
+    <a class="mono index-link" href="/compare/">Compare all {countWord(competitors)} tools<span aria-hidden="true">&nbsp;→</span></a>
+  </SectionHead>

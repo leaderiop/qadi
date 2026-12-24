@@ -73,9 +73,10 @@ const relationships = relationshipResolverFromEdges(
 /**
  * What has already happened.
  *
- * Exactly one article has been through legal, which is what makes the publish
- * rule table interesting: `the-harbour-contract` fails only the embargo row, and
- * `the-tender` fails both.
+ * Exactly one article has been through legal review, which is what makes the publish
+ * rule table interesting. `the-harbour-contract`'s embargo has lifted, so only a
+ * subject with no review of it fails there, on the review row. `the-tender` fails
+ * the embargo row for everyone and the review row for everyone.
  */
 const history = decisionHistoryFromEvents([
   { subjectId: "leila", event: "legal-review", resourceId: "the-harbour-contract" },
@@ -113,6 +114,7 @@ const history = decisionHistoryFromEvents([
  * defaults: no policy here reaches for `hasCustom` (every rule is expressible
  * with the built-in matchers) or `hasSignature`.
  */
+// docs-excerpt: ports
 export const ports: EvaluationPortsLayer = portsLayer({
   AttributeResolver: attributes.pipe(
     attributeResolverTimingOut("5 seconds"),
@@ -128,3 +130,4 @@ export const ports: EvaluationPortsLayer = portsLayer({
   RelationshipResolver: relationships,
   DecisionHistory: history.pipe(decisionHistoryTimingOut("5 seconds")),
 });
+// docs-excerpt: end

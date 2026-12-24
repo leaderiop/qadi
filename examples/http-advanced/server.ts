@@ -44,7 +44,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import type * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import type { AuthSubject } from "@qadi/core";
 import {
   allOf,
@@ -128,8 +128,10 @@ const lookupSubject = (token: string): Effect.Effect<AuthSubject, SubjectExtract
     return Effect.fail(new SubjectExtractionFailed({ reason: "token store unreachable" }));
   }
   // An unrecognized token is not an outage: the subject is `anonymous`, which
-  // holds no permissions, so every guarded route denies it with 403.
-  return Effect.succeed(subjects[token] ?? makeSubject({ id: `unknown:${token}` }));
+  // holds no permissions, so every guarded route denies it with 403. The token
+  // is never part of the id: an id is in every decision record and denial, and an
+  // expired token is still a credential.
+  return Effect.succeed(subjects[token] ?? makeSubject({ id: "anonymous" }));
 };
 
 // ---------------------------------------------------------------------------
@@ -168,17 +170,22 @@ const ApiRoutes = HttpApiBuilder.layer(Api).pipe(
 
 // A pretend document store. `loadResource` is where the real one goes; it runs
 // per request, before the policy is evaluated, so matchers like
-// `hasResourceAttribute` above see the actual resource.
+// `hasResourceAttribute` above see the actual resource. It returns the
+// attributes a policy reads and never the content, because the resource decided
+// on is recorded in the decision log; a handler reads the body after the Allow.
 const documents: Record<string, { minClearance: number; body: string }> = {
   "acme-42": { minClearance: 1, body: "quarterly report" },
 };
 
+/** `request.url` is path-only on this server — give `new URL` a base. */
+const findDocument = (request: HttpServerRequest.HttpServerRequest) =>
+  documents[new URL(request.url, "http://localhost").pathname.split("/").pop() ?? ""] ?? {
+    minClearance: 0,
+    body: "",
+  };
+
 const loadDocument = (request: HttpServerRequest.HttpServerRequest) =>
-  Effect.sync(() => {
-    // `request.url` is path-only on this server — give `new URL` a base.
-    const id = new URL(request.url, "http://localhost").pathname.split("/").pop() ?? "";
-    return documents[id] ?? { minClearance: 0, body: "" };
-  });
+  Effect.sync(() => ({ minClearance: findDocument(request).minClearance }));
 
 const ReadOneRoute = addGuardedRoute(
   "GET",
@@ -186,7 +193,11 @@ const ReadOneRoute = addGuardedRoute(
   readPermission,
   readPolicy,
   loadDocument,
-)((_authorized, document) => Effect.succeed(HttpServerResponse.jsonUnsafe(document)));
+)(() =>
+  Effect.map(HttpServerRequest.HttpServerRequest, (request) =>
+    HttpServerResponse.jsonUnsafe(findDocument(request)),
+  ),
+);
 
 const WriteRoute = addGuardedRoute(
   "POST",

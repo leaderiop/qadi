@@ -309,6 +309,8 @@ export interface DockText {
     readonly add: (label: string) => string;
     /** `Remove {chip}`, the accessible name of a chip's remove button. */
     readonly remove: (name: string) => string;
+    /** The word before the input of a field that was stated to hold nothing. */
+    readonly none: string;
   };
   /**
    * The Access tab's labels: its tab, the view segment, the question form and the source line. Its sentences, which read model
@@ -681,6 +683,7 @@ export const dockText: DockText = {
   fields: {
     add: (label) => `Add ${label}`,
     remove: (name) => `Remove ${name}`,
+    none: "none",
   },
   access: {
     tab: "Access",

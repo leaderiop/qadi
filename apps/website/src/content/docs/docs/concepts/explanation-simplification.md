@@ -1,10 +1,12 @@
 ---
 title: Explanation & Simplification
 description: What a policy says versus what one evaluation did, and the opt-in rewrite that shrinks a policy tree without changing either.
+records:
+  - ADR-QD-030
 ---
 
 Two operations over a `Policy`, and neither one evaluates it. `explain` reads
-a policy tree and describes what it *requires*, with no subject in sight.
+a [policy](/docs/reference/glossary/#policy) tree and describes what it *requires*, with no [subject](/docs/reference/glossary/#subject) in sight.
 `simplify` reads a policy tree and rewrites it to an equivalent, smaller one.
 Both leave the tree's meaning untouched; only `simplify` changes its shape.
 
@@ -20,7 +22,7 @@ export const explain: (policy: Policy) => Explanation;
 export const renderExplanation: (explanation: Explanation, options?: RenderOptions) => string;
 ```
 
-That's the load-bearing difference from a **trace**: a `Trace` is what one
+That's the load-bearing difference from a **[trace](/docs/reference/glossary/#trace)**: a `Trace` is what one
 evaluation *did*, for one subject, and it says which branches were actually
 taken. An `Explanation` that varied by subject would be a trace wearing a
 different name — and showing one on an admin screen would leak whether the
@@ -83,7 +85,7 @@ export const simplify: (policy: Policy) => Policy;
 
 `simplify` is an **opt-in** structural rewrite: it collapses a single-child
 composite and flattens a composite nested directly inside one of the same
-tag *and the same field strategy* — the structure that accumulates from
+tag *and the same [field strategy](/docs/reference/glossary/#field-strategy)* — the structure that accumulates from
 composing policies out of helper functions, and that carries no meaning of
 its own.
 
@@ -97,7 +99,7 @@ its own.
   <rect x="80" y="120" width="140" height="26" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
   <text x="150" y="137" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-white)">hasRole("editor")</text>
   <path d="M 300 85 L 340 85" fill="none" stroke="var(--sl-color-accent)" stroke-width="1.5"/>
-  <text x="320" y="76" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-accent-high)">simplify</text>
+  <text x="310" y="76" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-accent-high)">simplify</text>
   <rect x="340" y="20" width="260" height="130" rx="8" fill="none" stroke="var(--sl-color-hairline)"/>
   <text x="360" y="42" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" font-weight="500" style="letter-spacing:0.08em" fill="var(--sl-color-gray-3)">AFTER</text>
   <rect x="380" y="87" width="180" height="26" rx="6" fill="oklch(0.19 0.014 260)" stroke="var(--sl-color-hairline-light)"/>
@@ -115,24 +117,23 @@ const tidy = simplify(verbose);
 
 Two rewrites, deliberately, and nothing cleverer: an equal-strategy nested
 composite gets flattened, and that's it. An `allOf`/`anyOf` nested under a
-**different** field strategy is left alone — flattening it would still
-preserve the verdict but change *which fields survive the merge*, and field
-visibility is the reason this library exists. An **empty** `allOf`/`anyOf`
+**different** field strategy is left alone — [flattening](/docs/reference/glossary/#flattening) it would still
+preserve the verdict but change *which fields survive the merge*, and [field
+visibility](/docs/reference/glossary/#field-visibility) is the reason this library exists. An **empty** `allOf`/`anyOf`
 is also left alone: one always allows and the other never does, so
 "simplifying" it away would replace it with a different policy, not a
 smaller one.
 
 `not(not(p))` is deliberately **not** rewritten to `p` here either — that's
 double negation, and it's unsound at this level: a `Not` node carries no
-field set and no obligations by design, so removing two of them can hand
+field set and no [obligations](/docs/reference/glossary/#obligation) by design, so removing two of them can hand
 back fields or obligations the original tree never exposed.
 
 **Nothing in the library calls `simplify` automatically** — not `evaluate`,
 not `check`, not `toPredicate`, not `explain`. A simplified policy produces a
 *shallower trace* than the one an author actually wrote, so applying it
 silently would make a denial's trace, and `explain`'s own rendering, describe
-a policy nobody stored
-([ADR-QD-030](https://github.com/leaderiop/qadi/blob/main/spec/decisions/030-policy-simplification.md)).
+a policy nobody stored.
 Reach for it only where the tree itself is the deliverable — building an
 admin UI over a policy, say — not on the evaluation path.
 

@@ -1,0 +1,26 @@
+---
+// A diamond mark: filled, half (left half filled, right outlined) or hollow (a 1.5px outline).
+//
+// Shared by `/models/`, `/compare/` and the landing so every group and legend carries the same polygon in place of a
+// glyph that is round or a check (LAND-03). Markup only and decorative: the label beside it names the group, so the
+// svg is hidden from assistive technology. `color` is any CSS colour, applied through `currentColor`.
+interface Props {
+  shape: "filled" | "half" | "hollow";
+  color: string;
+  size?: 8 | 12 | 16;
+}
+const { shape, color, size = 12 } = Astro.props;
+// Inset by half the stroke so a hollow diamond's outline stays inside the viewBox.
+const outline = "8,0.75 15.25,8 8,15.25 0.75,8";
+---
+
+<svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false" style={`color:${color};flex:none`}>
+  {shape === "filled" && <polygon points="8,0 16,8 8,16 0,8" fill="currentColor" />}
+  {shape === "half" && (
+    <>
+      <polygon points={outline} fill="none" stroke="currentColor" stroke-width="1.5" />
+      <polygon points="8,0.75 0.75,8 8,15.25" fill="currentColor" />
+    </>
+  )}
+  {shape === "hollow" && <polygon points={outline} fill="none" stroke="currentColor" stroke-width="1.5" />}
+</svg>

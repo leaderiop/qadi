@@ -1,0 +1,53 @@
+---
+// `/features/`: the principles, then every feature (LAND-03).
+//
+// Standalone, in the Compliance shell: no UI framework, no script and no animation. Every count comes from the data,
+// and each card's `id` is the slug of its title, the anchor the landing's links target.
+import "../styles/pages.css";
+import SitePage from "../layouts/SitePage.astro";
+import { features, principles, slugOf } from "../data/landing-content.js";
+import { pageTitle } from "../data/site-pages.js";
+
+if (features.length === 0) throw new Error("[features] no feature to list");
+const seen = new Set();
+for (const { title } of features) {
+  const slug = slugOf(title);
+  if (seen.has(slug)) throw new Error(`[features] two features share the slug "${slug}"`);
+  seen.add(slug);
+}
+
+const description = `All ${features.length} features, each implemented, wired and tested.`;
+---
+
+<SitePage title={pageTitle("/features/")} description={description} path="/features/">
+  <p class="eyebrow">Features</p>
+  <h1>Features</h1>
+  <p class="lede">{features.length} features, each implemented, wired and tested.</p>
+
+  <ul class="grid principles" role="list">
+    {principles.map((principle) => (
+      <li>
+        <div class="card">
+          <p class="principle-title">{principle.title}</p>
+          <p>{principle.text}</p>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <ul class="grid" role="list">
+    {features.map((feature) => (
+      <li>
+        <div class="card feature" id={slugOf(feature.title)}>
+          <span class="chip">{feature.api}</span>
+          <h2>{feature.title}</h2>
+          <p>{feature.desc}</p>
+          <code class="demo">{feature.demo}</code>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <footer slot="footer" class="site-footer">
+    <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+  </footer>
+</SitePage>

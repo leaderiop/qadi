@@ -7,7 +7,7 @@ E-signatures in Qadi split into two separate concerns: *checking* that a
 signature exists (`@qadi/core`'s `hasSignature`), and *capturing* one at
 enforcement time (`@qadi/audit`'s `SignatureCapturePort`). Neither performs
 live cryptographic verification. This page covers both; for the check side
-as a concept on its own — decomposability, the `SignatureHistory` port, and
+as a concept on its own — decomposability, the `SignatureHistory` [port](/docs/reference/glossary/#port), and
 how it differs from `hasCustom` — see
 [Signatures](/docs/concepts/signatures/).
 
@@ -21,7 +21,7 @@ export const hasSignature: (
 ```
 
 `hasSignature` is a `@qadi/core` `Policy` leaf backed by the `SignatureHistory`
-port. It allows when *any* signature the port returns for the subject (and,
+port. It allows when *any* signature the port returns for the [subject](/docs/reference/glossary/#subject) (and,
 for a resource-scoped check, the resource) matches the requested `meaning`
 and, if given, `signerRole`:
 
@@ -60,8 +60,16 @@ is wired through `Qadi.ts`'s `ObligationHandler` mechanism — the `onObligation
 option `enforce`/`assert`/`enforceProjected`/`filter` accept — never through
 `DecisionSink`:
 
-```ts
+```typescript
+import * as Effect from "effect/Effect";
+import { enforce } from "@qadi/core";
+import type { Policy } from "@qadi/core";
 import { signatureObligationHandler, SIGNATURE_MEANINGS } from "@qadi/audit";
+import type { SignatureCapturePortShape } from "@qadi/audit";
+
+declare const doPublish: Effect.Effect<void>;
+declare const mayPublish: Policy;
+declare const mySignaturePort: SignatureCapturePortShape;
 
 const program = doPublish.pipe(
   enforce(mayPublish, {
@@ -71,7 +79,7 @@ const program = doPublish.pipe(
 ```
 
 `signatureObligationHandler(port, meaning, options?)` calls `port.capture`
-exactly once per discharge — never once per obligation — with a request
+exactly once per discharge — never once per [obligation](/docs/reference/glossary/#obligation) — with a request
 derived from the discharged question: the signer is the subject the allow was
 decided for (no ambient `CurrentSubject` is read), and the request carries
 `resourceId`, `action`, `resource` and `evaluationId`. If `options.signerRole`
@@ -231,12 +239,12 @@ function you supply and queries every pair.
 There is no shipped default `SignatureCapturePort` implementation — not even
 a no-op one. A `SignatureLedger` is a store, not a capture: it records only what
 your own `capture` returned. An obligation wired to `signatureObligationHandler` with no real
-port behind it, or a `hasSignature` policy with no `SignatureHistory`
-provided, fails closed the same way any other unwired port does: enforcement
+port behind it, or a `hasSignature` [policy](/docs/reference/glossary/#policy) with no `SignatureHistory`
+provided, [fails closed](/docs/reference/glossary/#fail-closed) the same way any other unwired port does: enforcement
 refuses with `UndischargedObligation` rather than proceeding.
 
 This is a factual boundary, not a compliance claim: `hasSignature` matches a
-caller-supplied record's presence, meaning, and role — it does not validate a
+caller-supplied record's presence, meaning, and [role](/docs/reference/glossary/#role) — it does not validate a
 cryptographic signature, does not check expiry, and does not model
 reauthentication. Whether that's sufficient for a given regulatory
 requirement is a question for [Compliance](/compliance/), not for this page.

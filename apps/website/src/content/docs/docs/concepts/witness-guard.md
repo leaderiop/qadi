@@ -1,6 +1,8 @@
 ---
 title: Witness & Guard
 description: Authorized<P> as a compile-time proof a check succeeded, and guard as the only combinator that can produce one.
+records:
+  - ADR-QD-035
 ---
 
 Every other enforcing call ([`enforce`, `enforceProjected`, `filter` — see
@@ -19,7 +21,7 @@ export type Authorized<P extends Permission> = Brand.Branded<
 >;
 ```
 
-`Authorized<P>` carries the exact permission it was checked for as a **real
+`Authorized<P>` carries the exact [permission](/docs/reference/glossary/#permission) it was checked for as a **real
 field**, not a phantom type parameter — which is what makes it a stronger
 guarantee than a `boolean` or a discarded `Decision`. A `boolean` says "a
 check happened, at some point, for something" once it's a few lines from the
@@ -105,7 +107,7 @@ that gap at the type level.
 
 ## Why not just `enforce`?
 
-`guard` shares `enforce`'s handover module — the same obligation discharge and
+`guard` shares `enforce`'s handover module — the same [obligation](/docs/reference/glossary/#obligation) discharge and
 denial handling, not a second enforcement path — but it's shaped
 differently on purpose. `enforce` wraps an *existing* `Effect` and hands back
 its result unchanged; `guard` takes a *resource* and a *handler function*,
@@ -116,8 +118,7 @@ proof of authorization, not merely unable to *run* without it — a
 distinction that matters most for a handler shared across several call
 sites, some of which might otherwise forget to guard it.
 
-See [ADR-QD-035](https://github.com/leaderiop/qadi/blob/main/spec/decisions/035-witness-guard-primitive.md)
-for the full rationale, including why a per-permission `Context.Service`
+The full rationale, including why a per-permission `Context.Service`
 registry was tried first and rejected (it needed an unsound cast at
-retrieval), and [Enforcement](/docs/concepts/enforcement/) for where `guard`
+retrieval), is in the design records below. [Enforcement](/docs/concepts/enforcement/) shows where `guard`
 sits relative to the six report/enforce calls.

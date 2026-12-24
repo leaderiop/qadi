@@ -6,9 +6,9 @@
   "license": "MIT",
   "description": "The SSR/hydration topology, running: Effect as the backend, Qadi guarding a Next.js app, and the devtools dock wired whole",
   "scripts": {
-    "dev": "next dev --port 3210",
+    "dev": "next dev --hostname localhost --port 3210",
     "build": "next build",
-    "start": "next start --port 3210",
+    "start": "next start --hostname localhost --port 3210",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test",

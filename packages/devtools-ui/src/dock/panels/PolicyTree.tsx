@@ -90,8 +90,8 @@ export function PolicyTree({ node, showStatus, depth = 0, flippedPath, coverage 
         {/* A reason belongs to an evaluation. Rendering one here without a status would be the same claim made quietly. */}
         {showStatus && node.reason !== undefined ? <span className="qd-muted qd-node-after">— {node.reason}</span> : null}
         {showStatus && node.undetermined ? (
-          <span className="qd-muted qd-node-after" data-undetermined="true">
-            {dockText.panels.tree.undetermined}
+          <span className="qd-muted qd-node-after">
+            (<span data-undetermined="true">{dockText.panels.tree.undetermined}</span>)
           </span>
         ) : null}
         {node.restrictsFields === undefined ? null : (

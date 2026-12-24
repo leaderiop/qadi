@@ -59,11 +59,14 @@
     <text x="499" y="212" text-anchor="middle" class="a">compileSql</text>
   </g>
 
-  <rect class="box" x="24" y="222" width="210" height="76" rx="10"/><rect class="hl k b1" x="24" y="222" width="210" height="76" rx="10"/>
+  <rect class="box" x="24" y="222" width="210" height="112" rx="10"/><rect class="hl k b1" x="24" y="222" width="210" height="112" rx="10"/>
   <g class="mono" font-size="11.5">
-    <text x="38" y="245">hasResourceAttribute(</text>
-    <text x="52" y="263">"tenantId",</text>
-    <text x="52" y="281">eq(subject("tenantId")))</text>
+    <text x="38" y="241">allOf([hasAttribute(</text>
+    <text x="52" y="258">"tenantId", exists()),</text>
+    <text x="38" y="275">hasResourceAttribute(</text>
+    <text x="52" y="292">"tenantId",</text>
+    <text x="52" y="309">eq(subject("tenantId")))</text>
+    <text x="38" y="326">])</text>
   </g>
   <path class="arrow" d="M234 260 H284"/>
 

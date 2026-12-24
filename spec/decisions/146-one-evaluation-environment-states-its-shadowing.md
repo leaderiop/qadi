@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-ADR-146                                   |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-11-12                                     |
-> | Status         | Accepted — amends ADR-QD-050; amended 2026-12-09 (ADR-QD-248: the sealed arm) |
+> | Status         | Accepted — amends ADR-QD-050; amended 2026-12-09 (ADR-QD-248: the sealed arm) and 2026-12-23 (ADR-QD-248: the devtools clock) |
 > | Author         | Qadi Engineering                               |
 > | Classification | Architecture Decision Record                   |
-> | Change History | 1.1 (2026-12-09): Amendment: the seal is `"sealed"` and also shadows the metric registry, the tracer and the log level, with the off-fiber caveat (ADR-QD-248, CCR-QD-565)<br>1.0 (2026-11-12): Initial (ARCH-81, CCR-QD-424) |
+> | Change History | 1.2 (2026-12-23): Amendment: the devtools deterministic clock is moved by the sleeps that wait on it (ADR-QD-248, CCR-QD-635)<br>1.1 (2026-12-09): Amendment: the seal is `"sealed"` and also shadows the metric registry, the tracer and the log level, with the off-fiber caveat (ADR-QD-248, CCR-QD-565)<br>1.0 (2026-11-12): Initial (ARCH-81, CCR-QD-424) |
 
 ---
 
@@ -59,6 +59,17 @@ assembles the environment and makes its shadowing a required, closed choice.** (
   choice. Core never imports `effect/testing`; `@qadi/testing` and `@qadi/devtools` each map the
   word to a layer in one place (`clockLayer`). Their public `clock` options stay optional with a
   live default.
+
+## Amendment (2026-12-23, ADR-QD-248): the devtools deterministic clock finishes
+
+Superseded in part by this amendment, kept as written:
+
+> **The clock arrives as a layer** (`Layer.Layer<never>`): `Layer.empty` for the runtime's own
+> clock, a test clock layer otherwise.
+
+The layer is unchanged in type and `Layer.empty` still means the runtime's clock. `@qadi/devtools`' deterministic layer is no
+longer a plain test clock layer: nothing adjusts a sealed run's clock, so a `Slow` or `Timeout` fault slept forever. Its
+`TestClock` is now moved by the sleep that waits on it (ADR-QD-248, the 2026-12-23 amendment). `@qadi/testing`'s is unchanged.
 
 ## Amendment (2026-12-09, ADR-QD-248): the seal also shadows metrics, spans and log lines
 

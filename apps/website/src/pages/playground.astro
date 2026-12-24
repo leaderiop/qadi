@@ -1,0 +1,1575 @@
+---
+// Standalone top-level page — not part of the Starlight docs collection (PLAY-01, PLAY-03, PLAY-05). The
+// form and result card for the decided path: six presets, a result for preset 1 computed here at build
+// time, and one external page script that starts the real @qadi/core in a module worker on the first
+// interaction. Nothing on the page decides anything: the frontmatter and the worker both run
+// `runPlayground`, and `view.js` turns its outcome into text for both.
+import * as Effect from "effect/Effect";
+import { CHANGESET_FOLDER_URL, RELEASE_VERSION_FORM, readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
+import SitePage from "../layouts/SitePage.astro";
+import presets from "../data/playground-presets.json";
+import { pageTitle } from "../data/site-pages.js";
+import { runPlayground } from "../playground/engine.js";
+import { DIALECT_LABELS, panelsView, presetTexts, verdictView } from "../playground/view.js";
+
+const description =
+  "Evaluate a Qadi policy in your browser with the real @qadi/core, then share the state as a link.";
+
+// The CSP directive set of the page. `script-src` stays 'self' with no inline, eval or wasm source. `style-src` keeps
+// 'unsafe-inline' for the editor's style rules and for the `<Font>` component's inline `@font-face` block; the faces
+// themselves are served from the page's own origin.
+// A `<meta>` policy governs this document only. A same-origin dedicated worker does not inherit it (only blob:,
+// data: and about: workers do), so `worker-src` limits where the page may load the worker from and nothing
+// limits the worker's own `connect-src` or `eval`. A static host sets no response headers; the claims gate's
+// `[worker-sinks]` scan refuses `eval(`, `new Function` and `importScripts` in the built worker chunk, and
+// a response header for `/_astro/worker-*.js` is the deployment's to add.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data:",
+  "worker-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+// The default preset is the first one in the file, run here with the same engine the worker runs.
+const first = presets[0];
+if (first === undefined) throw new Error("[playground] the presets file is empty");
+const texts = presetTexts(first);
+const subjectsText = JSON.stringify(first.subjects, null, 2);
+const built = await Effect.runPromise(runPlayground(texts));
+if (built._tag !== "Decided" || built.verdict !== first.expect) {
+  throw new Error(`[playground] preset "${first.id}" did not evaluate to ${first.expect} at build time`);
+}
+const card = verdictView(built, true);
+const panels = panelsView(built);
+
+// The notes' first line reads the repository's facts, as the docs banner does and with its plural rule.
+const facts = readFacts(workspaceRoot(process.cwd()));
+if (!RELEASE_VERSION_FORM.test(facts.version)) {
+  throw new Error(`[facts] version "${facts.version}" is not of the form X.Y.Z`);
+}
+const pendingNoun = facts.pendingChanges === 1 ? "pending change" : "pending changes";
+---
+
+<style>
+  :root {
+    --ink: oklch(0.17 0.014 260);
+    --ink-void: oklch(0.13 0.012 260);
+    --ink-raised: oklch(0.19 0.014 260);
+    --parchment: oklch(0.93 0.006 260);
+    --parchment-code: oklch(0.82 0.006 260);
+    --parchment-dim: oklch(0.85 0.006 260);
+    --testimony: oklch(0.68 0.01 260);
+    --testimony-bright: oklch(0.72 0.01 260);
+    --footnote: oklch(0.6 0.01 260);
+    --hairline: oklch(1 0 0 / 0.1);
+    --teal: oklch(0.72 0.15 195);
+    --teal-bright: oklch(0.78 0.13 195);
+    --gold: oklch(0.75 0.13 80);
+    --gold-bright: oklch(0.85 0.08 80);
+    --allow-green: oklch(0.75 0.14 150);
+    --deny-red: oklch(0.65 0.16 25);
+    --deny-red-emphasis: oklch(0.7 0.16 25);
+    --code-function: oklch(0.75 0.12 200);
+    --font-serif: var(--font-marcellus);
+    --font-sans: var(--font-plex-sans);
+    --font-mono: var(--font-plex-mono);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: dark;
+    scroll-padding-top: 80px;
+  }
+
+  body {
+    margin: 0;
+    background: var(--ink);
+    color: var(--testimony);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  :global(main) {
+    box-sizing: border-box; /* the page's scoped `*` rule no longer reaches the shell's element */
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(40px, 6vw, 64px) clamp(1.25rem, 4vw, 3rem) 6rem;
+  }
+
+  a {
+    color: var(--teal-bright);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  /* A code span inside a link reads as the link, so the pending-changes count is teal with its words. */
+  a code {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  pre,
+  textarea,
+  input,
+  select {
+    font-family: var(--font-mono);
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0;
+    tab-size: 2;
+  }
+
+  code {
+    font-size: 13px;
+    color: var(--parchment-code);
+  }
+
+  kbd {
+    padding: 0 4px;
+    border: 1px solid var(--footnote);
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--parchment-dim);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* ---------- intro ---------- */
+
+  .intro {
+    max-width: 68ch;
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.1rem, 5vw, 2.9rem);
+    line-height: 1.15;
+    color: var(--parchment);
+    margin: 0 0 16px;
+  }
+
+  .eyebrow,
+  .label,
+  label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .eyebrow {
+    color: var(--teal-bright);
+    margin: 0 0 8px;
+  }
+
+  .lead {
+    margin: 0 0 24px;
+  }
+
+  .notes {
+    padding: 24px;
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    background: var(--ink-raised);
+    color: var(--testimony-bright);
+  }
+
+  .notes .label {
+    margin: 0 0 8px;
+    color: var(--parchment);
+  }
+
+  .notes ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li + li {
+    margin-top: 8px;
+  }
+
+  /* ---------- form ---------- */
+
+  form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 48px;
+  }
+
+  form > section {
+    min-width: 0;
+  }
+
+  h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 24px;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 3vw, 1.7rem);
+    line-height: 1.2;
+    color: var(--parchment);
+  }
+
+  h2 .num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--teal-bright);
+  }
+
+  label {
+    display: block;
+    margin: 24px 0 4px;
+    color: var(--parchment-dim);
+  }
+
+  h2 + label {
+    margin-top: 0;
+  }
+
+  .hint {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--testimony);
+  }
+
+  /* The Esc hint sits 4px (xs) under its editor box, which has no margin of its own. */
+  .hint[id$="-keys"] {
+    margin-top: 4px;
+  }
+
+  #preset-summary {
+    margin: 8px 0 4px;
+    color: var(--testimony-bright);
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  textarea,
+  input,
+  select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 1px solid var(--footnote);
+    border-radius: 6px;
+    background: var(--ink-void);
+    color: var(--parchment-code);
+    caret-color: var(--teal-bright);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  textarea:hover,
+  input:hover,
+  select:hover {
+    border-color: var(--testimony-bright);
+  }
+
+  textarea[aria-invalid="true"],
+  input[aria-invalid="true"] {
+    border-color: var(--gold);
+  }
+
+  textarea {
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+  }
+
+  textarea::selection {
+    background: oklch(0.72 0.15 195 / 0.3);
+  }
+
+  /* The plain-text toggle: a 20px box that shows a Parchment diamond when checked, in a 44px-high row. */
+  .toggle {
+    margin-top: 24px;
+  }
+
+  .toggle label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .toggle input {
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: 0;
+    padding: 0;
+    appearance: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .toggle input::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: var(--parchment);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    transform: scale(0);
+  }
+
+  .toggle input:checked::before {
+    transform: scale(1);
+  }
+
+  .toggle .hint {
+    margin: 4px 0 0;
+  }
+
+  #editor-status {
+    margin: 8px 0 0;
+    color: var(--testimony-bright);
+  }
+
+  /* The Not loaded word is written by the page script, so Astro's scoping never reaches it: `:global` states the
+     Label role (as `.label` does) and Seal Gold, as Refused is, never red. */
+  #editor-status :global(.label) {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  #editor-status:empty {
+    display: none;
+  }
+
+  @media (min-width: 40rem) {
+    textarea,
+    input,
+    select {
+      font-size: 13px;
+    }
+  }
+
+  .field-error {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--gold-bright);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+
+  button {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 12px 20px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  #run {
+    border: 0;
+    background: var(--teal);
+    color: var(--ink-void);
+  }
+
+  #copy,
+  #retry {
+    border: 1px solid var(--footnote);
+    background: transparent;
+    color: var(--parchment);
+  }
+
+  #copy:hover,
+  #retry:hover {
+    border-color: var(--gold);
+  }
+
+  #retry {
+    flex: none;
+    margin-top: 16px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    button {
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    #run:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px oklch(0.72 0.15 195 / 0.35);
+    }
+
+    #copy:hover,
+    #retry:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* Scoped to the page's own content: the shared nav owns its menu's motion. */
+  @media (prefers-reduced-motion: reduce) {
+    :global(main) *,
+    :global(main) *::before,
+    :global(main) *::after {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+
+  #keys,
+  #share-status {
+    margin: 16px 0 0;
+  }
+
+  /* `#keys` keeps the hint's 13px mono; the status line is a sentence in the Body role. */
+  #share-status {
+    font-size: 16px;
+  }
+
+  #share-status:empty {
+    display: none;
+  }
+
+  /* A notice or status line carries visitor text (a preset id, an engine message): it wraps, never widens. */
+  #share-status,
+  .notice {
+    overflow-wrap: anywhere;
+  }
+
+  /* The fallback field holds a link of up to 32,768 characters: it scrolls inside itself. */
+  #share-fallback {
+    margin-top: 16px;
+  }
+
+  #share-fallback label {
+    margin-top: 0;
+  }
+
+  #share-field {
+    font-family: var(--font-mono);
+    text-overflow: clip;
+  }
+
+  /* ---------- result ---------- */
+
+  .notice {
+    margin: 0 0 16px;
+    padding: 16px 24px;
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    background: var(--ink-raised);
+    color: var(--testimony-bright);
+  }
+
+  div.notice:empty {
+    display: none;
+  }
+
+  .verdict {
+    padding: 24px;
+    scroll-margin-top: 80px;
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    background: var(--ink-raised);
+  }
+
+  .verdict .line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .verdict svg {
+    flex: none;
+    fill: none;
+    stroke: var(--footnote);
+    stroke-width: 2;
+  }
+
+  .verdict .word {
+    font-family: var(--font-serif);
+    font-size: clamp(1.4rem, 3vw, 1.7rem);
+    line-height: 1.2;
+    color: var(--parchment);
+  }
+
+  .verdict .detail {
+    max-width: 68ch;
+    margin: 8px 0 0;
+    color: var(--testimony-bright);
+  }
+
+  .verdict .engine-text {
+    margin: 16px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .verdict .caption {
+    margin: 16px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--testimony-bright);
+  }
+
+  .verdict[data-state="allow"] svg {
+    fill: var(--allow-green);
+    stroke: var(--allow-green);
+  }
+
+  .verdict[data-state="allow"] .word {
+    color: var(--allow-green);
+  }
+
+  .verdict[data-state="deny"] svg {
+    fill: var(--deny-red);
+    stroke: var(--deny-red);
+  }
+
+  .verdict[data-state="deny"] .word {
+    color: var(--deny-red-emphasis);
+  }
+
+  .verdict[data-state="refused"] svg,
+  .verdict[data-state="failed"] svg,
+  .verdict[data-state="stopped"] svg,
+  .verdict[data-state="crashed"] svg,
+  .verdict[data-state="not-loaded"] svg {
+    stroke: var(--gold);
+  }
+
+  .verdict[data-state="refused"] .word,
+  .verdict[data-state="failed"] .word,
+  .verdict[data-state="stopped"] .word,
+  .verdict[data-state="crashed"] .word,
+  .verdict[data-state="not-loaded"] .word {
+    color: var(--gold-bright);
+  }
+
+  .panel {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    background: var(--ink-void);
+  }
+
+  .panel .label {
+    margin: 0 0 8px;
+    color: var(--parchment);
+  }
+
+  .panel .note {
+    margin: 0 0 8px;
+    color: var(--testimony-bright);
+  }
+
+  .panel .row {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--parchment-code);
+  }
+
+  .panel .row + .row {
+    margin-top: 8px;
+  }
+
+  .panel .row .label {
+    display: inline;
+    margin: 0 8px 0 0;
+  }
+
+  pre {
+    max-height: 480px;
+    margin: 0;
+    overflow: auto;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--parchment-code);
+    white-space: pre;
+  }
+
+  /* The panels' empty line is a sentence, so it wraps at 320px instead of scrolling. */
+  pre[data-empty] {
+    white-space: pre-wrap;
+  }
+
+  /* ---------- wide layout ---------- */
+
+  @media (min-width: 60rem) {
+    form {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 32px;
+      align-items: start;
+    }
+  }
+
+  footer.site-footer {
+    border-top: 1px solid oklch(1 0 0 / 0.08);
+    padding: 2rem clamp(1.25rem, 4vw, 3rem);
+    text-align: center;
+    color: var(--footnote);
+    font-size: 0.85rem;
+  }
+
+  footer.site-footer p {
+    margin: 0;
+  }
+</style>
+<style is:global>
+  /* The workbench: tab strip, status blocks and the SQL tab. Global because the page script writes into these
+     elements with createElement and cloneNode, and Astro's scope attribute reaches only the static markup. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+
+  button.tab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--footnote);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--testimony-bright);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  button.tab:hover {
+    border-color: var(--testimony-bright);
+  }
+
+  button.tab[aria-selected="true"] {
+    border-color: var(--teal);
+    background: var(--ink-raised);
+    color: var(--parchment);
+  }
+
+  /* The diamond's box is reserved on every tab, so selecting one never reflows the strip. */
+  .tab .dia {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    background: transparent;
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  }
+
+  .tab[aria-selected="true"] .dia {
+    background: var(--teal-bright);
+  }
+
+  .tabpanel {
+    min-width: 0;
+  }
+
+  .tabpanel .purpose {
+    max-width: 68ch;
+    margin: 0 0 8px;
+    color: var(--testimony);
+  }
+
+  .status {
+    margin: 24px 0 16px;
+    padding: 16px 24px;
+    scroll-margin-top: 80px;
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    background: var(--ink-raised);
+    color: var(--testimony-bright);
+    overflow-wrap: anywhere;
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  :is(.status, .row-result) .line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :is(.status, .row-result) .word {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .status[data-state="loading"] .word,
+  .status[data-state="running"] .word {
+    color: var(--parchment);
+  }
+
+  :is(.status, .row-result) .sentence {
+    max-width: 68ch;
+    margin: 8px 0 0;
+  }
+
+  :is(.status, .row-result) .line + .sentence {
+    margin-top: 8px;
+  }
+
+  .status[data-state="answered"] .sentence {
+    margin: 0;
+    color: var(--parchment);
+  }
+
+  :is(.status, .row-result) .mono {
+    margin: 16px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  svg[data-mark] {
+    flex: none;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 2;
+  }
+
+  svg[data-mark~="idle"] {
+    stroke: var(--footnote);
+  }
+
+  svg[data-mark~="match"] {
+    fill: var(--testimony-bright);
+    stroke: var(--testimony-bright);
+  }
+
+  svg[data-mark~="allow"] {
+    fill: var(--allow-green);
+    stroke: var(--allow-green);
+  }
+
+  svg[data-mark~="deny"] {
+    fill: var(--deny-red);
+    stroke: var(--deny-red);
+  }
+
+  svg[data-mark~="chosen"] {
+    fill: var(--teal-bright);
+    stroke: var(--teal-bright);
+  }
+
+  #panel-sql label {
+    margin-top: 16px;
+  }
+
+  #sql-text {
+    min-width: 0;
+  }
+
+  .panel .sql-note {
+    margin: 0 0 8px;
+    color: var(--testimony-bright);
+  }
+
+  .params {
+    max-height: 480px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+
+  .params .param {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .params .param + .param {
+    margin-top: 8px;
+  }
+
+  .param .index {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--testimony-bright);
+  }
+
+  .param code {
+    min-width: 0;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Who can: the list scrolls inside its own focusable region, and a row's text breaks anywhere so nothing widens the page. */
+  .who-list {
+    max-height: 480px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+
+  .who-row {
+    min-width: 0;
+    padding: 8px 0;
+  }
+
+  .who-row + .who-row {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .who-row .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .who-row svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .who-row .who-id {
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .who-row .who-word {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--parchment-code);
+  }
+
+  .who-row .who-where {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--testimony-bright);
+  }
+
+  .who-row .sentence {
+    max-width: 68ch;
+    margin: 8px 0 0;
+    color: var(--parchment);
+  }
+
+  .who-row .mono {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Diff: Pin and Clear are outline buttons that wrap one per row on a narrow screen. `aria-disabled` keeps them
+     focusable, so the reason in the baseline line is reachable; the dashed border and Testimony text say so. */
+  .actions.baseline-actions {
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  #pin-baseline,
+  #clear-baseline {
+    flex: 1 1 11rem;
+    border: 1px solid var(--footnote);
+    background: transparent;
+    color: var(--parchment);
+  }
+
+  #pin-baseline:hover,
+  #clear-baseline:hover {
+    border-color: var(--gold);
+  }
+
+  #pin-baseline[aria-disabled="true"],
+  #clear-baseline[aria-disabled="true"] {
+    border-style: dashed;
+    color: var(--testimony);
+    cursor: default;
+  }
+
+  #pin-baseline[aria-disabled="true"]:hover,
+  #clear-baseline[aria-disabled="true"]:hover {
+    border-color: var(--footnote);
+  }
+
+  #baseline-line {
+    margin: 16px 0 0;
+    max-width: 68ch;
+    color: var(--testimony);
+    overflow-wrap: anywhere;
+  }
+
+  #baseline-line:empty {
+    display: none;
+  }
+
+  .callout {
+    margin: 0 0 16px;
+    padding: 16px;
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    background: var(--ink-raised);
+    color: var(--testimony-bright);
+    overflow-wrap: anywhere;
+  }
+
+  .callout .label {
+    margin: 0 0 8px;
+    color: var(--parchment);
+  }
+
+  .callout .callout-sentence {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--parchment);
+  }
+
+  .callout code {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--parchment-code);
+    overflow-wrap: anywhere;
+  }
+
+  .diff-list {
+    max-height: 480px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+
+  .diff-row {
+    min-width: 0;
+    padding: 8px 0;
+  }
+
+  .diff-row + .diff-row {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .diff-row .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--parchment-code);
+    overflow-wrap: anywhere;
+  }
+
+  .diff-row .diff-path {
+    min-width: 0;
+    color: var(--parchment-code);
+    overflow-wrap: anywhere;
+  }
+
+  .diff-row .diff-tag {
+    color: var(--testimony-bright);
+  }
+
+  .diff-row .sentence {
+    max-width: 68ch;
+    margin: 8px 0 0;
+    color: var(--parchment);
+  }
+
+  .diff-row .mono {
+    margin: 8px 0 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--parchment-code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Assertions: the rows are built by the page script, so their controls restate the field and button looks. */
+  #add-row {
+    flex: none;
+    margin: 8px 0 0;
+    border: 1px solid var(--footnote);
+    background: transparent;
+    color: var(--parchment);
+  }
+
+  #add-row:hover {
+    border-color: var(--gold);
+  }
+
+  #rows-note {
+    margin: 16px 0 0;
+    color: var(--testimony-bright);
+    overflow-wrap: anywhere;
+  }
+
+  #rows-note:empty {
+    display: none;
+  }
+
+  #rows-note .label {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+  }
+
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rows > li {
+    min-width: 0;
+  }
+
+  .rows > li + li {
+    margin-top: 16px;
+  }
+
+  .row-card {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    background: var(--ink-raised);
+  }
+
+  .row-card legend {
+    padding: 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--parchment);
+  }
+
+  .row-card label {
+    display: block;
+    margin: 16px 0 4px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--parchment-dim);
+  }
+
+  .row-card legend + label {
+    margin-top: 0;
+  }
+
+  /* The page's `* { box-sizing }` is scoped, so it never reaches these script-built controls: without their own
+     `border-box`, `width: 100%` plus padding and border put a row's textarea 17px outside its card at 320px. */
+  .row-card textarea,
+  .row-card select,
+  button.remove-row {
+    box-sizing: border-box;
+  }
+
+  .row-card textarea,
+  .row-card select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 12px 16px;
+    border: 1px solid var(--footnote);
+    border-radius: 6px;
+    background: var(--ink-void);
+    color: var(--parchment-code);
+    caret-color: var(--teal-bright);
+    font-family: var(--font-mono);
+    font-size: 16px;
+    line-height: 1.5;
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0;
+    tab-size: 2;
+  }
+
+  .row-card textarea {
+    resize: vertical;
+    white-space: pre;
+    overflow: auto;
+  }
+
+  .row-card textarea:hover,
+  .row-card select:hover {
+    border-color: var(--testimony-bright);
+  }
+
+  .row-card textarea[aria-invalid="true"] {
+    border-color: var(--gold);
+  }
+
+  .row-card textarea::selection {
+    background: oklch(0.72 0.15 195 / 0.3);
+  }
+
+  .row-result {
+    margin: 16px 0 0;
+  }
+
+  .row-result svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .row-result[data-mark="matches"] .word {
+    color: var(--parchment);
+  }
+
+  /* A row's sentence is Testimony, Bright (7.46:1 on the card); left to inherit it read as Testimony, 6.39:1. */
+  .row-result .sentence {
+    color: var(--testimony-bright);
+  }
+
+  button.remove-row {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 16px 0 0;
+    padding: 12px 20px;
+    border: 1px solid var(--footnote);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--parchment);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  button.remove-row:hover {
+    border-color: var(--gold);
+  }
+
+  @media (min-width: 40rem) {
+    .row-card textarea,
+    .row-card select {
+      font-size: 13px;
+    }
+
+    button.remove-row {
+      width: auto;
+      margin-left: auto;
+    }
+  }
+</style>
+
+<SitePage title={pageTitle("/playground/")} description={description} path="/playground/">
+  <meta slot="head" http-equiv="Content-Security-Policy" content={csp} />
+  <section class="intro">
+    <p class="eyebrow">Playground</p>
+    <h1>Evaluate a policy</h1>
+    <p class="lead">
+      Edit a policy, a subject and a resource, then run it. The decision, the trace and the explanation come
+      from the real <code>@qadi/core</code>, running in this page.
+    </p>
+    <div class="notes">
+      <p class="label">About this evaluation</p>
+      <ul>
+        <li>
+          This page evaluates <code>@qadi/core</code> built from <code>main</code>.
+          {
+            facts.pendingChanges === 0 ? (
+              <Fragment>
+                <code>main</code> matches npm <code>{facts.version}</code>.
+              </Fragment>
+            ) : (
+              <Fragment>
+                The last npm release is <code>{facts.version}</code>;
+                <a href={CHANGESET_FOLDER_URL}>
+                  <code>{facts.pendingChanges}</code> {pendingNoun}
+                </a>
+                will ship in the next release.
+              </Fragment>
+            )
+          }
+        </li>
+        <li>
+          No resolvers are wired. Every port answers with its fail-closed default, so a policy that needs a
+          resolver denies.
+        </li>
+        <li>This page evaluates. Enforcement happens on the server, which evaluates again on every request.</li>
+      </ul>
+    </div>
+    <noscript>
+      <p class="notice">
+        Editing and running need JavaScript. The result below was computed when this page was built, for the
+        default preset.
+      </p>
+    </noscript>
+  </section>
+
+  <form id="playground" novalidate>
+    <section aria-labelledby="input-h">
+      <h2 id="input-h"><span class="num">01</span> Input</h2>
+
+      <label for="preset">Preset</label>
+      <select id="preset" disabled>
+        {presets.map((preset, index) => <option value={preset.id} selected={index === 0}>{preset.title}</option>)}
+        <option value="custom" hidden>Custom (edited)</option>
+      </select>
+      <p id="preset-summary" class="hint">{first.summary}</p>
+      <p class="hint">Choosing a preset replaces the four fields, the assertion rows and the subject list, and runs it.</p>
+
+      <div id="editor-toggle" class="toggle" hidden>
+        <label for="plain-editor"><input id="plain-editor" type="checkbox" /><span>Plain text editor</span></label>
+        <p id="plain-hint" class="hint">
+          Use plain text boxes for the Policy, Subject, Resource and Subjects fields instead of the code editor.
+          This lasts until you reload the page.
+        </p>
+        <p id="editor-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <label id="policy-label" for="policy">Policy (JSON)</label>
+      <p id="policy-hint" class="hint">A Qadi policy as JSON, as <code>fromJson</code> reads it.</p>
+      <textarea
+        id="policy"
+        rows="14"
+        wrap="off"
+        readonly
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        aria-describedby="policy-hint">{texts.policy}</textarea
+      >
+      <p id="policy-keys" class="hint" hidden>
+        Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+        <kbd>Tab</kbd> within two seconds
+        (<kbd>Shift</kbd
+        >+<kbd>Tab</kbd> to go back).
+      </p>
+      <p id="policy-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+
+      <label id="subject-label" for="subject">Subject (JSON)</label>
+      <p id="subject-hint" class="hint">
+        Who is asking: an id, roles, permissions written as <code>type:action</code>, and attributes.
+      </p>
+      <textarea
+        id="subject"
+        rows="8"
+        wrap="off"
+        readonly
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        aria-describedby="subject-hint">{texts.subject}</textarea
+      >
+      <p id="subject-keys" class="hint" hidden>
+        Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+        <kbd>Tab</kbd> within two seconds
+        (<kbd>Shift</kbd
+        >+<kbd>Tab</kbd> to go back).
+      </p>
+      <p id="subject-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+
+      <label id="resource-label" for="resource">Resource (JSON)</label>
+      <p id="resource-hint" class="hint">What they ask about: a JSON object.</p>
+      <textarea
+        id="resource"
+        rows="6"
+        wrap="off"
+        readonly
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        aria-describedby="resource-hint">{texts.resource}</textarea
+      >
+      <p id="resource-keys" class="hint" hidden>
+        Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+        <kbd>Tab</kbd> within two seconds
+        (<kbd>Shift</kbd
+        >+<kbd>Tab</kbd> to go back).
+      </p>
+      <p id="resource-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+
+      <label for="action">Action</label>
+      <p id="action-hint" class="hint">Optional. Leave it empty to ask with no action.</p>
+      <input
+        id="action"
+        type="text"
+        readonly
+        spellcheck="false"
+        autocapitalize="off"
+        autocorrect="off"
+        autocomplete="off"
+        aria-describedby="action-hint"
+        value={texts.action}
+      />
+      <p id="action-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+
+      <div class="actions">
+        <button id="run" type="submit" aria-keyshortcuts="Control+Enter Meta+Enter" hidden>Run policy</button>
+        <button id="copy" type="button" hidden>Copy link</button>
+      </div>
+      <p id="keys" class="hint">
+        Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>Cmd</kbd>+<kbd>Enter</kbd> on macOS) in any field to run the
+        policy.
+      </p>
+      <p id="share-status" role="status" aria-live="polite"></p>
+      <div id="share-fallback" hidden>
+        <label for="share-field">Share link</label>
+        <input id="share-field" type="text" readonly />
+      </div>
+    </section>
+
+    <section id="result" aria-labelledby="result-h" aria-busy="false">
+      <h2 id="result-h"><span class="num">02</span> Result</h2>
+      <div id="link-notice" class="notice" role="status" aria-live="polite"></div>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Workbench views" hidden>
+        <button id="tab-result" class="tab" type="button" role="tab" aria-selected="true" aria-controls="panel-result" tabindex="0"><span class="dia" aria-hidden="true"></span><span>Result</span></button>
+        <button id="tab-assertions" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-assertions" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Assertions</span></button>
+        <button id="tab-diff" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-diff" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Diff</span></button>
+        <button id="tab-who" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-who" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>Who can</span></button>
+        <button id="tab-sql" class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-sql" tabindex="-1"><span class="dia" aria-hidden="true"></span><span>SQL</span></button>
+      </div>
+      <button id="retry" type="button" hidden>Retry loading</button>
+
+      <div id="panel-result" class="tabpanel" role="tabpanel" aria-labelledby="tab-result">
+        <div id="verdict" class="verdict" role="status" aria-live="polite" aria-atomic="true" data-state={card.state}>
+          <span class="sr-only">Result: </span>
+          <div class="line">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <polygon points="8,1 15,8 8,15 1,8"></polygon>
+            </svg>
+            <span class="word">{card.word}</span>
+          </div>
+          <p class="detail">{card.detail}</p>
+          <p class="engine-text" hidden={card.mono === undefined}>{card.mono}</p>
+          <p class="caption" hidden={card.caption === undefined}>{card.caption}</p>
+        </div>
+
+        <div id="fields" class="panel" hidden={panels.visibleFields === undefined && panels.obligations === undefined}>
+          <p class="row" id="visible-row" hidden={panels.visibleFields === undefined}>
+            <span class="label">Visible fields</span><span id="visible-fields">{panels.visibleFields}</span>
+          </p>
+          <p class="row" id="obligations-row" hidden={panels.obligations === undefined}>
+            <span class="label">Obligations</span><span id="obligations">{panels.obligations}</span>
+          </p>
+        </div>
+
+        <section class="panel" aria-labelledby="explanation-h">
+          <h3 id="explanation-h" class="label">Explanation</h3>
+          <pre id="explanation" tabindex="0" role="region" aria-label="Explanation">{panels.explanation}</pre>
+        </section>
+
+        <section class="panel" aria-labelledby="trace-h">
+          <h3 id="trace-h" class="label">Trace · developer view</h3>
+          <p class="note">
+            Developer view. A server built with <code>@qadi/http</code> sends a denied client{" "}
+            <code>AccessDeniedPublic</code>, without this trace.
+          </p>
+          <pre id="trace" tabindex="0" role="region" aria-label="Trace · developer view">{panels.trace}</pre>
+        </section>
+      </div>
+
+      <div id="panel-assertions" class="tabpanel" role="tabpanel" aria-labelledby="tab-assertions" hidden>
+        <p class="purpose">
+          Run several subjects against the policy, resource and action above. Each row says what you expect, and is
+          marked against the real decision.
+        </p>
+        <button id="add-row" type="button">Add row</button>
+        <p id="rows-note" role="status" aria-live="polite"></p>
+        <div id="assertions-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+        <ol id="rows" class="rows"></ol>
+      </div>
+      <div id="panel-diff" class="tabpanel" role="tabpanel" aria-labelledby="tab-diff" hidden>
+        <p class="purpose">
+          Pin a run as the baseline, change an input, then run again to see which nodes of the trace changed.
+        </p>
+        <div class="actions baseline-actions">
+          <button id="pin-baseline" type="button" aria-disabled="true" aria-describedby="baseline-line">Pin this run as the baseline</button>
+          <button id="clear-baseline" type="button" aria-disabled="true" aria-describedby="baseline-line">Clear baseline</button>
+        </div>
+        <p id="baseline-line" role="status" aria-live="polite"></p>
+        <div id="diff-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+        <div id="callout" class="callout" hidden>
+          <p class="label">Flipped at</p>
+          <p class="callout-sentence"><code id="callout-path"></code><span id="callout-rest"></span></p>
+        </div>
+        <div class="panel" hidden>
+          <ol id="diff-rows" class="diff-list" tabindex="0" role="region" aria-label="Differences"></ol>
+        </div>
+      </div>
+      <div id="panel-who" class="tabpanel" role="tabpanel" aria-labelledby="tab-who" hidden>
+        <p class="purpose">
+          List subjects and see which of them are allowed to do the action above on the resource above.
+        </p>
+        <label id="subjects-label" for="subjects">Subjects (JSON array)</label>
+        <p id="subjects-hint" class="hint">
+          An array of subjects, each written as in the Subject field above. At most 100.
+        </p>
+        <textarea
+          id="subjects"
+          rows="8"
+          wrap="off"
+          readonly
+          spellcheck="false"
+          autocapitalize="off"
+          autocorrect="off"
+          autocomplete="off"
+          aria-describedby="subjects-hint">{subjectsText}</textarea
+        >
+        <p id="subjects-keys" class="hint" hidden>
+          Tab indents in this editor. To move on, press <kbd>Esc</kbd>, then
+          <kbd>Tab</kbd> within two seconds
+          (<kbd>Shift</kbd
+          >+<kbd>Tab</kbd> to go back).
+        </p>
+        <p id="subjects-error" class="field-error" hidden><span class="label">Refused: </span><span class="message"></span></p>
+        <div id="who-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+        <div class="panel" hidden>
+          <ol id="who-list" class="who-list" tabindex="0" role="region" aria-label="Subjects and their decisions"></ol>
+        </div>
+      </div>
+
+      <div id="panel-sql" class="tabpanel" role="tabpanel" aria-labelledby="tab-sql" hidden>
+        <p class="purpose">See the SQL condition this policy compiles to for the subject above.</p>
+        <p class="hint">
+          Uses the policy, the subject and the action. The Resource field is not used: a predicate answers for rows
+          that are not loaded yet.
+        </p>
+        <label for="dialect">SQL dialect</label>
+        <select id="dialect">
+          {Object.entries(DIALECT_LABELS).map(([value, label]) => <option value={value}>{label}</option>)}
+        </select>
+        <div id="sql-status" class="status" role="status" aria-live="polite" aria-atomic="true" data-state="empty"></div>
+        <section id="sql-fragment" class="panel" aria-labelledby="sql-fragment-h" hidden>
+          <h3 id="sql-fragment-h" class="label">SQL fragment</h3>
+          <p class="sql-note">Put this after WHERE. Values are bound as parameters; they are never written into the text.</p>
+          <p id="sql-constant" class="sql-note" hidden></p>
+          <pre id="sql-text" tabindex="0" role="region" aria-label="SQL fragment"></pre>
+        </section>
+        <section id="sql-parameters" class="panel" aria-labelledby="sql-parameters-h" hidden>
+          <h3 id="sql-parameters-h" class="label">Parameters</h3>
+          <p id="sql-params-note" class="sql-note"></p>
+          <ol id="sql-params" class="params" tabindex="0" role="region" aria-label="Parameters"></ol>
+        </section>
+      </div>
+    </section>
+  </form>
+
+  <footer slot="footer" class="site-footer">
+    <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+  </footer>
+
+  <template id="marks" slot="footer">
+    <svg data-mark="idle" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+    <svg data-mark="attention" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+    <svg data-mark="match" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="2,2 14,2 14,14 2,14"></polygon></svg>
+    <svg data-mark="allow" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+    <svg data-mark="deny" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+    <svg data-mark="chosen" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1 15,8 8,15 1,8"></polygon></svg>
+  </template>
+</SitePage>
+
+<script>
+  import "../playground/page.js";
+</script>

@@ -18,7 +18,7 @@ features/reports/
 
 .doc-examples/
 .website-doc-examples/
-.package-check/
+.package-sandbox/
 reports/*
 !reports/audit-2026-09-07/
 .stryker-tmp/

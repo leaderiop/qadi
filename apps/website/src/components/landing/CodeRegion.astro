@@ -1,0 +1,20 @@
+---
+// One code block of the landing, rendered from tokens (LAND-06, LAND-04).
+//
+// A focusable scroll region: a line longer than its column scrolls inside the block and never widens the page. Its
+// classes live in landing.css. The tokens' text is the source (the doc-examples gate compiles it); Shiki colours it by
+// the TSX grammar with the hero's `codeTheme`, at build time, so no highlighter reaches the browser.
+import { Code } from "astro:components";
+import { codeTheme } from "../../data/landing-content.js";
+
+interface Props {
+  label: string;
+  lines: ReadonlyArray<{ readonly t: ReadonlyArray<readonly [string, string]> }>;
+}
+const { label, lines } = Astro.props;
+const text = lines.map((line) => line.t.map(([token]) => token).join("")).join("\n");
+// The panel's own background and padding come from `.code-region`, not from the theme's inline style.
+const plain = { pre(node: { properties: { style?: unknown } }) { delete node.properties.style; } };
+---
+
+<Code code={text} lang="tsx" theme={codeTheme} transformers={[plain]} class="code-region mono" role="region" aria-label={label} tabindex="0" />

@@ -1,16 +1,19 @@
 ---
 title: Server-Render Hydration
 description: Why hydration rechecks a server-rendered decision on the client and reports mismatches, rather than trusting stale server output or re-deciding in silence.
+records:
+  - ADR-QD-017
+  - ADR-QD-217
 ---
 
-`QadiProvider` renders under `renderToString`. A policy needing no resolver
+`QadiProvider` renders under `renderToString`. A [policy](/docs/reference/glossary/#policy) needing no [resolver](/docs/reference/glossary/#resolver)
 decides during that first, synchronous pass; a policy that reaches a resolver
 cannot, however fast it is — `renderToString` is one synchronous pass — and
 renders its `pending` node instead. `dehydrateDecisions` and `hydrateDecisions`
 close that gap: two pure, synchronous, React-free functions that carry a
 server's answers to the client so the first paint does not have to be a flash
-of `pending`. For the underlying concept — the atom registry, why a
-`waiting` result is treated as not decided, and hydration as a first-paint
+of `pending`. For the underlying concept — the [atom registry](/docs/reference/glossary/#atom-registry), why a
+`waiting` result is treated as not decided, and [hydration](/docs/reference/glossary/#hydration) as a first-paint
 seed rather than an authority — see
 [Hydration & Reactivity](/docs/concepts/hydration-reactivity/).
 
@@ -29,20 +32,20 @@ export const hydrateDecisions: (
 ```
 
 The payload carries `version: 3`, and that is the only version
-`hydrateDecisions` reads: the trace it may carry has gained `undetermined`, so
+`hydrateDecisions` reads: the [trace](/docs/reference/glossary/#trace) it may carry has gained `undetermined`, so
 deploy the server and the client together
-([Upgrading to 0.13](/docs/reference/upgrading/#013-a-deny-rule-that-cannot-get-an-answer-refuses)).
+([Upgrading](/docs/reference/upgrading/#a-deny-rule-that-cannot-get-an-answer-refuses)).
 Any other `version` is dropped as
 `UnsupportedPayloadVersion`, and so is a payload with no `version` at all, the
 format 0.9 and earlier wrote. That is what a page cached by one deploy and
 hydrated by the next looks like. 0.10 still read the version-less format; 0.11
-does not (see [Upgrading to 0.11](/docs/reference/upgrading/#hydration-payloads-from-older-servers)).
+does not (see [Upgrading](/docs/reference/upgrading/#hydration-payloads-from-older-servers)).
 
 A payload nested past the decode bound outside its entries is dropped as
 `PayloadTooDeep`, not `MalformedPayload`.
 
 `hydrateDecisions` reads only the `hydrate` method of its first argument, so an
-atom set, a spread copy of one or a wrapper that forwards `hydrate` all work.
+[atom](/docs/reference/glossary/#atom) set, a spread copy of one or a wrapper that forwards `hydrate` all work.
 Its result is assignable to `QadiProvider`'s `initialValues` prop directly. Seeding through that prop, rather than through
 an effect that runs after mount, is the whole point — a value written after
 mount still shows the pending state for a frame, which is the problem being
@@ -52,8 +55,8 @@ solved.
 
 `@qadi/react` treats `AsyncResult`'s `waiting` flag as "not decided," even
 when the value it is waiting to replace is a `Success`. The rule exists because
-a decision can be re-checked for reasons that specifically invalidate the
-previous answer: the subject signed out, a grant was just revoked, or the
+a [decision](/docs/reference/glossary/#decision) can be re-checked for reasons that specifically invalidate the
+previous answer: the [subject](/docs/reference/glossary/#subject) signed out, a grant was just revoked, or the
 subject was replaced and the new one's decision is still in flight. In each
 case the value being held is the answer for an authority that no longer
 applies, and showing it — even briefly, even labeled "last known" — is an
@@ -67,7 +70,7 @@ deny, or failure — that answer is what every consumer reads, and the seed is
 never read again. A re-checking result already carries its own previous
 decision, so falling back to the seed there would resurrect something even
 older; and a seed never covers a client-side failure, because covering an
-outage with the server's earlier allow would report the outage as permission.
+outage with the server's earlier allow would report the outage as [permission](/docs/reference/glossary/#permission).
 
 For any policy that evaluates synchronously — everything needing no resolver —
 the client answers on the very first read, so the seed is never observed at
@@ -102,7 +105,7 @@ export type HydrationMismatchReporter = (mismatch: HydrationMismatch) => void;
 ```
 
 Only a difference of *verdict* is reported — two allows differing in visible
-fields or obligations is not a mismatch, and a client-side failure is never
+fields or [obligations](/docs/reference/glossary/#obligation) is not a mismatch, and a client-side failure is never
 reported as one, since there is nothing for the server's answer to disagree
 with. The default reporter is a development-only `console.warn`; supplying
 `onHydrationMismatch` (via `makeQadiAtoms`'s `QadiAtomsOptions`) replaces it and
@@ -135,10 +138,9 @@ the new subject's own answer arrives. A seed is spent once the provider has held
 another subject, or its signed-in subject has signed out, whether or not a guard
 was reading that question at the time. A spent seed never comes back: not when the first subject
 returns, not when the provider's registry is recycled, and not when a host calls
-`registry.refresh(atoms.subject)`, which keeps the current subject. Spending
+`registry.refresh(atoms.subject)`, which keeps the [current subject](/docs/reference/glossary/#current-subject). Spending
 a seed this way is not a mismatch, so nothing is reported or counted: another
-subject's answer says nothing about the seed. See
-[ADR-QD-217](https://github.com/leaderiop/qadi/blob/main/spec/decisions/217-a-seed-is-read-only-by-its-own-subject.md).
+subject's answer says nothing about the seed.
 
 Every other way `hydrateDecisions` can decline to seed an entry — a policy
 that no longer decodes, a payload naming the wrong subject or a `version` this
@@ -158,7 +160,7 @@ itself. The rest of the payload is written.
 Both ends' `onDropped` take the same record, `{ reason, entries, wholePayload }`
 (`HydrationDrop`), so one function can watch both:
 
-```ts
+```typescript
 import type { HydrationDrop } from "@qadi/react";
 import type { HydrationDropReason } from "@qadi/core";
 
@@ -179,7 +181,7 @@ A dehydrated decision withholds its trace and a denial's reason by default —
 that detail names the policy's internal structure and which branch a specific
 subject failed, which is not safe to ship to a browser unasked. What is rebuilt
 from it is a `SeededAllow` or `SeededDeny`, not an `Allow` or `Deny`: a seed is a
-projection of the server's decision, carrying a `disclosure` that is `Withheld`
+[projection](/docs/reference/glossary/#projection) of the server's decision, carrying a `disclosure` that is `Withheld`
 unless the server shipped the trace, and no trace or reason is invented to make
 it look like an evaluation. Read its verdict with `permits`, which accepts every
 case of the closed `ClientDecision` union; `isAllowed` does not accept one. Both,
@@ -188,6 +190,5 @@ are carried regardless, since a UI that has to discharge one needs to know
 about it; a caller who has put something sensitive in an obligation attribute
 should not hydrate that policy.
 
-See [ADR-QD-017](https://github.com/leaderiop/qadi/blob/main/spec/decisions/017-stale-decisions-are-not-decisions.md)
-for the fuller argument, and [behavior 19](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md)
-for the normative requirements this page describes.
+The fuller argument is in the design records below, and [behavior 19](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/19-hydration.md)
+holds the normative requirements this page describes.

@@ -20,6 +20,7 @@ import type { PlanAbout } from "./MatrixText.ts";
 import type { StaleReason } from "./MeasuredUnder.ts";
 import type { WhoCan, WhoCanAnswer, WhoCanLimit, WhoCanPlan } from "./WhoCan.ts";
 import type { WhyNotBranch } from "./WhyNot.ts";
+import { whyNotText } from "./WhyNotText.ts";
 
 /** A plan that will run. */
 export type WhoCanReadyPlan = Extract<WhoCanPlan, { readonly _tag: "Ready" }>;
@@ -144,6 +145,10 @@ const sourcePlanOf = (plan: WhoCanReadyPlan, { source, chosen, withDirectory }: 
 
 const partialSuffix = (partial: boolean): string => (partial ? ", partial" : "");
 
+/** What holds the closest branch, which `closestBranch` picks only when no listed branch is open. */
+const blockedSuffix = ({ blockedBy: [first] }: WhyNotBranch): string =>
+  first === undefined ? "" : `, blocked: ${whyNotText.blocker(first)}`;
+
 /** What a branch's leaves said, in the words why-not uses: only the kinds it has, a count only past one. */
 const branchState = (branch: WhyNotBranch): string => {
   const kind = (count: number, word: string): ReadonlyArray<string> =>
@@ -257,7 +262,7 @@ export const whoCanText: WhoCanText = {
     rest:
       row.closest === undefined
         ? " — no closer branch: the trace ranks none."
-        : ` — closest: ${row.closest.label} (${branchState(row.closest)})`,
+        : ` — closest: ${row.closest.label} (${branchState(row.closest)})${blockedSuffix(row.closest)}`,
   }),
   failedRow: (row) => {
     const who = matrixText.candidate(row.candidate);

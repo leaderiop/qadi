@@ -1,12 +1,15 @@
 ---
 title: Security Labels
 description: SecurityLabel, dominance, and why join/meet exist even though the evaluator never calls them.
+records:
+  - ADR-QD-021
+  - ADR-QD-029
 ---
 
 A `SecurityLabel` is `(level, compartments)` — a clearance like "Secret,
 cleared for CRYPTO and BIO" or a document's own classification. Qadi never
 constructs one: a label arrives as ordinary resolved data, through an
-attribute or a resource field, exactly like any other value a matcher
+attribute or a resource field, exactly like any other value a [matcher](/docs/reference/glossary/#matcher)
 compares.
 
 ```ts
@@ -47,7 +50,7 @@ equal and let each read the other, which is a different, wrong relation.
   <text x="310" y="25" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="11" fill="var(--sl-color-white)">Secret</text>
   <text x="310" y="39" text-anchor="middle" font-family="var(--sl-font-mono, 'IBM Plex Mono', monospace)" font-size="10" fill="var(--sl-color-gray-3)">{ CRYPTO, BIO }</text>
   <text x="310" y="175" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-accent-high)">Secret/CRYPTO and Secret/BIO: incomparable — neither dominates the other</text>
-  <text x="310" y="260" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">top = join(CRYPTO, BIO) · bottom = meet(CRYPTO, BIO)</text>
+  <text x="310" y="252" text-anchor="middle" font-family="var(--sl-font, 'IBM Plex Sans', sans-serif)" font-size="10" fill="var(--sl-color-gray-3)">top = join(CRYPTO, BIO) · bottom = meet(CRYPTO, BIO)</text>
 </svg>
 
 ```ts
@@ -59,7 +62,7 @@ export const labelDominates: (a: SecurityLabel, b: SecurityLabel) => boolean;
 
 `compareLabels` returns all four cases rather than a boolean, because
 "incomparable" collapsing into `false` is right for a test and wrong for an
-explanation — Qadi's answer to "why was this denied" is that the information
+[explanation](/docs/reference/glossary/#explanation) — Qadi's answer to "why was this denied" is that the information
 exists rather than has to be inferred. `labelDominates` derives the boolean
 from it, admitting only `"Equal"` and `"Dominates"`, and is reflexive: a
 label dominates itself, so acting at your own level is always permitted.
@@ -67,7 +70,7 @@ label dominates itself, so acting at your own level is always permitted.
 ## The matcher: `dominates`
 
 `dominates` is the first matcher to take a `ValueRef` instead of a plain
-value — dominance relates two *live* values (a subject's clearance, a
+value — dominance relates two *live* values (a [subject](/docs/reference/glossary/#subject)'s clearance, a
 resource's classification), which `gte`/`lt` can't express since they
 compare against a plain number. Both halves of Bell–LaPadula (a classic
 security model: no reading up, no writing down) reduce to this one
@@ -118,8 +121,7 @@ export const meet: (a: SecurityLabel, b: SecurityLabel) => SecurityLabel;
 both inputs: the **maximum** level and the **union** of compartments. `meet`
 is the greatest lower bound: the minimum level and the **intersection**.
 Qadi's own evaluator never imports either — deriving a label is computing a
-classification, not deciding an access, and that line is deliberate
-([ADR-QD-021](https://github.com/leaderiop/qadi/blob/main/spec/decisions/021-label-lattice.md)).
+classification, not deciding an access, and that line is deliberate.
 
 They're exported anyway because the arithmetic fails silently by hand. The
 natural mistake is to take the higher level and carry *its* compartments —
@@ -146,5 +148,4 @@ const sharedFloor = meet(fromCrypto, fromBio);
 
 For the full order-law requirements (reflexivity, antisymmetry, transitivity,
 and the absorption laws `join`/`meet` must satisfy) see
-[13 — The Label Lattice](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/13-labels.md)
-and [ADR-QD-029](https://github.com/leaderiop/qadi/blob/main/spec/decisions/029-lattice-join-and-meet.md).
+[13 — The Label Lattice](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/13-labels.md).

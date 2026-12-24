@@ -4,641 +4,961 @@
 // IBM Plex Sans/Mono, teal/gold accents) but is deliberately calm: prose and
 // tables, no scroll-reveal or canvas work. See AGENTS.md §12 — none of the
 // numbers on this page are invented; they trace to spec/decisions/056 and
-// spec/behaviors/33-audit-pipeline.md.
-import HeadFonts from "../components/HeadFonts.astro";
-import SiteNav from "../components/SiteNav.astro";
+// spec/behaviors/33-audit-pipeline.md, and the mutation floor is read from
+// stryker.audit.mjs's thresholds.break.
+import strykerAudit from "../../../../stryker.audit.mjs";
+import SitePage from "../layouts/SitePage.astro";
+import { pageTitle } from "../data/site-pages.js";
+import { PART11_SOURCE, anchorOf, countsOf, disclosures, rows, segmentsOf, subparts } from "../data/part11.js";
 
-const title = "Compliance — Qadi";
+// The Part 11 table's figures are read from its rows, never typed here (LAND-07): the count line states the gap first.
+const { controls, supported } = countsOf(rows);
+
+const mutationFloor = strykerAudit.thresholds?.break;
+if (typeof mutationFloor !== "number") {
+  throw new Error("[facts] stryker.audit.mjs has no numeric thresholds.break");
+}
+
 const description =
   "What Qadi's audit package assembles, what you still have to bring, and what it explicitly is not.";
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <HeadFonts />
-    <style>
-      :root {
-        --bg: oklch(0.17 0.014 260);
-        --bg-raised: oklch(0.21 0.016 260);
-        --bg-card: oklch(0.195 0.015 260);
-        --border: oklch(0.32 0.02 260);
-        --border-soft: oklch(0.27 0.018 260);
-        --text: oklch(0.93 0.006 260);
-        --text-muted: oklch(0.72 0.012 260);
-        --text-faint: oklch(0.56 0.012 260);
-        --teal: oklch(0.72 0.15 195);
-        --teal-dim: oklch(0.72 0.15 195 / 0.35);
-        --gold: oklch(0.75 0.13 80);
-        --gold-dim: oklch(0.75 0.13 80 / 0.35);
-        --danger: oklch(0.65 0.16 25);
-        --font-serif: "Marcellus", "Iowan Old Style", Georgia, serif;
-        --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      html {
-        color-scheme: dark;
-      }
-
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font-family: var(--font-sans);
-        font-size: 16px;
-        line-height: 1.65;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      a {
-        color: var(--teal);
-        text-decoration: none;
-      }
-
-      a:hover {
-        text-decoration: underline;
-      }
-
-      code,
-      .mono {
-        font-family: var(--font-mono);
-        font-size: 0.9em;
-      }
-
-      code {
-        background: var(--bg-raised);
-        border: 1px solid var(--border-soft);
-        border-radius: 4px;
-        padding: 0.1em 0.4em;
-        color: var(--gold);
-      }
-
-      /* ---------- layout ---------- */
-
-      main {
-        max-width: 780px;
-        margin: 0 auto;
-        padding: clamp(2.5rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem) 6rem;
-      }
-
-      section {
-        margin-top: clamp(3rem, 6vw, 4.5rem);
-      }
-
-      section:first-of-type {
-        margin-top: 0;
-      }
-
-      h1 {
-        font-family: var(--font-serif);
-        font-size: clamp(2.1rem, 5vw, 2.9rem);
-        line-height: 1.15;
-        margin: 0 0 1.1rem;
-        color: var(--text);
-      }
-
-      h2 {
-        font-family: var(--font-serif);
-        font-size: clamp(1.4rem, 3vw, 1.7rem);
-        color: var(--text);
-        margin: 0 0 0.35rem;
-        display: flex;
-        align-items: baseline;
-        gap: 0.6rem;
-      }
-
-      .section-number {
-        font-family: var(--font-mono);
-        font-size: 0.85rem;
-        color: var(--teal);
-      }
-
-      .section-lede {
-        color: var(--text-muted);
-        font-size: 0.98rem;
-        margin: 0 0 1.6rem;
-        max-width: 60ch;
-      }
-
-      .eyebrow {
-        font-family: var(--font-mono);
-        font-size: 0.78rem;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--gold);
-        margin: 0 0 0.9rem;
-      }
-
-      p {
-        color: var(--text-muted);
-        margin: 0 0 1rem;
-      }
-
-      p.lead {
-        font-size: 1.08rem;
-        color: var(--text);
-      }
-
-      strong {
-        color: var(--text);
-        font-weight: 600;
-      }
-
-      /* ---------- principle callout ---------- */
-
-      .principle {
-        margin-top: 2.2rem;
-        padding: 1.15rem 1.4rem;
-        background: var(--bg-card);
-        border: 1px solid var(--border-soft);
-        border-radius: 8px;
-        font-size: 0.95rem;
-        color: var(--text);
-      }
-
-      .callout-label {
-        display: block;
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        margin-bottom: 0.6rem;
-      }
-
-      .principle .callout-label {
-        color: var(--teal);
-      }
-
-      .principle .mono {
-        display: block;
-        margin-top: 0.35rem;
-        color: var(--text-faint);
-        font-size: 0.78rem;
-      }
-
-      /* ---------- capability cards ---------- */
-
-      .cap-list {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-      }
-
-      .cap {
-        background: var(--bg-card);
-        border: 1px solid var(--border-soft);
-        border-radius: 10px;
-        padding: 1.15rem 1.35rem;
-      }
-
-      .cap h3 {
-        margin: 0 0 0.4rem;
-        font-size: 1rem;
-        font-family: var(--font-sans);
-        font-weight: 600;
-        color: var(--text);
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-      }
-
-      .cap h3 code {
-        font-size: 0.82em;
-      }
-
-      .cap p {
-        margin: 0;
-        font-size: 0.94rem;
-      }
-
-      .tag {
-        display: inline-block;
-        font-family: var(--font-mono);
-        font-size: 0.68rem;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--teal);
-        border: 1px solid var(--teal-dim);
-        border-radius: 999px;
-        padding: 0.15rem 0.55rem;
-      }
-
-      /* ---------- you-bring list ---------- */
-
-      .bring-list {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.9rem;
-      }
-
-      .bring-list li {
-        display: flex;
-        gap: 0.85rem;
-        padding: 0.9rem 1.1rem;
-        background: var(--bg-card);
-        border: 1px solid var(--border-soft);
-        border-radius: 8px;
-        font-size: 0.94rem;
-      }
-
-      .bring-list .glyph {
-        font-family: var(--font-mono);
-        color: var(--gold);
-        flex-shrink: 0;
-      }
-
-      .bring-list p {
-        margin: 0;
-      }
-
-      /* ---------- not-list ---------- */
-
-      .not-list {
-        list-style: none;
-        margin: 0 0 1.4rem;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.7rem;
-      }
-
-      .not-list li {
-        display: flex;
-        gap: 0.7rem;
-        font-size: 0.96rem;
-        color: var(--text-muted);
-        line-height: 1.55;
-      }
-
-      .not-list .glyph {
-        color: var(--danger);
-        flex-shrink: 0;
-        font-family: var(--font-mono);
-      }
-
-      .callout-warn {
-        background: var(--bg-card);
-        border: 1px solid oklch(0.65 0.16 25 / 0.4);
-        border-radius: 8px;
-        padding: 1.15rem 1.4rem;
-        font-size: 0.95rem;
-      }
-
-      .callout-warn .callout-label {
-        color: var(--danger);
-      }
-
-      .callout-warn p:last-child {
-        margin-bottom: 0;
-      }
-
-      /* ---------- evidence table ---------- */
-
-      .evidence-stats {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem;
-        margin-bottom: 1.6rem;
-      }
-
-      .stat {
-        background: var(--bg-card);
-        border: 1px solid var(--border-soft);
-        border-radius: 10px;
-        padding: 1.1rem 1.3rem;
-      }
-
-      .stat .num {
-        font-family: var(--font-serif);
-        font-size: 1.9rem;
-        color: var(--teal);
-        line-height: 1;
-        display: block;
-        margin-bottom: 0.3rem;
-      }
-
-      .stat .label {
-        font-size: 0.82rem;
-        color: var(--text-faint);
-      }
-
-      .inv-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.9rem;
-        overflow-x: auto;
-        display: block;
-      }
-
-      .inv-table tbody {
-        display: table;
-        width: 100%;
-      }
-
-      .inv-table th,
-      .inv-table td {
-        text-align: left;
-        padding: 0.7rem 0.8rem;
-        border-bottom: 1px solid var(--border-soft);
-        vertical-align: top;
-      }
-
-      .inv-table th {
-        font-family: var(--font-mono);
-        font-size: 0.72rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--text-faint);
-        font-weight: 500;
-      }
-
-      .inv-table td.id {
-        font-family: var(--font-mono);
-        color: var(--gold);
-        white-space: nowrap;
-      }
-
-      .inv-table td {
-        color: var(--text-muted);
-      }
-
-      .measured-line {
-        margin-top: 1.4rem;
-        font-family: var(--font-mono);
-        font-size: 0.82rem;
-        /* Brighter than --text-faint (0.56) specifically here: this text sits
-           directly on --bg (0.17), not a raised card, where 0.56 measured
-           4.1:1 live — short of the 4.5:1 WCAG AA floor PRODUCT.md commits to. */
-        color: oklch(0.62 0.012 260);
-      }
-
-      .measured-line strong {
-        color: var(--teal);
-        font-family: var(--font-sans);
-      }
-
-      /* ---------- footer / doc links ---------- */
-
-      .doc-links {
-        margin-top: 4rem;
-        padding-top: 2rem;
-        border-top: 1px solid var(--border-soft);
-      }
-
-      .doc-links p {
-        margin-bottom: 1rem;
-        font-size: 0.94rem;
-      }
-
-      .doc-links ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 0.55rem;
-      }
-
-      .doc-links a {
-        font-family: var(--font-mono);
-        font-size: 0.92rem;
-      }
-
-      footer.site-footer {
-        border-top: 1px solid var(--border-soft);
-        padding: 2rem clamp(1.25rem, 4vw, 3rem);
-        text-align: center;
-        color: var(--text-faint);
-        font-size: 0.85rem;
-      }
-
-      @media (max-width: 620px) {
-        .evidence-stats {
-          grid-template-columns: 1fr;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <SiteNav
-      links={[
-        { href: "/docs/", label: "Docs" },
-        { href: "/blog/", label: "Blog" },
-        { href: "/compliance/", label: "Compliance", active: true },
-      ]}
-    />
-
-    <main>
-      <section>
-        <p class="eyebrow">Trust &amp; assurance</p>
-        <h1>Compliance</h1>
-        <p class="lead">
-          This page describes, plainly, what Qadi's audit package assembles for you, what you
-          still have to bring yourself, and what it explicitly does not do. No compliance
-          certification of any kind is being claimed anywhere on this page. What follows is a
-          factual account of wiring and test coverage, not a regulatory attestation.
+<style>
+  :root {
+    --bg: oklch(0.17 0.014 260);
+    --bg-raised: oklch(0.21 0.016 260);
+    --bg-card: oklch(0.195 0.015 260);
+    --border: oklch(0.32 0.02 260);
+    --border-soft: oklch(0.27 0.018 260);
+    --text: oklch(0.93 0.006 260);
+    --text-muted: oklch(0.72 0.012 260);
+    --text-faint: oklch(0.56 0.012 260);
+    --teal: oklch(0.72 0.15 195);
+    --teal-dim: oklch(0.72 0.15 195 / 0.35);
+    --gold: oklch(0.75 0.13 80);
+    --gold-dim: oklch(0.75 0.13 80 / 0.35);
+    --font-serif: var(--font-marcellus);
+    --font-sans: var(--font-plex-sans);
+    --font-mono: var(--font-plex-mono);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--teal);
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  code,
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  code {
+    background: var(--bg-raised);
+    border: 1px solid var(--border-soft);
+    border-radius: 4px;
+    padding: 0.1em 0.4em;
+    color: var(--gold);
+  }
+
+  /* ---------- layout ---------- */
+
+  /* `main` is the shell's element now, so the rule must be global to reach it (SUX-05). */
+  :global(main) {
+    box-sizing: border-box; /* the page's scoped `*` rule no longer reaches the shell's element */
+    max-width: 780px;
+    margin: 0 auto;
+    padding: clamp(2.5rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem) 6rem;
+  }
+
+  section {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+  }
+
+  section:first-of-type {
+    margin-top: 0;
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 5vw, 2.9rem);
+    font-weight: 600;
+    line-height: 1.15;
+    margin: 0 0 1.1rem;
+    color: var(--text);
+  }
+
+  h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.4rem, 3vw, 1.7rem);
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 0.35rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .section-number {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--teal);
+  }
+
+  .section-lede {
+    color: var(--text-muted);
+    font-size: 0.98rem;
+    margin: 0 0 1.6rem;
+    max-width: 60ch;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin: 0 0 0.9rem;
+  }
+
+  p {
+    color: var(--text-muted);
+    margin: 0 0 1rem;
+  }
+
+  p.lead {
+    font-size: 1.08rem;
+    color: var(--text);
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ---------- principle callout ---------- */
+
+  .principle {
+    margin-top: 2.2rem;
+    padding: 1.15rem 1.4rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: var(--text);
+  }
+
+  .callout-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.6rem;
+  }
+
+  .principle .callout-label {
+    color: var(--teal);
+  }
+
+  .principle .mono {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+  }
+
+  /* ---------- capability cards ---------- */
+
+  .cap-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .cap {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+  }
+
+  .cap h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .cap h3 code {
+    font-size: 0.82em;
+  }
+
+  .cap p {
+    margin: 0;
+    font-size: 0.94rem;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--teal);
+    border: 1px solid var(--teal-dim);
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+  }
+
+  /* ---------- you-bring list ---------- */
+
+  .bring-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .bring-list li {
+    display: flex;
+    gap: 0.85rem;
+    padding: 0.9rem 1.1rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    font-size: 0.94rem;
+  }
+
+  .bring-list .glyph {
+    font-family: var(--font-mono);
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  .bring-list p {
+    margin: 0;
+  }
+
+  /* ---------- not-list ---------- */
+
+  .not-list {
+    list-style: none;
+    margin: 0 0 1.4rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .not-list li {
+    display: flex;
+    gap: 0.7rem;
+    font-size: 0.96rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  /* A disclosure, not a Deny: Seal Gold, as on every non-decision state. */
+  .not-list .glyph {
+    color: var(--gold);
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+  }
+
+  .callout-warn {
+    background: var(--bg-card);
+    border: 1px solid oklch(0.75 0.13 80 / 0.6);
+    border-radius: 8px;
+    padding: 1.15rem 1.4rem;
+    font-size: 0.95rem;
+  }
+
+  .callout-warn .callout-label {
+    color: var(--gold);
+  }
+
+  .callout-warn p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* ---------- evidence table ---------- */
+
+  .evidence-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .stat {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 1.1rem 1.3rem;
+  }
+
+  .stat .num {
+    font-family: var(--font-serif);
+    font-size: 1.9rem;
+    color: var(--teal);
+    line-height: 1;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .stat .label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+    overflow-x: auto;
+    display: block;
+  }
+
+  .inv-table tbody {
+    display: table;
+    width: 100%;
+  }
+
+  .inv-table th,
+  .inv-table td {
+    text-align: left;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--border-soft);
+    vertical-align: top;
+  }
+
+  .inv-table th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .inv-table td.id {
+    font-family: var(--font-mono);
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  .inv-table td {
+    color: var(--text-muted);
+  }
+
+  .measured-line {
+    margin-top: 1.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    /* Brighter than --text-faint (0.56) specifically here: this text sits
+       directly on --bg (0.17), not a raised card, where 0.56 measured
+       4.1:1 live — short of the 4.5:1 WCAG AA floor PRODUCT.md commits to. */
+    color: oklch(0.62 0.012 260);
+  }
+
+  .measured-line strong {
+    color: var(--teal);
+    font-family: var(--font-sans);
+  }
+
+  /* ---------- 21 CFR Part 11 table ---------- */
+
+  /* The page's own tokens only; no verdict colour: a table of responsibilities is not a verdict. Text sizes are 15, 13 and 12 px. */
+  .disclosures {
+    background: var(--bg-card);
+    border: 1px solid oklch(0.75 0.13 80 / 0.6);
+    border-radius: 8px;
+    padding: 16px 24px;
+    margin-bottom: 1.4rem;
+  }
+
+  .disclosures-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+  }
+
+  .disclosures ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .disclosures li {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .p11-count {
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text);
+    margin: 0 0 1.4rem;
+  }
+
+  .p11 {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .p11 code,
+  .disclosures code {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  /* The section's heading number and lede sit on the same 15, 13 and 12 scale as the table under them. */
+  #part11 .section-number {
+    font-size: 13px;
+  }
+
+  #part11 .section-lede {
+    font-size: 15px;
+  }
+
+  /* From 64rem the table is wider than the 780px reading column, centred on it, so each row is shorter. The width
+     is read against the window so it never reaches past the page's own side gutters. */
+  @media (min-width: 64rem) {
+    .p11 {
+      width: min(1100px, calc(100vw - 96px));
+      margin-left: calc((100% - min(1100px, 100vw - 96px)) / 2);
+    }
+  }
+
+  .p11 caption {
+    caption-side: top;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    padding: 0 0 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .p11 caption a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .col-control {
+    width: 24%;
+  }
+
+  .col-supports,
+  .col-provide {
+    width: 38%;
+  }
+
+  .p11-head th,
+  .p11-subpart th {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .p11-head th {
+    background: var(--bg-raised);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .p11-subpart th {
+    padding: 24px 16px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .p11 td,
+  .p11 th.p11-control {
+    padding: 16px;
+    vertical-align: top;
+    text-align: left;
+    font-weight: 400;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .p11-ref {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--gold);
+  }
+
+  .p11-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .p11-editorial {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .p11-label {
+    display: none;
+  }
+
+  .p11-diamond {
+    color: var(--gold);
+    vertical-align: -1px;
+    margin-right: 8px;
+  }
+
+  /* Under 48rem each row is a stacked card. The roles are written on the elements, because a display other than
+     `table` strips them in some browsers; the header row stays for assistive technology, and each cell carries its
+     own visible label as text. */
+  @media (max-width: 47.99rem) {
+    .p11,
+    .p11 caption,
+    .p11 tbody,
+    .p11 tr,
+    .p11 th,
+    .p11 td {
+      display: block;
+    }
+
+    .p11 colgroup {
+      display: none;
+    }
+
+    .p11-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .p11-subpart th {
+      padding: 24px 0 8px;
+    }
+
+    .p11 tr:not(.p11-subpart) {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .p11 td,
+    .p11 th.p11-control {
+      padding: 0;
+      background: none;
+      border-bottom: 0;
+    }
+
+    .p11 td {
+      margin-top: 16px;
+    }
+
+    .p11-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+  }
+
+  /* ---------- footer / doc links ---------- */
+
+  .doc-links {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border-soft);
+  }
+
+  .doc-links p {
+    margin-bottom: 1rem;
+    font-size: 0.94rem;
+  }
+
+  .doc-links ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .doc-links a {
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    /* A long path must wrap at 320 px with the fallback mono font, which is wider than the web font. */
+    overflow-wrap: anywhere;
+  }
+
+  footer.site-footer {
+    border-top: 1px solid var(--border-soft);
+    padding: 2rem clamp(1.25rem, 4vw, 3rem);
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 620px) {
+    .evidence-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<SitePage title={pageTitle("/compliance/")} description={description} path="/compliance/">
+  <section>
+    <p class="eyebrow">Trust &amp; assurance</p>
+    <h1>Compliance</h1>
+    <p class="lead">
+      This page describes, plainly, what Qadi's audit package assembles for you, what you
+      still have to bring yourself, and what it explicitly does not do. No compliance
+      certification of any kind is being claimed anywhere on this page. What follows is a
+      factual account of wiring and test coverage, not a regulatory attestation.
+    </p>
+    <div class="principle">
+      <span class="callout-label">Design principle</span>
+      Every capability described below is wired into the real evaluation path and covered by
+      the tests cited beside it: nothing on this page is exported but unused.
+      <span class="mono">This is a design principle Qadi's audit package is built to, not a marketing claim.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="section-number">01</span> What Qadi assembles</h2>
+    <p class="section-lede">
+      <code>@qadi/audit</code> composes three capabilities into one pipeline, hung off the
+      same decision sink every evaluation already writes through.
+    </p>
+    <div class="cap-list">
+      <div class="cap">
+        <h3><code>AuditDecisionSinkLive</code> <span class="tag">wired</span></h3>
+        <p>
+          An audit trail write, best-effort staging, and an internal circuit breaker,
+          composed into one assembled pipeline reachable through a single call. You are not
+          handed three individually-correct pieces to wire together yourself: encoding,
+          staging (if configured), and the trail write all happen inside the one
+          <code>record()</code> call every evaluation already makes. While the trail's
+          breaker is open, the trail write is skipped and a wired staging store is still
+          offered the entry, under its own breaker. An entry that reaches neither the trail
+          nor staging is reported by a warning naming its evaluation id and counted in
+          <code>qadi_audit_entries_lost_total</code>. A staging failure never blocks
+          <code>record()</code> and is counted in <code>qadi_audit_staging_total</code>.
         </p>
-        <div class="principle">
-          <span class="callout-label">Design principle</span>
-          Every capability described below is wired into the real evaluation path and covered by
-          the tests cited beside it: nothing on this page is exported but unused.
-          <span class="mono">This is a design principle Qadi's audit package is built to, not a marketing claim.</span>
-        </div>
-      </section>
-
-      <section>
-        <h2><span class="section-number">01</span> What Qadi assembles</h2>
-        <p class="section-lede">
-          <code>@qadi/audit</code> composes five capabilities into one pipeline, hung off the
-          same decision sink every evaluation already writes through.
-        </p>
-        <div class="cap-list">
-          <div class="cap">
-            <h3><code>AuditDecisionSinkLive</code> <span class="tag">wired</span></h3>
-            <p>
-              An audit trail write, best-effort staging, and an internal circuit breaker,
-              composed into one assembled pipeline reachable through a single call. You are not
-              handed three individually-correct pieces to wire together yourself: encoding,
-              staging (if configured), and the trail write all happen inside the one
-              <code>record()</code> call every evaluation already makes. While the breaker is
-              open, a wired staging store still receives the entry even though the trail write is
-              skipped, so nothing is silently lost if a staging backend is configured.
-            </p>
-          </div>
-          <div class="cap">
-            <h3>Retention, archival &amp; purge <span class="tag">pure functions</span></h3>
-            <p>
-              Retention selection, sequence-integrity checking across sequence numbers, archival, and
-              a purge plan that selects only rows an archive read back from your store holds all
-              ship as plain, invocable functions and data. They run when you call them: nothing here is triggered on a timer or a
-              schedule internal to the library.
-            </p>
-          </div>
-          <div class="cap">
-            <h3>E-signature capture <span class="tag">wired</span></h3>
-            <p>
-              A <code>hasSignature</code> policy check, an obligation handler, and a
-              <code>SignatureCapturePort</code> you implement, wired together through the same
-              obligation mechanism the rest of policy enforcement already uses. Capturing a
-              signature is a condition of enforcement, not a side channel bolted on afterward.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <h2><span class="section-number">02</span> What you still bring</h2>
-        <p class="section-lede">
-          Every capability above needs real storage, identity, or crypto behind it. Qadi supplies
-          none of that itself. It defines the ports and wires the calls that use them.
-        </p>
-        <ul class="bring-list">
-          <li>
-            <span class="glyph">01</span>
-            <p>
-              <strong>A storage backend for the audit trail port.</strong> Qadi does not open a
-              database connection, generate a key, or assume a schema. You implement where
-              entries are durably written.
-            </p>
-          </li>
-          <li>
-            <span class="glyph">02</span>
-            <p>
-              <strong>Crypto and identity for signature capture.</strong> The signature capture
-              port is a plain interface; what actually authenticates a signer and produces a
-              signature record is entirely your implementation.
-            </p>
-          </li>
-          <li>
-            <span class="glyph">03</span>
-            <p>
-              <strong>Your own retention schedule.</strong> Qadi never runs a retention job on a
-              timer of its own. You invoke retention, archival, and purging yourself, on
-              whatever cadence your policies require.
-            </p>
-          </li>
-          <li>
-            <span class="glyph">04</span>
-            <p>
-              <strong>Your own IQ/OQ/PQ evidence.</strong> Installation, operational, and
-              performance qualification for your deployment are your organization's
-              responsibility to produce and hold. Qadi's tests establish that its own pipeline
-              behaves as documented, not that your particular deployment meets a regulatory
-              standard.
-            </p>
-          </li>
-        </ul>
-      </section>
-
-      <section>
-        <h2><span class="section-number">03</span> What this explicitly is not</h2>
-        <p class="section-lede">
-          Stated plainly rather than left implicit, because the gap between "wired and tested"
-          and "compliant" is exactly the gap this page exists to be honest about.
-        </p>
-        <ul class="not-list">
-          <li><span class="glyph">—</span> Not a certification of any kind, from any body.</li>
-          <li><span class="glyph">—</span> Not 21 CFR Part 11 support out of the box.</li>
-          <li>
-            <span class="glyph">—</span> Not a claim that your deployment is audit-ready simply
-            because this package is installed.
-          </li>
-        </ul>
-        <div class="callout-warn">
-          <span class="callout-label">Important</span>
-          <p>
-            <strong><code>hasSignature</code> is trust-on-presence.</strong> It checks whether a
-            caller-supplied signature record exists with a matching meaning and, optionally,
-            signer role (the same record your own signature capture port produced earlier). It
-            does not perform a live cryptographic check of any kind, and it models no
-            reauthentication step.
-          </p>
-          <p>
-            No default signature capture implementation ships. Not even a no-op one. A shipped
-            no-op would let a signature obligation silently appear satisfied with nothing behind
-            it, which is exactly the false-compliance affordance this design deliberately avoided.
-            Without your own port wired, enforcement fails closed instead.
-          </p>
-        </div>
-      </section>
-
-      <section>
-        <h2><span class="section-number">04</span> Evidence</h2>
-        <p class="section-lede">
-          Measured, not asserted. These are concrete numbers from the test suite, not descriptive
-          claims about intent.
-        </p>
-        <div class="evidence-stats">
-          <div class="stat">
-            <span class="num">92%</span>
-            <span class="label">Mutation score on <code>packages/audit</code> — <code>pnpm check</code> gate 22 (<code>stryker.audit.mjs</code>)</span>
-          </div>
-          <div class="stat">
-            <span class="num">5</span>
-            <span class="label">Formally stated invariants, INV-QD-051 through INV-QD-055</span>
-          </div>
-        </div>
-        <table class="inv-table">
-          <thead>
-            <tr>
-              <th>Invariant</th>
-              <th>What it covers</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="id">INV-QD-051</td>
-              <td>Staging presence or absence never changes the committed audit entries.</td>
-            </tr>
-            <tr>
-              <td class="id">INV-QD-052</td>
-              <td>Once a circuit breaker trips, a write is never attempted again until reset.</td>
-            </tr>
-            <tr>
-              <td class="id">INV-QD-053</td>
-              <td>Retained and purged entries partition the full set: no overlap, no gap.</td>
-            </tr>
-            <tr>
-              <td class="id">INV-QD-054</td>
-              <td>Sequence-integrity checking detects every gap and duplicate sequence number.</td>
-            </tr>
-            <tr>
-              <td class="id">INV-QD-055</td>
-              <td>
-                The signature obligation handler calls capture exactly once, and the obligation
-                record matches its outcome.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="measured-line">
-          <strong>92%</strong> mutation score · <strong>5</strong> invariants · <strong>1</strong> assembled pipeline
-        </p>
-      </section>
-
-      <div class="doc-links">
-        <p>For the API reference, see the <code>@qadi/audit</code> package documentation:</p>
-        <ul>
-          <li><a href="/docs/packages/audit/">/docs/packages/audit/</a> — overview</li>
-          <li><a href="/docs/packages/audit/capabilities/">/docs/packages/audit/capabilities/</a> — the assembled pipeline, retention, and archival</li>
-          <li><a href="/docs/packages/audit/signatures/">/docs/packages/audit/signatures/</a> — e-signature capture</li>
-        </ul>
       </div>
-    </main>
+      <div class="cap">
+        <h3>Retention, archival &amp; purge <span class="tag">pure functions</span></h3>
+        <p>
+          Retention selection, sequence-integrity checking across sequence numbers, archival, and
+          a purge plan that selects only rows an archive read back from your store holds all
+          ship as plain, invocable functions and data. They run when you call them: nothing here is triggered on a timer or a
+          schedule internal to the library.
+        </p>
+      </div>
+      <div class="cap">
+        <h3>E-signature capture <span class="tag">wired</span></h3>
+        <p>
+          A <code>hasSignature</code> policy check, an obligation handler, and a
+          <code>SignatureCapturePort</code> you implement, wired together through the same
+          obligation mechanism the rest of policy enforcement already uses. Capturing a
+          signature is a condition of enforcement, not a side channel bolted on afterward.
+        </p>
+      </div>
+    </div>
+  </section>
 
-    <footer class="site-footer">
-      <p>Qadi is an Effect-native authorization library for TypeScript.</p>
-    </footer>
-  </body>
-</html>
+  <section>
+    <h2><span class="section-number">02</span> What you still bring</h2>
+    <p class="section-lede">
+      Every capability above needs real storage, identity, or crypto behind it. Qadi supplies
+      none of that itself. It defines the ports and wires the calls that use them.
+    </p>
+    <ul class="bring-list">
+      <li>
+        <span class="glyph">01</span>
+        <p>
+          <strong>A storage backend for the audit trail port.</strong> Qadi does not open a
+          database connection, generate a key, or assume a schema. You implement where
+          entries are durably written.
+        </p>
+      </li>
+      <li>
+        <span class="glyph">02</span>
+        <p>
+          <strong>Crypto and identity for signature capture.</strong> The signature capture
+          port is a plain interface; what actually authenticates a signer and produces a
+          signature record is entirely your implementation.
+        </p>
+      </li>
+      <li>
+        <span class="glyph">03</span>
+        <p>
+          <strong>Your own retention schedule.</strong> Qadi never runs a retention job on a
+          timer of its own. You invoke retention, archival, and purging yourself, on
+          whatever cadence your policies require.
+        </p>
+      </li>
+      <li>
+        <span class="glyph">04</span>
+        <p>
+          <strong>Your own IQ/OQ/PQ evidence.</strong> Installation, operational, and
+          performance qualification for your deployment are your organization's
+          responsibility to produce and hold. Qadi's tests establish that its own pipeline
+          behaves as documented, not that your particular deployment meets a regulatory
+          standard.
+        </p>
+      </li>
+    </ul>
+  </section>
+
+  <section id="part11">
+    <h2><span class="section-number">03</span> 21 CFR Part 11 controls</h2>
+    <p class="section-lede">
+      21 CFR Part 11 sets controls for electronic records and electronic signatures. This table
+      lists every control and says what Qadi supports and what you provide. It is a map of
+      responsibilities, not an assessment of any deployment.
+    </p>
+    <div class="disclosures">
+      <span class="disclosures-label">Read before the table</span>
+      <ul>
+        {
+          disclosures.map((disclosure) => (
+            <li>
+              <strong>{disclosure.lead}</strong>{" "}
+              {segmentsOf(disclosure.text, disclosure.code ?? []).map((part) =>
+                part.code ? <code>{part.text}</code> : part.text,
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <p class="p11-count">
+      {controls} controls. Qadi supports part of {supported} of them and does not address the other {controls - supported}. For
+      every one of the {controls}, you provide something.
+    </p>
+    <table class="p11" role="table">
+      <caption>
+        Controls of 21 CFR Part 11, as in the eCFR text up to date as of {PART11_SOURCE.upToDate}. Source:{" "}
+        <a href={PART11_SOURCE.url}>{PART11_SOURCE.url}</a>
+      </caption>
+      <colgroup>
+        <col class="col-control" />
+        <col class="col-supports" />
+        <col class="col-provide" />
+      </colgroup>
+      <thead class="p11-head" role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Control</th>
+          <th scope="col" role="columnheader">Qadi supports</th>
+          <th scope="col" role="columnheader">You provide</th>
+        </tr>
+      </thead>
+      {
+        subparts.map((subpart) => (
+          <tbody role="rowgroup">
+            <tr class="p11-subpart" role="row">
+              <th scope="rowgroup" colspan="3" role="rowheader">
+                Subpart {subpart.id}: {subpart.title}
+              </th>
+            </tr>
+            {rows
+              .filter((row) => row.subpart === subpart.id)
+              .map((row) => (
+                <tr id={anchorOf(row.ref)} role="row">
+                  <th scope="row" role="rowheader" class="p11-control">
+                    <span class="p11-ref">§ {row.ref}</span>
+                    <span class="p11-title">{row.title}</span>
+                    {row.editorial && <span class="p11-editorial">(editorial label)</span>}
+                  </th>
+                  <td role="cell" class="p11-supports">
+                    <span class="p11-label" aria-hidden="true">Qadi supports</span>
+                    {row.supports === null ? (
+                      <div class="p11-body p11-none">
+                        <svg class="p11-diamond" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">
+                          <path d="M6 1 11 6 6 11 1 6Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+                        </svg>
+                        Qadi does not address this.
+                      </div>
+                    ) : (
+                      <div class="p11-body">
+                        {segmentsOf(row.supports, [...row.evidence, ...(row.code ?? [])]).map((part) =>
+                          part.code ? <code>{part.text}</code> : part.text,
+                        )}
+                      </div>
+                    )}
+                  </td>
+                  <td role="cell" class="p11-provide">
+                    <span class="p11-label" aria-hidden="true">You provide</span>
+                    <div class="p11-body">
+                      {segmentsOf(row.provide, [...row.evidence, ...(row.code ?? [])]).map((part) =>
+                        part.code ? <code>{part.text}</code> : part.text,
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        ))
+      }
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="section-number">04</span> What this explicitly is not</h2>
+    <p class="section-lede">
+      Stated plainly rather than left implicit, because the gap between "wired and tested"
+      and "compliant" is exactly the gap this page exists to be honest about.
+    </p>
+    <ul class="not-list">
+      <li><span class="glyph">—</span> Not a certification of any kind, from any body.</li>
+      <li><span class="glyph">—</span> Not 21 CFR Part 11 support out of the box.</li>
+      <li>
+        <span class="glyph">—</span> Not a claim that your deployment is audit-ready simply
+        because this package is installed.
+      </li>
+    </ul>
+    <div class="callout-warn">
+      <span class="callout-label">Important</span>
+      <p>
+        <strong><code>hasSignature</code> is trust-on-presence.</strong> It checks whether a
+        caller-supplied signature record exists with a matching meaning and, optionally,
+        signer role (the same record your own signature capture port produced earlier). It
+        does not perform a live cryptographic check of any kind, and it models no
+        reauthentication step.
+      </p>
+      <p>
+        No default signature capture implementation ships. Not even a no-op one. A shipped
+        no-op would let a signature obligation silently appear satisfied with nothing behind
+        it, which is exactly the false-compliance affordance this design deliberately avoided.
+        Without your own port wired, enforcement fails closed instead.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="section-number">05</span> Evidence</h2>
+    <p class="section-lede">
+      Checked, not asserted. These numbers are enforced by the test suite, not descriptive
+      claims about intent.
+    </p>
+    <div class="evidence-stats">
+      <div class="stat">
+        <span class="num">{mutationFloor}%</span>
+        <span class="label">Minimum mutation score on <code>packages/audit</code> — <code>pnpm mutation</code> fails the build below it</span>
+      </div>
+      <div class="stat">
+        <span class="num">5</span>
+        <span class="label">Formally stated invariants, INV-QD-051 through INV-QD-055</span>
+      </div>
+    </div>
+    <table class="inv-table">
+      <thead>
+        <tr>
+          <th>Invariant</th>
+          <th>What it covers</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="id">INV-QD-051</td>
+          <td>Staging presence or absence never changes the committed audit entries.</td>
+        </tr>
+        <tr>
+          <td class="id">INV-QD-052</td>
+          <td>Once a circuit breaker trips, a write is never attempted again until reset.</td>
+        </tr>
+        <tr>
+          <td class="id">INV-QD-053</td>
+          <td>Retained and purged entries partition the full set: no overlap, no gap.</td>
+        </tr>
+        <tr>
+          <td class="id">INV-QD-054</td>
+          <td>Sequence-integrity checking detects every gap and duplicate sequence number.</td>
+        </tr>
+        <tr>
+          <td class="id">INV-QD-055</td>
+          <td>
+            The signature obligation handler calls capture exactly once, and the obligation
+            record matches its outcome.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="measured-line">
+      <strong>{mutationFloor}%</strong> minimum mutation score · <strong>5</strong> invariants · <strong>1</strong> assembled pipeline
+    </p>
+  </section>
+
+  <div class="doc-links">
+    <p>For the API reference, see the <code>@qadi/audit</code> package documentation:</p>
+    <ul>
+      <li><a href="/docs/packages/audit/">/docs/packages/audit/</a> — overview</li>
+      <li><a href="/docs/packages/audit/capabilities/">/docs/packages/audit/capabilities/</a> — the assembled pipeline, retention, and archival</li>
+      <li><a href="/docs/packages/audit/signatures/">/docs/packages/audit/signatures/</a> — e-signature capture</li>
+    </ul>
+  </div>
+  <footer slot="footer" class="site-footer">
+    <p>Qadi is an Effect-native authorization library for TypeScript.</p>
+  </footer>
+</SitePage>

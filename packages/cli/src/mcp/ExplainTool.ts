@@ -31,7 +31,7 @@ export type ExplainParameters = typeof ExplainParameters.Type;
  * never the boundary, which is that no write tool is registered.
  */
 export const explain = Tool.make("explain", {
-  description: `${MCP_PREAMBLE} Explain one decision the Qadi server still holds, by its evaluation id: the requirement tree with a verdict on every node and the trace, and for a denial why it was denied (the whyNot permission) and which changes would allow it, each verified (the remedies permission, with whyNot). A section the token may not read says so and is never empty. An id the server no longer holds answers NotRetained.`,
+  description: `${MCP_PREAMBLE} Explain one decision the Qadi server still holds, by its evaluation id: the requirement tree with a verdict on every node and the trace, and for a denial why it was denied (the whyNot permission) and which changes would allow it, each verified or marked not certain (the remedies permission, with whyNot). A section the token may not read says so and is never empty. Remedies that answer NotCompared need the record's resource: this server drops it unless it was started with --redact whole or --redact paths:<a,b>. An id the server no longer holds answers NotRetained.`,
   parameters: ExplainParameters,
   success: ExplainAnswer,
   failure: ToolRefusal,

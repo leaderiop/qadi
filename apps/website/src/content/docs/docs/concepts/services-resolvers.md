@@ -1,10 +1,14 @@
 ---
 title: Services & Resolvers
 description: How a policy reaches outside itself for information it doesn't already hold — and why every unwired default denies rather than grants.
+records:
+  - ADR-QD-010
+  - ADR-QD-107
+  - INV-QD-007
 ---
 
-A policy can only compare values it has. `hasRole` reads the subject's own
-role set; `hasResourceAttribute` reads a field already on the resource
+A [policy](/docs/reference/glossary/#policy) can only compare values it has. `hasRole` reads the [subject](/docs/reference/glossary/#subject)'s own
+[role](/docs/reference/glossary/#role) set; `hasResourceAttribute` reads a field already on the resource
 object in hand. But two kinds of question can't be answered from what's
 already sitting in memory: "what is this subject's clearance level, from the
 directory service?" and "is this subject actually related to this resource,
@@ -91,14 +95,13 @@ the reason an application missing a piece of wiring shows up as **too many
 denials in testing** rather than a silent over-grant once it reaches
 production. A resolver that granted by default would turn "forgot to wire
 the directory service" into a real security hole nobody would notice until
-an audit — see
-[INV-QD-007](https://github.com/leaderiop/qadi/blob/main/spec/invariants.md#inv-qd-007-defaults-fail-closed).
+an audit. That is the invariant that every default fails closed.
 
 This is also where **failure** stays a different thing from **denial**. A
 resolver whose `resolve` call itself fails — the directory service is down —
 propagates as a typed `AttributeResolveError`, not a `Deny`. Reporting an
 outage as "not authorized" sends whoever's debugging it toward the
-permissions table instead of the service that's actually broken.
+[permissions](/docs/reference/glossary/#permission) table instead of the service that's actually broken.
 
 ## `RelationshipResolver`, the graph counterpart
 
@@ -111,9 +114,11 @@ distinct from a wired resolver's `"Unrelated"` so a denial can name what it
 actually checked rather than claiming a store answered when none was ever
 consulted.
 
+See it in the playground: [Unwired resolver denies](/playground/#preset=unwired-resolver-denies).
+
 ## Answering a port from another process
 
-A client that re-checks a seeded decision has no stores of its own, so its ports are
+A client that re-checks a seeded [decision](/docs/reference/glossary/#decision) has no stores of its own, so its ports are
 answered by a server. Each port's description states what its question and answer look
 like on a wire, and two halves derive from that: `answerRemotely` on the answering side
 and `askRemotely` on the asking side. `@qadi/http` supplies the HTTP adapters:
@@ -135,14 +140,14 @@ question about any subject but the session's is refused** (403), not answered ab
 session's subject under the asked name. **A host declares what it serves**: an attribute
 or predicate name must be on an allowlist, and the signature port, which returns full
 records, is an explicit opt-in. A served read opens the port's span with
-`qadi.interpreter = "remote"` and counts in `qadi_port_served_calls_total`. See
-[34 — Remote Ports](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/34-remote-ports.md)
-and
-[ADR-QD-107](https://github.com/leaderiop/qadi/blob/main/spec/decisions/107-a-port-is-answered-remotely-through-its-description.md).
+`qadi.interpreter = "remote"` and counts in `qadi_port_served_calls_total`. A port is
+answered remotely through its description, so the same description that builds the
+local wrappers builds the served one. See
+[34 — Remote Ports](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/34-remote-ports.md).
 
 For the full service list (nine, seven required), the three-valued
 `DecisionHistory` default, and the metrics every resolver call increments,
 see
-[06 — Services](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/06-services.md)
-and
-[ADR-QD-010](https://github.com/leaderiop/qadi/blob/main/spec/decisions/010-context-service-and-layers.md).
+[06 — Services](https://github.com/leaderiop/qadi/blob/main/spec/behaviors/06-services.md).
+Services are `Context.Service` classes and their layers are top-level constants, which is
+why a service and its layers sit beside each other.

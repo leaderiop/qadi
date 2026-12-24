@@ -1,6 +1,8 @@
 ---
 title: The Policy ADT
 description: Why Policy is one schema-derived definition instead of a hand-written type and a separately maintained codec.
+records:
+  - ADR-QD-002
 ---
 
 A `Policy` is a value — a tagged-union tree describing what must be true for a
@@ -18,14 +20,17 @@ plain hand-written interfaces, which is the norm this project otherwise follows.
 `Policy` is the deliberate exception, because policies cross a trust boundary:
 they get persisted as JSON and reloaded, in both directions.
 
-The predecessor library maintained three separate artifacts by hand for this: a
-TypeScript union, a serializer, and a deserializer. They drifted — the serializer
-never wrote out `fieldStrategy`, so a policy that was stored and reloaded
-silently reverted to the default merge strategy, narrowing field visibility with
-no error anywhere. That defect is what
-[ADR-QD-002](https://github.com/leaderiop/qadi/blob/main/spec/decisions/002-schema-derived-policy-adt.md)
-exists to rule out structurally: the type and the JSON codec are built from one
-definition, so they cannot independently drift.
+Three separate artifacts kept by hand for this, a TypeScript union, a serializer
+and a deserializer, can drift. A serializer that never writes out `fieldStrategy`
+means a policy that was stored and reloaded silently reverts to the default merge
+strategy, narrowing [field visibility](/docs/reference/glossary/#field-visibility) with no error anywhere. The schema-derived
+policy ADT rules that defect out structurally: the type and the JSON codec are
+built from one definition, so they cannot independently drift.
+
+:::note[Design note]
+The predecessor library maintained those three artifacts by hand, and its serializer never wrote out `fieldStrategy`.
+That defect is why `Policy` is the one domain type defined schema-first.
+:::
 
 Because `Policy` is recursive, the order is inverted from a typical
 schema-first type: the self-referential TypeScript type is hand-written first
@@ -39,7 +44,7 @@ than maintained alongside it.
 
 A `Policy` is a tree, not a flat list — `allOf`/`anyOf` are the branch nodes,
 everything else (`hasRole`, `hasPermission`, and the rest) is a leaf. Take a
-small policy requiring the `editor` role **and** read access to a document,
+small policy requiring the `editor` [role](/docs/reference/glossary/#role) **and** read access to a document,
 with only `id`/`title` visible:
 
 <svg viewBox="0 0 500 200" width="100%" style="max-width: 460px" role="img" aria-label="Diagram: a Policy tree. The root is an AllOf node with fieldStrategy Intersection, with two children — a HasRole leaf checking the editor role, and a HasPermission leaf checking doc:read with fields id and title.">
@@ -98,31 +103,38 @@ export type Policy =
 ```
 
 `fieldStrategy` on `AllOf`/`AnyOf` is a **required** field, not optional — an
-omitted optional is exactly what went missing in the predecessor's serializer,
-so this schema doesn't leave room for it to happen again. Combinators like
+omitted optional is exactly what can go missing in a serializer, so this schema
+doesn't leave room for it to happen. Combinators like
 `allOf` and `anyOf` also omit unset optional keys entirely rather than writing
 them as `undefined`, since `Schema.optional` drops absent keys on decode: writing
 `undefined` explicitly would make a freshly constructed policy structurally
 different from that same policy after a round trip.
+
+:::note[Design note]
+The omitted optional `fieldStrategy` is what went missing in the predecessor library's serializer.
+:::
 
 ## Crossing the boundary
 
 `toJson`/`fromJson` (and their `*Value` counterparts for an already-parsed JSON
 value) are the codec derived from that schema:
 
-```ts
+```typescript
 import { fromJson, hasPermission, permission, toJson } from "@qadi/core";
-import type { Policy } from "@qadi/core";
+import type { Policy, PolicyDecodeTooDeep, PolicyNotJson } from "@qadi/core";
 import * as Effect from "effect/Effect";
 import type { SchemaError } from "effect/Schema";
 
 const policy: Policy = hasPermission(permission("doc", "read"), { fields: ["id"] });
 
-const roundTrip: Effect.Effect<Policy, SchemaError> = toJson(policy).pipe(Effect.flatMap(fromJson));
+// Encoding fails with a `SchemaError`; decoding can also refuse text that is not JSON or is nested too deeply.
+const roundTrip: Effect.Effect<Policy, SchemaError | PolicyNotJson | PolicyDecodeTooDeep> = toJson(policy).pipe(
+  Effect.flatMap(fromJson),
+);
 ```
 
 Decoding validates untrusted input for free — an unknown `_tag` or a malformed
-permission segment fails rather than silently producing a policy nobody wrote.
+[permission](/docs/reference/glossary/#permission) segment fails rather than silently producing a policy nobody wrote.
 A property test in this library's own suite generates arbitrary policy trees and
 asserts `fromJson(toJson(p))` equals `p`, which is the guarantee this whole
 design exists to buy.

@@ -5,12 +5,12 @@
 > | Property       | Value                                          |
 > | -------------- | ---------------------------------------------- |
 > | Document ID    | QADI-MOD-32                                    |
-> | Revision       | 1.1                                            |
+> | Revision       | 1.2                                            |
 > | Effective Date | 2026-07-26                                     |
 > | Status         | Effective                                      |
 > | Author         | Qadi Engineering                               |
 > | Classification | Planning — Model Adoption                      |
-> | Change History | 1.1 (2026-07-26): E5 shipped; the enabler rows and the write-path precondition brought up to date (CCR-QD-022)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
+> | Change History | 1.2 (2026-12-23): The region check asks `exists()` of the subject first, since `eq` matches `null` to `null` (CCR-QD-634)<br>1.1 (2026-07-26): E5 shipped; the enabler rows and the write-path precondition brought up to date (CCR-QD-022)<br>1.0 (2026-07-26): Initial release (CCR-QD-008) |
 
 ---
 
@@ -134,6 +134,8 @@ const mayStream = labeled(
     // Authorisations: rights the subject holds over this object.
     hasRole("subscriber"),
     hasResourceAttribute("licenseeId", eq(subjectId())),
+    // `exists()` first: `eq` matches `null` to `null`.
+    hasAttribute("region", exists()),
     hasResourceAttribute("region", eq(subject("region"))),
     not(hasResourceAttribute("withdrawnAt", exists())),
     // A mutable attribute, resolved at decision time and never written back.

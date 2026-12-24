@@ -76,7 +76,7 @@ const Trace = Schema.Union([
 ]);
 
 const WhyNotLeaf = Schema.Struct({
-  kind: Schema.Literals(["denied", "neverAsked", "undetermined"]),
+  kind: Schema.Literals(["denied", "neverAsked", "denyRowNeverAsked", "undetermined"]),
   label: Untrusted,
 });
 
@@ -86,6 +86,8 @@ const WhyNotBranchRow = Schema.Struct({
   label: Untrusted,
   measured: Schema.Boolean,
   leaves: Schema.Array(WhyNotLeaf),
+  /** The paths of the rows of `blockers` that hold this branch; absent when the branch is open. */
+  blockedBy: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 const WhyNotBlockerRow = Schema.Struct({
@@ -99,6 +101,8 @@ const WhyNotAnswer = Schema.Union([
     branches: Schema.Array(WhyNotBranchRow),
     blockers: Schema.Array(WhyNotBlockerRow),
     omitted: Schema.Int,
+    /** How many of the omitted branches are blocked, so could not have allowed; absent when none is. */
+    omittedBlocked: Schema.optionalKey(Schema.Int),
   }),
   Schema.TaggedStruct("Undisclosed", {}),
   NotApplicable,
@@ -111,6 +115,12 @@ const RemedyRow = Schema.Struct({
   label: Untrusted,
   result: Schema.Union([
     Schema.TaggedStruct("VerifiedAllow", {}),
+    Schema.TaggedStruct("RestsOnUnsupplied", {
+      verdict: Schema.Literals(["Allow", "Deny"]),
+      fields: Schema.Array(Schema.String),
+      /** What no field could settle: what a role grants beside its name, what a store derives from a relationship, what a custom predicate reads. */
+      beyond: Schema.Array(Schema.Literals(["RoleGrants", "DerivedRelationships", "PredicateInputs"])),
+    }),
     Schema.TaggedStruct("DoesNotSuffice", { verdict: VerdictWord }),
     Schema.TaggedStruct("CouldNotVerify", { error: Untrusted }),
   ]),
@@ -125,6 +135,12 @@ const RemediesAnswer = Schema.Union([
     simulated: VerdictWord,
     recorded: VerdictWord,
     unseeded: Schema.Array(Schema.String),
+    /**
+     * `NotCompared`: the record's redaction took out part of its input, so nothing was compared. An MCP server started
+     * with a looser `--redact` keeps the resource, which is what makes a comparison possible. `Differs`: only when both
+     * verdicts are the same, what differs all the same.
+     */
+    difference: Schema.optionalKey(Schema.Struct({ _tag: Schema.Literals(["Differs", "NotCompared"]), sentence: Untrusted })),
   }),
   Schema.TaggedStruct("Refused", { reason: Untrusted }),
   NotApplicable,
@@ -336,7 +352,12 @@ const WhoCanRow = Schema.Union([
     fields: VisibleFieldsAnswer,
     obligations: Schema.Array(ObligationRow),
   }),
-  Schema.TaggedStruct("Denied", { candidate: Untrusted, closest: Schema.optionalKey(Untrusted) }),
+  // `blocked` is the dock's sentence for what holds the closest branch, absent when that branch is open.
+  Schema.TaggedStruct("Denied", {
+    candidate: Untrusted,
+    closest: Schema.optionalKey(Untrusted),
+    blocked: Schema.optionalKey(Untrusted),
+  }),
   Schema.TaggedStruct("Failed", { candidate: Untrusted, reason: Untrusted }),
 ]);
 export type WhoCanRow = typeof WhoCanRow.Type;

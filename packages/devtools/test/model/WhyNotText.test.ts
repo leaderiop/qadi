@@ -27,6 +27,7 @@ const branch = (
   denied: leaves(counts.denied),
   neverAsked: leaves(counts.neverAsked ?? 0),
   undetermined: leaves(counts.undetermined ?? 0),
+  blockedBy: [],
   evaluatedOnRequest: false,
 });
 

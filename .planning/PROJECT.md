@@ -1,4 +1,4 @@
-# Qadi — Architecture Waves (current: none, planning the next milestone; last completed: v1.16 Devtools Enhancement)
+# Qadi — Architecture Waves (current: none, planning the next milestone; last completed: v1.17 Website — Value and Truth; v1.16 Devtools Enhancement before it, merged to main as PR #180)
 
 ## What This Is
 
@@ -16,7 +16,25 @@ module was a shallow pass-through.
 The review is at https://claude.ai/artifact/LH5dLGadz28NyzmZez9jcX, with a local copy at
 `/tmp/claude-1002/-home-yopu-Project-Perso-qadi/588341bb-9f42-4e6e-b1a3-ed991ed47acf/scratchpad/qadi-architecture-review.html`.
 
-## Previous Milestone: v1.16 Devtools Enhancement (completed 2026-12-17; branch `devtools`; not merged, not released)
+## Previous Milestone: v1.17 Website — Value and Truth (completed 2026-12-24; branch `website`; not released, not deployed)
+
+**Outcome:** 9 phases (129–137), 47/47 requirements. Every figure on the site comes from one reader of the repository, and two gates read the built site; `/playground/` runs the real `@qadi/core` in the browser; the landing, `/compare/`, the docs and the devtools showcase are done. The audit (`.planning/milestones/v1.17-MILESTONE-AUDIT.md`) is `tech_debt` with no blocker. Closeout: override (13 open items acknowledged; four of them hold the nine checks that need a person, a shipped browser or the deployed site). Archive: `.planning/milestones/v1.17-ROADMAP.md`.
+
+
+**Goal:** A developer who lands on qadi.dev learns within the hero what problem Qadi removes for them, can run a working authorized request from the docs (or a live playground) in minutes, and never meets a claim, version or code sample that is false against what npm ships.
+
+**Target features:**
+- Value: outcome-led hero and "Get started" CTA, the reader's problem as section 01, every feature/model/package visible, the Promise path and `@qadi/effect-ui` on the page, a wider comparison and "when not to use Qadi"
+- Truth: every false site claim corrected, counts derived from their sources, landing code samples fixed, a compliance "Part 11 control → Qadi provides / you provide" table
+- Live in-browser policy playground (edit a policy and a subject, see the decision and its trace)
+- Docs that teach: runnable quickstart, example-app walkthrough, ordered Concepts sidebar, missing guides, every wrong example fixed
+- Docs versus npm: a "docs track main" banner, and compiled doc fences checked against the packed tarballs gate 14 builds
+- UI/UX: scroll-spy overlap, hero code readability, page length, Arabic wordmark, blog fonts, consistent header, favicon/og:image
+- Gates: built-site link checker, landing API-name check, derived-count check
+
+**Key context:** runs in parallel with v1.16 in the `website` worktree (`../qadi-website`, branch `website` from `main`). Phases start at 129 so ids don't collide with v1.16's QD-120..128. The docs-content phase goes last, after v1.16 merges (plan 120-14 and the 0.13 upgrade notes touch the same pages). Source: the 2026-12-05 website review.
+
+## Previous Milestone: v1.16 Devtools Enhancement (completed 2026-12-17; merged to `main` in #180; not released)
 
 **Outcome:** 9 phases (120–128), 63/63 requirements, every phase verification `passed` at `d9b1c5339`. The dock is `@qadi/devtools-ui`, mounted in two calls on a React, Effect UI or plain host; it explains (why not, remedies, trace, changes), works on policies (pins, exported tests, semantic diff, impact replay, coverage), explores (matrix, who can, a development-only sandbox), and reaches beyond the browser through `@qadi/cli` and a read-only MCP server. The audit (`.planning/milestones/v1.16-MILESTONE-AUDIT.md`) is `tech_debt` with no blocker: its two integration warnings were fixed before close (the newsroom's import conditions follow the build mode and the bundle sentinel reads server output, CCR-QD-630), and a newsroom toolbar regression was fixed (d9b1c5339). Final regression: every `pnpm check` step green, mutation devtools-ui 91.27 and devtools 92.38. Closeout: override (8 deferred items acknowledged, each already resolved). Archive: `.planning/milestones/v1.16-ROADMAP.md`.
 
@@ -767,6 +785,8 @@ logged, counted or spanned.
 - ✓ EUI The Effect UI binding (EUI-01..13): `@qadi/effect-ui` (spec `spec/behaviors/35-effect-ui.md`, five prototypes first, a closed `effect/ui` import set enforced by `effect-ui-imports`): `QadiSubject`/`SetSubject`, the `QadiDecision` query, `decisionLayer(catalog, { role, evaluate, disclose? })` with a required role and remote evaluation by default, `decision`/`decisions` as the only entry constructors, `gate`/`isAllowed`/`decisionAt`/`visibleOf`/`isVisible` reading through `outcomeOf`, headless `Can`/`Cannot`, `RecheckDecisions`, `readPageState` through `untrustedDecoder`, a canary that a sentinel attribute and a trace never reach page state; `@qadi/testing`'s `subjectState`; `@qadi/react`'s `useProjected`/`useCan`/`Can` refuse an allow owing a binding obligation (minor changeset) — v1.15, Phase 118
 - ✓ EXAPP The Effect UI example app (EXAPP-01..04): `examples/effect-ui-newsroom` renders on the server around `renderToHtml` with the `qadi_subject` cookie and `private, no-store` + `Vary: Cookie` on every HTML answer; hydration shows no flash; the desk asks 200 rows in two `/__decide` requests and never renders `Edit` but for `Allowed`; the guarded routes load the server-held article, so a forged projection is still 403; switch, sign-out, back and tab change re-ask as the new subject; 18 Chromium specs; step 16 of `pnpm check` — v1.15, Phase 119 (2026-12-04)
 - ✓ The v1.15 audit's 21 tech_debt rows, each fixed with a commit or a recorded disposition: a decisions body not declared `application/json` is `Malformed`, core's `thrownName` names a thrown value in every log line, the grouped resolver keys on the pair under `Equal`, the e2e hook is compiled out of the production bundle, the newsroom's sticky header, hover and spacing, its readable document title, and `[no-planning-id]` refuses a `D-NN` id in a test title (77 titles fixed) — v1.15, Phase 119.1 (2026-12-04)
+- ✓ FACT The site states only facts the repo backs (FACT-01..05; FACT-06 in part): `scripts/lib/website-facts.mjs` `readFacts(root)` is the one reader of version, package set and release state (from each CHANGELOG heading), Node floor, each package's effect peer range through its catalog, coverage thresholds and the merge-gate step count; it throws naming the file on any missing or disagreeing source and runs a planted self-check (15 cases) in `spec:website-examples`. The homepage takes facts only through Astro frontmatter (none reach the client bundle); the review's false claims are corrected (compliance mutation floor from `stryker.audit.mjs`, 3 audit capabilities, breaker per BEH-QD-251/252, blog framed in its own time); the hero and roles samples have compiled mirrors compared by code point, and every landing API name is a root export (`landing-names`). The publish-status gate no longer reads hero copy (DoD rows 25/27 amended, Revision 1.30, CCR-QD-534/535). PRODUCT.md no longer restates the package set. — Phase 129
+
 - ✓ DVDATA The data plane (DVDATA-01..11): a denial reason never reaches a span event; every record carries its decision, trace and evaluate span ids and the policy's `name#hash` ref; redaction is declared once per sink and applied in `SinkEmit` before any sink, states what it erased, covers every exit and fails to a minimal record; decision streams re-authorize open connections by default (Breaking); a viewer sees how many records it lost and where; a fetch-based `sourceFromStream` with headers and typed `Refused`/`Disconnected`; exact-origin CORS on `devtoolsRoutes`; diagnostics on a guarded route decoded through `untrustedDecoder`; port calls correlated by parent span — v1.16, Phase 120 (2026-12-05)
 - ✓ DVMOD The model (DVMOD-01..08): incremental pairing flat from 500 to 5,000 entries with the old pairing as a differential oracle; per-frame batches and a 5,000-record bulk backlog insert under 100 ms; every store bounded and reporting occupancy; a public `makeDockModel`; the gate registry contract in `@qadi/core` keyed by `PolicyRef`, implemented by both bindings; Effect UI gates and hydration counters; a bounded `questionsIntervalMillis`; an agreement corpus holding every devtools verdict equal to `evaluate`'s — v1.16, Phase 121 (2026-12-05)
 - ✓ DVISL The dock island (DVISL-01..09): a pre-registered spike (five criteria committed before it ran) chose React over Effect UI, which missed C2 (198.94 KB gzip against 140) and C4 (keyboard and axe) (ADR-QD-242); the new package `@qadi/devtools-ui` mounts the dock with `mountDevtools(element, options)` into an open shadow root on a React, an Effect UI or a plain page, with one adopted stylesheet (light and dark at AA, styled under `style-src 'self'`); the shell starts as a collapsed pill, resizes, docks bottom or side and toggles by key code with no host spacer; a `tablist` and a virtualized `grid` log with roving focus and a throttled live region; empty and error states explained by the model's closed `DockExplanation`; the lens finished (overlay outside the dock's root, hit-testing through open shadow roots, pick popover, gate-to-decision link by `GateInstance.decisionId`, a flash on re-decision), with Effect UI gates listed but not outlined (owner, ADR-QD-243); thin wrappers `@qadi/devtools-ui/react` (`QadiDevtools`) and `@qadi/devtools-ui/effect-ui` (`devtoolsMount`); `@qadi/devtools/react` is hooks only and `DevtoolsDock` is removed; the island's imports are closed by `devtools-ui-imports` and its renderer's HTML sinks by `devtools-ui-renderer` — v1.16, Phase 122 (2026-12-06)
@@ -779,9 +799,11 @@ logged, counted or spanned.
 
 ### Active
 
+No milestone is in progress.
+
 - [ ] Effect UI gates are locatable on the page: a registered Effect UI `Can`/`Cannot` hands the gate registry no element, so the lens lists it in the Guards tab but draws no outline (the owner chose not to build a marker in Phase 122, unlocatable-effect-ui, ADR-QD-243; DVISL-07's outline holds for React and plain hosts only; reopening it needs an owner decision on the host-DOM change)
 
-Next milestone: not yet defined (`/gsd-new-milestone`). v1.16's requirements are archived in `.planning/milestones/v1.16-REQUIREMENTS.md`.
+Next milestone: not yet defined (`/gsd-new-milestone`). v1.17's requirements are archived in `.planning/milestones/v1.17-REQUIREMENTS.md`.
 
 ### Out of Scope
 
@@ -837,11 +859,17 @@ Next milestone: not yet defined (`/gsd-new-milestone`). v1.16's requirements are
 - **Hot spots** (churn over the last 15 commits): react `QadiAtoms`/`Hydration`/`hooks`; http
   `RequirePermission`/`DecisionStreamRoute`; core `SinkCodec`/`Evaluate`/`PortAccess`.
 
+### Known Issues (carried forward from v1.17)
+
+- The site is not deployed: the repository holds no deployment. Nine checks wait for a person, a shipped Safari or Firefox, or the deployed site (132, 133, 134 and 135-UAT.md under `.planning/milestones/v1.17-phases/`); the competitor cells of `/compare/` are read again on the day it goes live.
+- The landing's one-line code samples (`featDemos`) are compiled by nothing; two were false until 58c8b402f.
+- `Mount.ts` (79.7) and `AdvancingClock.ts` (76.5) got tests for their gaps and were not rescored for mutation.
+
 ### Known Issues (carried forward from v1.16)
 
 - The v1.16 audit (`.planning/milestones/v1.16-MILESTONE-AUDIT.md`) is `tech_debt`, no blocker. Carried: the benchmark's F3 heap ratio and F6 bytecode-flush misses (owner-approved recorded gaps, ADR-QD-252/253; `pnpm bench` exits 1 on them by design and is outside `pnpm check`); review H-IN-03 (F5's `presses_painted` counts focus changes) and H-IN-05 (two copies of the journey helpers; only the axe judging is held identical); the plain page's Access and Guards journeys run on `backlog: 0` with no recorded reason; the two screen-reader checks accepted on automated coverage; `MatrixGrid.ts` (83.17) and `SandboxLive.ts` (83.87) between the 80 floor and 85; the newsroom's Log toolbar has about 9 px of slack at 1280 px beside the sandbox banner.
 - Effect UI gates are listed but not outlined by the lens (ADR-QD-243), still in Active.
-- Not merged, not released: branch `devtools`; the changesets wait for the owner's release request.
+- Merged to `main` in #180; the changesets wait for the owner's release request.
 
 ### Known Issues (carried forward from v1.15)
 
@@ -1143,6 +1171,8 @@ Next milestone: not yet defined (`/gsd-new-milestone`). v1.16's requirements are
 | One `thrownName` in core names a thrown value for every log line (http's 500, effect-ui's `onSeedSuperseded` warning, devtools' `Source`) | An `Error`'s `name` or the `typeof`, never its `message`, so a defect line carries no subject data | ✓ Good — Phase 119.1 (ADR-QD-182) |
 | A phase decision id (`D-NN`) in a test title is refused by house style, with no budget | Decision ids restart in every phase's CONTEXT.md, so one names nothing a reader can find (CCR-QD-515) | ✓ Good — Phase 119.1 (`[no-planning-id]`) |
 | The example's article document title is its readable title; a withheld article is titled by id (owner, option a) | A title is part of what the viewer may read, so it follows the same decision the body does | ✓ Good — Phase 119.1 |
+| Site facts have one reader, `readFacts`, entering pages only through frontmatter, and no live input (decided autonomously, Phase 129) | Hand-typed numbers drifted in four documents; a registry fetch would make the build depend on the network. "On npm" means a released CHANGELOG heading (limit noted as IN-01) | ✓ Good |
+| PRODUCT.md points at the rendered facts instead of restating packages (Phase 129 WR-03) | Restated lists go stale with no gate to catch them; removing them leaves nothing to guard | ✓ Good |
 | A record is projected by its sink's declared `Redaction` before any sink sees it, through one function (`deliverRecord`, `SINK_DELIVER_BUDGET`) | A second delivery path would skip the projection; the wire is renumbered to v1 and earlier builds' rows are unreadable (owner, AR-04) | ✓ Good — Phase 120 (ADR-QD-235, ADR-QD-238) |
 | The gate registry contract is `@qadi/core`'s: a leaf module with an ES-private writer slot, key-based grouping by `gateKeyOf`; react writes it and Effect UI registers through `decisionLayer({ gates })` | Both bindings must feed one dock; a type in react made Effect UI depend on React. The 48-cell join characterisation stayed unchanged | ✓ Good — Phase 121 (ADR-QD-239, ADR-QD-240) |
 | The model's two benchmarks were pre-registered before any model code and decided by `scripts/bench/criteria.mjs` over at least 3 runs; a miss is recorded, never retuned | A threshold chosen after measuring proves nothing; B1 passed at 1.034 (bound 1.5), B2 at 5.852 ms (bound 100 ms) | ✓ Good — Phase 121 (ADR-QD-241) |
@@ -1192,4 +1222,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-17 after v1.16 milestone*
+*Last updated: 2026-12-24 after v1.17 milestone*

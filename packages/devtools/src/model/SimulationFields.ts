@@ -106,6 +106,8 @@ export interface FieldView {
   readonly placeholder: string;
   readonly holder: "Subject" | "Port";
   readonly chips: ReadonlyArray<ChipView>;
+  /** The input lists this field and nothing is in it: an answer of none, which an untouched field is not. */
+  readonly emptied: boolean;
 }
 
 /** The result of committing typed text to a field: the draft moved, or the reason it did not. */
@@ -514,6 +516,7 @@ export const formOf = (input: SimulationInput): ReadonlyArray<FieldView> =>
     placeholder: SIMULATION_FIELDS[key].placeholder,
     holder: SIMULATION_FIELDS[key].answeredBy._tag,
     chips: fieldOps(key).chips(input),
+    emptied: SIMULATION_FIELDS[key].read(input)?.length === 0,
   }));
 
 // ---------------------------------------------------------------------------

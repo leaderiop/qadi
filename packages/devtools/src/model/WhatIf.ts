@@ -34,7 +34,7 @@ import type {
 import { pairEdits, singleEdits } from "./Edits.ts";
 import type { SkippedRemedy } from "./Remedies.ts";
 import { remedyEdits } from "./Remedies.ts";
-import { simulate } from "./Simulation.ts";
+import { simulate, simulateEdit } from "./Simulation.ts";
 import type { SimulationOptions } from "./Simulation.ts";
 import type { SimulationEdit } from "./SimulationEdit.ts";
 import type { SimulationInput } from "./SimulationInput.ts";
@@ -244,7 +244,7 @@ export const whatIf = Effect.fn("qadi.devtools.whatIf")(function* (
   const rows = yield* Effect.forEach(plan.edits, (edit) =>
     Effect.gen(function* () {
       const edited = edit.apply(input);
-      const outcome = yield* simulate(policy, edited, options);
+      const outcome = yield* simulateEdit(policy, input, edited, options);
       onRun?.();
       return {
         edit,

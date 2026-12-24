@@ -28,7 +28,14 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import { decodeSinkRecordString, describeDecodeRefusal, servingFor } from "@qadi/core";
+import {
+  decide,
+  isAllowed,
+  decodeSinkRecordString,
+  describeDecodeRefusal,
+  project,
+  servingFor,
+} from "@qadi/core";
 import {
   addGuardedRoute,
   PermissionRegistryLive,
@@ -36,8 +43,9 @@ import {
   SubjectExtractor,
 } from "@qadi/http";
 import { articleById } from "../domain/articles.ts";
-import { canReadArticle, catalogue } from "../domain/policies.ts";
+import { catalogue, viewArticle } from "../domain/policies.ts";
 import { readArticle } from "../domain/permissions.ts";
+import { asResource } from "./decide.ts";
 import { AppLayer, devtools } from "./layer.ts";
 import { userFromCookieHeader } from "./session.ts";
 
@@ -47,7 +55,8 @@ import { userFromCookieHeader } from "./session.ts";
  * Not a bearer token, because the browser half of this example is a page rather
  * than an API client and a cookie is what it has. Not a header a caller can set
  * either: the extractor reads exactly one cookie, and a request without it is
- * **anonymous**, which every policy here denies.
+ * **anonymous**, which holds no role or permission, so only a policy that admits
+ * everyone admits it: here, reading a published article's public fields.
  */
 const subjects: Layer.Layer<SubjectExtractor> = Layer.succeed(SubjectExtractor, {
   extract: (request) =>
@@ -90,6 +99,7 @@ const PortRoutes = portRoutesUnguarded(
   { prefix: "/ports" },
 );
 
+// docs-excerpt: article-route
 /**
  * A guarded article route, and why `/edge/middleware` has something to show.
  *
@@ -97,22 +107,42 @@ const PortRoutes = portRoutesUnguarded(
  * fabricate, and registers the path in the permission registry so
  * `/__permissions` can list it. Nothing `proxy.ts` does can reach this: the
  * decision is taken here, in the handler's own layer, from the policy.
+ *
+ * The policy is `viewArticle`, which says who may read and which fields. It is
+ * decided against the article's attributes and never its content, because a
+ * decision's resource is recorded in the log `/__decisions` serves, and a
+ * refused request is recorded too. So the content is loaded only after the
+ * Allow, and the article may have changed since: the handler decides again, on
+ * the attributes of the article it is about to release, and `project`s that same
+ * article to the fields the decision makes visible.
  */
 const ArticleRoute = addGuardedRoute(
   "GET",
   "/articles/:id",
   readArticle,
-  canReadArticle,
+  viewArticle,
   () =>
     Effect.gen(function* () {
       const params = yield* HttpRouter.params;
-      // A resource the policy cannot match is still a resource: an unknown id
-      // denies through `canReadArticle` rather than 404-ing before the decision,
-      // so "no such article" and "not yours" are indistinguishable to a caller
-      // probing for ids.
-      return articleById(params["id"] ?? "") ?? { id: params["id"] ?? "" };
+      // An unknown id is still a resource, decided before anything answers 404:
+      // a caller the policy refuses cannot tell "no such article" from "not
+      // yours" by probing for ids.
+      const id = params["id"] ?? "";
+      const article = articleById(id);
+      return article === undefined ? { id } : yield* asResource(article);
     }),
-)((_authorized, article) => Effect.succeed(json(article)));
+)((_authorized, resource) =>
+  Effect.gen(function* () {
+    const article = articleById(resource.id);
+    // Only a caller the policy admits whatever the article, an Editor, gets
+    // here with an id nobody holds.
+    if (article === undefined) return HttpServerResponse.text("no such article", { status: 404 });
+    const decision = yield* decide(viewArticle, { resource: yield* asResource(article) });
+    if (!isAllowed(decision)) return HttpServerResponse.empty({ status: 403 });
+    return json(project(decision, article));
+  }),
+);
+// docs-excerpt: end
 
 /**
  * The edge aggregator's receiving half.
