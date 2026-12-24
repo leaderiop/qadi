@@ -16,7 +16,7 @@ interface Props {
 const { region, controls, what } = Astro.props;
 ---
 
-<button type="button" class="pause-control mono" hidden data-pause-for={region} data-what={what} aria-controls={controls} aria-label={`Pause ${what}`}>
+<button type="button" class="pause-control" hidden data-pause-for={region} data-what={what} aria-controls={controls} aria-label={`Pause ${what}`}>
   <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" fill="currentColor">
     <g class="pc-pause"><rect x="2" y="1" width="3" height="10"></rect><rect x="7" y="1" width="3" height="10"></rect></g>
     <polygon class="pc-play" points="2,1 11,6 2,11"></polygon>

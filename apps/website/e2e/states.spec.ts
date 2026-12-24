@@ -532,7 +532,6 @@ test("every text pair clears 4.5:1 and every boundary 3:1, measured on the built
   // At rest: the static text on the page ground and on its raised and void surfaces.
   expectClears("rest", await measure(page, [
     { name: "h1 on ink", fg: ["h1", "color"], min: 4.5 },
-    { name: "eyebrow (teal bright) on ink", fg: [".eyebrow", "color"], min: 4.5 },
     { name: "lead (testimony) on ink", fg: [".lead", "color"], min: 4.5 },
     { name: "notes line (testimony bright) on raised", fg: [".notes li", "color"], min: 4.5 },
     ...((await page.locator(".notes a").count()) > 0

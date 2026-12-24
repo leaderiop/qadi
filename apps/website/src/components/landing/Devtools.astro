@@ -12,7 +12,7 @@ const { unreleasedNames } = Astro.props;
 ---
 
   <!-- DEVTOOLS -->
-  <SectionHead section={sectionById("devtools")} heading="See why it was denied">
+  <SectionHead section={sectionById("devtools")} heading="See why it was denied" band>
     <Fragment slot="lede">The devtools dock opens over your running app and explains each decision it made.</Fragment>
     <DevtoolsPanel name="remedy-verified" unreleasedNames={unreleasedNames}>
       A real denial in the dock: one missing permission, and the fix checked against the policy.

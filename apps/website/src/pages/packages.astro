@@ -20,10 +20,9 @@ const description = `Every public Qadi package, with its release state at ${fact
 ---
 
 <SitePage title={pageTitle("/packages/")} description={description} path="/packages/">
-  <p class="eyebrow">Packages</p>
   <h1>Packages</h1>
   <p class="lede">
-    {rows.length} packages at {facts.version}. {releasedCount} are on npm{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono gold">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}.
+    {rows.length} packages at {facts.version}. {releasedCount} are on npm{unreleasedNames.length > 0 && <>; {unreleasedNames.map((n, i) => <>{i > 0 && ", "}<span class="mono gold">{n}</span></>)} {notYetVerb(unreleasedNames)} not yet</>}. The libraries peer on <code class="mono">effect@{facts.effectPeer}</code>, unless a card names another range.
   </p>
   <ul class="grid" role="list">
     {rows.map((pkg) => (
@@ -35,7 +34,7 @@ const description = `Every public Qadi package, with its release state at ${fact
             <span class="pill">{pkg.tag}</span>
           </div>
           <p>{pkg.desc}</p>
-          {peerOf.has(pkg.name) && <p class="mono peer">peers on <code>effect@{peerOf.get(pkg.name)}</code></p>}
+          {peerOf.has(pkg.name) && <p class="peer">peers on <code>effect@{peerOf.get(pkg.name)}</code></p>}
           {pkg.released && <code class="install">pnpm add {pkg.name}</code>}
         </div>
       </li>

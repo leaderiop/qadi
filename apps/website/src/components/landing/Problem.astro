@@ -18,22 +18,22 @@ const [projection] = pickNamed(features, ["Field-level projection"], (feature) =
       <li class="problem-card">
         <h3>Checks scattered across handlers</h3>
         <p>The rule is one policy value. Every handler calls it.</p>
-        <a class="mono surface-link" href="#surfaces">See one policy on three surfaces<span aria-hidden="true">&nbsp;→</span></a>
+        <a class="surface-link" href="#surfaces">See one policy on three surfaces<span aria-hidden="true">&nbsp;→</span></a>
       </li>
       <li class="problem-card">
         <h3>Denials nobody can explain</h3>
         <p>Every decision carries a trace of what was checked and why.</p>
-        <a class="mono surface-link" href="/playground/">Run one in the playground<span aria-hidden="true">&nbsp;→</span></a>
+        <a class="surface-link" href="/playground/">Run one in the playground<span aria-hidden="true">&nbsp;→</span></a>
       </li>
       <li class="problem-card">
         <h3>Fields leaking</h3>
         <p><code class="mono">enforceProjected</code> returns only the fields the policy allows.</p>
-        <a class="mono surface-link" href={`/features/#${slugOf(projection.title)}`}>{projection.title}<span aria-hidden="true">&nbsp;→</span></a>
+        <a class="surface-link" href={`/features/#${slugOf(projection.title)}`}>{projection.title}<span aria-hidden="true">&nbsp;→</span></a>
       </li>
       <li class="problem-card">
         <h3>The UI and the API disagreeing</h3>
         <p><code class="mono">&lt;Can&gt;</code> and the route guard read the same policy.</p>
-        <a class="mono surface-link" href="#surfaces"><span>See <code>&lt;Can&gt;</code> in the panel<span aria-hidden="true">&nbsp;→</span></span></a>
+        <a class="surface-link" href="#surfaces"><span>See <code class="mono">&lt;Can&gt;</code> in the panel<span aria-hidden="true">&nbsp;→</span></span></a>
       </li>
     </ul>
   </SectionHead>

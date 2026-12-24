@@ -6,7 +6,6 @@ import { presetTexts } from "../src/playground/view.js";
 import { countWord, groups, whenNotToUse } from "../src/data/compare.js";
 import {
   curatedFeatures,
-  curatedModels,
   curatedPackageNames,
   features as allFeatures,
   modelCount,
@@ -45,8 +44,8 @@ test("LAND-06: section 02 holds the policy and three labelled, focusable code co
   await page.goto("/", { waitUntil: "load" });
   const panel = page.locator("#surfaces");
   await expect(panel.getByRole("heading", { level: 2 })).toHaveText("Write the rule once");
-  await expect(panel).toContainText(`policy · ${surfacePresetId}`);
-  for (const label of ["route · @qadi/http", "component · @qadi/react", "query · @qadi/core, @qadi/predicate-sql"]) {
+  await expect(panel).toContainText(`Policy: ${surfacePresetId}`);
+  for (const label of ["Route: @qadi/http", "Component: @qadi/react", "Query: @qadi/core, @qadi/predicate-sql"]) {
     await expect(panel).toContainText(label);
   }
   for (const name of ["Policy", "Route guard code", "Component code", "Query code"]) {
@@ -96,10 +95,10 @@ test("LAND-06: at 320 px nothing of section 02 is wider than the window and a co
   expect(widths.regions.some((region) => region.scroll > region.client)).toBe(true);
 });
 
-test("LAND-04: section 04 says no Effect knowledge is needed and still states the peer range", async ({ page }) => {
+test("LAND-04: what ships says no Effect knowledge is needed and still states the peer range", async ({ page }) => {
   const facts = readFacts(workspaceRoot(process.cwd()));
   await page.goto("/", { waitUntil: "load" });
-  const callout = page.locator("#packages #promise-path");
+  const callout = page.locator("#ships #promise-path");
   await expect(callout.getByRole("heading", { level: 3 })).toHaveText("No Effect knowledge needed");
   await expect(callout).toContainText(`effect@${facts.effectPeer} is still a peer dependency you install`);
   await expect(callout).toContainText("A denial resolves; a failure rejects.");
@@ -141,29 +140,28 @@ test("LAND-02: the status section closes with Get started, Open the playground a
   expect((await page.locator("#status a").allTextContents()).slice(-3)).toStrictEqual(["Get started", "Open the playground", "GitHub"]);
 });
 
-test("LAND-03: no section divider and no watermark star runs an animation", async ({ page }) => {
+test("LAND-03: no section divider or watermark digit is drawn, and the status star runs no animation", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  expect(await page.locator(".section-divider").count()).toBeGreaterThan(0);
+  await expect(page.locator(".section-divider, .sec-num")).toHaveCount(0);
   const running = await page.evaluate(
     () =>
       document
         .getAnimations()
         .map((animation) => (animation.effect instanceof KeyframeEffect ? animation.effect.target : null))
-        .filter((target) => target?.closest(".section-divider, #status svg") != null).length,
+        .filter((target) => target?.closest("#status svg") != null).length,
   );
   expect(running).toBe(0);
 });
 
-test("LAND-03: section 01 is a landmark labelled by its h2, with its eyebrow at weight 600", async ({ page }) => {
+test("LAND-03: section 01 is a landmark labelled by its h2, which is its first text", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const section = page.locator("section#problem");
   await expect(section).toHaveCount(1);
   const labelledBy = await section.getAttribute("aria-labelledby");
   expect(labelledBy).not.toBeNull();
   await expect(page.locator(`h2#${labelledBy}`)).toHaveText("Where access rules go wrong");
-  const eyebrow = section.locator(".eyebrow");
-  await expect(eyebrow).toHaveText("01 · the problem");
-  await expect(eyebrow).toHaveCSS("font-weight", "600");
+  // Nothing repeats the heading above it.
+  expect(await section.evaluate((el) => el.firstElementChild?.tagName)).toBe("H2");
 });
 
 test("LAND-03: every pageSections entry is a landmark in order, labelled by an h2, and the rail lists the same ids", async ({
@@ -173,18 +171,17 @@ test("LAND-03: every pageSections entry is a landmark in order, labelled by an h
   const landmarks = await page.locator("section.landing-section").evaluateAll((sections) =>
     sections.map((section) => ({
       id: section.id,
-      eyebrow: section.querySelector(".eyebrow")?.textContent ?? null,
       label: document.getElementById(section.getAttribute("aria-labelledby") ?? "")?.tagName ?? null,
     })),
   );
   expect(landmarks).toStrictEqual(
-    pageSections.map(({ id, n, title }) => ({ id, eyebrow: `${n} · ${title}`, label: "H2" })),
+    pageSections.map(({ id }) => ({ id, label: "H2" })),
   );
   const rail = await page.locator(".section-rail-dot").evaluateAll((dots) => dots.map((dot) => dot.getAttribute("data-section")));
   expect(rail).toStrictEqual(pageSections.map(({ id }) => id));
 });
 
-test("LAND-03: section 03 shows the curated features and models in order, every demo visible, no card focusable", async ({
+test("LAND-03: what ships shows the curated features in order, every demo visible, no card focusable", async ({
   page,
 }) => {
   await page.goto("/", { waitUntil: "load" });
@@ -194,13 +191,10 @@ test("LAND-03: section 03 shows the curated features and models in order, every 
   for (const demo of await ships.locator(".ship-demo").all()) await expect(demo).toBeVisible();
   expect(await ships.locator(".ship-card[tabindex], .ship-card [tabindex]").count()).toBe(0);
   await expect(ships.locator(".ship-card h3 a").first()).toHaveAttribute("href", `/features/#${slugOf(curatedFeatures[0].title)}`);
-  await expect(ships.locator(".model-pills a")).toHaveText(curatedModels);
-  const hrefs = await ships.locator(".model-pills a").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-  expect(hrefs).toStrictEqual(curatedModels.map((label) => `/models/#${slugOf(label.replace(/\*$/, ""))}`));
   expect(await ships.locator("button").count()).toBe(0);
 });
 
-test("LAND-03: the two All N links of section 03 carry the arrays' lengths and their index pages' targets", async ({ page }) => {
+test("LAND-03: the All N links of what ships carry the arrays' lengths and their index pages' targets", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const ships = page.locator("#ships");
   const features = ships.getByRole("link", { name: /^All \d+ features/ });
@@ -209,31 +203,23 @@ test("LAND-03: the two All N links of section 03 carry the arrays' lengths and t
   await expect(features).toHaveAttribute("href", "/features/");
   await expect(models).toHaveText(new RegExp(`^All ${modelCount} models`));
   await expect(models).toHaveAttribute("href", "/models/");
+  const all = ships.getByRole("link", { name: /^All \d+ packages/ });
+  await expect(all).toHaveText(new RegExp(`^All ${readFacts(workspaceRoot(process.cwd())).packages.length} packages`));
+  await expect(all).toHaveAttribute("href", "/packages/");
   await features.click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Features");
 });
 
-test("LAND-03: section 04 shows the five packages in order, 'not yet on npm' exactly where the facts say so", async ({ page }) => {
+test("LAND-03: what ships links the five packages in order, 'not yet on npm' exactly where the facts say so", async ({ page }) => {
   const facts = readFacts(workspaceRoot(process.cwd()));
   const unreleased = new Set(facts.packages.filter((p) => !p.released).map((p) => p.name));
   await page.goto("/", { waitUntil: "load" });
-  const packages = page.locator("#packages");
-  await expect(packages.locator(".pkgcard h3")).toHaveText(curatedPackageNames);
-  for (const name of curatedPackageNames) {
-    const card = packages.locator(".pkgcard", { has: page.getByRole("link", { name, exact: true }) });
-    await expect(card.getByText("not yet on npm")).toHaveCount(unreleased.has(name) ? 1 : 0);
+  const rows = page.locator("#ships .start-with li");
+  await expect(rows.locator("a")).toHaveText(curatedPackageNames);
+  await expect(rows).toHaveText(curatedPackageNames.map((name) => (unreleased.has(name) ? `${name}not yet on npm` : name)));
+  for (const href of await rows.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""))) {
+    expect((await page.request.get(href)).status(), href).toBe(200);
   }
-  expect(await packages.locator("button").count()).toBe(0);
-  const all = packages.getByRole("link", { name: /^All \d+ packages/ });
-  await expect(all).toHaveText(new RegExp(`^All ${facts.packages.length} packages`));
-  await expect(all).toHaveAttribute("href", "/packages/");
-});
-
-test("LAND-03: section 04's cards reveal in reading order, each a step after the one before", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  const delays = await page.locator("#packages .pkgcard").evaluateAll((cards) => cards.map((card) => parseFloat((card as HTMLElement).style.animationDelay)));
-  expect(delays).toHaveLength(curatedPackageNames.length);
-  expect(delays).toEqual(delays.map((_, i) => Math.round(i * 7) / 100));
 });
 
 test("LAND-05: section 05 shows three categories, the first three situations and a link to /compare/", async ({ page }) => {
@@ -253,7 +239,7 @@ test("LAND-03: the footer's explore anchors name sections that exist and its sit
   await page.goto("/", { waitUntil: "load" });
   const footer = page.locator("footer");
   const explore = await footer.locator('a[href^="#"]').evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
-  expect(explore).toStrictEqual(["#status", "#problem", "#surfaces", "#packages", "#architecture", "#proof"]);
+  expect(explore).toStrictEqual(["#status", "#problem", "#surfaces", "#ships", "#architecture", "#proof"]);
   for (const href of explore) await expect(page.locator(href)).toHaveCount(1);
   const site = await footer.locator('a[href^="/"]').evaluateAll((links) => links.map((a) => a.getAttribute("href") ?? ""));
   expect(site).toStrictEqual(["/docs/", "/features/", "/models/", "/packages/", "/compare/", "/blog/", "/compliance/"]);
@@ -410,17 +396,6 @@ test("UI 134: the proof section's bars are percentages of 100 and the step count
   expect(Number.isInteger(Number(rows[2]?.value))).toBe(true);
 });
 
-for (const width of [1440, 390]) {
-  test(`UI 134: at ${width}px no package card description is cut off`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/", { waitUntil: "load" });
-    const cut = await page.locator("#packages .pkgcard p").evaluateAll((paragraphs) =>
-      paragraphs.filter((p) => p.scrollHeight > p.clientHeight).map((p) => p.textContent),
-    );
-    expect(cut).toStrictEqual([]);
-  });
-}
-
 test("UI 134: the API table's two call colours are a legend, each chip in the colour of the calls it names", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const colorOf = (locator: Locator) => locator.first().evaluate((el) => getComputedStyle(el).color);
@@ -458,28 +433,26 @@ test("UI 134: at 1440 the status card is only as tall as its text and the action
   expect(cta.x + cta.width).toBeLessThanOrEqual(facts.x);
 });
 
-test("UI 134: the rail's dots, the card title links and the model pills each have a 44px hit area", async ({ page }) => {
+test("UI 134: the rail's dots, the card title links and the package links each have a 44px hit area", async ({ page }) => {
   // A section still sliding in sits at a fraction of a pixel, which can tip a point into the next row's 44px.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "load" });
   expect(await withoutHitArea44(page.locator(".section-rail-dot"))).toStrictEqual([]);
   expect(await withoutHitArea44(page.locator("#ships .ship-card h3 a"))).toStrictEqual([]);
-  expect(await withoutHitArea44(page.locator("#packages .pkgcard h3 a"))).toStrictEqual([]);
-  expect(await withoutHitArea44(page.locator("#ships .model-pills a"))).toStrictEqual([]);
+  expect(await withoutHitArea44(page.locator("#ships .start-with a"))).toStrictEqual([]);
 });
 
 test.describe("UI 134 at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("the card title links and the model pills have a 44px hit area, and the rail is gone", async ({ page }) => {
+  test("the card title links and the package links have a 44px hit area, and the rail is gone", async ({ page }) => {
     // As above: measured at rest.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "load" });
     await expect(page.locator(".section-rail")).toBeHidden();
     expect(await withoutHitArea44(page.locator("#ships .ship-card h3 a"))).toStrictEqual([]);
-    expect(await withoutHitArea44(page.locator("#packages .pkgcard h3 a"))).toStrictEqual([]);
-    expect(await withoutHitArea44(page.locator("#ships .model-pills a"))).toStrictEqual([]);
+      expect(await withoutHitArea44(page.locator("#ships .start-with a"))).toStrictEqual([]);
   });
 });
 

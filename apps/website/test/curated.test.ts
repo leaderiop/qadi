@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   curatedFeatures,
-  curatedModels,
   curatedPackageNames,
   curatedPackages,
   features,
-  modelsExcluded,
-  modelsShipped,
-  modelsWiring,
   packages,
   pageSections,
   pickNamed,
@@ -56,9 +52,8 @@ describe("withDemos (IN-02)", () => {
 });
 
 describe("the landing's curated sets (LAND-03)", () => {
-  it("resolve to six features, eight models and five packages", () => {
+  it("resolve to six features and five packages", () => {
     expect(curatedFeatures).toHaveLength(6);
-    expect(curatedModels).toHaveLength(8);
     expect(curatedPackages).toHaveLength(5);
   });
 
@@ -79,12 +74,6 @@ describe("the landing's curated sets (LAND-03)", () => {
     for (const pkg of curatedPackages) expect(packages).toContain(pkg);
   });
 
-  it("link each model to an anchor /models/ sets, so none dangles", () => {
-    const bare = (label: string) => label.replace(/\*$/, "");
-    const anchors = new Set([...modelsShipped, ...modelsWiring, ...modelsExcluded].map((label) => slugOf(bare(label))));
-    for (const label of curatedModels) expect(anchors).toContain(slugOf(bare(label)));
-  });
-
   it("link each feature to an anchor /features/ sets", () => {
     const anchors = new Set(features.map((feature) => slugOf(feature.title)));
     for (const feature of curatedFeatures) expect(anchors).toContain(slugOf(feature.title));
@@ -92,22 +81,17 @@ describe("the landing's curated sets (LAND-03)", () => {
 });
 
 describe("pageSections (LAND-03)", () => {
-  it("is the ten sections in the order the landing reads", () => {
+  it("is the nine sections in the order the landing reads", () => {
     expect(pageSections.map(({ id }) => id)).toStrictEqual([
       "problem",
       "surfaces",
       "devtools",
       "ships",
-      "packages",
       "sits",
       "api",
       "architecture",
       "proof",
       "status",
     ]);
-  });
-
-  it("numbers each section from its position, so two cannot share a number", () => {
-    expect(pageSections.map(({ n }) => n)).toStrictEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "10"]);
   });
 });

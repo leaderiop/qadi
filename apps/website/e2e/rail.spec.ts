@@ -25,7 +25,7 @@ const LABEL_FROM = 118 * 16;
  * The boxes of the page's content inside `main`: every element that is not `aria-hidden` (nor inside an `aria-hidden`
  * subtree) and is one of: an element with a direct non-whitespace text node, `pre`, `code`, `[role="region"]`,
  * `table`, `figure`, `img`, `svg`, `button`, `a`, or a card (a class ending in `card`). Section and landmark
- * containers, the decorative hero pattern, the dividers and the watermark digits are not content. A box is clipped
+ * containers, and the decorative hero pattern are not content. A box is clipped
  * by every ancestor that clips its overflow, because a long line inside a scrolling region is not under the rail.
  * An element inside an `svg` is part of that `svg`'s box.
  */
@@ -145,7 +145,7 @@ test("SUX-01: at 118rem and at 1920px each dot's label, focused in turn, shows a
     const content = await contentBoxes(page);
     const dots = page.locator(".section-rail-dot");
     const count = await dots.count();
-    expect(count).toBe(10);
+    expect(count).toBe(9);
     // A key press first, so a script's `focus()` counts as keyboard focus in every engine.
     await page.keyboard.press("Shift");
     for (let index = 0; index < count; index += 1) {

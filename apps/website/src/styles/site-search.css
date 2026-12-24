@@ -45,7 +45,7 @@
   border-radius: 6px;
   background: transparent;
   color: oklch(0.75 0.01 260);
-  font-family: var(--font-plex-mono);
+  font-family: var(--font-plex-sans);
   font-size: 13px;
   line-height: 1;
   text-decoration: none;
@@ -84,7 +84,7 @@
   padding: 0;
   background: transparent;
   color: oklch(0.72 0.01 260);
-  font-family: var(--font-plex-mono);
+  font-family: var(--font-plex-sans);
   font-size: 13px;
 }
 .qadi-search button[data-open-modal] > kbd > kbd {

@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { curatedModels } from "../src/data/landing-content.js";
+import { curatedPackageNames } from "../src/data/landing-content.js";
 import { expectClears, measure, type Pair } from "./contrast.ts";
 import { expect, test } from "./fixtures.ts";
 
@@ -36,13 +36,13 @@ test.describe("contrast", () => {
       { name: "h1 on ink", fg: ["h1.hero-title", "color"], min: 4.5 },
       { name: "h1 accent word on ink", fg: ["h1.hero-title span", "color"], min: 4.5 },
       { name: "lead on ink", fg: ["p.d2", "color"], min: 4.5 },
-      { name: "requirements line on ink", fg: ["p.mono.d4", "color"], min: 4.5 },
+      { name: "requirements line on ink", fg: [".requirements", "color"], min: 4.5 },
       { name: "install line on void", fg: ["div.mono.d4 span:nth-child(2)", "color"], min: 4.5 },
       { name: "version badge on ink", fg: ["div.d5", "color"], bg: body, min: 4.5 },
       { name: "Get started on its fill", fg: [".btn-primary", "color"], min: 4.5 },
       { name: "Open the playground on ink", fg: [".btn-outline", "color"], layers: [[".btn-outline", "background-color"], body], min: 4.5 },
       { name: "outline button border (non-text) on ink", fg: [".btn-outline", "border-top-color"], bg: body, min: 3 },
-      { name: "GitHub link on ink", fg: [".hero-grid a.mono", "color"], bg: body, min: 4.5 },
+      { name: "GitHub link on ink", fg: ['.hero-grid a[href*="github"]', "color"], bg: body, min: 4.5 },
       { name: "lit code line on its tint", fg: [`${litCode} span`, "color"], layers: litLayers, min: 4.5 },
       { name: "unlit code line on the panel", fg: [`${unlit} span`, "color"], layers: panelLayers, min: 4.5 },
       { name: "lit comment line on its tint", fg: [`${lit} span`, "color"], layers: litLayers, min: 4.5 },
@@ -58,7 +58,6 @@ test.describe("contrast", () => {
   test("LAND-03: the landing's sections, cards, chips, pills and footer clear their bars", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     expectClears("landing sections", await measure(page, [
-      { name: "eyebrow on ink", fg: [".landing-section .eyebrow", "color"], min: 4.5 },
       { name: "section heading on ink", fg: [".landing-section h2", "color"], min: 4.5 },
       { name: "section lede on ink", fg: [".section-lede", "color"], min: 4.5 },
       { name: "problem card title", fg: [".problem-card h3", "color"], min: 4.5 },
@@ -72,11 +71,9 @@ test.describe("contrast", () => {
       { name: "feature title link", fg: [".ship-card h3 a", "color"], min: 4.5 },
       { name: "feature description", fg: [".ship-desc", "color"], min: 4.5 },
       { name: "feature demo line", fg: [".ship-demo", "color"], min: 4.5 },
-      { name: "model pill", fg: [".model-pills .pill", "color"], min: 4.5 },
+      { name: "package link", fg: [".start-with .pill", "color"], min: 4.5 },
       { name: "All N link", fg: [".index-link", "color"], min: 4.5 },
-      { name: "package name link", fg: [".pkgcard h3 a", "color"], min: 4.5 },
-      { name: "package description", fg: [".pkgcard p", "color"], min: 4.5 },
-      { name: "package tag", fg: [".pkg-tag", "color"], min: 4.5 },
+      { name: "Start with label", fg: [".start-with", "color"], min: 4.5 },
       { name: "footer link", fg: [".footer-link", "color"], min: 4.5 },
       { name: "footer note", fg: ["footer p", "color"], min: 4.5 },
     ]));
@@ -85,7 +82,6 @@ test.describe("contrast", () => {
   test("LAND-03: the index pages' text and cues clear their bars", async ({ page }) => {
     await page.goto("/features/", { waitUntil: "load" });
     expectClears("/features/", await measure(page, [
-      { name: "eyebrow", fg: [".eyebrow", "color"], min: 4.5 },
       { name: "h1", fg: ["h1", "color"], min: 4.5 },
       { name: "lede", fg: [".lede", "color"], min: 4.5 },
       { name: "principle title on a card", fg: [".principle-title", "color"], min: 4.5 },
@@ -172,7 +168,6 @@ test.describe("type ramp", () => {
       const found: Array<{
         tag: string;
         heading: string;
-        watermark: boolean;
         size: number;
         weight: string;
         ar: boolean;
@@ -193,7 +188,6 @@ test.describe("type ramp", () => {
             tag: element.tagName.toLowerCase(),
             // A span inside a heading (the accent word) is set by the heading.
             heading: element.closest("h1, h2")?.tagName.toLowerCase() ?? "",
-            watermark: element.closest(".sec-num") !== null,
             size: Number.parseFloat(style.fontSize),
             weight: style.fontWeight,
             // The Arabic wordmark run is the one 500 (SUX-04).
@@ -208,16 +202,14 @@ test.describe("type ramp", () => {
 
   /**
    * The four roles and the closed exceptions: Body 15 and Small 13, Heading 36 (28 to 36 under 40rem), Display 36 to 58,
-   * the 130px watermark digit, and the footer wordmark, the logotype `SiteNav` also draws at 21px.
+   * and the footer wordmark, the logotype `SiteNav` also draws at 21px.
    */
   const outsideRamp = (rows: Awaited<ReturnType<typeof typeOf>>) =>
     rows
       .filter((row) => {
-      if (row.size === 13 || row.size === 15 || row.size === 130) return false;
+      if (row.size === 13 || row.size === 15) return false;
       if (row.heading === "h1") return !(row.size >= 36 && row.size <= 58.01);
       if (row.heading === "h2") return !(row.size >= 28 && row.size <= 36);
-      // The watermark digit is 130px, and 64px under 60rem where the page shrinks it out of the heading's way.
-      if (row.watermark) return !(row.size === 130 || row.size === 64);
       if (row.in === "footer" && row.size === 21 && row.text === "qadi") return false;
       return true;
     })
@@ -282,7 +274,7 @@ test.describe("320px", () => {
       page.locator("p.d2"),
       page.locator(".hero-grid .btn-primary"),
       page.locator(".hero-grid .btn-outline"),
-      page.locator(".hero-grid a.mono"),
+      page.locator('.hero-grid a[href*="github"]'),
     ];
     const boxes = await Promise.all(parts.map(boxOf));
     expectDisjoint(boxes);
@@ -369,27 +361,17 @@ test.describe("320px", () => {
     }
   });
 
-  test("LAND-03: the model pills wrap across lines without overlap", async ({ page }) => {
+  test("LAND-03: the package links wrap across lines without overlap", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
-    const pills = page.locator(".model-pills .pill");
-    await expect(pills).toHaveCount(curatedModels.length);
+    const pills = page.locator(".start-with .pill");
+    await expect(pills).toHaveCount(curatedPackageNames.length);
     const boxes = await Promise.all((await pills.all()).map(boxOf));
     expectDisjoint(boxes);
     expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBeGreaterThan(1);
     for (const box of boxes) expect(box.x + box.width).toBeLessThanOrEqual(320.5);
   });
 
-  test("LAND-03: a long package name stays inside its card at 320px", async ({ page }) => {
-    await page.goto("/", { waitUntil: "load" });
-    const cards = await page.locator(".pkgcard").all();
-    expect(cards.length).toBeGreaterThan(0);
-    for (const card of cards) {
-      const cardBox = await boxOf(card);
-      const link = card.locator("h3 a");
-      const linkBox = await boxOf(link);
-      expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 0.5);
-      expect(await link.evaluate((element) => element.scrollWidth <= element.clientWidth + 1 || getComputedStyle(element).display === "inline")).toBe(true);
-    }
+  test("LAND-03: a long package name stays inside its card on /packages/ at 320px", async ({ page }) => {
     await page.goto("/packages/", { waitUntil: "load" });
     for (const card of await page.locator(".card").all()) {
       const cardBox = await boxOf(card);

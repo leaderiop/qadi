@@ -59,9 +59,9 @@ describe("the self-hosted record (SUX-03)", () => {
 });
 
 describe("the rebased ceilings are never raised (LAND-03)", () => {
-  it("stay at or under the figures of 2026-12-24, when the owner added the devtools section", () => {
-    expect(LANDING_BUDGET.ceilings.desktop).toBeLessThanOrEqual(8350);
-    expect(LANDING_BUDGET.ceilings.mobile).toBeLessThanOrEqual(14350);
+  it("stay at or under the figures of 2026-12-24, when the owner merged the packages into what ships", () => {
+    expect(LANDING_BUDGET.ceilings.desktop).toBeLessThanOrEqual(7500);
+    expect(LANDING_BUDGET.ceilings.mobile).toBeLessThanOrEqual(12500);
   });
 });
 
@@ -70,8 +70,8 @@ describe("the structure budget (LAND-03)", () => {
     expect(LANDING_BUDGET.sectionIds).toEqual(pageSections.map(({ id }) => id));
   });
 
-  it("allows ten sections and two named animated regions", () => {
-    expect(LANDING_BUDGET.maxSections).toBe(10);
+  it("allows nine sections and two named animated regions", () => {
+    expect(LANDING_BUDGET.maxSections).toBe(9);
     expect(LANDING_BUDGET.maxRegions).toBe(2);
     expect(LANDING_BUDGET.regions).toEqual(["hero-walkthrough", "arch-scenarios"]);
   });

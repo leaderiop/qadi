@@ -1,31 +1,35 @@
 ---
-// Section 03, what ships: six named features, eight named shipped models and the two links to their full lists (LAND-03).
+// Section 04, what ships: six named features, the five packages to start with, the Promise path, and the links to the
+// three full lists (LAND-03).
 //
-// Nothing here collapses, cycles or hides: every demo line is visible, the cards are not controls, and each model is a
-// link to its entry on `/models/`. The sets are picked by name in `landing-content.js`, so a rename in the full list
-// fails the build, and each "All N" count is the array's length, never typed.
+// Nothing here collapses, cycles or hides: every demo line is visible and the cards are not controls. The sets are picked
+// by name in `landing-content.js`, so a rename in the full list fails the build; a package keeps its "not yet on npm"
+// marker from the facts; and each "All N" count is the array's length, never typed.
 import SectionHead from "./SectionHead.astro";
-import Mark from "../Mark.astro";
+import CodeRegion from "./CodeRegion.astro";
 import {
   curatedFeatures,
-  curatedModels,
+  curatedPackageNames,
   features,
   modelCount,
-  modelsExcluded,
-  modelsShipped,
-  modelsWiring,
+  pickNamed,
+  promiseCode,
   sectionById,
   slugOf,
 } from "../../data/landing-content.js";
+import type { packages } from "../../data/landing-content.js";
 
-// A trailing `*` marks "shipped in part" and is no part of the model's name or its anchor.
-const bare = (label: string) => label.replace(/\*$/, "");
-const partial = curatedModels.some((label) => label.endsWith("*"));
+interface Props {
+  effectPeer: string;
+  packageRows: Array<(typeof packages)[number] & { released: boolean }>;
+}
+const { effectPeer, packageRows } = Astro.props;
+const shown = pickNamed(packageRows, curatedPackageNames, (pkg) => pkg.name, "packages");
 ---
 
   <!-- WHAT SHIPS -->
   <SectionHead section={sectionById("ships")} heading="What ships">
-    <Fragment slot="lede">Every capability here is implemented, wired and tested. {features.length} features and {modelCount} models ({modelsShipped.length} shipped, {modelsWiring.length} wiring recipes, {modelsExcluded.length} declined) are listed in full on their own pages.</Fragment>
+    <Fragment slot="lede">Every capability here is implemented, wired and tested. These are the six to know first.</Fragment>
     <ul class="ship-grid" role="list">
       {curatedFeatures.map((ft) => (
         <li>
@@ -38,17 +42,27 @@ const partial = curatedModels.some((label) => label.endsWith("*"));
         </li>
       ))}
     </ul>
-    <div class="models-strip">
-      <div class="mono models-label"><Mark shape="filled" color="var(--verdict-teal-bright)" size={8} />shipped: expressible today, covered by tests</div>
-      <ul class="model-pills" role="list">
-        {curatedModels.map((label) => (
-          <li><a class="mono pill" href={`/models/#${slugOf(bare(label))}`}>{label}</a></li>
+    <div class="start-with">
+      <span>Start with</span>
+      <ul role="list">
+        {shown.map((pkg) => (
+          <li><a class="mono pill" href={pkg.href}>{pkg.name}</a>{!pkg.released && <span class="unreleased">not yet on npm</span>}</li>
         ))}
       </ul>
-      {partial && <p class="mono models-note">* shipped in part: the remainder is named and either staged or declined, never implied.</p>}
+    </div>
+    {/* The Promise path (LAND-04): a caller who does not use Effect still installs it, so the peer range is stated beside the
+        sample and read from the facts. */}
+    <div id="promise-path" class="promise-callout">
+      <div>
+        <h3>No Effect knowledge needed</h3>
+        <p><code class="mono">@qadi/promise</code> wraps the same evaluator in Promises. <code class="mono">effect@{effectPeer}</code> is still a peer dependency you install. A denial resolves; a failure rejects.</p>
+        <a class="surface-link" href="/docs/packages/promise/"><code class="mono">@qadi/promise</code>&nbsp;docs<span aria-hidden="true">&nbsp;→</span></a>
+      </div>
+      <CodeRegion label="Promise sample" lines={promiseCode} />
     </div>
     <div class="index-links">
-      <a class="mono index-link" href="/features/">All {features.length} features<span aria-hidden="true">&nbsp;→</span></a>
-      <a class="mono index-link" href="/models/">All {modelCount} models<span aria-hidden="true">&nbsp;→</span></a>
+      <a class="index-link" href="/features/">All {features.length} features<span aria-hidden="true">&nbsp;→</span></a>
+      <a class="index-link" href="/models/">All {modelCount} models<span aria-hidden="true">&nbsp;→</span></a>
+      <a class="index-link" href="/packages/">All {packageRows.length} packages<span aria-hidden="true">&nbsp;→</span></a>
     </div>
   </SectionHead>
