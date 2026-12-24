@@ -1,6 +1,6 @@
 ---
 phase: QD-137-devtools-showcase
-verified: 2026-12-24T02:08:24Z
+verified: 2026-12-24T02:11:20Z
 status: passed
 score: 3/3 must-haves verified
 covered_files:
@@ -190,19 +190,27 @@ covered_files:
   - "spec/overview.md"
   - "spec/process/definitions-of-done.md"
   - "spec/traceability.md"
-covered_digest: "v4:sha256:718b39a08aeb1d09ae92bae340e719d703f3ad239a5e9ebfe8848a30172263c3"
+covered_digest: "v4:sha256:99f471390cd2ea45810502ea58206103faeda53927b2c18f5111dfbc56720d2d"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: passed
+  previous_score: 3/3
+  gaps_closed: []
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase QD-137: Devtools showcase Verification Report
 
 **Phase Goal:** A developer can see what Qadi's devtools do in concrete debugging stories told with real captures of the dock in the example app.
-**Verified:** 2026-12-24T02:08:24Z, at `7ebe5106f`
-**Status:** passed. All three success criteria hold. The phase's own final-run record has two sentences that are false at HEAD and leaves out one weak score; see "What the records get wrong". None of them touches a criterion.
-**Re-verification:** No, first verification.
+**Verified:** 2026-12-24T02:11:20Z, at `4d3b98cfe`
+**Status:** passed. All three success criteria hold. The records the first report found wrong are corrected; one new sentence in `deferred-items.md` is false, see "What the first report found". It touches no criterion.
+**Re-verification:** Yes. The first report was `passed`, 3/3, at `7ebe5106f`; its findings were acted on in `4d3b98cfe`.
 
-**Is `dist` current?** Yes. It was built at 22:01 on 2026-12-23, after the last edit to a rendered file (21:22).
+**What changed since the first report:** two tests in `AdvancingClock.test.ts`, one sentence of the showcase page, and two planning records. No shipped source.
+
+**Is `dist` current?** Yes. It was built at 03:10 on 2026-12-24, after the last edit to a rendered file (03:09), and it holds the new sentence.
 
 ## Goal Achievement
 
@@ -235,42 +243,45 @@ Yes. All ten rows name commit `2a3e958e9`. Since it, nothing under `packages/*/s
 
 ### Are the logs still evidence?
 
-Yes. Each log under `.scratch/v117-kit/137/` starts with its commit, and I compared each with HEAD. HEAD differs from `a53dce094` only in planning files. `a53dce094` differs from `7a83e25ab`, where the heavy steps ran, only by two added tests in `packages/devtools-ui/test/Mount.test.ts`. I ran that file and it passes.
+Yes. Each log under `.scratch/v117-kit/137/` starts with its commit, and I compared each with HEAD. Since `7a83e25ab`, where the heavy steps ran, only two test files (`Mount.test.ts` and `AdvancingClock.test.ts`, tests added), one sentence of the showcase page and planning files have changed. I ran both test files and they pass. The newest logs name `f81d78df6` because they ran just before `4d3b98cfe` was committed.
 
 "Me" means run by this verifier at HEAD.
 
 | Steps | Evidence | State |
 |-------|----------|-------|
 | 4, 11, 35, 36 | Me: exit 0 | ✓ |
-| 1, 2, 3, 9, 10, 12, 13, 29 | Logs at `a53dce094`, exit 0 | ✓ |
+| 2, 3 | Logs on the edited tree, exit 0 | ✓ |
+| 1, 9, 10, 12, 13, 29 | Logs at `a53dce094`, exit 0. Since then one test file and one sentence of prose changed, no code block. | ✓ |
 | 5, 6, 8, 14, 31 to 34 | Logs at `ad449e280`, exit 0. Their inputs have not changed since. | ✓ |
 | 7 `pnpm coverage` | Exit 0 at `7a83e25ab`: 14,229 passed, 3 skipped, thresholds met. This was the second run; see below. | ✓ |
 | 15, 16, 17, the three examples | 57, 79 and 146 browser tests passed. Step 15's parts were run one by one, with the browser tests on other ports. | ✓ |
-| 30 `check-website-build.mjs` | 941 browser tests passed, 30 skipped, 0 build warnings | ✓ |
+| 30 `check-website-build.mjs` | 941 browser tests passed, 30 skipped, 0 build warnings. Not repeated after the one-sentence edit; the site was rebuilt and I ran three of its unit test files. | ✓ |
 | Stryker: core, devtools, devtools-ui, cli | Recomputed by me from the reports: 96.14, 92.16, 92.29, 97.74 | ✓ |
 | 28 `check-mutation-files.mjs` | Me: 69 files at 80 or more. Its effect-ui, http and react rows read reports of 2026-12-22. The files they mutate have not changed. | ✓ |
 | The other Stryker suites | Not run in this phase. Their sources have not changed. | not affected |
 
-### What the records get wrong
+### What the first report found
 
-| Record | Says | In fact |
-|--------|------|---------|
-| 137-11-SUMMARY | `git diff --stat 2a3e958e9..HEAD -- packages examples` is empty | It lists 11 files. The point it supports still holds, as above. |
-| 137-11-SUMMARY | No `package.json` changed since the base | `examples/nextjs-newsroom/package.json` did, in `7a83e25ab` (`--hostname localhost`). No version or dependency moved. |
-| 137-11-SUMMARY | Lists the devtools-ui files whose score rests on timeouts, and says no floor was added for `AdvancingClock.ts` | It does not say that `AdvancingClock.ts`, new in this phase, scores 76.5, below the 80 the listed files are held to. No gate fails, because it is on no list. No test covers a sleep of infinite length there. |
-| 137-11-PLAN | Coverage passes once, on an idle machine, with no retry | Not met as written. It ran under load, failed once on time limits, then passed. The summary says the owner asked not to wait for a quiet machine. The first run's log was overwritten; only its exit code is left. |
-| The walk's test titles | Each story "walks as written" | It sets the user by cookie instead of the switcher, docks the panel at the side, and skips `Evaluate all branches`. |
+| Finding | Now |
+|---------|-----|
+| The summary called the diff since the captures' commit empty | Corrected, and true: no file under `packages/*/src` or the example's `app` and `src` is in it |
+| The summary said no `package.json` changed | Corrected, and true: the Next example's is the only one |
+| `AdvancingClock.ts` scored 76.5 and the summary did not say so | Stated. I read the four surviving mutants: two change nothing, and the other two each fail one of the new tests (`mutc-back.log`, `mutc-inf.log`). The first of those logs used a 20 ms wait where the test now waits 200 ms; its assertion is the same. The file was not scored again and is still on no floor list. |
+| Coverage did not pass "once, on an idle machine, with no retry" | Still so. The summary now also says that the second run's log replaced the first's. |
+| The walk's titles say "walks as written" | Left, and recorded in `deferred-items.md` |
+| N4, `dock-log` touches its frame | Accepted, and recorded in `deferred-items.md` |
+| "Leaves out the last columns" | Fixed: the page names `ms` and `id`, which is what the image leaves out |
+| The page's start command had no run | Done: `dev-start.log` shows that command answering `/newsroom` with 200, and the saved page holds `viewing as` and Hakim |
+
+**One new record is false.** `deferred-items.md` says "the example's `switch` control has no browser test of its own". It has: `ssr.spec.ts:277` and `:288` choose a user and press the button, on the production build, and both passed in `11-step15.log`. The showcase walk is what does not press it.
 
 ### Deferred Items
 
-None for a later phase. `deferred-items.md` keeps two test differences in Firefox and WebKit, outside the committed browser config. Its third item, a port call drawn as starting before its decision, is fixed (CCR-QD-638).
+None for a later phase. `deferred-items.md` keeps two test differences in Firefox and WebKit, outside the committed browser config, and the two accepted points above. Its third item, a port call drawn as starting before its decision, is fixed (CCR-QD-638).
 
-### Advisory
+### Advisory (New Scope, Unevidenced)
 
-| # | Finding | Why advisory |
-|---|---------|--------------|
-| 1 | The page's own start command changed after the last capture (`next dev --hostname localhost --port 3210`), and no log shows it run. The browser tests start the same server with another host name. | A documented Next flag; no sign of a fault |
-| 2 | "On a small screen the image cuts some names short and leaves out the last columns": the columns left out are `ms` and `id`, and `pair`, between them, is shown. | One word on the page |
+None.
 
 ### Required Artifacts
 
@@ -308,7 +319,7 @@ None for a later phase. `deferred-items.md` keeps two test differences in Firefo
 
 | Behavior | Check at HEAD | Result | Status |
 |----------|---------------|--------|--------|
-| The dock fixes: clock, why not, remedies, calibration, the MCP answer | 26 package test files | 388 passed | ✓ PASS |
+| The dock fixes: clock, why not, remedies, calibration, the MCP answer | 26 package test files, `AdvancingClock.test.ts` again with its two new tests | 390 passed | ✓ PASS |
 | Captures, links, landing height record | three website test files | 38 passed | ✓ PASS |
 | The example's dock source, ports and forbidden text | three example test files | 13 passed | ✓ PASS |
 | The stories' policies answer what the page says | a script outside the repository | as in the table above | ✓ PASS |
@@ -336,7 +347,7 @@ No `TBD`, `FIXME`, `XXX`, `TODO` or `HACK` in any line the phase added.
 
 ### Reviews
 
-Both code reviews' findings are closed, and the tests that hold the critical ones pass at HEAD. The second visual review (20/24) left eight small points: six are fixed on the page or in the alt text, one is recorded in the UI contract, and one (N4, `dock-log` touches its frame) is neither fixed nor recorded as accepted. The three security items left open are fixed; the `--hostname` one has no test.
+Both code reviews' findings are closed, and the tests that hold the critical ones pass at HEAD. The second visual review (20/24) left eight small points: six are fixed on the page or in the alt text, one is recorded in the UI contract, and one (N4, `dock-log` touches its frame) is accepted. The three security items left open are fixed; the `--hostname` one has no test.
 
 ### Human Verification Required
 
@@ -345,7 +356,7 @@ None. No plan defers a check to a person.
 ### Not checked
 
 - The dock itself in a browser. The walk's log, the images and my policy run stand in for it.
-- The page's exact start command, because I could not stop a server I started.
+- The start command by my own run. I read its log and the page it saved.
 - Changeset files are left out of `covered_files`, because a release deletes them.
 
 ### Gaps Summary
@@ -354,5 +365,5 @@ No gap.
 
 ---
 
-_Verified: 2026-12-24T02:08:24Z_
+_Verified: 2026-12-24T02:11:20Z_
 _Verifier: Claude (gsd-verifier)_
