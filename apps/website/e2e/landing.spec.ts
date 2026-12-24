@@ -459,6 +459,8 @@ test("UI 134: at 1440 the status card is only as tall as its text and the action
 });
 
 test("UI 134: the rail's dots, the card title links and the model pills each have a 44px hit area", async ({ page }) => {
+  // A section still sliding in sits at a fraction of a pixel, which can tip a point into the next row's 44px.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/", { waitUntil: "load" });
   expect(await withoutHitArea44(page.locator(".section-rail-dot"))).toStrictEqual([]);
@@ -471,6 +473,8 @@ test.describe("UI 134 at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("the card title links and the model pills have a 44px hit area, and the rail is gone", async ({ page }) => {
+    // As above: measured at rest.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/", { waitUntil: "load" });
     await expect(page.locator(".section-rail")).toBeHidden();
     expect(await withoutHitArea44(page.locator("#ships .ship-card h3 a"))).toStrictEqual([]);

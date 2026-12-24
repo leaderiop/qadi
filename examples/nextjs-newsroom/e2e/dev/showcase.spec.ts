@@ -311,7 +311,7 @@ const asUser = (context: BrowserContext, baseURL: string, user: string) =>
 /**
  * `next dev` runs in React's Strict Mode, which calls the provider's state initialiser twice on each render of it, and
  * that initialiser is what counts a seed. So one seeded question is never counted once here, and the page quotes no
- * count; `../hydration-counts.spec.ts` holds the production build to one. A render React starts again counts two more.
+ * count; `../hydration-counts.spec.ts` holds the production build to one or more. A render React starts again counts two more.
  */
 test("the development build counts one seeded question at every run of the provider's initialiser", async ({ baseURL, context, page }) => {
   if (baseURL === undefined) throw new Error("the project names no baseURL");
