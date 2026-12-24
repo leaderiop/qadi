@@ -1,7 +1,0 @@
----
-"@qadi/http": minor
----
-
-The devtools routes can be read from another origin and gain a guarded diagnostics reading. `devtoolsCors({ origins, credentials? })` is an exact-origin allowlist answered ahead of the guard: `origins` are exact `http` or `https` origins (`scheme://host[:port]`), and an empty list, `*`, `null`, a path, query or fragment, another scheme and a duplicate throw when it is built. An allowlisted origin is echoed with `Vary: Origin` and, with `credentials`, the credentials header; any other origin gets `Vary: Origin` and no `access-control-*` header, and a preflight is answered before the guard with no `OPTIONS` route registered. `devtoolsRoutes` takes `cors` and mounts it over the routes it mounted; it uses effect's `HttpMiddleware.cors` with a predicate, never the array form, which answers `*` for an empty list.
-
-`diagnosticsRoute(permission, policy, read, options?)` serves a host's diagnostics reading, an `Effect` of a JSON value, at `devtoolsPath("diagnostics")`, `/__diagnostics`, guarded like the other devtools routes with no unguarded variant: 200 for a permitted reader, 403 otherwise, `private, no-store`. `devtoolsRoutes` mounts it when given a `diagnostics` read, and `DevtoolsRoute` gains `"diagnostics"`. `@qadi/http` learns no devtools type; `@qadi/devtools`' `makeDiagnosticsRead` makes the read. Additive: a host that passes neither option is unchanged.
