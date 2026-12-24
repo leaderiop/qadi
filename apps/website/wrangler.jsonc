@@ -1,0 +1,9 @@
+// The site on Cloudflare: static files and no Worker code. `.github/workflows/deploy-website.yml` runs `wrangler deploy` here.
+{
+  "name": "qadi-website",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "qadi.dev", "custom_domain": true }],
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+}
