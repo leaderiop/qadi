@@ -1,5 +1,5 @@
 /**
- * Why the hydration counters are process-wide, and why they move twice.
+ * Why the hydration counters are process-wide, and why two processes each count.
  *
  * Two facts a panel showing these numbers has to state, and neither is a defect:
  *
@@ -54,7 +54,7 @@ const Page = async () => {
 
   return (
     <Shell
-      title="Counters are process-wide, and they move twice"
+      title="Counters are process-wide, and two processes count"
       lede="Two true numbers that must not be added together."
       subject={user.subject}
       currentUserId={user.id}
@@ -72,9 +72,9 @@ const Page = async () => {
         }
         watch={
           <>
-            <code>seeded</code> on the right is roughly <strong>twice</strong> the payload&rsquo;s
-            entry count after one load, because the client component rendered on the server and
-            again on hydration. Neither number is wrong; their sum is meaningless.
+            <code>seeded</code> on the right is the payload&rsquo;s entry count after one load. The
+            client component also rendered on the server, so the left column counted the same
+            entries in its own process. Neither number is wrong; their sum is meaningless.
           </>
         }
       />

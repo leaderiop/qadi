@@ -71,6 +71,7 @@ import { reporterFor, SIGNALS } from "./DeveloperSignals.ts";
 import { dehydrationBuckets, dropEvents, entryBuckets } from "./HydrationBuckets.ts";
 import type { DecisionEntry, EntryDropReason, HydrationDropReporter, PayloadRefusalReason } from "./HydrationEvent.ts";
 import { DehydrateEvent, HydrateEvent, emitDehydrate, emitHydrate } from "./HydrationEvent.ts";
+import { isRepeatedHydration } from "./HydrationRepeats.ts";
 import type { AskedQuestion } from "./QuestionBook.ts";
 import type { HydrationSeedLookup } from "./SeededQuestion.ts";
 
@@ -609,11 +610,14 @@ export const hydrateWith = (
 ): InitialValues => {
   const plan = planHydration(payload, subject);
   const initialValues = plan.seeds.map(([question, seed]) => seedFor(question).hold(seed));
+  const repeated = isRepeatedHydration(payload, subject.id, plan.seeds.map(([, seed]) => seed));
   // Emitted after every seed is held, never interleaved with them.
-  emitHydrate(plan.events, {
+  emitHydrate(
+    plan.events,
     // Resolved at each call, from the environment that call runs in.
-    dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped),
-  });
+    { dropped: reporterFor(SIGNALS.HydrationDropped, "hydrateDecisions", options?.onDropped) },
+    repeated,
+  );
   return initialValues;
 };
 

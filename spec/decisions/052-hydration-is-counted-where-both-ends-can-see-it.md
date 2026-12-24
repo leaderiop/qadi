@@ -70,6 +70,10 @@ do not depend on each other — `QuestionsPanel.tsx` already records that
 `@qadi/devtools` "does not depend on `@qadi/react` and should not start for one
 type". The metric registry is the only thing they share.
 
+> **Amended in CCR-QD-646 ([ADR-QD-256](./256-a-payload-is-counted-once-however-often-a-first-render-runs.md)).**
+> The client's seeded and dropped counts move once per payload, not once per call: React may run a first
+> render's hydration several times.
+
 The obvious alternative is for the reader to re-declare the metrics by id, the
 way an OTLP consumer needs no import from its producer. **It compiles and reads
 zero forever.** `Metric`'s registry key is `type:id:description` (`makeKey` in
