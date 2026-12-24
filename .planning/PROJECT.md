@@ -861,9 +861,9 @@ Next milestone: not yet defined (`/gsd-new-milestone`). v1.17's requirements are
 
 ### Known Issues (carried forward from v1.17)
 
-- The site is not deployed: the repository holds no deployment. Nine checks wait for a person, a shipped Safari or Firefox, or the deployed site (132, 133, 134 and 135-UAT.md under `.planning/milestones/v1.17-phases/`); the competitor cells of `/compare/` are read again on the day it goes live.
+- The site's deployment is `.github/workflows/deploy-website.yml` (Cloudflare, `qadi.dev`), off until the repository holds the account id and token. The owner dropped the checks in shipped Safari and Firefox on 2026-12-24. Left for the day it goes live: a cold start of `/playground/` (132 and 133-UAT.md), the competitor cells of `/compare/` read again (134-UAT.md), and the optional outside read of the Part 11 table.
 - The landing's one-line code samples (`featDemos`) are compiled by nothing; two were false until 58c8b402f.
-- `Mount.ts` (79.7) and `AdvancingClock.ts` (76.5) got tests for their gaps and were not rescored for mutation.
+- Mutation, rescored on 2026-12-24: `AdvancingClock.ts` 88.2; `Mount.ts` 84.6 before the tests of PR #184, whose lines alone were run again (44 of 53).
 
 ### Known Issues (carried forward from v1.16)
 

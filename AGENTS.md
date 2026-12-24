@@ -1452,10 +1452,12 @@ So a claim that CI does something is true exactly when that something is in
 was (CCR-QD-035) — check the workflow before writing the words, rather than the
 other way round.
 
-**One other workflow exists, and it is not a second gate**: `.github/workflows/release.yml` runs only
+**Two other workflows exist, and neither is a second gate.** `.github/workflows/release.yml` runs only
 after `check` has passed on a push to `main`, on that same commit, and adds no verification of its own
 — it versions and publishes (ADR-QD-038's 2026-10-02 amendment). Publishing uses npm trusted publishing
-(OIDC); no npm token is stored anywhere.
+(OIDC); no npm token is stored anywhere. `.github/workflows/deploy-website.yml` runs under the same condition,
+or by hand on `main`, and uploads `apps/website` to Cloudflare (`apps/website/wrangler.jsonc`); it is skipped until the
+repository variable `CLOUDFLARE_ACCOUNT_ID` is set, and it publishes no package.
 
 ## 16. Publish with `pnpm`, never `npm`
 

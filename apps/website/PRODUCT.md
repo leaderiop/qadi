@@ -34,7 +34,7 @@ A developer lands on the homepage from a search, a link, or the npm/GitHub listi
 - The public package set, its shared version and which packages are on npm are not restated here, because prose here cannot fail a gate when it goes stale: the homepage renders all three at build time from `packages/*`, the changesets fixed group and each package's `CHANGELOG.md` (`scripts/lib/website-facts.mjs`). Depth is scaled by importance (`core`/`audit`/`react` deepest, three docs pages each). Every public package is pre-1.0; the website must not imply a stable, released API.
 - `@qadi/audit` is explicitly **not** a compliance certification of any kind — no "GxP compliant," "21 CFR Part 11 compliant," "validated," or "certified" claim may appear anywhere on the site. `hasSignature`/e-signature capture is trust-on-presence, not live cryptographic validation, and that gap is stated plainly rather than hidden.
 - The site is static content (Astro-built) except one page: `/playground/` evaluates policies with `@qadi/core` built from `main`, in the visitor's browser, in a module worker. Everything else is static.
-- Live deployment (hosting, custom domain, deploy-on-merge CI) is separate follow-up work; the real domain is `qadi.dev`.
+- The site is served from `https://qadi.dev` by Cloudflare as static files (`wrangler.jsonc`), deployed by `.github/workflows/deploy-website.yml` after `check` passes on `main`.
 
 ## Brand Commitments
 

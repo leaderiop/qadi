@@ -724,6 +724,34 @@ test.describe("Search on the docs at 360px", () => {
   });
 });
 
+for (const path of ["/", "/features/"]) {
+  test(`SUX-05: the header's links on ${path} stay where they are when the search script arrives late`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held = 0;
+    // A face that swaps in moves the links a few pixels of its own, so the page keeps its fallback faces.
+    await page.route("**/*.woff2", (route) => route.abort());
+    await page.route("**/_astro/*.js", async (route) => {
+      held += 1;
+      await released;
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "commit" });
+    await expect.poll(() => held).toBeGreaterThan(0);
+    const nav = page.locator("#nav-links");
+    // The list ends at the bar's right edge, so its links move by as much as it widens; a scrollbar changes no width.
+    const width = () => nav.evaluate((node) => Math.round(node.getBoundingClientRect().width));
+    await expect(page.locator("#nav-links .nav-github")).toBeVisible();
+    const before = await width();
+    const trigger = page.locator("site-search button[data-open-modal]");
+    release();
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toBeEnabled();
+    expect(await width()).toBe(before);
+  });
+}
+
 test.describe("#search with a late menu script at 390px", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
