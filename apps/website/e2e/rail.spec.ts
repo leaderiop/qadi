@@ -145,7 +145,7 @@ test("SUX-01: at 118rem and at 1920px each dot's label, focused in turn, shows a
     const content = await contentBoxes(page);
     const dots = page.locator(".section-rail-dot");
     const count = await dots.count();
-    expect(count).toBe(9);
+    expect(count).toBe(10);
     // A key press first, so a script's `focus()` counts as keyboard focus in every engine.
     await page.keyboard.press("Shift");
     for (let index = 0; index < count; index += 1) {

@@ -732,3 +732,11 @@ footer.site-footer {
   color: var(--text-muted);
   font-size: 0.85rem;
 }
+
+/* The devtools block of `/features/`, between the principles and the feature cards. */
+.devtools {
+  margin: 48px 0;
+}
+.devtools h2 {
+  margin-bottom: 24px;
+}

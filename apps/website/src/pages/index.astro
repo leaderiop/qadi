@@ -9,6 +9,7 @@ import SitePage from "../layouts/SitePage.astro";
 import Hero from "../components/landing/Hero.astro";
 import Problem from "../components/landing/Problem.astro";
 import Surfaces from "../components/landing/Surfaces.astro";
+import Devtools from "../components/landing/Devtools.astro";
 import Ships from "../components/landing/Ships.astro";
 import Packages from "../components/landing/Packages.astro";
 import Sits from "../components/landing/Sits.astro";
@@ -54,7 +55,7 @@ const description =
 
   <!-- SECTION INDEX
        A critique found that a skimming evaluator had no way to preview how
-       much of this nine-section scroll remained, or jump to the one section
+       much of this ten-section scroll remained, or jump to the one section
        they actually wanted — the header points at real pages, not same-page
        anchors, so it can't answer that. This rail is additive: visible from
        page load (the point is gauging scope *before* committing to read),
@@ -80,6 +81,8 @@ const description =
   <Problem />
 
   <Surfaces />
+
+  <Devtools unreleasedNames={unreleasedNames} />
 
   <Ships />
 

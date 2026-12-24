@@ -43,9 +43,9 @@ const preOne = facts.version.startsWith("0.");
         {/* The runtime, version and merge-gate values come from `readFacts`:
             `engines.node` of every public package, `catalogs.peer.effect`
             (plus each package that peers another catalog) and the expanded `pnpm check`. */}
-        <div style="display:flex;justify-content:space-between;" class="mono">
+        <div style="display:flex;justify-content:space-between;gap:16px;" class="mono">
           <span style="font-size:13px;color:var(--footnote);">libraries</span>
-          <span style="font-size:13px;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
+          <span style="font-size:13px;text-align:right;color:var(--parchment-dim);">Node {nodeFloor} · effect {facts.effectPeer} (peer)</span>
         </div>
         {peerExceptions.map((p) => (
           <div style="display:flex;justify-content:space-between;" class="mono">

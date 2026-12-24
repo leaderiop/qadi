@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.ts";
 
 /**
  * LAND-03: the landing's page length stays inside the ceilings `landing-budget.js` records. The page is measured with
- * the self-hosted brand faces, the page a reader gets (SUX-03); the ceilings stay those derived from the 2026-12-06
+ * the self-hosted brand faces, the page a reader gets (SUX-03); the ceilings stay those derived from the 2026-12-24
  * stubbed record. A ceiling is never raised to make this pass: the hero code, then spacing, then copy gives way.
  */
 const VIEWPORTS = [

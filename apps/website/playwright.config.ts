@@ -35,7 +35,7 @@ export default defineConfig<{ editorMode: EditorMode }>({
     {
       name: "chromium-editor",
       use: { ...devices["Desktop Chrome"], editorMode: "editor" },
-      testIgnore: /(^|\/)(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site|wordmark|header|rail|hero-code|docs)\.spec\.ts$/,
+      testIgnore: /(^|\/)(cold-start|nav|editor|landing|landing-motion|landing-budget|index-pages|compare|compliance|site|wordmark|header|rail|hero-code|docs|devtools-block)\.spec\.ts$/,
     },
     { name: "firefox", use: { ...devices["Desktop Firefox"], editorMode: "plain" }, testMatch: CROSS_ENGINE },
     { name: "webkit", use: { ...devices["Desktop Safari"], editorMode: "plain" }, testMatch: CROSS_ENGINE },

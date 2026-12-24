@@ -5,7 +5,10 @@
 // and each card's `id` is the slug of its title, the anchor the landing's links target.
 import "../styles/pages.css";
 import SitePage from "../layouts/SitePage.astro";
-import { features, principles, slugOf } from "../data/landing-content.js";
+import DevtoolsPanel from "../components/DevtoolsPanel.astro";
+import { features, packages, principles, slugOf } from "../data/landing-content.js";
+import { joinPackages } from "../data/site-packages.js";
+import { readFacts, workspaceRoot } from "../../../../scripts/lib/website-facts.mjs";
 import { pageTitle } from "../data/site-pages.js";
 
 if (features.length === 0) throw new Error("[features] no feature to list");
@@ -15,6 +18,8 @@ for (const { title } of features) {
   if (seen.has(slug)) throw new Error(`[features] two features share the slug "${slug}"`);
   seen.add(slug);
 }
+
+const { unreleasedNames } = joinPackages(readFacts(workspaceRoot(process.cwd())), packages);
 
 const description = `All ${features.length} features, each implemented, wired and tested.`;
 ---
@@ -34,6 +39,13 @@ const description = `All ${features.length} features, each implemented, wired an
       </li>
     ))}
   </ul>
+
+  <section class="devtools" aria-labelledby="devtools">
+    <h2 id="devtools">See why a decision was made</h2>
+    <DevtoolsPanel name="denied-by-a-rule" unreleasedNames={unreleasedNames}>
+      A denial in the dock: the rule that refused it, what was never asked, and that the permission alone would not help.
+    </DevtoolsPanel>
+  </section>
 
   <ul class="grid" role="list">
     {features.map((feature) => (

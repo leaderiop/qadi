@@ -321,6 +321,10 @@ const Shell = chrome ? "header" : Fragment;
     .brand-link :global(.wordmark-ar) {
       display: none;
     }
+    /* Seven links and the brand share 720px here, so a link gives up 2px a side until 60rem. */
+    .navlink {
+      padding-inline: 6px;
+    }
     /* The row has no gap until 60rem, so Search and GitHub touched. */
     .nav-github {
       margin-inline-start: 8px;
@@ -335,6 +339,9 @@ const Shell = chrome ? "header" : Fragment;
     }
     .nav-links {
       gap: 8px;
+    }
+    .navlink {
+      padding-inline: 8px;
     }
     .nav-github {
       margin-inline-start: 0;

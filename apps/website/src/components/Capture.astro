@@ -9,9 +9,14 @@ import manifest from "../assets/devtools/captures.json";
 
 interface Props {
   name: string;
+  /** When to show the wide crop; the default is where the docs column holds it. */
+  media?: string;
 }
 
-const { name } = Astro.props;
+// Where the docs column holds the wide crop's 11px labels at 9px or more: under the sidebar breakpoint, between it and
+// the right rail, and once the column has widened again beside the rail (UI-SPEC S2).
+const DOCS_MEDIA = "(min-width: 40rem) and (max-width: 49.98rem), (min-width: 60rem) and (max-width: 71.98rem), (min-width: 78rem)";
+const { name, media = DOCS_MEDIA } = Astro.props;
 const row = manifest.captures.find((one) => one.name === name);
 if (row === undefined) throw new Error(`[capture] ${name}: no manifest row`);
 if (row.alt.trim() === "") throw new Error(`[capture] ${name}: no alt text`);
@@ -26,10 +31,6 @@ const crop = async (variant: "wide" | "narrow") => {
 };
 const wide = await crop("wide");
 const narrow = await crop("narrow");
-
-// Where the docs column holds the wide crop's 11px labels at 9px or more: under the sidebar breakpoint, between it and
-// the right rail, and once the column has widened again beside the rail (UI-SPEC S2).
-const media = "(min-width: 40rem) and (max-width: 49.98rem), (min-width: 60rem) and (max-width: 71.98rem), (min-width: 78rem)";
 ---
 
 <figure class="capture not-content">
@@ -42,3 +43,58 @@ const media = "(min-width: 40rem) and (max-width: 49.98rem), (min-width: 60rem) 
   </div>
   <figcaption><slot /></figcaption>
 </figure>
+
+<style is:global>
+  /*
+   * The devtools capture (Capture.astro, UI-SPEC S2). The frame's ground is the dock's own dark surface, `DARK.surface` in
+   * `packages/devtools-ui/src/styles/Tokens.ts`, so a crop narrower than the frame shows no edge. It is not a site token.
+   * No inline padding: a narrow crop gets every pixel of a phone's column.
+   */
+  .capture {
+    margin: 16px 0;
+  }
+  .capture-fault {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    font-family: var(--font-plex-mono);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: oklch(0.85 0.08 80); /* seal gold, bright: an armed fault is not a verdict */
+  }
+  .capture-fault span {
+    width: 6px;
+    height: 6px;
+    background: oklch(0.75 0.13 80);
+    transform: rotate(45deg);
+  }
+  .capture-frame {
+    padding: 8px 0;
+    overflow: hidden;
+    border: 1px solid oklch(1 0 0 / 0.14);
+    border-radius: 8px;
+    background: #14161a;
+    font-size: 13px; /* the alt text of an image that failed to load */
+    color: oklch(0.68 0.01 260); /* testimony */
+  }
+  .capture-frame img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+  }
+  .capture figcaption {
+    max-width: 68ch;
+    margin-top: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: oklch(0.68 0.01 260); /* testimony */
+  }
+  .capture figcaption p {
+    margin: 0;
+  }
+</style>

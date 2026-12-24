@@ -3,11 +3,12 @@ import { GITHUB_URL, NAV_LINKS, activeHref } from "../src/data/site-nav.js";
 import { SITE_PAGES, pageFacts, pageTitle } from "../src/data/site-pages.js";
 
 describe("one link list (SUX-05)", () => {
-  it("holds the six links in the one order", () => {
+  it("holds the seven links in the one order", () => {
     expect(NAV_LINKS.map(({ href, label }) => [href, label])).toEqual([
       ["/", "Home"],
       ["/docs/", "Docs"],
       ["/playground/", "Playground"],
+      ["/docs/devtools-showcase/", "Devtools"],
       ["/compare/", "Compare"],
       ["/blog/", "Blog"],
       ["/compliance/", "Compliance"],
@@ -29,6 +30,8 @@ describe("one link list (SUX-05)", () => {
       ["/docs/", "/docs/"],
       ["/docs/concepts/roles/", "/docs/"],
       ["/docs", "/docs/"],
+      ["/docs/devtools-showcase/", "/docs/devtools-showcase/"],
+      ["/docs/packages/devtools/", "/docs/"],
       ["/playground/", "/playground/"],
       ["/compare/", "/compare/"],
       ["/blog/", "/blog/"],
